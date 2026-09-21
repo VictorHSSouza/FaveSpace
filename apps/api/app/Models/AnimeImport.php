@@ -1,0 +1,13 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+
+class AnimeImport extends Model
+{
+    protected $fillable = [
+        'name',
+        'last_page',
+    ];
+}

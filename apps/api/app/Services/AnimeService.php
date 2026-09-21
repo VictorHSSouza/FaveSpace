@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Services;
+
+use App\Contracts\AnimeProvider;
+use App\DTOs\AnimeData;
+use App\Models\Anime;
+
+class AnimeService
+{
+    public function __construct(
+        private AnimeProvider $provider
+    ) {}
+
+    public function search(string $query): ?AnimeData
+    {
+        return $this->provider->search($query);
+    }
+
+    public function importPage(
+        int $page,
+        int $limit = 10
+    ): int {
+        $animes = $this->provider->getAnimePage(
+            page: $page,
+            limit: $limit
+        );
+
+        $importados = 0;
+
+        foreach ($animes as $anime) {
+
+            if (Anime::where('mal_id', $anime->malId)->exists()) {
+                continue;
+            }
+
+            Anime::create(
+                $anime->toArray()
+            );
+
+            $importados++;
+        }
+
+        return $importados;
+    }
+}
