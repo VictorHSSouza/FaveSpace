@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Contracts\AnimeProvider;
 use App\Models\AnimeImport;
 use App\Services\AnimeService;
 use Illuminate\Console\Command;
@@ -12,17 +13,20 @@ class ImportAnimes extends Command
 
     protected $description;
 
-    public function __construct()
+    private AnimeProvider $provider;
+
+    public function __construct(AnimeProvider $provider)
     {
         parent::__construct();
 
-        $this->description = 'Importa ' . config('services.anime.limit', 10) . ' animes do Jikan para o banco local';
+        $this->provider = $provider;
+        $this->description = 'Importa ' . config('services.anime.limit', 10) . ' animes do ' . $this->provider->name . ' para o banco local';
     }
 
     public function handle(AnimeService $animeService): int
     {
         $import = AnimeImport::firstOrCreate(
-            ['name' => 'jikan_animes'],
+            ['name' => $this->provider->name],
             ['last_page' => 0]
         );
 
@@ -35,6 +39,10 @@ class ImportAnimes extends Command
             limit: 10
         );
 
+        $import->update([
+            'last_page' => $page,
+        ]);
+
         if ($importados === 0) {
             $this->warn(
                 'Nenhum anime novo foi importado.'
@@ -42,10 +50,6 @@ class ImportAnimes extends Command
 
             return self::SUCCESS;
         }
-
-        $import->update([
-            'last_page' => $page,
-        ]);
 
         $this->info(
             "{$importados} animes importados com sucesso."

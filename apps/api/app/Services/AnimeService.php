@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Contracts\AnimeProvider;
 use App\DTOs\AnimeData;
 use App\Models\Anime;
+use App\Models\AnimeImport;
 
 class AnimeService
 {
@@ -25,6 +26,8 @@ class AnimeService
             page: $page,
             limit: config('services.anime.limit', $limit)
         );
+
+        // var_dump($animes);
 
         $importados = 0;
 

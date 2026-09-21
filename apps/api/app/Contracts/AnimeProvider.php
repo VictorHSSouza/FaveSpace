@@ -6,6 +6,8 @@ use App\DTOs\AnimeData;
 
 interface AnimeProvider
 {
+    public string $name { get; }
+
     public function search(string $query): ?AnimeData;
 
     /**

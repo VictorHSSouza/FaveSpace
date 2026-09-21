@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Http;
 
 class JikanClient implements AnimeProvider
 {
+    public string $name = 'jikan_animes';
+
     public function search(string $query): ?AnimeData
     {
         try {
