@@ -10,7 +10,14 @@ class ImportAnimes extends Command
 {
     protected $signature = 'anime:import';
 
-    protected $description = 'Importa 10 animes do Jikan para o banco local';
+    protected $description;
+
+    public function __construct()
+    {
+        parent::__construct();
+
+        $this->description = 'Importa ' . config('services.anime.limit', 10) . ' animes do Jikan para o banco local';
+    }
 
     public function handle(AnimeService $animeService): int
     {

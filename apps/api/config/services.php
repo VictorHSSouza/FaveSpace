@@ -15,6 +15,7 @@ return [
     */
     'anime' => [
         'provider' => env('ANIME_PROVIDER', 'jikan'),
+        'limit' => env('ANIME_IMPORT_LIMIT', 10)
     ],
 
     'jikan' => [

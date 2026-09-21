@@ -23,7 +23,7 @@ class AnimeService
     ): int {
         $animes = $this->provider->getAnimePage(
             page: $page,
-            limit: $limit
+            limit: config('services.anime.limit', $limit)
         );
 
         $importados = 0;
