@@ -27,6 +27,10 @@ class AnimeService
             limit: config('services.anime.limit', $limit)
         );
 
+        if (empty($animes)) {
+            return -1;
+        }
+
         // var_dump($animes);
 
         $importados = 0;

@@ -39,6 +39,14 @@ class ImportAnimes extends Command
             limit: 10
         );
 
+        if ($importados === -1) {
+            $this->warn(
+                'Não há mais animes para importar.'
+            );
+
+            return self::SUCCESS;
+        }
+
         $import->update([
             'last_page' => $page,
         ]);
