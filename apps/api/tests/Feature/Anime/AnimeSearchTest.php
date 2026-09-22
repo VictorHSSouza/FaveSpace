@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Anime;
 
+use App\Models\Anime;
 use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\WithFaker;
 use Illuminate\Support\Facades\Http;
@@ -15,41 +17,45 @@ class AnimeSearchTest extends TestCase
 
     public function test_usuario_pode_pesquisar_animes(): void
     {
-        Http::fake([
-            'https://api.jikan.moe/v4/anime*' => Http::response([
-                'data' => [
-                    [
-                        'mal_id' => 21,
-                        'title' => 'One Piece',
-                        'title_english' => 'One Piece',
-                        'title_japanese' => 'ONE PIECE',
-                        'type' => 'TV',
-                        'episodes' => 1000,
-                        'status' => 'Currently Airing',
-                        'score' => 8.72,
-                        'synopsis' => 'A história de Monkey D. Luffy...',
-                        'images' => [
-                            'jpg' => [
-                                'image_url' => 'https://example.com/one-piece.jpg',
-                            ],
-                        ],
-                    ],
-                ],
-            ], 200),
+
+        $this->seed(RolesAndPermissionsSeeder::class);
+    
+        Anime::factory()->create([
+            'title' => 'One Piece',
+            'mal_id' => 21,
         ]);
 
         $user = User::factory()->create();
+        $user->assignRole('user');
 
-        $response = $this
-            ->actingAs($user, 'sanctum')
-            ->getJson('/api/anime/search?q=One%20Piece');
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/v1/anime/search?q=One%20Piece');
 
-        // echo $response->getContent(); // Adicione esta linha para depuração
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.data.0.title', 'One Piece');
+    }
 
-        $response
-            ->assertStatus(200)
-            ->assertJsonPath('data.mal_id', 21)
-            ->assertJsonPath('data.title', 'One Piece')
-            ->assertJsonPath('data.source', 'jikan');
+    public function test_usuario_nao_pode_pesquisar_animes_sem_permissao(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+
+        $user = User::factory()->create();
+        $response = $this->getJson('/api/v1/anime/search?q=One%20Piece');
+
+        $response->assertStatus(401);
+    }
+
+    public function test_usuario_nao_pode_pesquisar_animes_inexistente(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);  
+
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/v1/anime/search?q=One%20Piece');
+
+        $response->assertStatus(404);
+        $response->assertJsonPath('message', 'No animes found.');
     }
 }

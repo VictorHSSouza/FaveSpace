@@ -17,7 +17,7 @@ class AuthTest extends TestCase
 
     public function test_usuario_pode_se_cadastrar(): void
     {
-        $response = $this->postJson('/api/register', [
+        $response = $this->postJson('/api/v1/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
@@ -38,7 +38,7 @@ class AuthTest extends TestCase
             'password' => bcrypt('password'),
         ]);
 
-        $response = $this->postJson('/api/login', [
+        $response = $this->postJson('/api/v1/login', [
             'email' => 'test@example.com',
             'password' => 'password',
         ]);
@@ -52,7 +52,7 @@ class AuthTest extends TestCase
 
         $token = $user->createToken('auth_token')->plainTextToken;
 
-        $response = $this->withToken($token)->postJson('/api/logout');
+        $response = $this->withToken($token)->postJson('/api/v1/logout');
 
         $response->assertStatus(200);
     }
@@ -65,7 +65,7 @@ class AuthTest extends TestCase
             'password' => bcrypt('password'),
         ]);
 
-        $response = $this->postJson('/api/login', [
+        $response = $this->postJson('/api/v1/login', [
             'email' => 'testerror@example.com',
             'password' => 'password',
         ]);

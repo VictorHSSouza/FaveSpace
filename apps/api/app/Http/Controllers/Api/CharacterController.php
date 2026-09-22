@@ -12,19 +12,37 @@ class CharacterController extends Controller
 {
     public function __construct(private CharacterService $characterService) {}
 
-    public function index()
+    public function index(Request $request)
     {
+        if (!$request->user()->can('character.view')) {
+            return response()->json([
+                'message' => 'You are not authorized to view characters.',
+            ], 403);
+        }
+
         $characters = Character::all();
         return response()->json(['data' => $characters]);
     }
 
-    public function show(Character $character)
+    public function show(Request $request, Character $character)
     {
+        if (!$request->user()->can('character.view')) {
+            return response()->json([
+                'message' => 'You are not authorized to view characters.',
+            ], 403);
+        }
+
         return response()->json(['data' => $character]);
     }
 
     public function import(Request $request)
     {
+        if (!$request->user()->can('character.import')) {
+            return response()->json([
+                'message' => 'You are not authorized to import characters.',
+            ], 403);
+        }
+
         $malId = $request->input('mal_id');
 
         try {
@@ -49,8 +67,14 @@ class CharacterController extends Controller
 
     public function search(Request $request)
     {
+        if (!$request->user()->can('character.view')) {
+            return response()->json([
+                'message' => 'You are not authorized to view characters.',
+            ], 403);
+        }
+
         $query = $request->input('q');
-        $characters = Character::where('name', 'like', "%{$query}%")->get();
+        $characters = Character::where('name', 'like', "%{$query}%")->paginate(25);
 
         if ($characters->isEmpty()) {
             return response()->json([
