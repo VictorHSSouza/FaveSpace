@@ -7,5 +7,5 @@ use Illuminate\Support\Facades\Schedule;
 //     $this->comment(Inspiring::quote());
 // })->purpose('Display an inspiring quote');
 
-Schedule::command('anime:import')->everyMinute();
+Schedule::command('anime:import')->everyFiveSeconds();
 Schedule::command('anime:reset-import')->weeklyOn(1, '00:00');

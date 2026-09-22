@@ -18,6 +18,10 @@ class ResetImportAnimes extends Command
      */
     public function handle()
     {
+        $this->info('Resetando o progresso da importação de animes do Jikan...');
         AnimeImport::where('name', 'jikan_animes')->update(['last_page' => 0]);
+        $this->info('Progresso da importação resetado com sucesso.');
+
+        return self::SUCCESS;
     }
 }

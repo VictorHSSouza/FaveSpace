@@ -24,4 +24,9 @@ class Anime extends Model
         'score' => 'float',
         'episodes' => 'integer',
     ];
+
+    public function genres()
+    {
+        return $this->belongsToMany(Genre::class, 'anime_genre', 'anime_id', 'genre_id')->withTimestamps();
+    }
 }

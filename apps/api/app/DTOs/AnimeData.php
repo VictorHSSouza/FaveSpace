@@ -16,6 +16,7 @@ class AnimeData
         public readonly ?string $synopsis,
         public readonly ?string $image,
         public readonly string $source,
+        public readonly ?array $genres = null
     ) {}
 
     public function toArray(): array
@@ -32,6 +33,7 @@ class AnimeData
             'synopsis' => $this->synopsis,
             'image' => $this->image,
             'source' => $this->source,
+            'genres' => $this->genres,
         ];
     }
 }

@@ -34,7 +34,7 @@ class ImportAnimes extends Command
 
         $this->info("Importando página {$page}...");
 
-        $importados = $animeService->importPage(
+        $importados = $animeService->importPageAnime(
             page: $page,
             limit: 10
         );

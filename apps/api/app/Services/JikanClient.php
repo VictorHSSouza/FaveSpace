@@ -91,6 +91,13 @@ class JikanClient implements AnimeProvider
             synopsis: $anime['synopsis'] ?? null,
             image: $anime['images']['jpg']['image_url'] ?? null,
             source: 'jikan',
+            genres: array_map(
+                fn (array $genre) => [
+                    'id' => $genre['mal_id'],
+                    'name' => $genre['name'],
+                ],
+                $anime['genres'] ?? []
+            ) ?: null
         );
     }
 }
