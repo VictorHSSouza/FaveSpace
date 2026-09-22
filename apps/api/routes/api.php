@@ -12,4 +12,20 @@ Route::middleware('auth:sanctum')->group(function () {
         return $request->user();
     });
     Route::get('/anime/search', [\App\Http\Controllers\Api\AnimeController::class, 'search']);
+
+    // Anime routes
+    Route::group(['prefix' => 'anime'], function () {
+        Route::get('/', [\App\Http\Controllers\Api\AnimeController::class, 'index']);
+        Route::get('/search', [\App\Http\Controllers\Api\AnimeController::class, 'search']);
+        Route::get('/{anime}', [\App\Http\Controllers\Api\AnimeController::class, 'show']);
+        Route::post('/import', [\App\Http\Controllers\Api\AnimeController::class, 'import']);
+    });
+
+    // Character routes
+    Route::group(['prefix' => 'character'], function () {
+        Route::get('/', [\App\Http\Controllers\Api\CharacterController::class, 'index']);
+        Route::get('/search', [\App\Http\Controllers\Api\CharacterController::class, 'search']);
+        Route::get('/{character}', [\App\Http\Controllers\Api\CharacterController::class, 'show']);
+        Route::post('/import', [\App\Http\Controllers\Api\CharacterController::class, 'import']);
+    });
 });

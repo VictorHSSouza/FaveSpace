@@ -4,13 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Anime;
+use App\Services\AnimeService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 
 class AnimeController extends Controller
 {
-    public function __construct(private \App\Services\AnimeService $animeService) {}
+    public function __construct(private AnimeService $animeService) {}
 
     public function index()
     {
@@ -23,10 +24,10 @@ class AnimeController extends Controller
         return response()->json(['data' => $anime]);
     }
 
-    public function importPage(Request $request)
+    public function import(Request $request)
     {
         $page = $request->input('page', 1);
-        $limit = $request->input('limit', 10);
+        $limit = $request->input('limit', 25);
 
         try {
             $importedCount = $this->animeService->importPageAnime($page, $limit);
@@ -47,26 +48,17 @@ class AnimeController extends Controller
         ], 200);
     }
 
-    public function searchAnimeProvider(Request $request)
+    public function search(Request $request)
     {
         $query = $request->input('q');
+        $animes = Anime::where('title', 'like', "%{$query}%")->get();
 
-        if (!$query) {
+        if ($animes->isEmpty()) {
             return response()->json([
-                'error' => 'Query parameter is required.',
-            ], 400);
-        }
-
-        $animeData = $this->animeService->search($query);
-
-        if ($animeData === null) {
-            return response()->json([
-                'error' => 'Anime not found.',
+                'message' => 'No animes found.',
             ], 404);
         }
 
-        return response()->json([
-            'data' => $animeData->toArray(),
-        ]);
+        return response()->json(['data' => $animes]);
     }
 }
