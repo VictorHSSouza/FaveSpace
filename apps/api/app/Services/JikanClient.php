@@ -3,12 +3,15 @@
 namespace App\Services;
 
 use App\Contracts\AnimeProvider;
+use App\Contracts\CharacterProvider;
 use App\DTOs\AnimeData;
+use App\DTOs\CharacterData;
+use App\DTOs\VoiceActorData;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
-class JikanClient implements AnimeProvider
+class JikanClient implements AnimeProvider, CharacterProvider
 {
     public string $name = 'jikan_animes';
 
@@ -99,5 +102,188 @@ class JikanClient implements AnimeProvider
                 $anime['genres'] ?? []
             ) ?: null
         );
+    }
+
+    public function getCharacters(int $malId): array
+    {
+        try {
+            $response = Http::retry(2, 200)
+                ->timeout(5)
+                ->get(
+                    config('services.jikan.base_url')
+                    . "/anime/{$malId}/characters"
+                );
+
+            if (!$response->successful()) {
+                return [];
+            }
+
+            $characters = $response->json('data', []);
+
+            return array_map(
+                function (array $character) {
+                    $characterFull = $this->getCharacterFull(
+                        $character['character']['mal_id']
+                    );
+
+                    return $this->mapCharacter([
+                        'mal_id' => $character['character']['mal_id'],
+                        'name' => $character['character']['name'],
+                        'name_kanji' => $characterFull['name_kanji'] ?? null,
+                        'images' => $character['character']['images'] ?? null,
+                        'about' => $characterFull['about'] ?? null,
+                        'nicknames' => $characterFull['nicknames'] ?? null,
+                        'role' => $character['role'] ?? null,
+                        'voice_actors' => array_map(
+                            fn (array $va) => [
+                                'mal_id' => $va['person']['mal_id'],
+                                'name' => $va['person']['name'],
+                                'language' => $va['language'] ?? null,
+                                'images' => $va['person']['images'] ?? null,
+                            ],
+                            $character['voice_actors'] ?? []
+                        ),
+                    ]);
+                },
+                $characters
+            );
+
+        } catch (ConnectionException) {
+            return [];
+        }
+    }
+
+    public function getCharacterFull(int $malId): ?array
+    {
+        try {
+            $response = Http::retry(2, 200)
+                ->timeout(5)
+                ->get(
+                    config('services.jikan.base_url') . "/characters/{$malId}/full"
+                );
+
+            if (!$response->successful()) {
+                return null;
+            }
+
+            $character = $response->json('data');
+
+            if (!$character) {
+                return null;
+            }
+
+            return [
+                'mal_id' => $character['mal_id'],
+                'name' => $character['name'],
+                'name_kanji' => $character['name_kanji'] ?? null,
+                'images' => $character['images'] ?? null,
+                'about' => $character['about'] ?? null,
+                'nicknames' => $character['nicknames'] ?? null,
+            ];
+
+        } catch (ConnectionException) {
+            return null;
+        }
+    }
+
+    private function mapCharacter(array $character): CharacterData
+    {
+        return new CharacterData(
+            malId: $character['mal_id'],
+            name: $character['name'],
+            nameKanji: $character['name_kanji'] ?? null,
+            images: $this->mapCharacterImages(
+                $character['images'] ?? null
+            ),
+            about: $character['about'] ?? null,
+            nicknames: $this->mapCharacterNicknames($character['nicknames'] ?? []),
+            role: $character['role'] ?? null,
+            voiceActors: $this->mapVoiceActors($character['voice_actors'] ?? []),
+            source: 'jikan',
+        );
+    }
+
+    private function mapCharacterImages(?array $images): array
+    {
+        if (!$images) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach ($images as $type => $image) {
+            if (!empty($image['image_url'])) {
+                $result[] = [
+                    'type' => $type,
+                    'url' => $image['image_url'],
+                ];
+            }
+
+            if (!empty($image['small_image_url'])) {
+                $result[] = [
+                    'type' => 'small',
+                    'url' => $image['small_image_url'],
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    private function mapVoiceActors(array $voiceActors): array
+    {
+        return array_map(
+            fn (array $voiceActor) => new VoiceActorData(
+                malId: $voiceActor['mal_id'],
+                name: $voiceActor['name'],
+                language: $voiceActor['language'] ?? null,
+                images: $this->mapVoiceActorImages($voiceActor['images'] ?? null),
+            ),
+            $voiceActors
+        );
+    }
+
+    private function mapVoiceActorImages(?array $images): array
+    {
+        if (!$images) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach ($images as $type => $image) {
+            if (!empty($image['image_url'])) {
+                $result[] = [
+                    'type' => $type,
+                    'url' => $image['image_url'],
+                ];
+            }
+
+            if (!empty($image['small_image_url'])) {
+                $result[] = [
+                    'type' => 'small',
+                    'url' => $image['small_image_url'],
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    private function mapCharacterNicknames(?array $nicknames): array
+    {
+        if (!$nicknames) {
+            return [];
+        }
+
+        $result = [];
+
+        foreach ($nicknames as $nickname) {
+            if (!empty($nickname)) {
+                $result[] = $nickname;
+            }
+        }
+
+        return $result;
     }
 }

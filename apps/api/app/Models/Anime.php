@@ -29,4 +29,9 @@ class Anime extends Model
     {
         return $this->belongsToMany(Genre::class, 'anime_genre', 'anime_id', 'genre_id')->withTimestamps();
     }
+
+    public function characters()
+    {
+        return $this->belongsToMany(Character::class, 'anime_character', 'anime_id', 'character_id')->withTimestamps()->withPivot('role');
+    }
 }

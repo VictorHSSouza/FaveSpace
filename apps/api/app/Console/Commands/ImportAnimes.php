@@ -11,7 +11,7 @@ class ImportAnimes extends Command
 {
     protected $signature = 'anime:import';
 
-    protected $description;
+    protected $description = 'Importa animes do Provider para o banco local';
 
     private AnimeProvider $provider;
 
