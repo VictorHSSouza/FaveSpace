@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreAnimeListRequest;
 use App\Http\Requests\UpdateAnimeListRequest;
+use App\Http\Requests\UpdateAnimeListReviewVisibilityRequest;
 use App\Http\Resources\AnimeListResource;
+use App\Http\Resources\AnimeListReviewResource;
 use App\Models\AnimeList;
 use App\Models\AnimeListReview;
 use App\Models\User;
@@ -118,6 +120,25 @@ class AnimeListController extends Controller
         return response()->json([
             'message' => 'Anime list entry deleted successfully.',
         ], 200);
+    }
+
+    public function updateReviewVisibility(
+        UpdateAnimeListReviewVisibilityRequest $request,
+        AnimeList $animeList,
+        AnimeListReview $review,
+    ) {
+        if ($review->anime_list_id !== $animeList->id) {
+            abort(404);
+        }
+
+        $review->update([
+            'is_public' => $animeList->resolveReviewVisibility(
+                $request->boolean('is_public'),
+                isFirstReview: false,
+            ),
+        ]);
+
+        return new AnimeListReviewResource($review->fresh());
     }
 
     public function destroyReview(Request $request, AnimeList $animeList, AnimeListReview $review)

@@ -179,4 +179,104 @@ class AnimeListReviewManageTest extends TestCase
         $response->assertStatus(404);
         $this->assertDatabaseHas('anime_list_reviews', ['id' => $foreignReview->id]);
     }
+
+    public function test_dono_pode_alterar_visibilidade_de_uma_review(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $animeList = AnimeList::factory()->create([
+            'user_id' => $user->id,
+            'is_public' => true,
+        ]);
+        $review = AnimeListReview::factory()->public()->create([
+            'anime_list_id' => $animeList->id,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/v1/anime/list/{$animeList->id}/reviews/{$review->id}", [
+                'is_public' => false,
+            ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.is_public', false);
+        $this->assertDatabaseHas('anime_list_reviews', [
+            'id' => $review->id,
+            'is_public' => false,
+        ]);
+    }
+
+    public function test_visibilidade_de_review_em_lista_privada_permanece_false(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $animeList = AnimeList::factory()->create([
+            'user_id' => $user->id,
+            'is_public' => false,
+        ]);
+        $review = AnimeListReview::factory()->private()->create([
+            'anime_list_id' => $animeList->id,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/v1/anime/list/{$animeList->id}/reviews/{$review->id}", [
+                'is_public' => true,
+            ]);
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.is_public', false);
+        $this->assertDatabaseHas('anime_list_reviews', [
+            'id' => $review->id,
+            'is_public' => false,
+        ]);
+    }
+
+    public function test_outro_usuario_nao_pode_alterar_visibilidade_de_review(): void
+    {
+        $owner = User::factory()->create();
+        $other = User::factory()->create();
+        $owner->assignRole('user');
+        $other->assignRole('user');
+
+        $animeList = AnimeList::factory()->create([
+            'user_id' => $owner->id,
+            'is_public' => true,
+        ]);
+        $review = AnimeListReview::factory()->public()->create([
+            'anime_list_id' => $animeList->id,
+        ]);
+
+        $response = $this->actingAs($other, 'sanctum')
+            ->patchJson("/api/v1/anime/list/{$animeList->id}/reviews/{$review->id}", [
+                'is_public' => false,
+            ]);
+
+        $response->assertStatus(403);
+    }
+
+    public function test_alterar_visibilidade_review_de_outra_lista_retorna_404(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $animeList = AnimeList::factory()->create([
+            'user_id' => $user->id,
+            'is_public' => true,
+        ]);
+        $otherList = AnimeList::factory()->create([
+            'user_id' => $user->id,
+            'is_public' => true,
+        ]);
+        $foreignReview = AnimeListReview::factory()->public()->create([
+            'anime_list_id' => $otherList->id,
+        ]);
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/v1/anime/list/{$animeList->id}/reviews/{$foreignReview->id}", [
+                'is_public' => false,
+            ]);
+
+        $response->assertStatus(404);
+    }
 }

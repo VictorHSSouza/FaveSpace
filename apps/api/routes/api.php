@@ -32,6 +32,7 @@ Route::group(['prefix' => 'v1'], function () {
                 Route::post('/', [\App\Http\Controllers\Api\AnimeListController::class, 'store']);
                 Route::put('/{animeList}', [\App\Http\Controllers\Api\AnimeListController::class, 'update']);
                 Route::patch('/{animeList}', [\App\Http\Controllers\Api\AnimeListController::class, 'update']);
+                Route::patch('/{animeList}/reviews/{review}', [\App\Http\Controllers\Api\AnimeListController::class, 'updateReviewVisibility']);
                 Route::delete('/{animeList}/reviews/{review}', [\App\Http\Controllers\Api\AnimeListController::class, 'destroyReview']);
                 Route::delete('/{animeList}', [\App\Http\Controllers\Api\AnimeListController::class, 'destroy']);
             });
