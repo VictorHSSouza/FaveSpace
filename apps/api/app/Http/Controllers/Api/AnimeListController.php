@@ -76,7 +76,11 @@ class AnimeListController extends Controller
 
             if ($request->exists('review')) {
                 if ($request->filled('review')) {
-                    $animeList->reviews()->create(['review' => $request->review]);
+                    $latest = $animeList->reviews()->latest()->first();
+                    // cria se não existe review ainda, OU se o texto mudou
+                    if (! $latest || $latest->review !== $request->review) {
+                        $animeList->reviews()->create(['review' => $request->review]);
+                    }
                 }
             }
 
