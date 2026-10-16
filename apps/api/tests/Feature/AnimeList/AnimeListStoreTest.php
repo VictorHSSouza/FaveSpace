@@ -48,6 +48,7 @@ class AnimeListStoreTest extends TestCase
         ]);
         $this->assertDatabaseHas('anime_list_reviews', [
             'review' => 'Great anime!',
+            'is_public' => true,
         ]);
     }
 

@@ -26,11 +26,21 @@ class AnimeListResource extends JsonResource
                 'id' => $this->status->id,
                 'status' => $this->status->status,
             ]),
-            'reviews' => $this->whenLoaded('reviews', fn () => $this->reviews->map(fn ($review) => [
-                'id' => $review->id,
-                'review' => $review->review,
-                'created_at' => $review->created_at,
-            ])),
+            'reviews' => $this->when(
+                $this->relationLoaded('reviews') || $this->relationLoaded('publicReviews'),
+                function () {
+                    $reviews = $this->relationLoaded('publicReviews')
+                        ? $this->publicReviews
+                        : $this->reviews;
+
+                    return $reviews->map(fn ($review) => [
+                        'id' => $review->id,
+                        'review' => $review->review,
+                        'is_public' => (bool) $review->is_public,
+                        'created_at' => $review->created_at,
+                    ]);
+                }
+            ),
             'user' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,

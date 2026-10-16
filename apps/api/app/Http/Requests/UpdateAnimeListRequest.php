@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class UpdateAnimeListRequest extends FormRequest
 {
@@ -23,6 +24,37 @@ class UpdateAnimeListRequest extends FormRequest
             'favorite' => ['sometimes', 'boolean'],
             'is_public' => ['sometimes', 'boolean'],
             'review' => ['nullable', 'string', 'max:1000'],
+            'review_is_public' => ['sometimes', 'boolean'],
+            'reviews' => ['sometimes', 'array'],
+            'reviews.*.id' => ['required', 'integer', 'exists:anime_list_reviews,id'],
+            'reviews.*.is_public' => ['required', 'boolean'],
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            if ($validator->errors()->isNotEmpty() || ! $this->has('reviews')) {
+                return;
+            }
+
+            $animeList = $this->route('animeList');
+            $reviewIds = collect($this->input('reviews', []))->pluck('id')->filter();
+
+            if ($reviewIds->isEmpty()) {
+                return;
+            }
+
+            $ownedCount = $animeList->reviews()
+                ->whereIn('id', $reviewIds)
+                ->count();
+
+            if ($ownedCount !== $reviewIds->unique()->count()) {
+                $validator->errors()->add(
+                    'reviews',
+                    'One or more reviews do not belong to this anime list.'
+                );
+            }
+        });
     }
 }

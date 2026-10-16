@@ -52,6 +52,7 @@ class AnimeListUpdateTest extends TestCase
         $this->assertDatabaseHas('anime_list_reviews', [
             'anime_list_id' => $animeList->id,
             'review' => 'Finished!',
+            'is_public' => true,
         ]);
     }
 

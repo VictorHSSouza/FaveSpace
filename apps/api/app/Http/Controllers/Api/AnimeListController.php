@@ -7,6 +7,7 @@ use App\Http\Requests\StoreAnimeListRequest;
 use App\Http\Requests\UpdateAnimeListRequest;
 use App\Http\Resources\AnimeListResource;
 use App\Models\AnimeList;
+use App\Models\AnimeListReview;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class AnimeListController extends Controller
     {
         $this->authorize('viewAny', AnimeList::class);
 
-        $animeLists = AnimeList::with('anime', 'status', 'reviews')
+        $animeLists = AnimeList::with(['anime', 'status', 'publicReviews'])
             ->where('user_id', $user->id)
             ->where('is_public', true)
             ->get();
@@ -52,6 +53,7 @@ class AnimeListController extends Controller
             if ($request->filled('review')) {
                 $animeList->reviews()->create([
                     'review' => $request->review,
+                    'is_public' => $animeList->resolveReviewVisibility(isFirstReview: true),
                 ]);
             }
 
@@ -74,13 +76,30 @@ class AnimeListController extends Controller
                 'is_public',
             ]));
 
-            if ($request->exists('review')) {
-                if ($request->filled('review')) {
-                    $latest = $animeList->reviews()->latest()->first();
-                    // cria se não existe review ainda, OU se o texto mudou
-                    if (! $latest || $latest->review !== $request->review) {
-                        $animeList->reviews()->create(['review' => $request->review]);
-                    }
+            $animeList->syncReviewsVisibilityFromList();
+
+            if ($request->has('reviews')) {
+                $animeList->syncExistingReviewsVisibility($request->input('reviews', []));
+            }
+
+            if ($request->filled('review')) {
+                $latest = $animeList->reviews()->latest()->first();
+                $isFirstReview = $latest === null;
+                $textChanged = $latest && $latest->review !== $request->review;
+                $visibilityChanged = $latest
+                    && $request->has('review_is_public')
+                    && (bool) $latest->is_public !== $request->boolean('review_is_public');
+
+                if ($isFirstReview || $textChanged || $visibilityChanged) {
+                    $animeList->reviews()->create([
+                        'review' => $request->review,
+                        'is_public' => $animeList->resolveReviewVisibility(
+                            $request->has('review_is_public')
+                                ? $request->boolean('review_is_public')
+                                : null,
+                            $isFirstReview,
+                        ),
+                    ]);
                 }
             }
 
@@ -98,6 +117,21 @@ class AnimeListController extends Controller
 
         return response()->json([
             'message' => 'Anime list entry deleted successfully.',
+        ], 200);
+    }
+
+    public function destroyReview(Request $request, AnimeList $animeList, AnimeListReview $review)
+    {
+        $this->authorize('update', $animeList);
+
+        if ($review->anime_list_id !== $animeList->id) {
+            abort(404);
+        }
+
+        $review->delete();
+
+        return response()->json([
+            'message' => 'Review deleted successfully.',
         ], 200);
     }
 }

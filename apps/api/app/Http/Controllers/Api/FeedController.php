@@ -17,7 +17,7 @@ class FeedController extends Controller
             return FeedItemResource::collection(collect());
         }
 
-        $items = AnimeList::with(['user', 'anime', 'status', 'reviews'])
+        $items = AnimeList::with(['user', 'anime', 'status', 'publicReviews'])
             ->whereIn('user_id', $followingIds)
             ->where('is_public', true)
             ->latest('updated_at')

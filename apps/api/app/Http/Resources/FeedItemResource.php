@@ -12,9 +12,13 @@ class FeedItemResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $latestReview = $this->relationLoaded('reviews')
-            ? $this->reviews->sortByDesc('created_at')->first()
-            : null;
+        $reviews = $this->relationLoaded('publicReviews')
+            ? $this->publicReviews
+            : ($this->relationLoaded('reviews')
+                ? $this->reviews->where('is_public', true)
+                : collect());
+
+        $latestReview = $reviews->sortByDesc('created_at')->first();
 
         return [
             'id' => $this->id,

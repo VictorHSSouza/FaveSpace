@@ -21,6 +21,7 @@ class AnimeListFactory extends Factory
             'progress' => fake()->numberBetween(0, 100),
             'score' => fake()->numberBetween(0, 10),
             'favorite' => fake()->boolean(),
+            'is_public' => false,
             'status_id' => AnimeListStatus::factory(),
         ];
     }
