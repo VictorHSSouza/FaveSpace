@@ -7,10 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 class Genre extends Model
 {
     protected $fillable = [
+        'external_id',
         'mal_id',
+        'source',
         'name',
         'slug',
         'description',
+    ];
+
+    protected $casts = [
+        'external_id' => 'integer',
+        'mal_id' => 'integer',
     ];
 
     public function animes()

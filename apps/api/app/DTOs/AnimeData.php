@@ -5,7 +5,8 @@ namespace App\DTOs;
 class AnimeData
 {
     public function __construct(
-        public readonly int $malId,
+        public readonly int $externalId,
+        public readonly ?int $malId,
         public readonly string $title,
         public readonly ?string $titleEnglish,
         public readonly ?string $titleJapanese,
@@ -22,6 +23,7 @@ class AnimeData
     public function toArray(): array
     {
         return [
+            'external_id' => $this->externalId,
             'mal_id' => $this->malId,
             'title' => $this->title,
             'title_english' => $this->titleEnglish,

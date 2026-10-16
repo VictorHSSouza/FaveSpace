@@ -7,10 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 class VoiceActor extends Model
 {
     protected $fillable = [
+        'external_id',
         'mal_id',
+        'source',
         'name',
         'language',
         'url',
+    ];
+
+    protected $casts = [
+        'external_id' => 'integer',
+        'mal_id' => 'integer',
     ];
 
     public function characters()
@@ -22,5 +29,4 @@ class VoiceActor extends Model
     {
         return $this->hasMany(VoiceActorImage::class);
     }
-
 }

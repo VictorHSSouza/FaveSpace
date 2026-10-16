@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Contracts\AnimeProvider;
 use App\DTOs\AnimeData;
 use App\Models\Anime;
-use App\Models\AnimeImport;
 use App\Models\Genre;
 use Illuminate\Support\Str;
 
@@ -33,37 +32,30 @@ class AnimeService
             return -1;
         }
 
-        // var_dump($animes);
-        // echo (count($animes));
-        // foreach ($animes as $anime) {
-        //     echo ($anime->malId . ' - ' . $anime->title . PHP_EOL);
-        // }
-
         $importados = 0;
 
         foreach ($animes as $anime) {
-
-            $animeModel = Anime::where('mal_id', $anime->malId)->first();
+            $animeModel = Anime::where('source', $anime->source)
+                ->where('external_id', $anime->externalId)
+                ->first();
 
             if ($animeModel) {
-                if ($animeModel->genres()->exists() || !$anime->genres || empty($anime->genres)) {
+                if ($animeModel->genres()->exists() || ! $anime->genres || empty($anime->genres)) {
                     continue;
                 }
 
-                if (Genre::where('name', $anime->genres)->doesntExist()) {
-                    $this->importAnimeGenres($animeModel, $anime->genres);
-                }
-
+                $this->importAnimeGenres($animeModel, $anime->genres, $anime->source);
                 $importados++;
                 continue;
             }
 
-            $animeModel = Anime::create(
-                $anime->toArray()
-            );
+            $payload = $anime->toArray();
+            unset($payload['genres']);
 
-            if ($anime->genres && !empty($anime->genres)) {
-                $this->importAnimeGenres($animeModel, $anime->genres);
+            $animeModel = Anime::create($payload);
+
+            if ($anime->genres && ! empty($anime->genres)) {
+                $this->importAnimeGenres($animeModel, $anime->genres, $anime->source);
             }
 
             $importados++;
@@ -72,18 +64,25 @@ class AnimeService
         return $importados;
     }
 
-    public function importAnimeGenres(Anime $anime, array $genres): void
+    public function importAnimeGenres(Anime $anime, array $genres, string $source): void
     {
         foreach ($genres as $genre) {
+            $externalId = (int) ($genre['id'] ?? crc32($source.'|'.$genre['name']));
+            $malId = isset($genre['mal_id']) ? (int) $genre['mal_id'] : null;
+
             $genreModel = Genre::firstOrCreate(
-                ['name' => $genre['name']],
                 [
-                    'mal_id' => $genre['id'],
-                    'slug'   => Str::slug($genre['name']),
+                    'source' => $source,
+                    'external_id' => $externalId,
+                ],
+                [
+                    'mal_id' => $malId,
+                    'name' => $genre['name'],
+                    'slug' => Str::slug($genre['name']),
                 ]
             );
 
-            $anime->genres()->attach($genreModel->id);
+            $anime->genres()->syncWithoutDetaching([$genreModel->id]);
         }
     }
 }

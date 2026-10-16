@@ -26,12 +26,14 @@ class ImportAnimesTest extends TestCase
         $this->assertDatabaseCount('animes', 10);
 
         $this->assertDatabaseHas('animes', [
+            'external_id' => 1,
             'mal_id' => 1,
             'title' => 'Anime 1',
             'source' => 'jikan',
         ]);
 
         $this->assertDatabaseHas('animes', [
+            'external_id' => 10,
             'mal_id' => 10,
             'title' => 'Anime 10',
             'source' => 'jikan',

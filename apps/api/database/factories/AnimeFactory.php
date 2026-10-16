@@ -10,17 +10,15 @@ use Illuminate\Database\Eloquent\Factories\Factory;
  */
 class AnimeFactory extends Factory
 {
-    /**
-     * Define the model's default state.
-     *
-     * @return array<string, mixed>
-     */
     public function definition(): array
     {
+        $externalId = fake()->unique()->numberBetween(1, 100000);
+
         return [
-            'title' => fake()->name(),
-            'mal_id' => fake()->numberBetween(1, 10000),
-            'source' => 'jikan',
+            'title' => fake()->words(3, true),
+            'external_id' => $externalId,
+            'mal_id' => $externalId,
+            'source' => config('services.anime.provider', 'jikan'),
         ];
     }
 }

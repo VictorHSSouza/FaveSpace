@@ -14,6 +14,7 @@ class AnimeResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'external_id' => $this->external_id,
             'mal_id' => $this->mal_id,
             'title' => $this->title,
             'title_english' => $this->title_english,

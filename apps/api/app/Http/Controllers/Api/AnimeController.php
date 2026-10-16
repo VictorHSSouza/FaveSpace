@@ -21,7 +21,7 @@ class AnimeController extends Controller
             ], 403);
         }
 
-        $animes = Anime::query()->paginate(25);
+        $animes = Anime::forActiveProvider()->paginate(25);
 
         return AnimeResource::collection($animes);
     }
@@ -32,6 +32,10 @@ class AnimeController extends Controller
             return response()->json([
                 'message' => 'You are not authorized to view animes.',
             ], 403);
+        }
+
+        if ($anime->source !== config('services.anime.provider')) {
+            abort(404);
         }
 
         return new AnimeResource($anime);
@@ -76,8 +80,12 @@ class AnimeController extends Controller
         }
 
         $query = $request->input('q');
-        $animes = Anime::where('title', 'like', "%{$query}%")
-            ->orWhere('title_english', 'like', "%{$query}%")->paginate(25);
+        $animes = Anime::forActiveProvider()
+            ->where(function ($builder) use ($query) {
+                $builder->where('title', 'like', "%{$query}%")
+                    ->orWhere('title_english', 'like', "%{$query}%");
+            })
+            ->paginate(25);
 
         if ($animes->isEmpty()) {
             return response()->json([

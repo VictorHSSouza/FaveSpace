@@ -6,6 +6,7 @@ use App\Contracts\AnimeProvider;
 use App\Models\AnimeImport;
 use App\Services\AnimeService;
 use Illuminate\Console\Command;
+use Illuminate\Http\Client\ConnectionException;
 
 class ImportAnimes extends Command
 {
@@ -32,12 +33,19 @@ class ImportAnimes extends Command
 
         $page = $import->last_page + 1;
 
-        $this->info("Importando página {$page}...");
+        $this->info("Importando página {$page} do provider {$this->provider->name}...");
 
-        $importados = $animeService->importPageAnime(
-            page: $page,
-            limit: 10
-        );
+        try {
+            $importados = $animeService->importPageAnime(
+                page: $page,
+                limit: 10
+            );
+        } catch (ConnectionException $e) {
+            $this->error('Falha de conexão com o provider: '.$e->getMessage());
+            $this->line('Se for erro de SSL (cURL 60), configure curl.cainfo / openssl.cafile no php.ini com um cacert.pem válido.');
+
+            return self::FAILURE;
+        }
 
         if ($importados === -1) {
             $this->warn(

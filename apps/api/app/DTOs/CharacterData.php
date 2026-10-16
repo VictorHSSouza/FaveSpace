@@ -5,7 +5,8 @@ namespace App\DTOs;
 class CharacterData
 {
     public function __construct(
-        public readonly int $malId,
+        public readonly int $externalId,
+        public readonly ?int $malId,
         public readonly string $name,
         public readonly ?string $nameKanji,
         public readonly array $images,
@@ -20,6 +21,7 @@ class CharacterData
     public function toArray(): array
     {
         return [
+            'external_id' => $this->externalId,
             'mal_id' => $this->malId,
             'name' => $this->name,
             'name_kanji' => $this->nameKanji,

@@ -19,7 +19,9 @@ class CaracterSearchTest extends TestCase
 
         Character::factory()->create([
             'name' => 'Luffy',
+            'external_id' => 1,
             'mal_id' => 1,
+            'source' => 'jikan',
         ]);
 
         $user = User::factory()->create();

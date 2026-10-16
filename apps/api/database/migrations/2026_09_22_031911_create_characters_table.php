@@ -6,19 +6,22 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('characters', function (Blueprint $table) {
             $table->id();
-            $table->integer('mal_id')->unique();
+            $table->unsignedBigInteger('external_id');
+            $table->integer('mal_id')->nullable();
+            $table->string('source');
             $table->string('name');
             $table->string('name_kanji')->nullable();
             $table->text('about')->nullable();
             $table->string('url')->nullable();
             $table->timestamps();
+
+            $table->unique(['source', 'external_id']);
+            $table->index('source');
+            $table->index('mal_id');
         });
 
         Schema::create('character_nicknames', function (Blueprint $table) {
@@ -44,9 +47,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('anime_character');

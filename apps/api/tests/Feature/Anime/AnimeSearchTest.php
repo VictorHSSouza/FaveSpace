@@ -22,7 +22,9 @@ class AnimeSearchTest extends TestCase
     
         Anime::factory()->create([
             'title' => 'One Piece',
+            'external_id' => 21,
             'mal_id' => 21,
+            'source' => 'jikan',
         ]);
 
         $user = User::factory()->create();

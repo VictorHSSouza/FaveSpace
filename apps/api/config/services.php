@@ -31,6 +31,10 @@ return [
         'client_id' => env('MAL_CLIENT_ID'),
     ],
 
+    'anilist' => [
+        'base_url' => env('ANILIST_BASE_URL', 'https://graphql.anilist.co'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

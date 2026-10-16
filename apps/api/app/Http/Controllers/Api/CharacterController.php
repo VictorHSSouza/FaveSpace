@@ -14,22 +14,27 @@ class CharacterController extends Controller
 
     public function index(Request $request)
     {
-        if (!$request->user()->can('character.view')) {
+        if (! $request->user()->can('character.view')) {
             return response()->json([
                 'message' => 'You are not authorized to view characters.',
             ], 403);
         }
 
-        $characters = Character::all();
-        return response()->json(['data' => $characters]);
+        $characters = Character::forActiveProvider()->paginate(25);
+
+        return response()->json($characters);
     }
 
     public function show(Request $request, Character $character)
     {
-        if (!$request->user()->can('character.view')) {
+        if (! $request->user()->can('character.view')) {
             return response()->json([
                 'message' => 'You are not authorized to view characters.',
             ], 403);
+        }
+
+        if ($character->source !== config('services.anime.provider')) {
+            abort(404);
         }
 
         return response()->json(['data' => $character]);
@@ -37,16 +42,16 @@ class CharacterController extends Controller
 
     public function import(Request $request)
     {
-        if (!$request->user()->can('character.import')) {
+        if (! $request->user()->can('character.import')) {
             return response()->json([
                 'message' => 'You are not authorized to import characters.',
             ], 403);
         }
 
-        $malId = $request->input('mal_id');
+        $externalId = (int) $request->input('external_id', $request->input('mal_id'));
 
         try {
-            $importedCount = $this->characterService->importCharacters($malId);
+            $importedCount = $this->characterService->importCharacters($externalId);
         } catch (ConnectionException) {
             return response()->json([
                 'error' => 'Failed to connect to the character provider.',
@@ -67,14 +72,16 @@ class CharacterController extends Controller
 
     public function search(Request $request)
     {
-        if (!$request->user()->can('character.view')) {
+        if (! $request->user()->can('character.view')) {
             return response()->json([
                 'message' => 'You are not authorized to view characters.',
             ], 403);
         }
 
         $query = $request->input('q');
-        $characters = Character::where('name', 'like', "%{$query}%")->paginate(25);
+        $characters = Character::forActiveProvider()
+            ->where('name', 'like', "%{$query}%")
+            ->paginate(25);
 
         if ($characters->isEmpty()) {
             return response()->json([

@@ -6,5 +6,8 @@ interface CharacterProvider
 {
     public string $name { get; }
 
-    public function getCharacters(int $malId): array;
+    /**
+     * @param  int  $externalId  Provider-native anime ID
+     */
+    public function getCharacters(int $externalId): array;
 }

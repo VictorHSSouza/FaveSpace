@@ -80,8 +80,11 @@ class JikanClient implements AnimeProvider, CharacterProvider
 
     private function mapAnime(array $anime): AnimeData
     {
+        $malId = (int) $anime['mal_id'];
+
         return new AnimeData(
-            malId: $anime['mal_id'],
+            externalId: $malId,
+            malId: $malId,
             title: $anime['title'],
             titleEnglish: $anime['title_english'] ?? null,
             titleJapanese: $anime['title_japanese'] ?? null,
@@ -97,6 +100,7 @@ class JikanClient implements AnimeProvider, CharacterProvider
             genres: array_map(
                 fn (array $genre) => [
                     'id' => $genre['mal_id'],
+                    'mal_id' => $genre['mal_id'],
                     'name' => $genre['name'],
                 ],
                 $anime['genres'] ?? []
@@ -104,14 +108,14 @@ class JikanClient implements AnimeProvider, CharacterProvider
         );
     }
 
-    public function getCharacters(int $malId): array
+    public function getCharacters(int $externalId): array
     {
         try {
             $response = Http::retry(2, 200)
                 ->timeout(5)
                 ->get(
                     config('services.jikan.base_url')
-                    . "/anime/{$malId}/characters"
+                    . "/anime/{$externalId}/characters"
                 );
 
             if (!$response->successful()) {
@@ -188,8 +192,11 @@ class JikanClient implements AnimeProvider, CharacterProvider
 
     private function mapCharacter(array $character): CharacterData
     {
+        $malId = (int) $character['mal_id'];
+
         return new CharacterData(
-            malId: $character['mal_id'],
+            externalId: $malId,
+            malId: $malId,
             name: $character['name'],
             nameKanji: $character['name_kanji'] ?? null,
             images: $this->mapCharacterImages(
@@ -233,12 +240,18 @@ class JikanClient implements AnimeProvider, CharacterProvider
     private function mapVoiceActors(array $voiceActors): array
     {
         return array_map(
-            fn (array $voiceActor) => new VoiceActorData(
-                malId: $voiceActor['mal_id'],
-                name: $voiceActor['name'],
-                language: $voiceActor['language'] ?? null,
-                images: $this->mapVoiceActorImages($voiceActor['images'] ?? null),
-            ),
+            function (array $voiceActor) {
+                $malId = (int) $voiceActor['mal_id'];
+
+                return new VoiceActorData(
+                    externalId: $malId,
+                    malId: $malId,
+                    name: $voiceActor['name'],
+                    language: $voiceActor['language'] ?? null,
+                    source: 'jikan',
+                    images: $this->mapVoiceActorImages($voiceActor['images'] ?? null),
+                );
+            },
             $voiceActors
         );
     }

@@ -23,9 +23,11 @@ class GenreController extends Controller
     public function store(Request $request)
     {
         $validatedData = $request->validate([
-            'mal_id' => 'required|integer|unique:genres,mal_id',
-            'name' => 'required|string|unique:genres,name',
-            'slug' => 'required|string|unique:genres,slug',
+            'external_id' => 'required|integer',
+            'mal_id' => 'nullable|integer',
+            'source' => 'required|string',
+            'name' => 'required|string',
+            'slug' => 'required|string',
             'description' => 'nullable|string',
         ]);
 
@@ -48,9 +50,11 @@ class GenreController extends Controller
     public function update(Request $request, Genre $genre)
     {
         $validatedData = $request->validate([
-            'mal_id' => 'sometimes|required|integer|unique:genres,mal_id,' . $genre->id,
-            'name' => 'sometimes|required|string|unique:genres,name,' . $genre->id,
-            'slug' => 'sometimes|required|string|unique:genres,slug,' . $genre->id,
+            'external_id' => 'sometimes|required|integer',
+            'mal_id' => 'nullable|integer',
+            'source' => 'sometimes|required|string',
+            'name' => 'sometimes|required|string',
+            'slug' => 'sometimes|required|string',
             'description' => 'nullable|string',
         ]);
 
