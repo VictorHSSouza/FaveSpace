@@ -54,6 +54,10 @@ class AnimeListUpdateTest extends TestCase
             'review' => 'Finished!',
             'is_public' => true,
         ]);
+        $this->assertDatabaseHas('anime_list_scores', [
+            'anime_list_id' => $animeList->id,
+            'score' => 9,
+        ]);
     }
 
     public function test_outro_usuario_nao_pode_atualizar_entrada(): void

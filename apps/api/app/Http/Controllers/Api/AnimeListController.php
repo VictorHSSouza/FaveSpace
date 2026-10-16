@@ -20,7 +20,7 @@ class AnimeListController extends Controller
     {
         $this->authorize('viewAny', AnimeList::class);
 
-        $animeLists = AnimeList::with('anime', 'status', 'reviews')
+        $animeLists = AnimeList::with('anime', 'status', 'reviews', 'scores')
             ->where('user_id', $request->user()->id)
             ->get();
 
@@ -31,7 +31,7 @@ class AnimeListController extends Controller
     {
         $this->authorize('viewAny', AnimeList::class);
 
-        $animeLists = AnimeList::with(['anime', 'status', 'publicReviews'])
+        $animeLists = AnimeList::with(['anime', 'status', 'publicReviews', 'scores'])
             ->where('user_id', $user->id)
             ->where('is_public', true)
             ->get();
@@ -52,6 +52,8 @@ class AnimeListController extends Controller
                 'is_public' => $request->boolean('is_public', false),
             ]);
 
+            $animeList->recordScoreHistory((int) $request->score);
+
             if ($request->filled('review')) {
                 $animeList->reviews()->create([
                     'review' => $request->review,
@@ -59,7 +61,7 @@ class AnimeListController extends Controller
                 ]);
             }
 
-            return $animeList->load('anime', 'status', 'reviews');
+            return $animeList->load('anime', 'status', 'reviews', 'scores');
         });
 
         return (new AnimeListResource($animeList))
@@ -70,6 +72,8 @@ class AnimeListController extends Controller
     public function update(UpdateAnimeListRequest $request, AnimeList $animeList)
     {
         $animeList = DB::transaction(function () use ($request, $animeList) {
+            $previousScore = $animeList->score !== null ? (int) $animeList->score : null;
+
             $animeList->update($request->only([
                 'status_id',
                 'progress',
@@ -77,6 +81,10 @@ class AnimeListController extends Controller
                 'favorite',
                 'is_public',
             ]));
+
+            if ($request->has('score')) {
+                $animeList->recordScoreHistory((int) $request->score, $previousScore);
+            }
 
             $animeList->syncReviewsVisibilityFromList();
 
@@ -105,7 +113,7 @@ class AnimeListController extends Controller
                 }
             }
 
-            return $animeList->fresh()->load('anime', 'status', 'reviews');
+            return $animeList->fresh()->load('anime', 'status', 'reviews', 'scores');
         });
 
         return new AnimeListResource($animeList);

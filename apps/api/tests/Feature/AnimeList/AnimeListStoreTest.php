@@ -50,6 +50,9 @@ class AnimeListStoreTest extends TestCase
             'review' => 'Great anime!',
             'is_public' => true,
         ]);
+        $this->assertDatabaseHas('anime_list_scores', [
+            'score' => 8,
+        ]);
     }
 
     public function test_store_valida_campos_obrigatorios(): void

@@ -41,6 +41,11 @@ class AnimeListResource extends JsonResource
                     ]);
                 }
             ),
+            'scores' => $this->whenLoaded('scores', fn () => $this->scores->map(fn ($score) => [
+                'id' => $score->id,
+                'score' => $score->score,
+                'created_at' => $score->created_at,
+            ])),
             'user' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,

@@ -52,6 +52,23 @@ class AnimeList extends Model
         return $this->hasMany(AnimeListReview::class)->where('is_public', true);
     }
 
+    public function scores()
+    {
+        return $this->hasMany(AnimeListScore::class);
+    }
+
+    /**
+     * Append a score history entry when the value changes (or on first score).
+     */
+    public function recordScoreHistory(int $score, ?int $previousScore = null): void
+    {
+        if ($previousScore !== null && $previousScore === $score) {
+            return;
+        }
+
+        $this->scores()->create(['score' => $score]);
+    }
+
     /**
      * Lista privada força review privada.
      * Primeira review herda a visibilidade da lista.
