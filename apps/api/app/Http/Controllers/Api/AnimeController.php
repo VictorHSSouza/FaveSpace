@@ -3,11 +3,11 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\AnimeResource;
 use App\Models\Anime;
 use App\Services\AnimeService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Http;
 
 class AnimeController extends Controller
 {
@@ -15,35 +15,36 @@ class AnimeController extends Controller
 
     public function index(Request $request)
     {
-        if (!$request->user()->can('anime.view')) {
+        if (! $request->user()->can('anime.view')) {
             return response()->json([
                 'message' => 'You are not authorized to view animes.',
             ], 403);
         }
 
-        $animes = Anime::all();
-        return response()->json(['data' => $animes]);
+        $animes = Anime::query()->paginate(25);
+
+        return AnimeResource::collection($animes);
     }
 
     public function show(Request $request, Anime $anime)
     {
-        if (!$request->user()->can('anime.view')) {
+        if (! $request->user()->can('anime.view')) {
             return response()->json([
                 'message' => 'You are not authorized to view animes.',
             ], 403);
         }
 
-        return response()->json(['data' => $anime]);
+        return new AnimeResource($anime);
     }
 
     public function import(Request $request)
     {
-        if (!$request->user()->can('anime.import')) {
+        if (! $request->user()->can('anime.import')) {
             return response()->json([
                 'message' => 'You are not authorized to import animes.',
             ], 403);
         }
-    
+
         $page = $request->input('page', 1);
         $limit = $request->input('limit', 25);
 
@@ -68,14 +69,15 @@ class AnimeController extends Controller
 
     public function search(Request $request)
     {
-        if (!$request->user()->can('anime.view')) {
+        if (! $request->user()->can('anime.view')) {
             return response()->json([
                 'message' => 'You are not authorized to view animes.',
             ], 403);
         }
 
         $query = $request->input('q');
-        $animes = Anime::where('title', 'like', "%{$query}%")->paginate(25);
+        $animes = Anime::where('title', 'like', "%{$query}%")
+            ->orWhere('title_english', 'like', "%{$query}%")->paginate(25);
 
         if ($animes->isEmpty()) {
             return response()->json([
@@ -83,6 +85,6 @@ class AnimeController extends Controller
             ], 404);
         }
 
-        return response()->json(['data' => $animes]);
+        return AnimeResource::collection($animes);
     }
 }

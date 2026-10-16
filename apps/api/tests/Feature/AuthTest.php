@@ -2,18 +2,20 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
 {
-
     use RefreshDatabase;
 
-    /**
-     * A basic feature test example.
-     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesAndPermissionsSeeder::class);
+    }
 
     public function test_usuario_pode_se_cadastrar(): void
     {
@@ -29,13 +31,46 @@ class AuthTest extends TestCase
         $this->assertDatabaseHas('users', [
             'email' => 'test@example.com',
         ]);
+
+        $user = User::where('email', 'test@example.com')->first();
+        $this->assertTrue($user->hasRole('user'));
+        $this->assertTrue($user->can('anime.view'));
+    }
+
+    public function test_usuario_registrado_pode_acessar_busca_de_animes(): void
+    {
+        $register = $this->postJson('/api/v1/register', [
+            'name' => 'Test User',
+            'email' => 'searcher@example.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
+
+        $register->assertStatus(201);
+        $token = $register->json('token');
+
+        $response = $this->withToken($token)
+            ->getJson('/api/v1/anime/search?q=Anything');
+
+        $this->assertNotEquals(403, $response->status());
+        $response->assertStatus(404);
+    }
+
+    public function test_usuario_sem_role_nao_pode_acessar_rotas_com_permissao(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson('/api/v1/anime/search?q=One%20Piece');
+
+        $response->assertStatus(403);
     }
 
     public function test_usuario_pode_fazer_login(): void
     {
-        $user = \App\Models\User::factory()->create([
+        User::factory()->create([
             'email' => 'test@example.com',
-            'password' => bcrypt('password'),
+            'password' => 'password',
         ]);
 
         $response = $this->postJson('/api/v1/login', [
@@ -48,8 +83,7 @@ class AuthTest extends TestCase
 
     public function test_usuario_pode_fazer_logout(): void
     {
-        $user = \App\Models\User::factory()->create();
-
+        $user = User::factory()->create();
         $token = $user->createToken('auth_token')->plainTextToken;
 
         $response = $this->withToken($token)->postJson('/api/v1/logout');
@@ -59,10 +93,9 @@ class AuthTest extends TestCase
 
     public function test_usuario_nao_pode_fazer_login_com_credenciais_invalidas(): void
     {
-
-        $user = \App\Models\User::factory()->create([
+        User::factory()->create([
             'email' => 'test@example.com',
-            'password' => bcrypt('password'),
+            'password' => 'password',
         ]);
 
         $response = $this->postJson('/api/v1/login', [

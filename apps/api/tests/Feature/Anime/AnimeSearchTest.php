@@ -32,7 +32,7 @@ class AnimeSearchTest extends TestCase
             ->getJson('/api/v1/anime/search?q=One%20Piece');
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.data.0.title', 'One Piece');
+        $response->assertJsonPath('data.0.title', 'One Piece');
     }
 
     public function test_usuario_nao_pode_pesquisar_animes_sem_permissao(): void

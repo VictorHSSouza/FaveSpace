@@ -19,8 +19,10 @@ class AuthController extends Controller
         $user = \App\Models\User::create([
             'name' => $request->name,
             'email' => $request->email,
-            'password' => Hash::make($request->password),
+            'password' => $request->password,
         ]);
+
+        $user->assignRole('user');
 
         $token = $user->createToken('auth_token')->plainTextToken;
 

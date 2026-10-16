@@ -51,7 +51,7 @@ class ImportCharacters extends Command
             }
         }
 
-        $this->info("Importando personagens do anime {$ImportAnime->title}...");
+        $this->info("Importando personagens do anime {$ImportAnime->title} ({$ImportAnime->mal_id})...");
 
         $importados = $characterService->importCharacters($ImportAnime->mal_id);
 
