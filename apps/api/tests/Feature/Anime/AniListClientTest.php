@@ -12,14 +12,14 @@ class AniListClientTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_get_anime_page_mapeia_external_id_e_mal_id(): void
+    public function test_get_anime_page_mapeia_campos_enriquecidos(): void
     {
         Http::fake([
             'https://graphql.anilist.co' => Http::response([
                 'data' => [
                     'Page' => [
                         'media' => [
-                            [
+                            $this->anilistMedia([
                                 'id' => 500,
                                 'idMal' => 21,
                                 'title' => [
@@ -27,15 +27,11 @@ class AniListClientTest extends TestCase
                                     'english' => 'One Piece',
                                     'native' => 'ワンピース',
                                 ],
-                                'format' => 'TV',
-                                'episodes' => 1000,
-                                'status' => 'RELEASING',
                                 'averageScore' => 87,
                                 'description' => '<i>Pirates</i>',
-                                'coverImage' => ['large' => 'https://example.com/op.jpg'],
                                 'genres' => ['Action', 'Adventure'],
-                            ],
-                            [
+                            ]),
+                            $this->anilistMedia([
                                 'id' => 501,
                                 'idMal' => null,
                                 'title' => [
@@ -43,14 +39,15 @@ class AniListClientTest extends TestCase
                                     'english' => null,
                                     'native' => null,
                                 ],
-                                'format' => 'TV',
-                                'episodes' => 12,
-                                'status' => 'FINISHED',
                                 'averageScore' => 70,
                                 'description' => 'No MAL link',
                                 'coverImage' => ['large' => null],
+                                'bannerImage' => null,
                                 'genres' => [],
-                            ],
+                                'studios' => ['edges' => []],
+                                'tags' => [],
+                                'staff' => ['edges' => []],
+                            ]),
                         ],
                     ],
                 ],
@@ -66,6 +63,18 @@ class AniListClientTest extends TestCase
         $this->assertSame('anilist', $animes[0]->source);
         $this->assertSame(8.7, $animes[0]->score);
         $this->assertSame('Pirates', $animes[0]->synopsis);
+        $this->assertSame('FALL', $animes[0]->season);
+        $this->assertSame(1999, $animes[0]->seasonYear);
+        $this->assertSame('1999-10-20', $animes[0]->startDate);
+        $this->assertSame(1000, $animes[0]->popularity);
+        $this->assertFalse($animes[0]->isAdult);
+        $this->assertSame('cover', $animes[0]->images[0]['type']);
+        $this->assertSame('banner', $animes[0]->images[1]['type']);
+        $this->assertSame('MAPPA', $animes[0]->studios[0]['name']);
+        $this->assertTrue($animes[0]->studios[0]['is_main']);
+        $this->assertSame('Pirates', $animes[0]->tags[0]['name']);
+        $this->assertSame(80, $animes[0]->tags[0]['rank']);
+        $this->assertSame('Director', $animes[0]->staff[0]['role']);
 
         $this->assertSame(501, $animes[1]->externalId);
         $this->assertNull($animes[1]->malId);
@@ -76,11 +85,14 @@ class AniListClientTest extends TestCase
             return ($body['variables']['greater'] ?? null) === 19990101
                 && ($body['variables']['lesser'] ?? null) === 20000101
                 && ($body['variables']['perPage'] ?? null) === 2
-                && str_contains($body['query'] ?? '', 'startDate_greater');
+                && str_contains($body['query'] ?? '', 'startDate_greater')
+                && str_contains($body['query'] ?? '', 'studios')
+                && str_contains($body['query'] ?? '', 'tags')
+                && str_contains($body['query'] ?? '', 'staff');
         });
     }
 
-    public function test_import_anilist_persiste_external_id_e_mal_id(): void
+    public function test_import_anilist_persiste_enrichment(): void
     {
         config(['services.anime.provider' => 'anilist']);
 
@@ -89,7 +101,7 @@ class AniListClientTest extends TestCase
                 'data' => [
                     'Page' => [
                         'media' => [
-                            [
+                            $this->anilistMedia([
                                 'id' => 777,
                                 'idMal' => 21,
                                 'title' => [
@@ -97,14 +109,10 @@ class AniListClientTest extends TestCase
                                     'english' => 'One Piece',
                                     'native' => null,
                                 ],
-                                'format' => 'TV',
-                                'episodes' => 1000,
-                                'status' => 'RELEASING',
                                 'averageScore' => 90,
                                 'description' => 'Desc',
-                                'coverImage' => ['large' => 'https://example.com/op.jpg'],
                                 'genres' => ['Action'],
-                            ],
+                            ]),
                         ],
                     ],
                 ],
@@ -118,6 +126,38 @@ class AniListClientTest extends TestCase
             'external_id' => 777,
             'mal_id' => 21,
             'title' => 'One Piece',
+            'season' => 'FALL',
+            'season_year' => 1999,
+            'popularity' => 1000,
+            'is_adult' => false,
+        ]);
+
+        $this->assertDatabaseHas('anime_images', [
+            'type' => 'cover',
+            'image_url' => 'https://example.com/op.jpg',
+        ]);
+
+        $this->assertDatabaseHas('anime_images', [
+            'type' => 'banner',
+            'image_url' => 'https://example.com/banner.jpg',
+        ]);
+
+        $this->assertDatabaseHas('studios', [
+            'source' => 'anilist',
+            'external_id' => 11,
+            'name' => 'MAPPA',
+        ]);
+
+        $this->assertDatabaseHas('tags', [
+            'source' => 'anilist',
+            'external_id' => 22,
+            'name' => 'Pirates',
+        ]);
+
+        $this->assertDatabaseHas('staffs', [
+            'source' => 'anilist',
+            'external_id' => 33,
+            'name' => 'Oda',
         ]);
 
         $this->assertDatabaseHas('anime_imports', [
@@ -144,7 +184,7 @@ class AniListClientTest extends TestCase
                     'data' => [
                         'Page' => [
                             'media' => [
-                                [
+                                $this->anilistMedia([
                                     'id' => 9001,
                                     'idMal' => null,
                                     'title' => [
@@ -152,14 +192,15 @@ class AniListClientTest extends TestCase
                                         'english' => null,
                                         'native' => null,
                                     ],
-                                    'format' => 'TV',
-                                    'episodes' => 12,
-                                    'status' => 'FINISHED',
                                     'averageScore' => 80,
                                     'description' => 'Next',
                                     'coverImage' => ['large' => null],
+                                    'bannerImage' => null,
                                     'genres' => [],
-                                ],
+                                    'studios' => ['edges' => []],
+                                    'tags' => [],
+                                    'staff' => ['edges' => []],
+                                ]),
                             ],
                         ],
                     ],
@@ -179,5 +220,69 @@ class AniListClientTest extends TestCase
             'cursor_year' => 1918,
             'last_page' => 1,
         ]);
+    }
+
+    private function anilistMedia(array $overrides = []): array
+    {
+        return array_replace_recursive([
+            'id' => 1,
+            'idMal' => 1,
+            'title' => [
+                'romaji' => 'Title',
+                'english' => null,
+                'native' => null,
+            ],
+            'format' => 'TV',
+            'episodes' => 12,
+            'status' => 'FINISHED',
+            'averageScore' => 80,
+            'popularity' => 1000,
+            'description' => 'Desc',
+            'season' => 'FALL',
+            'seasonYear' => 1999,
+            'startDate' => ['year' => 1999, 'month' => 10, 'day' => 20],
+            'endDate' => ['year' => 2000, 'month' => 3, 'day' => 1],
+            'isAdult' => false,
+            'coverImage' => ['large' => 'https://example.com/op.jpg'],
+            'bannerImage' => 'https://example.com/banner.jpg',
+            'genres' => [],
+            'studios' => [
+                'edges' => [
+                    [
+                        'isMain' => true,
+                        'node' => [
+                            'id' => 11,
+                            'name' => 'MAPPA',
+                            'isAnimationStudio' => true,
+                            'siteUrl' => 'https://example.com/mappa',
+                        ],
+                    ],
+                ],
+            ],
+            'tags' => [
+                [
+                    'id' => 22,
+                    'name' => 'Pirates',
+                    'description' => 'About pirates',
+                    'category' => 'Theme',
+                    'rank' => 80,
+                    'isGeneralSpoiler' => false,
+                    'isMediaSpoiler' => false,
+                    'isAdult' => false,
+                ],
+            ],
+            'staff' => [
+                'edges' => [
+                    [
+                        'role' => 'Director',
+                        'node' => [
+                            'id' => 33,
+                            'name' => ['full' => 'Oda'],
+                            'image' => ['large' => 'https://example.com/oda.jpg'],
+                        ],
+                    ],
+                ],
+            ],
+        ], $overrides);
     }
 }

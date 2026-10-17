@@ -43,6 +43,11 @@ class ImportAnimesTest extends TestCase
             'name' => 'jikan_animes',
             'last_page' => 1,
         ]);
+
+        $this->assertDatabaseHas('anime_images', [
+            'type' => 'cover',
+            'image_url' => 'https://example.com/anime-1.jpg',
+        ]);
     }
 
     private function animeData(): array

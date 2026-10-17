@@ -21,9 +21,47 @@ class AniListClient implements AnimeProvider, CharacterProvider
         episodes
         status
         averageScore
+        popularity
         description
+        season
+        seasonYear
+        startDate { year month day }
+        endDate { year month day }
+        isAdult
         coverImage { large }
+        bannerImage
         genres
+        studios {
+          edges {
+            isMain
+            node {
+              id
+              name
+              isAnimationStudio
+              siteUrl
+            }
+          }
+        }
+        tags {
+          id
+          name
+          description
+          category
+          rank
+          isGeneralSpoiler
+          isMediaSpoiler
+          isAdult
+        }
+        staff(page: 1, perPage: 25) {
+          edges {
+            role
+            node {
+              id
+              name { full }
+              image { large }
+            }
+          }
+        }
     GRAPHQL;
 
     public function search(string $query): ?AnimeData
@@ -156,6 +194,22 @@ class AniListClient implements AnimeProvider, CharacterProvider
 
     private function mapAnime(array $media): AnimeData
     {
+        $images = [];
+
+        if (! empty($media['coverImage']['large'])) {
+            $images[] = [
+                'type' => 'cover',
+                'url' => $media['coverImage']['large'],
+            ];
+        }
+
+        if (! empty($media['bannerImage'])) {
+            $images[] = [
+                'type' => 'banner',
+                'url' => $media['bannerImage'],
+            ];
+        }
+
         return new AnimeData(
             externalId: (int) $media['id'],
             malId: isset($media['idMal']) ? (int) $media['idMal'] : null,
@@ -174,10 +228,31 @@ class AniListClient implements AnimeProvider, CharacterProvider
             synopsis: isset($media['description'])
                 ? strip_tags($media['description'])
                 : null,
-            image: $media['coverImage']['large'] ?? null,
             source: 'anilist',
+            popularity: isset($media['popularity']) ? (int) $media['popularity'] : null,
+            season: $media['season'] ?? null,
+            seasonYear: isset($media['seasonYear']) ? (int) $media['seasonYear'] : null,
+            startDate: $this->mapFuzzyDate($media['startDate'] ?? null),
+            endDate: $this->mapFuzzyDate($media['endDate'] ?? null),
+            isAdult: (bool) ($media['isAdult'] ?? false),
             genres: $this->mapGenres($media['genres'] ?? []),
+            images: $images !== [] ? $images : null,
+            studios: $this->mapStudios($media['studios']['edges'] ?? []),
+            tags: $this->mapTags($media['tags'] ?? []),
+            staff: $this->mapStaff($media['staff']['edges'] ?? []),
         );
+    }
+
+    private function mapFuzzyDate(?array $date): ?string
+    {
+        if ($date === null || empty($date['year'])) {
+            return null;
+        }
+
+        $month = str_pad((string) ($date['month'] ?? 1), 2, '0', STR_PAD_LEFT);
+        $day = str_pad((string) ($date['day'] ?? 1), 2, '0', STR_PAD_LEFT);
+
+        return sprintf('%04d-%s-%s', (int) $date['year'], $month, $day);
     }
 
     private function mapGenres(array $genres): ?array
@@ -194,6 +269,79 @@ class AniListClient implements AnimeProvider, CharacterProvider
             ],
             $genres
         );
+    }
+
+    private function mapStudios(array $edges): ?array
+    {
+        if ($edges === []) {
+            return null;
+        }
+
+        return array_values(array_filter(array_map(
+            function (array $edge) {
+                $node = $edge['node'] ?? null;
+
+                if (! $node) {
+                    return null;
+                }
+
+                return [
+                    'id' => (int) $node['id'],
+                    'name' => $node['name'] ?? 'Unknown',
+                    'is_animation_studio' => (bool) ($node['isAnimationStudio'] ?? false),
+                    'url' => $node['siteUrl'] ?? null,
+                    'is_main' => (bool) ($edge['isMain'] ?? false),
+                ];
+            },
+            $edges
+        )));
+    }
+
+    private function mapTags(array $tags): ?array
+    {
+        if ($tags === []) {
+            return null;
+        }
+
+        return array_map(
+            fn (array $tag) => [
+                'id' => (int) $tag['id'],
+                'name' => $tag['name'] ?? 'Unknown',
+                'description' => $tag['description'] ?? null,
+                'category' => $tag['category'] ?? null,
+                'is_general_spoiler' => (bool) ($tag['isGeneralSpoiler'] ?? false),
+                'is_adult' => (bool) ($tag['isAdult'] ?? false),
+                'rank' => isset($tag['rank']) ? (int) $tag['rank'] : null,
+                'is_media_spoiler' => (bool) ($tag['isMediaSpoiler'] ?? false),
+            ],
+            $tags
+        );
+    }
+
+    private function mapStaff(array $edges): ?array
+    {
+        if ($edges === []) {
+            return null;
+        }
+
+        return array_values(array_filter(array_map(
+            function (array $edge) {
+                $node = $edge['node'] ?? null;
+
+                if (! $node) {
+                    return null;
+                }
+
+                return [
+                    'id' => (int) $node['id'],
+                    'mal_id' => null,
+                    'name' => $node['name']['full'] ?? 'Unknown',
+                    'role' => $edge['role'] ?? null,
+                    'image' => $node['image']['large'] ?? null,
+                ];
+            },
+            $edges
+        )));
     }
 
     private function mapCharacter(array $edge): CharacterData

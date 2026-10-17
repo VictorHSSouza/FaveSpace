@@ -82,6 +82,21 @@ class JikanClient implements AnimeProvider, CharacterProvider
     private function mapAnime(array $anime): AnimeData
     {
         $malId = (int) $anime['mal_id'];
+        $coverUrl = $anime['images']['jpg']['image_url'] ?? null;
+        $images = $coverUrl
+            ? [['type' => 'cover', 'url' => $coverUrl]]
+            : null;
+
+        $studios = array_map(
+            fn (array $studio) => [
+                'id' => (int) $studio['mal_id'],
+                'name' => $studio['name'] ?? 'Unknown',
+                'is_animation_studio' => true,
+                'url' => $studio['url'] ?? null,
+                'is_main' => true,
+            ],
+            $anime['studios'] ?? []
+        );
 
         return new AnimeData(
             externalId: $malId,
@@ -96,8 +111,17 @@ class JikanClient implements AnimeProvider, CharacterProvider
                 ? (float) $anime['score']
                 : null,
             synopsis: $anime['synopsis'] ?? null,
-            image: $anime['images']['jpg']['image_url'] ?? null,
             source: 'jikan',
+            popularity: isset($anime['members']) ? (int) $anime['members'] : null,
+            season: isset($anime['season']) ? strtoupper((string) $anime['season']) : null,
+            seasonYear: isset($anime['year']) ? (int) $anime['year'] : null,
+            startDate: isset($anime['aired']['from'])
+                ? substr((string) $anime['aired']['from'], 0, 10)
+                : null,
+            endDate: isset($anime['aired']['to'])
+                ? substr((string) $anime['aired']['to'], 0, 10)
+                : null,
+            isAdult: ! empty($anime['explicit_genres']),
             genres: array_map(
                 fn (array $genre) => [
                     'id' => $genre['mal_id'],
@@ -105,7 +129,11 @@ class JikanClient implements AnimeProvider, CharacterProvider
                     'name' => $genre['name'],
                 ],
                 $anime['genres'] ?? []
-            ) ?: null
+            ) ?: null,
+            images: $images,
+            studios: $studios !== [] ? $studios : null,
+            tags: null,
+            staff: null,
         );
     }
 

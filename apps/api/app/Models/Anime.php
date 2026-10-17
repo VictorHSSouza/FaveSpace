@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Anime extends Model
 {
@@ -20,8 +22,13 @@ class Anime extends Model
         'episodes',
         'status',
         'score',
+        'popularity',
         'synopsis',
-        'image',
+        'season',
+        'season_year',
+        'start_date',
+        'end_date',
+        'is_adult',
         'source',
     ];
 
@@ -30,6 +37,11 @@ class Anime extends Model
         'episodes' => 'integer',
         'external_id' => 'integer',
         'mal_id' => 'integer',
+        'popularity' => 'integer',
+        'season_year' => 'integer',
+        'start_date' => 'date',
+        'end_date' => 'date',
+        'is_adult' => 'boolean',
     ];
 
     public function scopeForActiveProvider(Builder $query): Builder
@@ -37,13 +49,47 @@ class Anime extends Model
         return $query->where('source', config('services.anime.provider'));
     }
 
-    public function genres()
+    public function genres(): BelongsToMany
     {
         return $this->belongsToMany(Genre::class, 'anime_genre', 'anime_id', 'genre_id')->withTimestamps();
     }
 
-    public function characters()
+    public function characters(): BelongsToMany
     {
-        return $this->belongsToMany(Character::class, 'anime_character', 'anime_id', 'character_id')->withTimestamps()->withPivot('role');
+        return $this->belongsToMany(Character::class, 'anime_character', 'anime_id', 'character_id')
+            ->withTimestamps()
+            ->withPivot('role');
+    }
+
+    public function images(): HasMany
+    {
+        return $this->hasMany(AnimeImage::class);
+    }
+
+    public function studios(): BelongsToMany
+    {
+        return $this->belongsToMany(Studio::class, 'anime_studios')
+            ->withPivot('is_main')
+            ->withTimestamps();
+    }
+
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(Tag::class, 'anime_tags')
+            ->withPivot(['rank', 'is_media_spoiler'])
+            ->withTimestamps();
+    }
+
+    public function staff(): BelongsToMany
+    {
+        return $this->belongsToMany(Staff::class, 'anime_staffs')
+            ->withPivot('role')
+            ->withTimestamps();
+    }
+
+    public function coverImageUrl(): ?string
+    {
+        return $this->images->firstWhere('type', 'cover')?->image_url
+            ?? $this->images->first()?->image_url;
     }
 }

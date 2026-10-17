@@ -21,7 +21,9 @@ class AnimeController extends Controller
             ], 403);
         }
 
-        $animes = Anime::forActiveProvider()->paginate(25);
+        $animes = Anime::forActiveProvider()
+            ->with(['images', 'genres', 'studios', 'tags', 'staff'])
+            ->paginate(25);
 
         return AnimeResource::collection($animes);
     }
@@ -37,6 +39,8 @@ class AnimeController extends Controller
         if ($anime->source !== config('services.anime.provider')) {
             abort(404);
         }
+
+        $anime->load(['images', 'genres', 'studios', 'tags', 'staff']);
 
         return new AnimeResource($anime);
     }
@@ -81,6 +85,7 @@ class AnimeController extends Controller
 
         $query = $request->input('q');
         $animes = Anime::forActiveProvider()
+            ->with(['images', 'genres', 'studios', 'tags', 'staff'])
             ->where(function ($builder) use ($query) {
                 $builder->where('title', 'like', "%{$query}%")
                     ->orWhere('title_english', 'like', "%{$query}%");
