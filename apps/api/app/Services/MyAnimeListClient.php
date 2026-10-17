@@ -15,8 +15,12 @@ class MyAnimeListClient implements AnimeProvider, CharacterProvider
         return null;
     }
 
-    public function getAnimePage(int $page = 1, int $limit = 10, ?int $year = null): array
-    {
+    public function getAnimePage(
+        int $page = 1,
+        int $limit = 10,
+        ?int $year = null,
+        ?string $status = null,
+    ): array {
         return [];
     }
 

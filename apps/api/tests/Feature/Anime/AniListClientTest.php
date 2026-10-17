@@ -222,6 +222,157 @@ class AniListClientTest extends TestCase
         ]);
     }
 
+    public function test_get_anime_page_por_status_envia_filtro_status(): void
+    {
+        Http::fake([
+            'https://graphql.anilist.co' => Http::response([
+                'data' => [
+                    'Page' => [
+                        'media' => [
+                            $this->anilistMedia([
+                                'id' => 42,
+                                'status' => 'NOT_YET_RELEASED',
+                                'startDate' => ['year' => null, 'month' => null, 'day' => null],
+                                'season' => null,
+                                'seasonYear' => null,
+                            ]),
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $animes = app(AniListClient::class)->getAnimePage(1, 10, status: 'NOT_YET_RELEASED');
+
+        $this->assertCount(1, $animes);
+        $this->assertSame(42, $animes[0]->externalId);
+
+        Http::assertSent(function ($request) {
+            $body = $request->data();
+
+            return ($body['variables']['status'] ?? null) === 'NOT_YET_RELEASED'
+                && str_contains($body['query'] ?? '', 'status: $status')
+                && ! str_contains($body['query'] ?? '', 'startDate_greater');
+        });
+    }
+
+    public function test_import_anilist_inicia_passe_por_status_apos_anos(): void
+    {
+        config(['services.anime.provider' => 'anilist']);
+
+        AnimeImport::create([
+            'name' => 'anilist',
+            'last_page' => 0,
+            'cursor_year' => (int) date('Y') + 2,
+            'cursor_phase' => 'year',
+        ]);
+
+        Http::fake([
+            'https://graphql.anilist.co' => Http::response([
+                'data' => [
+                    'Page' => [
+                        'media' => [
+                            $this->anilistMedia([
+                                'id' => 88001,
+                                'title' => [
+                                    'romaji' => 'TBA Anime',
+                                    'english' => null,
+                                    'native' => null,
+                                ],
+                                'status' => 'NOT_YET_RELEASED',
+                                'startDate' => ['year' => null, 'month' => null, 'day' => null],
+                                'season' => null,
+                                'seasonYear' => null,
+                                'genres' => [],
+                                'studios' => ['edges' => []],
+                                'tags' => [],
+                                'staff' => ['edges' => []],
+                                'coverImage' => ['large' => null],
+                                'bannerImage' => null,
+                            ]),
+                        ],
+                    ],
+                ],
+            ], 200),
+        ]);
+
+        $this->artisan('anime:import')->assertExitCode(0);
+
+        $this->assertDatabaseHas('animes', [
+            'source' => 'anilist',
+            'external_id' => 88001,
+            'title' => 'TBA Anime',
+        ]);
+
+        $this->assertDatabaseHas('anime_imports', [
+            'name' => 'anilist',
+            'cursor_phase' => 'status',
+            'cursor_status' => 'NOT_YET_RELEASED',
+            'last_page' => 1,
+        ]);
+
+        Http::assertSent(function ($request) {
+            $body = $request->data();
+
+            return ($body['variables']['status'] ?? null) === 'NOT_YET_RELEASED';
+        });
+    }
+
+    public function test_import_anilist_avanca_status_quando_pagina_vazia(): void
+    {
+        config(['services.anime.provider' => 'anilist']);
+
+        AnimeImport::create([
+            'name' => 'anilist',
+            'last_page' => 3,
+            'cursor_phase' => 'status',
+            'cursor_status' => 'NOT_YET_RELEASED',
+        ]);
+
+        Http::fake([
+            'https://graphql.anilist.co' => Http::sequence()
+                ->push(['data' => ['Page' => ['media' => []]]], 200)
+                ->push([
+                    'data' => [
+                        'Page' => [
+                            'media' => [
+                                $this->anilistMedia([
+                                    'id' => 88002,
+                                    'title' => [
+                                        'romaji' => 'Cancelled Show',
+                                        'english' => null,
+                                        'native' => null,
+                                    ],
+                                    'status' => 'CANCELLED',
+                                    'genres' => [],
+                                    'studios' => ['edges' => []],
+                                    'tags' => [],
+                                    'staff' => ['edges' => []],
+                                    'coverImage' => ['large' => null],
+                                    'bannerImage' => null,
+                                ]),
+                            ],
+                        ],
+                    ],
+                ], 200),
+        ]);
+
+        $this->artisan('anime:import')->assertExitCode(0);
+
+        $this->assertDatabaseHas('animes', [
+            'source' => 'anilist',
+            'external_id' => 88002,
+            'title' => 'Cancelled Show',
+        ]);
+
+        $this->assertDatabaseHas('anime_imports', [
+            'name' => 'anilist',
+            'cursor_phase' => 'status',
+            'cursor_status' => 'CANCELLED',
+            'last_page' => 1,
+        ]);
+    }
+
     private function anilistMedia(array $overrides = []): array
     {
         return array_replace_recursive([

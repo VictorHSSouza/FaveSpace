@@ -14,6 +14,13 @@ class ImportAnimes extends Command
 {
     private const ANILIST_START_YEAR = 1917;
 
+    /** @var list<string> */
+    private const ANILIST_STATUS_PASS = [
+        'NOT_YET_RELEASED',
+        'CANCELLED',
+        'HIATUS',
+    ];
+
     protected $signature = 'anime:import';
 
     protected $description = 'Importa animes do Provider para o banco local';
@@ -32,7 +39,7 @@ class ImportAnimes extends Command
     {
         $import = AnimeImport::firstOrCreate(
             ['name' => $this->provider->name],
-            ['last_page' => 0]
+            ['last_page' => 0, 'cursor_phase' => 'year']
         );
 
         if ($this->provider instanceof AniListClient) {
@@ -57,11 +64,22 @@ class ImportAnimes extends Command
 
     private function importAniList(AnimeService $animeService, AnimeImport $import): int
     {
+        if (($import->cursor_phase ?? 'year') === 'done') {
+            $this->warn('Não há mais animes para importar.');
+
+            return self::SUCCESS;
+        }
+
+        if (($import->cursor_phase ?? 'year') === 'status') {
+            return $this->importAniListByStatus($animeService, $import);
+        }
+
         if ($import->cursor_year === null) {
             // Previous page-based import hit AniList's 5000-depth cap — restart by year.
             $import->update([
                 'cursor_year' => self::ANILIST_START_YEAR,
                 'last_page' => 0,
+                'cursor_phase' => 'year',
             ]);
             $import->refresh();
         }
@@ -103,6 +121,85 @@ class ImportAnimes extends Command
             }
         }
 
+        $this->info('Fase por ano concluída. Iniciando passe por status (TBA / sem data)...');
+
+        $import->update([
+            'cursor_phase' => 'status',
+            'cursor_status' => self::ANILIST_STATUS_PASS[0],
+            'last_page' => 0,
+        ]);
+        $import->refresh();
+
+        return $this->importAniListByStatus($animeService, $import);
+    }
+
+    private function importAniListByStatus(AnimeService $animeService, AnimeImport $import): int
+    {
+        $statuses = self::ANILIST_STATUS_PASS;
+        $status = $import->cursor_status ?? $statuses[0];
+
+        if (! in_array($status, $statuses, true)) {
+            $status = $statuses[0];
+        }
+
+        $page = (int) $import->last_page + 1;
+        $index = array_search($status, $statuses, true);
+
+        while ($index !== false && $index < count($statuses)) {
+            $status = $statuses[$index];
+            $this->info("Importando anilist status {$status} página {$page}...");
+
+            try {
+                $importados = $animeService->importPageAnime(
+                    page: $page,
+                    limit: 10,
+                    status: $status,
+                );
+            } catch (ConnectionException $e) {
+                return $this->connectionFailure($e);
+            } catch (RequestException|\RuntimeException $e) {
+                $this->error('Falha na API do AniList: '.$e->getMessage());
+
+                return self::FAILURE;
+            }
+
+            if ($importados !== -1) {
+                $import->update([
+                    'cursor_phase' => 'status',
+                    'cursor_status' => $status,
+                    'last_page' => $page,
+                ]);
+
+                if ($importados === 0) {
+                    $this->warn('Nenhum anime novo foi importado.');
+
+                    return self::SUCCESS;
+                }
+
+                $this->info("{$importados} animes importados com sucesso.");
+
+                return self::SUCCESS;
+            }
+
+            $index++;
+            $page = 1;
+
+            if ($index < count($statuses)) {
+                $next = $statuses[$index];
+                $this->line("Status {$status} esgotado. Avançando para {$next}...");
+                $import->update([
+                    'cursor_phase' => 'status',
+                    'cursor_status' => $next,
+                    'last_page' => 0,
+                ]);
+            }
+        }
+
+        $import->update([
+            'cursor_phase' => 'done',
+            'cursor_status' => null,
+        ]);
+
         $this->warn('Não há mais animes para importar.');
 
         return self::SUCCESS;
@@ -120,7 +217,10 @@ class ImportAnimes extends Command
             return self::SUCCESS;
         }
 
-        $payload = ['last_page' => $page];
+        $payload = [
+            'last_page' => $page,
+            'cursor_phase' => 'year',
+        ];
 
         if ($year !== null) {
             $payload['cursor_year'] = $year;

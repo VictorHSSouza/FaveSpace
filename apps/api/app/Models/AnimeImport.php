@@ -10,5 +10,7 @@ class AnimeImport extends Model
         'name',
         'last_page',
         'cursor_year',
+        'cursor_phase',
+        'cursor_status',
     ];
 }

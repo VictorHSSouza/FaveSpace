@@ -17,5 +17,6 @@ interface AnimeProvider
         int $page = 1,
         int $limit = 10,
         ?int $year = null,
+        ?string $status = null,
     ): array;
 }

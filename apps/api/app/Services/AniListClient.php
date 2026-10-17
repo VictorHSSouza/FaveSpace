@@ -88,34 +88,59 @@ class AniListClient implements AnimeProvider, CharacterProvider
         return $media ? $this->mapAnime($media) : null;
     }
 
-    public function getAnimePage(int $page = 1, int $limit = 10, ?int $year = null): array
-    {
-        // AniList caps page*perPage at 5000. Partition by start-date year to stay under the limit.
-        $year ??= (int) date('Y');
+    public function getAnimePage(
+        int $page = 1,
+        int $limit = 10,
+        ?int $year = null,
+        ?string $status = null,
+    ): array {
         $perPage = min($limit, 50);
 
-        $data = $this->graphql(
-            <<<GRAPHQL
-            query (\$page: Int, \$perPage: Int, \$greater: FuzzyDateInt, \$lesser: FuzzyDateInt) {
-              Page(page: \$page, perPage: \$perPage) {
-                media(
-                  type: ANIME
-                  sort: ID
-                  startDate_greater: \$greater
-                  startDate_lesser: \$lesser
-                ) {
-                  {$this->mediaFields()}
+        // Status pass: catches TBA / undated titles that year windows miss.
+        if ($status !== null) {
+            $data = $this->graphql(
+                <<<GRAPHQL
+                query (\$page: Int, \$perPage: Int, \$status: MediaStatus) {
+                  Page(page: \$page, perPage: \$perPage) {
+                    media(type: ANIME, sort: ID, status: \$status) {
+                      {$this->mediaFields()}
+                    }
+                  }
                 }
-              }
-            }
-            GRAPHQL,
-            [
-                'page' => $page,
-                'perPage' => $perPage,
-                'greater' => ($year * 10000) + 101,
-                'lesser' => (($year + 1) * 10000) + 101,
-            ]
-        );
+                GRAPHQL,
+                [
+                    'page' => $page,
+                    'perPage' => $perPage,
+                    'status' => $status,
+                ]
+            );
+        } else {
+            // AniList caps page*perPage at 5000. Partition by start-date year.
+            $year ??= (int) date('Y');
+
+            $data = $this->graphql(
+                <<<GRAPHQL
+                query (\$page: Int, \$perPage: Int, \$greater: FuzzyDateInt, \$lesser: FuzzyDateInt) {
+                  Page(page: \$page, perPage: \$perPage) {
+                    media(
+                      type: ANIME
+                      sort: ID
+                      startDate_greater: \$greater
+                      startDate_lesser: \$lesser
+                    ) {
+                      {$this->mediaFields()}
+                    }
+                  }
+                }
+                GRAPHQL,
+                [
+                    'page' => $page,
+                    'perPage' => $perPage,
+                    'greater' => ($year * 10000) + 101,
+                    'lesser' => (($year + 1) * 10000) + 101,
+                ]
+            );
+        }
 
         return array_map(
             fn (array $media) => $this->mapAnime($media),

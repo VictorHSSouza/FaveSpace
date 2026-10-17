@@ -31,6 +31,8 @@ class ResetImportAnimes extends Command
         AnimeImport::where('name', $this->provider->name)->update([
             'last_page' => 0,
             'cursor_year' => null,
+            'cursor_phase' => 'year',
+            'cursor_status' => null,
         ]);
         $this->info('Progresso da importação resetado com sucesso.');
 

@@ -49,6 +49,7 @@ class JikanClient implements AnimeProvider, CharacterProvider
         int $page = 1,
         int $limit = 10,
         ?int $year = null,
+        ?string $status = null,
     ): array {
         try {
             $response = Http::retry(2, 200)

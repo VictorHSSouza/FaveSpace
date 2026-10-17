@@ -28,11 +28,13 @@ class AnimeService
         int $page,
         int $limit = 10,
         ?int $year = null,
+        ?string $status = null,
     ): int {
         $animes = $this->provider->getAnimePage(
             page: $page,
             limit: config('services.anime.limit', $limit),
             year: $year,
+            status: $status,
         );
 
         if (empty($animes)) {
