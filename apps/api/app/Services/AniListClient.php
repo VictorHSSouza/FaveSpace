@@ -28,31 +28,44 @@ class AniListClient implements AnimeProvider, CharacterProvider
 
     public function search(string $query): ?AnimeData
     {
-        $data = $this->graphql(
-            <<<GRAPHQL
-            query (\$search: String) {
-              Page(page: 1, perPage: 1) {
-                media(type: ANIME, search: \$search) {
-                  {$this->mediaFields()}
+        try {
+            $data = $this->graphql(
+                <<<GRAPHQL
+                query (\$search: String) {
+                  Page(page: 1, perPage: 1) {
+                    media(type: ANIME, search: \$search) {
+                      {$this->mediaFields()}
+                    }
+                  }
                 }
-              }
-            }
-            GRAPHQL,
-            ['search' => $query]
-        );
+                GRAPHQL,
+                ['search' => $query]
+            );
+        } catch (\RuntimeException) {
+            return null;
+        }
 
         $media = $data['Page']['media'][0] ?? null;
 
         return $media ? $this->mapAnime($media) : null;
     }
 
-    public function getAnimePage(int $page = 1, int $limit = 10): array
+    public function getAnimePage(int $page = 1, int $limit = 10, ?int $year = null): array
     {
+        // AniList caps page*perPage at 5000. Partition by start-date year to stay under the limit.
+        $year ??= (int) date('Y');
+        $perPage = min($limit, 50);
+
         $data = $this->graphql(
             <<<GRAPHQL
-            query (\$page: Int, \$perPage: Int) {
+            query (\$page: Int, \$perPage: Int, \$greater: FuzzyDateInt, \$lesser: FuzzyDateInt) {
               Page(page: \$page, perPage: \$perPage) {
-                media(type: ANIME, sort: ID) {
+                media(
+                  type: ANIME
+                  sort: ID
+                  startDate_greater: \$greater
+                  startDate_lesser: \$lesser
+                ) {
                   {$this->mediaFields()}
                 }
               }
@@ -60,13 +73,11 @@ class AniListClient implements AnimeProvider, CharacterProvider
             GRAPHQL,
             [
                 'page' => $page,
-                'perPage' => $limit,
+                'perPage' => $perPage,
+                'greater' => ($year * 10000) + 101,
+                'lesser' => (($year + 1) * 10000) + 101,
             ]
         );
-
-        if (! $data) {
-            return [];
-        }
 
         return array_map(
             fn (array $media) => $this->mapAnime($media),
@@ -113,7 +124,7 @@ class AniListClient implements AnimeProvider, CharacterProvider
 
     private function graphql(string $query, array $variables = []): ?array
     {
-        $response = Http::retry(2, 200)
+        $response = Http::retry(2, 200, throw: false)
             ->timeout(10)
             ->asJson()
             ->post(config('services.anilist.base_url'), [
@@ -121,8 +132,18 @@ class AniListClient implements AnimeProvider, CharacterProvider
                 'variables' => $variables,
             ]);
 
-        if (! $response->successful() || isset($response->json()['errors'])) {
-            return null;
+        $errors = $response->json('errors');
+
+        if (is_array($errors) && $errors !== []) {
+            throw new \RuntimeException(
+                $errors[0]['message'] ?? 'AniList GraphQL error'
+            );
+        }
+
+        if (! $response->successful()) {
+            throw new \RuntimeException(
+                'AniList HTTP '.$response->status()
+            );
         }
 
         return $response->json('data');

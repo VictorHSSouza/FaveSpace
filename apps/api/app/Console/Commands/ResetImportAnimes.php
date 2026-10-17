@@ -28,7 +28,10 @@ class ResetImportAnimes extends Command
     public function handle()
     {
         $this->info('Resetando o progresso da importação de animes do ' . $this->provider->name . '...');
-        AnimeImport::where('name', $this->provider->name)->update(['last_page' => 0]);
+        AnimeImport::where('name', $this->provider->name)->update([
+            'last_page' => 0,
+            'cursor_year' => null,
+        ]);
         $this->info('Progresso da importação resetado com sucesso.');
 
         return self::SUCCESS;

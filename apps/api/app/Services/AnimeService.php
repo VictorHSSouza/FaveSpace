@@ -21,11 +21,13 @@ class AnimeService
 
     public function importPageAnime(
         int $page,
-        int $limit = 10
+        int $limit = 10,
+        ?int $year = null,
     ): int {
         $animes = $this->provider->getAnimePage(
             page: $page,
-            limit: config('services.anime.limit', $limit)
+            limit: config('services.anime.limit', $limit),
+            year: $year,
         );
 
         if (empty($animes)) {

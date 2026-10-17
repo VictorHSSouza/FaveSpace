@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Anime;
 
+use App\Models\AnimeImport;
 use App\Services\AniListClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -57,7 +58,7 @@ class AniListClientTest extends TestCase
         ]);
 
         $client = app(AniListClient::class);
-        $animes = $client->getAnimePage(1, 2);
+        $animes = $client->getAnimePage(1, 2, year: 1999);
 
         $this->assertCount(2, $animes);
         $this->assertSame(500, $animes[0]->externalId);
@@ -68,6 +69,15 @@ class AniListClientTest extends TestCase
 
         $this->assertSame(501, $animes[1]->externalId);
         $this->assertNull($animes[1]->malId);
+
+        Http::assertSent(function ($request) {
+            $body = $request->data();
+
+            return ($body['variables']['greater'] ?? null) === 19990101
+                && ($body['variables']['lesser'] ?? null) === 20000101
+                && ($body['variables']['perPage'] ?? null) === 2
+                && str_contains($body['query'] ?? '', 'startDate_greater');
+        });
     }
 
     public function test_import_anilist_persiste_external_id_e_mal_id(): void
@@ -108,6 +118,66 @@ class AniListClientTest extends TestCase
             'external_id' => 777,
             'mal_id' => 21,
             'title' => 'One Piece',
+        ]);
+
+        $this->assertDatabaseHas('anime_imports', [
+            'name' => 'anilist',
+            'cursor_year' => 1917,
+            'last_page' => 1,
+        ]);
+    }
+
+    public function test_import_anilist_avanca_ano_quando_pagina_vazia(): void
+    {
+        config(['services.anime.provider' => 'anilist']);
+
+        AnimeImport::create([
+            'name' => 'anilist',
+            'last_page' => 2,
+            'cursor_year' => 1917,
+        ]);
+
+        Http::fake([
+            'https://graphql.anilist.co' => Http::sequence()
+                ->push(['data' => ['Page' => ['media' => []]]], 200)
+                ->push([
+                    'data' => [
+                        'Page' => [
+                            'media' => [
+                                [
+                                    'id' => 9001,
+                                    'idMal' => null,
+                                    'title' => [
+                                        'romaji' => 'Next Year Anime',
+                                        'english' => null,
+                                        'native' => null,
+                                    ],
+                                    'format' => 'TV',
+                                    'episodes' => 12,
+                                    'status' => 'FINISHED',
+                                    'averageScore' => 80,
+                                    'description' => 'Next',
+                                    'coverImage' => ['large' => null],
+                                    'genres' => [],
+                                ],
+                            ],
+                        ],
+                    ],
+                ], 200),
+        ]);
+
+        $this->artisan('anime:import')->assertExitCode(0);
+
+        $this->assertDatabaseHas('animes', [
+            'source' => 'anilist',
+            'external_id' => 9001,
+            'title' => 'Next Year Anime',
+        ]);
+
+        $this->assertDatabaseHas('anime_imports', [
+            'name' => 'anilist',
+            'cursor_year' => 1918,
+            'last_page' => 1,
         ]);
     }
 }

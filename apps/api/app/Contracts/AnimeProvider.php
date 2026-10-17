@@ -15,6 +15,7 @@ interface AnimeProvider
      */
     public function getAnimePage(
         int $page = 1,
-        int $limit = 10
+        int $limit = 10,
+        ?int $year = null,
     ): array;
 }

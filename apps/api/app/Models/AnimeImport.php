@@ -9,5 +9,6 @@ class AnimeImport extends Model
     protected $fillable = [
         'name',
         'last_page',
+        'cursor_year',
     ];
 }
