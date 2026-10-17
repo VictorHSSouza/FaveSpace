@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Contracts\CharacterProvider;
+use App\DTOs\CharacterData;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\CharacterImage;
@@ -15,114 +16,147 @@ class CharacterService
         private readonly CharacterProvider $characterProvider
     ) {}
 
-    public function importCharacters(int $externalId): int
+    /**
+     * Import a single page of characters for an anime.
+     *
+     * @return array{imported: int, has_next_page: bool}|array{imported: -1, has_next_page: false}
+     */
+    public function importCharactersPage(int $externalId, int $page = 1): array
     {
-        $importados = 0;
         $source = config('services.anime.provider');
-
-        $characters = $this->characterProvider->getCharacters($externalId);
 
         $anime = Anime::where('source', $source)
             ->where('external_id', $externalId)
             ->first();
 
         if (! $anime) {
-            return -1;
+            return [
+                'imported' => -1,
+                'has_next_page' => false,
+            ];
         }
 
-        if ($characters) {
-            foreach ($characters as $character) {
-                $characterModel = Character::where('source', $character->source)
-                    ->where('external_id', $character->externalId)
-                    ->first();
+        $result = $this->characterProvider->getCharactersPage($externalId, $page);
+        $characters = $result['characters'];
+        $hasNextPage = (bool) $result['has_next_page'];
 
-                if ($characterModel) {
-                    $nicknamesOk = empty($character->nicknames)
-                        || $characterModel->characterNicknames()->exists();
+        $importados = 0;
 
-                    $imagesOk = empty($character->images)
-                        || $characterModel->characterImages()->exists();
+        foreach ($characters as $character) {
+            $this->persistCharacter($character, $anime);
+            $importados++;
+        }
 
-                    $voiceActorsOk = empty($character->voiceActors)
-                        || $characterModel->voiceActors()->exists();
+        return [
+            'imported' => $importados,
+            'has_next_page' => $hasNextPage,
+        ];
+    }
 
-                    $animeOk = $characterModel
-                        ->animes()
-                        ->whereKey($anime->id)
-                        ->exists();
+    /**
+     * Import all character pages for an anime (API / one-shot use).
+     */
+    public function importCharacters(int $externalId): int
+    {
+        $page = 1;
+        $total = 0;
 
-                    if (
-                        $nicknamesOk &&
-                        $imagesOk &&
-                        $voiceActorsOk &&
-                        $animeOk
-                    ) {
-                        continue;
-                    }
-                }
+        do {
+            $result = $this->importCharactersPage($externalId, $page);
 
-                if (! $characterModel) {
-                    $characterModel = Character::create([
-                        'external_id' => $character->externalId,
-                        'mal_id' => $character->malId,
-                        'source' => $character->source,
-                        'name' => $character->name,
-                        'name_kanji' => $character->nameKanji,
-                        'about' => $character->about,
-                    ]);
-                }
+            if ($result['imported'] === -1) {
+                return -1;
+            }
 
-                foreach ($character->images as $image) {
-                    CharacterImage::firstOrCreate([
-                        'character_id' => $characterModel->id,
+            $total += $result['imported'];
+            $hasNext = $result['has_next_page'];
+            $page++;
+
+            if ($hasNext) {
+                usleep(750_000);
+            }
+        } while ($hasNext);
+
+        return $total;
+    }
+
+    private function persistCharacter(CharacterData $character, Anime $anime): void
+    {
+        $characterModel = Character::where('source', $character->source)
+            ->where('external_id', $character->externalId)
+            ->first();
+
+        $payload = [
+            'external_id' => $character->externalId,
+            'mal_id' => $character->malId,
+            'source' => $character->source,
+            'name' => $character->name,
+            'name_kanji' => $character->nameKanji,
+            'about' => $character->about,
+            'birth_date' => $character->birthDate,
+            'gender' => $character->gender,
+            'age' => $character->age,
+            'blood_type' => $character->bloodType,
+            'favourites' => $character->favourites,
+            'url' => $character->url,
+        ];
+
+        if ($characterModel) {
+            $characterModel->update($payload);
+        } else {
+            $characterModel = Character::create($payload);
+        }
+
+        $this->syncRelations($characterModel, $character, $anime);
+    }
+
+    private function syncRelations(Character $characterModel, CharacterData $character, Anime $anime): void
+    {
+        foreach ($character->images as $image) {
+            CharacterImage::firstOrCreate([
+                'character_id' => $characterModel->id,
+                'image_url' => $image['url'],
+            ]);
+        }
+
+        foreach ($character->nicknames as $nickname) {
+            CharacterNickname::firstOrCreate([
+                'character_id' => $characterModel->id,
+                'nickname' => $nickname,
+            ]);
+        }
+
+        foreach ($character->voiceActors as $voiceActor) {
+            $voiceActorModel = VoiceActor::firstOrCreate(
+                [
+                    'source' => $voiceActor->source,
+                    'external_id' => $voiceActor->externalId,
+                ],
+                [
+                    'mal_id' => $voiceActor->malId,
+                    'name' => $voiceActor->name,
+                ]
+            );
+
+            foreach ($voiceActor->images ?? [] as $image) {
+                $voiceActorModel
+                    ->voiceActorImages()
+                    ->firstOrCreate([
                         'image_url' => $image['url'],
                     ]);
-                }
-
-                foreach ($character->nicknames as $nickname) {
-                    CharacterNickname::firstOrCreate([
-                        'character_id' => $characterModel->id,
-                        'nickname' => $nickname,
-                    ]);
-                }
-
-                foreach ($character->voiceActors as $voiceActor) {
-                    $voiceActorModel = VoiceActor::firstOrCreate(
-                        [
-                            'source' => $voiceActor->source,
-                            'external_id' => $voiceActor->externalId,
-                        ],
-                        [
-                            'mal_id' => $voiceActor->malId,
-                            'name' => $voiceActor->name,
-                        ]
-                    );
-
-                    foreach ($voiceActor->images ?? [] as $image) {
-                        $voiceActorModel
-                            ->voiceActorImages()
-                            ->firstOrCreate([
-                                'image_url' => $image['url'],
-                            ]);
-                    }
-
-                    $characterModel->voiceActors()->syncWithoutDetaching([
-                        $voiceActorModel->id => [
-                            'language' => $voiceActor->language,
-                        ],
-                    ]);
-                }
-
-                $anime->characters()->syncWithoutDetaching([
-                    $characterModel->id => [
-                        'role' => $character->role,
-                    ],
-                ]);
-
-                $importados++;
             }
+
+            $characterModel->voiceActors()->syncWithoutDetaching([
+                $voiceActorModel->id => [
+                    'language' => $voiceActor->language,
+                ],
+            ]);
         }
 
-        return $importados;
+        $anime->characters()->syncWithoutDetaching([
+            $characterModel->id => [
+                'role' => $character->role,
+            ],
+        ]);
     }
 }

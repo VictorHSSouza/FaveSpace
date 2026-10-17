@@ -148,20 +148,29 @@ class AniListClient implements AnimeProvider, CharacterProvider
         );
     }
 
-    public function getCharacters(int $externalId): array
+    public function getCharactersPage(int $externalId, int $page = 1): array
     {
         $data = $this->graphql(
             <<<'GRAPHQL'
-            query ($id: Int) {
+            query ($id: Int, $page: Int) {
               Media(id: $id, type: ANIME) {
-                characters {
+                characters(page: $page, perPage: 25) {
+                  pageInfo {
+                    hasNextPage
+                  }
                   edges {
                     role
                     node {
                       id
-                      name { full native }
+                      name { full native alternative }
                       image { large }
                       description
+                      gender
+                      dateOfBirth { year month day }
+                      age
+                      bloodType
+                      siteUrl
+                      favourites
                     }
                     voiceActors {
                       id
@@ -174,15 +183,21 @@ class AniListClient implements AnimeProvider, CharacterProvider
               }
             }
             GRAPHQL,
-            ['id' => $externalId]
+            [
+                'id' => $externalId,
+                'page' => $page,
+            ]
         );
 
-        $edges = $data['Media']['characters']['edges'] ?? [];
+        $connection = $data['Media']['characters'] ?? [];
 
-        return array_map(
-            fn (array $edge) => $this->mapCharacter($edge),
-            $edges
-        );
+        return [
+            'characters' => array_map(
+                fn (array $edge) => $this->mapCharacter($edge),
+                $connection['edges'] ?? []
+            ),
+            'has_next_page' => (bool) ($connection['pageInfo']['hasNextPage'] ?? false),
+        ];
     }
 
     private function graphql(string $query, array $variables = []): ?array
@@ -373,6 +388,7 @@ class AniListClient implements AnimeProvider, CharacterProvider
     {
         $node = $edge['node'];
         $externalId = (int) $node['id'];
+        $alternatives = $node['name']['alternative'] ?? [];
 
         return new CharacterData(
             externalId: $externalId,
@@ -385,13 +401,21 @@ class AniListClient implements AnimeProvider, CharacterProvider
             about: isset($node['description'])
                 ? strip_tags($node['description'])
                 : null,
-            nicknames: [],
+            nicknames: is_array($alternatives)
+                ? array_values(array_filter($alternatives, fn ($n) => is_string($n) && $n !== ''))
+                : [],
             role: $edge['role'] ?? null,
             voiceActors: array_map(
                 fn (array $va) => $this->mapVoiceActor($va),
                 $edge['voiceActors'] ?? []
             ),
             source: 'anilist',
+            birthDate: $this->mapFuzzyDate($node['dateOfBirth'] ?? null),
+            gender: $node['gender'] ?? null,
+            age: $node['age'] ?? null,
+            bloodType: $node['bloodType'] ?? null,
+            favourites: isset($node['favourites']) ? (int) $node['favourites'] : null,
+            url: $node['siteUrl'] ?? null,
         );
     }
 

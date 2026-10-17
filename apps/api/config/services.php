@@ -35,6 +35,12 @@ return [
         'base_url' => env('ANILIST_BASE_URL', 'https://graphql.anilist.co'),
     ],
 
+    'character' => [
+        // Pages fetched per artisan character:import run (AniList max 25 chars/page).
+        'pages_per_run' => (int) env('CHARACTER_IMPORT_PAGES', 1),
+    ],
+
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

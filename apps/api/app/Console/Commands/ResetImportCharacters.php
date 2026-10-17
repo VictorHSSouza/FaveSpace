@@ -23,7 +23,10 @@ class ResetImportCharacters extends Command
     public function handle(): int
     {
         $this->info('Resetando o progresso da importação de personagens do ' . $this->provider->name . '...');
-        CharacterImport::where('name', $this->provider->name)->update(['last_imported' => 0]);
+        CharacterImport::where('name', $this->provider->name)->update([
+            'last_imported' => 0,
+            'last_character_page' => 0,
+        ]);
         $this->info('Progresso da importação resetado com sucesso.');
 
         return self::SUCCESS;

@@ -2,12 +2,16 @@
 
 namespace App\Contracts;
 
+use App\DTOs\CharacterData;
+
 interface CharacterProvider
 {
     public string $name { get; }
 
     /**
-     * @param  int  $externalId  Provider-native anime ID
+     * Fetch one page of characters for an anime.
+     *
+     * @return array{characters: CharacterData[], has_next_page: bool}
      */
-    public function getCharacters(int $externalId): array;
+    public function getCharactersPage(int $externalId, int $page = 1): array;
 }

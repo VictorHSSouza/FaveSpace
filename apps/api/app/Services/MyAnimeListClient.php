@@ -24,8 +24,11 @@ class MyAnimeListClient implements AnimeProvider, CharacterProvider
         return [];
     }
 
-    public function getCharacters(int $externalId): array
+    public function getCharactersPage(int $externalId, int $page = 1): array
     {
-        return [];
+        return [
+            'characters' => [],
+            'has_next_page' => false,
+        ];
     }
 }

@@ -9,5 +9,6 @@ class CharacterImport extends Model
     protected $fillable = [
         'name',
         'last_imported',
+        'last_character_page',
     ];
 }

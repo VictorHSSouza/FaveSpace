@@ -17,13 +17,19 @@ class Character extends Model
         'name',
         'name_kanji',
         'about',
-        'image',
+        'birth_date',
+        'gender',
+        'age',
+        'blood_type',
+        'favourites',
         'url',
     ];
 
     protected $casts = [
         'external_id' => 'integer',
         'mal_id' => 'integer',
+        'birth_date' => 'date',
+        'favourites' => 'integer',
     ];
 
     public function scopeForActiveProvider(Builder $query): Builder

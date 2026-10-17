@@ -16,61 +16,103 @@ class ImportCharacters extends Command
 
     private CharacterProvider $characterProvider;
 
-    public function __construct(CharacterProvider $characterProvider) {
+    public function __construct(CharacterProvider $characterProvider)
+    {
         parent::__construct();
 
         $this->characterProvider = $characterProvider;
-        $this->description = 'Importa os personagens de animes do ' . $this->characterProvider->name . ' para o banco local';
+        $this->description = 'Importa os personagens de animes do '.$this->characterProvider->name.' para o banco local';
     }
 
     public function handle(CharacterService $characterService): int
     {
-        $this->info('Importando personagens de animes do ' . $this->characterProvider->name . ' para o banco local...');
+        $this->info('Importando personagens de animes do '.$this->characterProvider->name.' para o banco local...');
 
         $import = CharacterImport::firstOrCreate(
             ['name' => $this->characterProvider->name],
-            ['last_imported' => 0]
+            [
+                'last_imported' => 0,
+                'last_character_page' => 0,
+            ]
         );
 
-        $ImportAnime = Anime::forActiveProvider()
+        $importAnime = Anime::forActiveProvider()
             ->where('id', '>', $import->last_imported)
             ->orderBy('id')
             ->first();
 
-        if (! $ImportAnime) {
-            $this->warn(
-                'Nenhum anime encontrado para importar personagens.'
-            );
+        if (! $importAnime) {
+            $this->warn('Nenhum anime encontrado para importar personagens.');
 
             return self::SUCCESS;
         }
 
-        $this->info("Importando personagens do anime {$ImportAnime->title} ({$ImportAnime->external_id})...");
+        $pagesPerRun = max(1, (int) config('services.character.pages_per_run', 1));
+        $totalImported = 0;
 
-        $importados = $characterService->importCharacters($ImportAnime->external_id);
+        for ($i = 0; $i < $pagesPerRun; $i++) {
+            $page = (int) $import->last_character_page + 1;
 
-        if ($importados === -1) {
-            $this->warn(
-                'Não há mais personagens para importar.'
+            $this->info(
+                "Importando personagens do anime {$importAnime->title} ({$importAnime->external_id}) página {$page}..."
             );
 
-            return self::SUCCESS;
-        }
+            try {
+                $result = $characterService->importCharactersPage(
+                    $importAnime->external_id,
+                    $page
+                );
+            } catch (\RuntimeException $e) {
+                if (str_contains(strtolower($e->getMessage()), 'too many requests')) {
+                    $this->warn(
+                        'Rate limit do AniList (429). Progresso mantido na página '.$import->last_character_page.'. Tente de novo em alguns segundos.'
+                    );
 
-        $import->update([
-            'last_imported' => $ImportAnime->id,
-        ]);
+                    return self::SUCCESS;
+                }
 
-        if ($importados === 0) {
-            $this->warn(
-                'Nenhum personagem novo foi importado.'
+                $this->error('Falha na API: '.$e->getMessage());
+
+                return self::FAILURE;
+            }
+
+            if ($result['imported'] === -1) {
+                $this->warn('Anime não encontrado no catálogo local.');
+
+                return self::SUCCESS;
+            }
+
+            $totalImported += $result['imported'];
+
+            if ($result['has_next_page']) {
+                $import->update([
+                    'last_character_page' => $page,
+                ]);
+                $import->refresh();
+
+                if ($i < $pagesPerRun - 1) {
+                    usleep(750_000);
+                }
+
+                continue;
+            }
+
+            $import->update([
+                'last_imported' => $importAnime->id,
+                'last_character_page' => 0,
+            ]);
+
+            $this->info(
+                $totalImported > 0
+                    ? "{$totalImported} personagens importados. Anime concluído."
+                    : 'Nenhum personagem nesta página. Anime concluído.'
             );
 
             return self::SUCCESS;
         }
 
         $this->info(
-            "{$importados} personagens importados com sucesso."
+            "{$totalImported} personagens importados (ainda há mais páginas neste anime)."
         );
 
         return self::SUCCESS;

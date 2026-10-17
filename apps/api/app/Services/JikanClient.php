@@ -138,8 +138,16 @@ class JikanClient implements AnimeProvider, CharacterProvider
         );
     }
 
-    public function getCharacters(int $externalId): array
+    public function getCharactersPage(int $externalId, int $page = 1): array
     {
+        // Jikan returns the full cast in one response; only page 1 has data.
+        if ($page > 1) {
+            return [
+                'characters' => [],
+                'has_next_page' => false,
+            ];
+        }
+
         try {
             $response = Http::retry(2, 200)
                 ->timeout(5)
@@ -148,42 +156,52 @@ class JikanClient implements AnimeProvider, CharacterProvider
                     . "/anime/{$externalId}/characters"
                 );
 
-            if (!$response->successful()) {
-                return [];
+            if (! $response->successful()) {
+                return [
+                    'characters' => [],
+                    'has_next_page' => false,
+                ];
             }
 
             $characters = $response->json('data', []);
 
-            return array_map(
-                function (array $character) {
-                    $characterFull = $this->getCharacterFull(
-                        $character['character']['mal_id']
-                    );
+            return [
+                'characters' => array_map(
+                    function (array $character) {
+                        $characterFull = $this->getCharacterFull(
+                            $character['character']['mal_id']
+                        );
 
-                    return $this->mapCharacter([
-                        'mal_id' => $character['character']['mal_id'],
-                        'name' => $character['character']['name'],
-                        'name_kanji' => $characterFull['name_kanji'] ?? null,
-                        'images' => $character['character']['images'] ?? null,
-                        'about' => $characterFull['about'] ?? null,
-                        'nicknames' => $characterFull['nicknames'] ?? null,
-                        'role' => $character['role'] ?? null,
-                        'voice_actors' => array_map(
-                            fn (array $va) => [
-                                'mal_id' => $va['person']['mal_id'],
-                                'name' => $va['person']['name'],
-                                'language' => $va['language'] ?? null,
-                                'images' => $va['person']['images'] ?? null,
-                            ],
-                            $character['voice_actors'] ?? []
-                        ),
-                    ]);
-                },
-                $characters
-            );
-
+                        return $this->mapCharacter([
+                            'mal_id' => $character['character']['mal_id'],
+                            'name' => $character['character']['name'],
+                            'name_kanji' => $characterFull['name_kanji'] ?? null,
+                            'images' => $character['character']['images'] ?? null,
+                            'about' => $characterFull['about'] ?? null,
+                            'nicknames' => $characterFull['nicknames'] ?? null,
+                            'url' => $characterFull['url'] ?? ($character['character']['url'] ?? null),
+                            'favourites' => $characterFull['favourites'] ?? null,
+                            'role' => $character['role'] ?? null,
+                            'voice_actors' => array_map(
+                                fn (array $va) => [
+                                    'mal_id' => $va['person']['mal_id'],
+                                    'name' => $va['person']['name'],
+                                    'language' => $va['language'] ?? null,
+                                    'images' => $va['person']['images'] ?? null,
+                                ],
+                                $character['voice_actors'] ?? []
+                            ),
+                        ]);
+                    },
+                    $characters
+                ),
+                'has_next_page' => false,
+            ];
         } catch (ConnectionException) {
-            return [];
+            return [
+                'characters' => [],
+                'has_next_page' => false,
+            ];
         }
     }
 
@@ -213,6 +231,10 @@ class JikanClient implements AnimeProvider, CharacterProvider
                 'images' => $character['images'] ?? null,
                 'about' => $character['about'] ?? null,
                 'nicknames' => $character['nicknames'] ?? null,
+                'url' => $character['url'] ?? null,
+                'favourites' => isset($character['favorites'])
+                    ? (int) $character['favorites']
+                    : null,
             ];
 
         } catch (ConnectionException) {
@@ -237,6 +259,14 @@ class JikanClient implements AnimeProvider, CharacterProvider
             role: $character['role'] ?? null,
             voiceActors: $this->mapVoiceActors($character['voice_actors'] ?? []),
             source: 'jikan',
+            birthDate: null,
+            gender: null,
+            age: null,
+            bloodType: null,
+            favourites: isset($character['favourites'])
+                ? (int) $character['favourites']
+                : null,
+            url: $character['url'] ?? null,
         );
     }
 
