@@ -138,4 +138,149 @@ class FranchiseService
 
         return $candidates[0];
     }
+
+    /**
+     * Resolve the franchise root for an anime id or franchise_id.
+     */
+    public function resolveRoot(int $animeOrFranchiseId, ?string $source = null): ?Anime
+    {
+        $source ??= config('services.anime.provider');
+
+        $anime = Anime::query()
+            ->where('source', $source)
+            ->where('id', $animeOrFranchiseId)
+            ->first();
+
+        if (! $anime) {
+            return null;
+        }
+
+        if ((int) $anime->id === (int) $anime->franchise_id) {
+            return $anime;
+        }
+
+        return Anime::query()
+            ->where('source', $source)
+            ->where('id', $anime->franchise_id)
+            ->first();
+    }
+
+    /**
+     * Load franchise-level aggregates for a root anime.
+     *
+     * @return array<string, mixed>
+     */
+    public function details(Anime $root, bool $withSeasons = true): array
+    {
+        $seasons = Anime::query()
+            ->where('franchise_id', $root->franchise_id ?? $root->id)
+            ->where('source', $root->source)
+            ->with(['images', 'genres', 'studios', 'tags', 'staff'])
+            ->orderByRaw('start_date is null')
+            ->orderBy('start_date')
+            ->orderBy('external_id')
+            ->orderBy('id')
+            ->get();
+
+        if (! $root->relationLoaded('images')) {
+            $root->setRelation(
+                'images',
+                $seasons->firstWhere('id', $root->id)?->images ?? $root->images()->get()
+            );
+        }
+
+        $genres = $seasons
+            ->flatMap(fn (Anime $anime) => $anime->genres)
+            ->unique('id')
+            ->sortBy('name')
+            ->values()
+            ->map(fn ($genre) => [
+                'id' => $genre->id,
+                'external_id' => $genre->external_id,
+                'name' => $genre->name,
+                'slug' => $genre->slug,
+            ]);
+
+        $tagsById = [];
+        foreach ($seasons as $anime) {
+            foreach ($anime->tags as $tag) {
+                $id = (int) $tag->id;
+                $rank = (int) ($tag->pivot->rank ?? 0);
+                if (! isset($tagsById[$id]) || $rank > (int) ($tagsById[$id]['rank'] ?? 0)) {
+                    $tagsById[$id] = [
+                        'id' => $tag->id,
+                        'external_id' => $tag->external_id,
+                        'name' => $tag->name,
+                        'category' => $tag->category,
+                        'rank' => $rank,
+                        'is_media_spoiler' => (bool) $tag->pivot->is_media_spoiler,
+                        'is_adult' => (bool) $tag->is_adult,
+                    ];
+                }
+            }
+        }
+        $tags = collect($tagsById)
+            ->sortByDesc('rank')
+            ->values();
+
+        $studiosById = [];
+        foreach ($seasons as $anime) {
+            foreach ($anime->studios as $studio) {
+                $id = (int) $studio->id;
+                $isMain = (bool) $studio->pivot->is_main;
+                if (! isset($studiosById[$id])) {
+                    $studiosById[$id] = [
+                        'id' => $studio->id,
+                        'external_id' => $studio->external_id,
+                        'name' => $studio->name,
+                        'is_animation_studio' => (bool) $studio->is_animation_studio,
+                        'url' => $studio->url,
+                        'is_main' => $isMain,
+                    ];
+                } elseif ($isMain) {
+                    $studiosById[$id]['is_main'] = true;
+                }
+            }
+        }
+        $studios = collect($studiosById)
+            ->sort(function (array $a, array $b) {
+                if ($a['is_main'] !== $b['is_main']) {
+                    return $b['is_main'] <=> $a['is_main'];
+                }
+
+                return strcasecmp((string) $a['name'], (string) $b['name']);
+            })
+            ->values();
+
+        $scores = $seasons->pluck('score')->filter(fn ($score) => $score !== null);
+        $startDates = $seasons->pluck('start_date')->filter();
+        $endDates = $seasons->pluck('end_date')->filter();
+        $years = $seasons->pluck('season_year')->filter();
+
+        $payload = [
+            'root' => $root,
+            'genres' => $genres,
+            'tags' => $tags,
+            'studios' => $studios,
+            'seasons_count' => $seasons->count(),
+            'episodes_total' => (int) $seasons->sum(fn (Anime $anime) => (int) ($anime->episodes ?? 0)),
+            'score_average' => $scores->isEmpty() ? null : round((float) $scores->avg(), 2),
+            'popularity_max' => $seasons->pluck('popularity')->filter()->max(),
+            'start_date' => $startDates->min()?->toDateString(),
+            'end_date' => $endDates->max()?->toDateString(),
+            'year_start' => $years->isEmpty() && $startDates->isEmpty()
+                ? null
+                : (int) ($years->min() ?? $startDates->min()?->year),
+            'year_end' => $years->isEmpty() && $endDates->isEmpty() && $startDates->isEmpty()
+                ? null
+                : (int) ($years->max() ?? $endDates->max()?->year ?? $startDates->max()?->year),
+            'is_adult' => $seasons->contains(fn (Anime $anime) => (bool) $anime->is_adult),
+        ];
+
+        if ($withSeasons) {
+            $payload['seasons'] = $seasons;
+        }
+
+        return $payload;
+    }
 }

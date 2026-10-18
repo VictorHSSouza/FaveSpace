@@ -104,7 +104,7 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
         $this->assertContains('Adult Anime', $titles);
     }
 
-    public function test_series_retorna_um_por_grupo_sequel_e_exclui_hentai(): void
+    public function test_franchises_retorna_um_por_grupo_sequel_e_exclui_hentai(): void
     {
         $user = User::factory()->create();
         $user->assignRole('user');
@@ -114,6 +114,8 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
             'external_id' => 100,
             'mal_id' => 100,
             'start_date' => '2010-01-01',
+            'episodes' => 12,
+            'score' => 8.0,
             'is_adult' => false,
         ]);
         $s2 = Anime::factory()->create([
@@ -121,6 +123,8 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
             'external_id' => 101,
             'mal_id' => 101,
             'start_date' => '2011-01-01',
+            'episodes' => 13,
+            'score' => 9.0,
             'is_adult' => false,
         ]);
         $s3 = Anime::factory()->create([
@@ -128,6 +132,8 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
             'external_id' => 102,
             'mal_id' => 102,
             'start_date' => '2012-01-01',
+            'episodes' => 10,
+            'score' => 7.0,
             'is_adult' => false,
         ]);
         $standalone = Anime::factory()->create([
@@ -137,12 +143,22 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
             'start_date' => '2015-01-01',
             'is_adult' => false,
         ]);
-        $adultRoot = Anime::factory()->create([
+        Anime::factory()->create([
             'title' => 'Adult Series',
             'external_id' => 300,
             'mal_id' => 300,
             'is_adult' => true,
         ]);
+
+        $action = Genre::create([
+            'external_id' => 1,
+            'mal_id' => 1,
+            'source' => 'jikan',
+            'name' => 'Action',
+            'slug' => 'action',
+        ]);
+        $s1->genres()->attach($action->id);
+        $s2->genres()->attach($action->id);
 
         DB::table('anime_relations')->insert([
             [
@@ -186,10 +202,27 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
         $this->assertSame($s1->id, $s3->franchise_id);
         $this->assertSame($standalone->id, $standalone->fresh()->franchise_id);
 
-        $response = $this->actingAs($user, 'sanctum')->getJson('/api/v1/anime/series');
+        $response = $this->actingAs($user, 'sanctum')->getJson('/api/v1/anime/franchises');
 
         $response->assertStatus(200);
         $response->assertJsonCount(2, 'data');
+        $response->assertJsonStructure([
+            'data' => [
+                '*' => [
+                    'id',
+                    'franchise_id',
+                    'title',
+                    'seasons_count',
+                    'episodes_total',
+                    'score_average',
+                    'genres',
+                    'tags',
+                    'studios',
+                ],
+            ],
+            'meta',
+            'links',
+        ]);
 
         $titles = collect($response->json('data'))->pluck('title')->all();
         $this->assertContains('Franchise S1', $titles);
@@ -200,6 +233,10 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
 
         $franchise = collect($response->json('data'))->firstWhere('title', 'Franchise S1');
         $this->assertSame(3, $franchise['seasons_count']);
+        $this->assertSame(35, $franchise['episodes_total']);
+        $this->assertEquals(8.0, $franchise['score_average']);
+        $this->assertSame(['Action'], collect($franchise['genres'])->pluck('name')->all());
+        $this->assertArrayNotHasKey('seasons', $franchise);
     }
 
     public function test_rebuild_franchises_command(): void

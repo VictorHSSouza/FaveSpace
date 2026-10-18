@@ -1,0 +1,164 @@
+<?php
+
+namespace Tests\Feature\Anime;
+
+use App\Models\Anime;
+use App\Models\Genre;
+use App\Models\Studio;
+use App\Models\Tag;
+use App\Models\User;
+use App\Services\FranchiseService;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AnimeFranchiseShowTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesAndPermissionsSeeder::class);
+        config(['services.anime.provider' => 'jikan']);
+    }
+
+    public function test_franchise_lista_temporadas_e_agrega_generos_tags_estudios(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $s1 = Anime::factory()->create([
+            'title' => 'Franchise S1',
+            'external_id' => 100,
+            'mal_id' => 100,
+            'start_date' => '2010-01-01',
+            'season_year' => 2010,
+            'episodes' => 12,
+            'score' => 8.0,
+            'popularity' => 1000,
+            'synopsis' => 'Root synopsis',
+            'is_adult' => false,
+        ]);
+        $s2 = Anime::factory()->create([
+            'title' => 'Franchise S2',
+            'external_id' => 101,
+            'mal_id' => 101,
+            'start_date' => '2011-01-01',
+            'end_date' => '2011-06-01',
+            'season_year' => 2011,
+            'episodes' => 13,
+            'score' => 9.0,
+            'popularity' => 2000,
+            'is_adult' => false,
+        ]);
+
+        $action = Genre::create([
+            'external_id' => 1,
+            'mal_id' => 1,
+            'source' => 'jikan',
+            'name' => 'Action',
+            'slug' => 'action',
+        ]);
+        $drama = Genre::create([
+            'external_id' => 2,
+            'mal_id' => 2,
+            'source' => 'jikan',
+            'name' => 'Drama',
+            'slug' => 'drama',
+        ]);
+        $s1->genres()->attach($action->id);
+        $s2->genres()->attach([$action->id, $drama->id]);
+
+        $tagA = Tag::create([
+            'external_id' => 10,
+            'source' => 'jikan',
+            'name' => 'Martial Arts',
+            'category' => 'Theme',
+            'is_adult' => false,
+        ]);
+        $tagB = Tag::create([
+            'external_id' => 11,
+            'source' => 'jikan',
+            'name' => 'School',
+            'category' => 'Theme',
+            'is_adult' => false,
+        ]);
+        $s1->tags()->attach($tagA->id, ['rank' => 60, 'is_media_spoiler' => false]);
+        $s2->tags()->attach($tagA->id, ['rank' => 80, 'is_media_spoiler' => false]);
+        $s2->tags()->attach($tagB->id, ['rank' => 50, 'is_media_spoiler' => false]);
+
+        $studio = Studio::create([
+            'external_id' => 50,
+            'source' => 'jikan',
+            'name' => 'MAPPA',
+            'is_animation_studio' => true,
+        ]);
+        $s1->studios()->attach($studio->id, ['is_main' => true]);
+        $s2->studios()->attach($studio->id, ['is_main' => false]);
+
+        DB::table('anime_relations')->insert([
+            [
+                'anime_id' => $s2->id,
+                'related_anime_id' => $s1->id,
+                'relation_type' => 'PREQUEL',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+            [
+                'anime_id' => $s1->id,
+                'related_anime_id' => $s2->id,
+                'relation_type' => 'SEQUEL',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
+        ]);
+
+        app(FranchiseService::class)->rebuild('jikan');
+
+        $response = $this->actingAs($user, 'sanctum')
+            ->getJson("/api/v1/anime/franchises/{$s1->id}");
+
+        $response->assertStatus(200);
+        $response->assertJsonPath('data.id', $s1->id);
+        $response->assertJsonPath('data.title', 'Franchise S1');
+        $response->assertJsonPath('data.synopsis', 'Root synopsis');
+        $response->assertJsonPath('data.seasons_count', 2);
+        $response->assertJsonPath('data.episodes_total', 25);
+        $response->assertJsonPath('data.score_average', 8.5);
+        $response->assertJsonPath('data.popularity_max', 2000);
+        $response->assertJsonPath('data.year_start', 2010);
+        $response->assertJsonPath('data.year_end', 2011);
+        $response->assertJsonCount(2, 'data.seasons');
+        $response->assertJsonPath('data.seasons.0.title', 'Franchise S1');
+        $response->assertJsonPath('data.seasons.1.title', 'Franchise S2');
+
+        $genreNames = collect($response->json('data.genres'))->pluck('name')->all();
+        $this->assertEqualsCanonicalizing(['Action', 'Drama'], $genreNames);
+
+        $tags = collect($response->json('data.tags'))->keyBy('name');
+        $this->assertSame(80, $tags['Martial Arts']['rank']);
+        $this->assertArrayHasKey('School', $tags->all());
+
+        $response->assertJsonPath('data.studios.0.name', 'MAPPA');
+        $response->assertJsonPath('data.studios.0.is_main', true);
+
+        // Aceita id de temporada (não-root) e resolve a franquia
+        $viaSeason = $this->actingAs($user, 'sanctum')
+            ->getJson("/api/v1/anime/franchises/{$s2->fresh()->id}");
+        $viaSeason->assertStatus(200);
+        $viaSeason->assertJsonPath('data.id', $s1->id);
+        $viaSeason->assertJsonCount(2, 'data.seasons');
+    }
+
+    public function test_franchise_inexistente_retorna_404(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/v1/anime/franchises/99999')
+            ->assertStatus(404);
+    }
+}

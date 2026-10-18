@@ -4,14 +4,19 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AnimeResource;
+use App\Http\Resources\FranchiseResource;
 use App\Models\Anime;
 use App\Services\AnimeService;
+use App\Services\FranchiseService;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 
 class AnimeController extends Controller
 {
-    public function __construct(private AnimeService $animeService) {}
+    public function __construct(
+        private AnimeService $animeService,
+        private FranchiseService $franchiseService,
+    ) {}
 
     public function index(Request $request)
     {
@@ -29,7 +34,7 @@ class AnimeController extends Controller
         return AnimeResource::collection($animes);
     }
 
-    public function series(Request $request)
+    public function franchises(Request $request)
     {
         if (! $request->user()->can('anime.view')) {
             return response()->json([
@@ -37,14 +42,22 @@ class AnimeController extends Controller
             ], 403);
         }
 
-        $animes = Anime::forActiveProvider()
+        $roots = Anime::forActiveProvider()
             ->withoutHentai()
             ->franchiseRoots()
-            ->withCount('franchiseMembers as seasons_count')
-            ->with(['images', 'genres', 'studios', 'tags', 'staff'])
+            ->with('images')
+            ->orderByRaw('start_date is null')
+            ->orderBy('start_date')
+            ->orderBy('title')
             ->paginate(25);
 
-        return AnimeResource::collection($animes);
+        $roots->setCollection(
+            $roots->getCollection()->map(
+                fn (Anime $root) => $this->franchiseService->details($root, withSeasons: false)
+            )
+        );
+
+        return FranchiseResource::collection($roots);
     }
 
     public function all(Request $request)
@@ -60,6 +73,23 @@ class AnimeController extends Controller
             ->paginate(25);
 
         return AnimeResource::collection($animes);
+    }
+
+    public function franchise(Request $request, int $franchise)
+    {
+        if (! $request->user()->can('anime.view')) {
+            return response()->json([
+                'message' => 'You are not authorized to view animes.',
+            ], 403);
+        }
+
+        $root = $this->franchiseService->resolveRoot($franchise);
+
+        if (! $root) {
+            abort(404);
+        }
+
+        return new FranchiseResource($this->franchiseService->details($root));
     }
 
     public function show(Request $request, Anime $anime)

@@ -41,8 +41,9 @@ Route::group(['prefix' => 'v1'], function () {
 
             Route::get('/', [\App\Http\Controllers\Api\AnimeController::class, 'index']);
             Route::get('/search', [\App\Http\Controllers\Api\AnimeController::class, 'search']);
-            Route::get('/series', [\App\Http\Controllers\Api\AnimeController::class, 'series']);
             Route::get('/all', [\App\Http\Controllers\Api\AnimeController::class, 'all']);
+            Route::get('/franchises', [\App\Http\Controllers\Api\AnimeController::class, 'franchises']);
+            Route::get('/franchises/{franchise}', [\App\Http\Controllers\Api\AnimeController::class, 'franchise']);
             Route::get('/{anime}', [\App\Http\Controllers\Api\AnimeController::class, 'show']);
             Route::post('/import', [\App\Http\Controllers\Api\AnimeController::class, 'import'])
                 ->middleware(['permission:anime.import', 'throttle:import']);
