@@ -30,6 +30,11 @@ class AnimeResource extends JsonResource
             'start_date' => $this->start_date?->toDateString(),
             'end_date' => $this->end_date?->toDateString(),
             'is_adult' => $this->is_adult,
+            'franchise_id' => $this->franchise_id,
+            'seasons_count' => $this->when(
+                isset($this->seasons_count),
+                fn () => (int) $this->seasons_count
+            ),
             'image' => $this->whenLoaded('images', fn () => $this->coverImageUrl()),
             'images' => $this->whenLoaded('images', fn () => $this->images->map(fn ($image) => [
                 'type' => $image->type,

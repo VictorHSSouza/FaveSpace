@@ -22,6 +22,40 @@ class AnimeController extends Controller
         }
 
         $animes = Anime::forActiveProvider()
+            ->withoutHentai()
+            ->with(['images', 'genres', 'studios', 'tags', 'staff'])
+            ->paginate(25);
+
+        return AnimeResource::collection($animes);
+    }
+
+    public function series(Request $request)
+    {
+        if (! $request->user()->can('anime.view')) {
+            return response()->json([
+                'message' => 'You are not authorized to view animes.',
+            ], 403);
+        }
+
+        $animes = Anime::forActiveProvider()
+            ->withoutHentai()
+            ->franchiseRoots()
+            ->withCount('franchiseMembers as seasons_count')
+            ->with(['images', 'genres', 'studios', 'tags', 'staff'])
+            ->paginate(25);
+
+        return AnimeResource::collection($animes);
+    }
+
+    public function all(Request $request)
+    {
+        if (! $request->user()->can('anime.view')) {
+            return response()->json([
+                'message' => 'You are not authorized to view animes.',
+            ], 403);
+        }
+
+        $animes = Anime::forActiveProvider()
             ->with(['images', 'genres', 'studios', 'tags', 'staff'])
             ->paginate(25);
 
@@ -48,6 +82,7 @@ class AnimeController extends Controller
             'staff',
             'relatedAnimes.images',
         ]);
+        $anime->loadCount('franchiseMembers as seasons_count');
 
         return new AnimeResource($anime);
     }
@@ -92,6 +127,7 @@ class AnimeController extends Controller
 
         $query = $request->input('q');
         $animes = Anime::forActiveProvider()
+            ->withoutHentai()
             ->with(['images', 'genres', 'studios', 'tags', 'staff'])
             ->where(function ($builder) use ($query) {
                 $builder->where('title', 'like', "%{$query}%")

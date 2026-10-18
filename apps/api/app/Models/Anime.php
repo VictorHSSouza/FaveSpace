@@ -30,6 +30,7 @@ class Anime extends Model
         'end_date',
         'is_adult',
         'source',
+        'franchise_id',
     ];
 
     protected $casts = [
@@ -42,11 +43,37 @@ class Anime extends Model
         'start_date' => 'date',
         'end_date' => 'date',
         'is_adult' => 'boolean',
+        'franchise_id' => 'integer',
     ];
+
+    protected static function booted(): void
+    {
+        static::created(function (Anime $anime) {
+            if ($anime->franchise_id === null) {
+                $anime->forceFill(['franchise_id' => $anime->id])->saveQuietly();
+            }
+        });
+    }
 
     public function scopeForActiveProvider(Builder $query): Builder
     {
         return $query->where('source', config('services.anime.provider'));
+    }
+
+    public function scopeWithoutHentai(Builder $query): Builder
+    {
+        return $query
+            ->where(function (Builder $builder) {
+                $builder->where('is_adult', false)->orWhereNull('is_adult');
+            })
+            ->whereDoesntHave('genres', function (Builder $builder) {
+                $builder->whereRaw('LOWER(name) = ?', ['hentai']);
+            });
+    }
+
+    public function scopeFranchiseRoots(Builder $query): Builder
+    {
+        return $query->whereColumn('id', 'franchise_id');
     }
 
     public function genres(): BelongsToMany
@@ -109,6 +136,11 @@ class Anime extends Model
         )
             ->withPivot('relation_type')
             ->withTimestamps();
+    }
+
+    public function franchiseMembers(): HasMany
+    {
+        return $this->hasMany(self::class, 'franchise_id', 'franchise_id');
     }
 
     public function coverImageUrl(): ?string
