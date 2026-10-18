@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchAnimeRequest;
+use App\Http\Requests\SearchFranchiseRequest;
 use App\Http\Resources\AnimeResource;
 use App\Http\Resources\FranchiseResource;
 use App\Models\Anime;
@@ -147,7 +149,7 @@ class AnimeController extends Controller
         ], 200);
     }
 
-    public function search(Request $request)
+    public function search(SearchAnimeRequest $request)
     {
         if (! $request->user()->can('anime.view')) {
             return response()->json([
@@ -155,14 +157,10 @@ class AnimeController extends Controller
             ], 403);
         }
 
-        $query = $request->input('q');
         $animes = Anime::forActiveProvider()
             ->withoutHentai()
+            ->search($request->filters())
             ->with(['images', 'genres', 'studios', 'tags', 'staff'])
-            ->where(function ($builder) use ($query) {
-                $builder->where('title', 'like', "%{$query}%")
-                    ->orWhere('title_english', 'like', "%{$query}%");
-            })
             ->paginate(25);
 
         if ($animes->isEmpty()) {
@@ -172,5 +170,35 @@ class AnimeController extends Controller
         }
 
         return AnimeResource::collection($animes);
+    }
+
+    public function searchFranchises(SearchFranchiseRequest $request)
+    {
+        if (! $request->user()->can('anime.view')) {
+            return response()->json([
+                'message' => 'You are not authorized to view animes.',
+            ], 403);
+        }
+
+        $roots = Anime::forActiveProvider()
+            ->withoutHentai()
+            ->franchiseRoots()
+            ->franchiseSearch($request->filters())
+            ->with('images')
+            ->paginate(25);
+
+        if ($roots->isEmpty()) {
+            return response()->json([
+                'message' => 'No franchises found.',
+            ], 404);
+        }
+
+        $roots->setCollection(
+            $roots->getCollection()->map(
+                fn (Anime $root) => $this->franchiseService->details($root, withSeasons: false)
+            )
+        );
+
+        return FranchiseResource::collection($roots);
     }
 }

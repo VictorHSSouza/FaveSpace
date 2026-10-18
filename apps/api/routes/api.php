@@ -42,6 +42,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::get('/', [\App\Http\Controllers\Api\AnimeController::class, 'index']);
             Route::get('/search', [\App\Http\Controllers\Api\AnimeController::class, 'search']);
             Route::get('/all', [\App\Http\Controllers\Api\AnimeController::class, 'all']);
+            Route::get('/franchises/search', [\App\Http\Controllers\Api\AnimeController::class, 'searchFranchises']);
             Route::get('/franchises', [\App\Http\Controllers\Api\AnimeController::class, 'franchises']);
             Route::get('/franchises/{franchise}', [\App\Http\Controllers\Api\AnimeController::class, 'franchise']);
             Route::get('/{anime}', [\App\Http\Controllers\Api\AnimeController::class, 'show']);

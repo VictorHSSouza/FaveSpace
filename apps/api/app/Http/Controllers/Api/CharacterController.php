@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchCharacterRequest;
 use App\Models\Character;
 use App\Services\CharacterService;
 use Illuminate\Http\Client\ConnectionException;
@@ -70,7 +71,7 @@ class CharacterController extends Controller
         ]);
     }
 
-    public function search(Request $request)
+    public function search(SearchCharacterRequest $request)
     {
         if (! $request->user()->can('character.view')) {
             return response()->json([
@@ -78,9 +79,8 @@ class CharacterController extends Controller
             ], 403);
         }
 
-        $query = $request->input('q');
         $characters = Character::forActiveProvider()
-            ->where('name', 'like', "%{$query}%")
+            ->search($request->filters())
             ->paginate(25);
 
         if ($characters->isEmpty()) {
