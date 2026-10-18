@@ -65,6 +65,17 @@ class AnimeResource extends JsonResource
                 'name' => $member->name,
                 'role' => $member->pivot->role,
             ])->values()),
+            'relations' => $this->whenLoaded('relatedAnimes', fn () => $this->relatedAnimes->map(fn ($related) => [
+                'type' => $related->pivot->relation_type,
+                'anime' => [
+                    'id' => $related->id,
+                    'external_id' => $related->external_id,
+                    'title' => $related->title,
+                    'image' => $related->relationLoaded('images')
+                        ? $related->coverImageUrl()
+                        : null,
+                ],
+            ])->values()),
         ];
     }
 }

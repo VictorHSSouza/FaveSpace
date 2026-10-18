@@ -44,33 +44,108 @@ class AnimeService
         $importados = 0;
 
         foreach ($animes as $anime) {
-            $animeModel = Anime::where('source', $anime->source)
-                ->where('external_id', $anime->externalId)
-                ->first();
-
-            $payload = $anime->toArray();
-            unset(
-                $payload['genres'],
-                $payload['images'],
-                $payload['studios'],
-                $payload['tags'],
-                $payload['staff'],
-            );
-
-            if ($animeModel) {
-                $animeModel->update($payload);
-            } else {
-                $animeModel = Anime::create($payload);
-            }
-
-            $this->syncRelations($animeModel, $anime);
+            $this->upsertAnime($anime);
             $importados++;
         }
 
         return $importados;
     }
 
-    private function syncRelations(Anime $animeModel, AnimeData $anime): void
+    public function upsertAnime(AnimeData $anime): Anime
+    {
+        $animeModel = Anime::where('source', $anime->source)
+            ->where('external_id', $anime->externalId)
+            ->first();
+
+        $payload = $anime->toArray();
+        unset(
+            $payload['genres'],
+            $payload['images'],
+            $payload['studios'],
+            $payload['tags'],
+            $payload['staff'],
+        );
+
+        if ($animeModel) {
+            $animeModel->update($payload);
+        } else {
+            $animeModel = Anime::create($payload);
+        }
+
+        $this->syncCatalogRelations($animeModel, $anime);
+
+        return $animeModel->refresh();
+    }
+
+    /**
+     * @return array{linked: int, created: int}
+     */
+    public function importAnimeRelations(int $externalId): array
+    {
+        $source = config('services.anime.provider');
+
+        $origin = Anime::where('source', $source)
+            ->where('external_id', $externalId)
+            ->first();
+
+        if (! $origin) {
+            return [
+                'linked' => -1,
+                'created' => 0,
+            ];
+        }
+
+        $relations = $this->provider->getAnimeRelations($externalId);
+        $linked = 0;
+        $created = 0;
+        $fetched = 0;
+
+        foreach ($relations as $relation) {
+            $relatedExternalId = (int) $relation['external_id'];
+            $relationType = (string) $relation['relation_type'];
+
+            $related = Anime::where('source', $source)
+                ->where('external_id', $relatedExternalId)
+                ->first();
+
+            if (! $related) {
+                if ($fetched > 0) {
+                    usleep(750_000);
+                }
+
+                $animeData = $this->provider->getAnimeById($relatedExternalId);
+                $fetched++;
+
+                if (! $animeData) {
+                    continue;
+                }
+
+                $related = $this->upsertAnime($animeData);
+                $created++;
+            }
+
+            $alreadyLinked = $origin->relatedAnimes()
+                ->where('animes.id', $related->id)
+                ->wherePivot('relation_type', $relationType)
+                ->exists();
+
+            if ($alreadyLinked) {
+                continue;
+            }
+
+            $origin->relatedAnimes()->attach($related->id, [
+                'relation_type' => $relationType,
+            ]);
+            $linked++;
+        }
+
+        return [
+            'linked' => $linked,
+            'created' => $created,
+        ];
+    }
+
+    private function syncCatalogRelations(Anime $animeModel, AnimeData $anime): void
     {
         if ($anime->genres) {
             $this->importAnimeGenres($animeModel, $anime->genres, $anime->source);

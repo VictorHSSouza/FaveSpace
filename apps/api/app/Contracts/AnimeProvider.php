@@ -19,4 +19,11 @@ interface AnimeProvider
         ?int $year = null,
         ?string $status = null,
     ): array;
+
+    public function getAnimeById(int $externalId): ?AnimeData;
+
+    /**
+     * @return list<array{relation_type: string, external_id: int}>
+     */
+    public function getAnimeRelations(int $externalId): array;
 }

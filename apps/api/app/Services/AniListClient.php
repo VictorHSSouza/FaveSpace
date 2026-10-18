@@ -148,6 +148,69 @@ class AniListClient implements AnimeProvider, CharacterProvider
         );
     }
 
+    public function getAnimeById(int $externalId): ?AnimeData
+    {
+        $data = $this->graphql(
+            <<<GRAPHQL
+            query (\$id: Int) {
+              Media(id: \$id, type: ANIME) {
+                {$this->mediaFields()}
+              }
+            }
+            GRAPHQL,
+            ['id' => $externalId]
+        );
+
+        $media = $data['Media'] ?? null;
+
+        return $media ? $this->mapAnime($media) : null;
+    }
+
+    public function getAnimeRelations(int $externalId): array
+    {
+        $data = $this->graphql(
+            <<<'GRAPHQL'
+            query ($id: Int) {
+              Media(id: $id, type: ANIME) {
+                relations {
+                  edges {
+                    relationType(version: 2)
+                    node {
+                      id
+                      type
+                    }
+                  }
+                }
+              }
+            }
+            GRAPHQL,
+            ['id' => $externalId]
+        );
+
+        $edges = $data['Media']['relations']['edges'] ?? [];
+        $relations = [];
+
+        foreach ($edges as $edge) {
+            $node = $edge['node'] ?? null;
+            $relationType = $edge['relationType'] ?? null;
+
+            if (! $node || ! $relationType) {
+                continue;
+            }
+
+            if (($node['type'] ?? null) !== 'ANIME') {
+                continue;
+            }
+
+            $relations[] = [
+                'relation_type' => (string) $relationType,
+                'external_id' => (int) $node['id'],
+            ];
+        }
+
+        return $relations;
+    }
+
     public function getCharactersPage(int $externalId, int $page = 1): array
     {
         $data = $this->graphql(

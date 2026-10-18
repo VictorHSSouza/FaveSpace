@@ -24,6 +24,16 @@ class MyAnimeListClient implements AnimeProvider, CharacterProvider
         return [];
     }
 
+    public function getAnimeById(int $externalId): ?AnimeData
+    {
+        return null;
+    }
+
+    public function getAnimeRelations(int $externalId): array
+    {
+        return [];
+    }
+
     public function getCharactersPage(int $externalId, int $page = 1): array
     {
         return [

@@ -80,6 +80,60 @@ class JikanClient implements AnimeProvider, CharacterProvider
         }
     }
 
+    public function getAnimeById(int $externalId): ?AnimeData
+    {
+        try {
+            $response = Http::retry(2, 200)
+                ->timeout(5)
+                ->get(config('services.jikan.base_url')."/anime/{$externalId}/full");
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            $anime = $response->json('data');
+
+            return $anime ? $this->mapAnime($anime) : null;
+        } catch (ConnectionException) {
+            return null;
+        }
+    }
+
+    public function getAnimeRelations(int $externalId): array
+    {
+        try {
+            $response = Http::retry(2, 200)
+                ->timeout(5)
+                ->get(config('services.jikan.base_url')."/anime/{$externalId}/relations");
+
+            if (! $response->successful()) {
+                return [];
+            }
+
+            $groups = $response->json('data', []);
+            $relations = [];
+
+            foreach ($groups as $group) {
+                $relationType = strtoupper(str_replace(' ', '_', (string) ($group['relation'] ?? 'OTHER')));
+
+                foreach ($group['entry'] ?? [] as $entry) {
+                    if (($entry['type'] ?? null) !== 'anime') {
+                        continue;
+                    }
+
+                    $relations[] = [
+                        'relation_type' => $relationType,
+                        'external_id' => (int) $entry['mal_id'],
+                    ];
+                }
+            }
+
+            return $relations;
+        } catch (ConnectionException) {
+            return [];
+        }
+    }
+
     private function mapAnime(array $anime): AnimeData
     {
         $malId = (int) $anime['mal_id'];

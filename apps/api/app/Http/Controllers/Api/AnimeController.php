@@ -40,7 +40,14 @@ class AnimeController extends Controller
             abort(404);
         }
 
-        $anime->load(['images', 'genres', 'studios', 'tags', 'staff']);
+        $anime->load([
+            'images',
+            'genres',
+            'studios',
+            'tags',
+            'staff',
+            'relatedAnimes.images',
+        ]);
 
         return new AnimeResource($anime);
     }

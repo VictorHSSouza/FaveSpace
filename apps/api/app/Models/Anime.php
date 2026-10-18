@@ -87,6 +87,30 @@ class Anime extends Model
             ->withTimestamps();
     }
 
+    public function relatedAnimes(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            self::class,
+            'anime_relations',
+            'anime_id',
+            'related_anime_id'
+        )
+            ->withPivot('relation_type')
+            ->withTimestamps();
+    }
+
+    public function relatedFromAnimes(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            self::class,
+            'anime_relations',
+            'related_anime_id',
+            'anime_id'
+        )
+            ->withPivot('relation_type')
+            ->withTimestamps();
+    }
+
     public function coverImageUrl(): ?string
     {
         return $this->images->firstWhere('type', 'cover')?->image_url
