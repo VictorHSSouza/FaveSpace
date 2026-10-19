@@ -42,12 +42,29 @@ Route::group(['prefix' => 'v1'], function () {
             Route::get('/', [\App\Http\Controllers\Api\AnimeController::class, 'index']);
             Route::get('/search', [\App\Http\Controllers\Api\AnimeController::class, 'search']);
             Route::get('/all', [\App\Http\Controllers\Api\AnimeController::class, 'all']);
-            Route::get('/franchises/search', [\App\Http\Controllers\Api\AnimeController::class, 'searchFranchises']);
-            Route::get('/franchises', [\App\Http\Controllers\Api\AnimeController::class, 'franchises']);
-            Route::get('/franchises/{franchise}', [\App\Http\Controllers\Api\AnimeController::class, 'franchise']);
-            Route::get('/{anime}', [\App\Http\Controllers\Api\AnimeController::class, 'show']);
             Route::post('/import', [\App\Http\Controllers\Api\AnimeController::class, 'import'])
                 ->middleware(['permission:anime.import', 'throttle:import']);
+
+            Route::group(['prefix' => 'videos'], function () {
+                Route::get('/types', [\App\Http\Controllers\Api\AnimeVideoController::class, 'types']);
+                Route::get('/sources', [\App\Http\Controllers\Api\AnimeVideoController::class, 'sources']);
+                Route::get('/me', [\App\Http\Controllers\Api\AnimeVideoController::class, 'me']);
+                Route::get('/', [\App\Http\Controllers\Api\AnimeVideoController::class, 'index']);
+                Route::post('/', [\App\Http\Controllers\Api\AnimeVideoController::class, 'store']);
+                Route::get('/{animeVideo}', [\App\Http\Controllers\Api\AnimeVideoController::class, 'show']);
+                Route::put('/{animeVideo}', [\App\Http\Controllers\Api\AnimeVideoController::class, 'update']);
+                Route::patch('/{animeVideo}', [\App\Http\Controllers\Api\AnimeVideoController::class, 'update']);
+                Route::delete('/{animeVideo}', [\App\Http\Controllers\Api\AnimeVideoController::class, 'destroy']);
+            });
+
+            Route::group(['prefix' => 'franchises'], function () {
+                Route::get('/search', [\App\Http\Controllers\Api\AnimeController::class, 'searchFranchises']);
+                Route::get('/', [\App\Http\Controllers\Api\AnimeController::class, 'franchises']);
+                Route::get('/{franchise}/videos', [\App\Http\Controllers\Api\AnimeVideoController::class, 'byFranchise']);
+                Route::get('/{franchise}', [\App\Http\Controllers\Api\AnimeController::class, 'franchise']);
+            });
+
+            Route::get('/{anime}', [\App\Http\Controllers\Api\AnimeController::class, 'show']);
         })->middleware('permission:anime.view|anime.import');
 
         Route::group(['prefix' => 'character'], function () {
