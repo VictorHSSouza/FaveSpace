@@ -14,18 +14,16 @@ class AnimeListResource extends JsonResource
     {
         return [
             'id' => $this->id,
-            'user_id' => $this->user_id,
+            'franchise_list_id' => $this->franchise_list_id,
             'anime_id' => $this->anime_id,
             'status_id' => $this->status_id,
             'progress' => $this->progress,
             'score' => $this->score,
-            'favorite' => (bool) $this->favorite,
-            'is_public' => (bool) $this->is_public,
             'anime' => new AnimeResource($this->whenLoaded('anime')),
-            'status' => $this->whenLoaded('status', fn () => [
+            'status' => $this->whenLoaded('status', fn () => $this->status ? [
                 'id' => $this->status->id,
                 'status' => $this->status->status,
-            ]),
+            ] : null),
             'reviews' => $this->when(
                 $this->relationLoaded('reviews') || $this->relationLoaded('publicReviews'),
                 function () {
@@ -46,11 +44,6 @@ class AnimeListResource extends JsonResource
                 'score' => $score->score,
                 'created_at' => $score->created_at,
             ])),
-            'user' => $this->whenLoaded('user', fn () => [
-                'id' => $this->user->id,
-                'name' => $this->user->name,
-                'username' => $this->user->username,
-            ]),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\FeedItemResource;
-use App\Models\AnimeList;
+use App\Models\FranchiseList;
 use Illuminate\Http\Request;
 
 class FeedController extends Controller
@@ -17,7 +17,12 @@ class FeedController extends Controller
             return FeedItemResource::collection(collect());
         }
 
-        $items = AnimeList::with(['user', 'anime', 'status', 'publicReviews'])
+        $items = FranchiseList::with([
+            'user',
+            'franchise.representative.images',
+            'status',
+            'publicReviews',
+        ])
             ->whereIn('user_id', $followingIds)
             ->where('is_public', true)
             ->latest('updated_at')

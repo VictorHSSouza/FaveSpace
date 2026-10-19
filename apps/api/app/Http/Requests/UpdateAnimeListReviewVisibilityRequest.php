@@ -8,6 +8,10 @@ class UpdateAnimeListReviewVisibilityRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        if ($this->route('franchiseList')) {
+            return $this->user()->can('update', $this->route('franchiseList'));
+        }
+
         return $this->user()->can('update', $this->route('animeList'));
     }
 

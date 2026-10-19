@@ -12,17 +12,19 @@ class FranchiseResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $root = $this->resource['root'];
+        $franchise = $this->resource['franchise'];
+        $representative = $this->resource['representative'];
 
         return [
-            'id' => $root->id,
-            'franchise_id' => $root->franchise_id ?? $root->id,
-            'title' => $root->title,
-            'title_english' => $root->title_english,
-            'title_japanese' => $root->title_japanese,
-            'synopsis' => $root->synopsis,
-            'image' => $root->coverImageUrl(),
-            'source' => $root->source,
+            'id' => $franchise->id,
+            'franchise_id' => $franchise->id,
+            'title' => $franchise->title ?? $representative?->title,
+            'title_english' => $franchise->title_english ?? $representative?->title_english,
+            'title_japanese' => $representative?->title_japanese,
+            'synopsis' => $representative?->synopsis,
+            'image' => $representative?->coverImageUrl(),
+            'source' => $franchise->source,
+            'representative_anime_id' => $franchise->representative_anime_id,
             'seasons_count' => $this->resource['seasons_count'],
             'episodes_total' => $this->resource['episodes_total'],
             'score_average' => $this->resource['score_average'],
@@ -35,6 +37,10 @@ class FranchiseResource extends JsonResource
             'genres' => $this->resource['genres'],
             'tags' => $this->resource['tags'],
             'studios' => $this->resource['studios'],
+            'staff' => $this->when(
+                isset($this->resource['staff']) && $this->resource['staff']->isNotEmpty(),
+                fn () => $this->resource['staff']
+            ),
             'seasons' => $this->when(
                 array_key_exists('seasons', $this->resource),
                 fn () => AnimeResource::collection($this->resource['seasons'])

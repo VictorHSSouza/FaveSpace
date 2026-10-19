@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\FranchiseList;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class StoreFranchiseListRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()->can('create', FranchiseList::class);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'franchise_id' => [
+                'required',
+                'integer',
+                'exists:franchises,id',
+                Rule::unique('franchise_lists', 'franchise_id')->where(
+                    fn ($query) => $query->where('user_id', $this->user()->id)
+                ),
+            ],
+            'status_id' => ['nullable', 'exists:anime_list_status,id'],
+            'progress' => ['nullable', 'integer', 'min:0'],
+            'score' => ['nullable', 'numeric', 'min:0', 'max:10', 'decimal:0,1'],
+            'favorite' => ['sometimes', 'boolean'],
+            'is_public' => ['sometimes', 'boolean'],
+            'review' => ['nullable', 'string', 'max:1000'],
+        ];
+    }
+}

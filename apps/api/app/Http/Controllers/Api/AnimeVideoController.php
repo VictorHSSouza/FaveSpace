@@ -81,15 +81,15 @@ class AnimeVideoController extends Controller
     {
         $this->authorize('viewAny', AnimeVideo::class);
 
-        $root = $this->franchiseService->resolveRoot($franchise);
+        $franchiseModel = $this->franchiseService->resolve($franchise);
 
-        if (! $root) {
+        if (! $franchiseModel) {
             abort(404);
         }
 
         $videos = AnimeVideo::query()
             ->with(['type', 'source', 'user'])
-            ->where('franchise_id', $root->id)
+            ->where('franchise_id', $franchiseModel->id)
             ->where('is_public', true)
             ->latest()
             ->paginate(25);

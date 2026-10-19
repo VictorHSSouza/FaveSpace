@@ -5,7 +5,7 @@ namespace Database\Factories;
 use App\Models\Anime;
 use App\Models\AnimeList;
 use App\Models\AnimeListStatus;
-use App\Models\User;
+use App\Models\FranchiseList;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,13 +16,38 @@ class AnimeListFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => User::factory(),
-            'anime_id' => Anime::factory(),
-            'progress' => fake()->numberBetween(0, 100),
-            'score' => fake()->numberBetween(0, 10),
-            'favorite' => fake()->boolean(),
-            'is_public' => false,
-            'status_id' => AnimeListStatus::factory(),
+            'franchise_list_id' => FranchiseList::factory(),
+            'anime_id' => 0,
+            'progress' => null,
+            'score' => null,
+            'status_id' => null,
         ];
+    }
+
+    public function configure(): static
+    {
+        return $this->afterMaking(function (AnimeList $list) {
+            $franchiseList = FranchiseList::query()->find($list->franchise_list_id)
+                ?? FranchiseList::factory()->create();
+
+            $list->franchise_list_id = $franchiseList->id;
+
+            $anime = Anime::query()->where('franchise_id', $franchiseList->franchise_id)->first();
+            if (! $anime) {
+                $anime = Anime::factory()->create([
+                    'franchise_id' => $franchiseList->franchise_id,
+                ]);
+            }
+
+            $list->anime_id = $anime->id;
+        });
+    }
+
+    public function withStatus(string $status = 'Watching'): static
+    {
+        return $this->state(fn () => [
+            'status_id' => AnimeListStatus::query()->where('status', $status)->value('id')
+                ?? AnimeListStatus::factory(),
+        ]);
     }
 }

@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+
+class UpdateFranchiseListSeasonRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()->can('update', $this->route('franchiseList'));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'status_id' => ['sometimes', 'nullable', 'exists:anime_list_status,id'],
+            'progress' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'score' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10', 'decimal:0,1'],
+            'review' => ['nullable', 'string', 'max:1000'],
+            'review_is_public' => ['sometimes', 'boolean'],
+        ];
+    }
+}

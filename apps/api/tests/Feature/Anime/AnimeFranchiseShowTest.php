@@ -117,11 +117,13 @@ class AnimeFranchiseShowTest extends TestCase
 
         app(FranchiseService::class)->rebuild('jikan');
 
+        $franchiseId = $s1->fresh()->franchise_id;
+
         $response = $this->actingAs($user, 'sanctum')
-            ->getJson("/api/v1/anime/franchises/{$s1->id}");
+            ->getJson("/api/v1/anime/franchises/{$franchiseId}");
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.id', $s1->id);
+        $response->assertJsonPath('data.id', $franchiseId);
         $response->assertJsonPath('data.title', 'Franchise S1');
         $response->assertJsonPath('data.synopsis', 'Root synopsis');
         $response->assertJsonPath('data.seasons_count', 2);
@@ -144,11 +146,11 @@ class AnimeFranchiseShowTest extends TestCase
         $response->assertJsonPath('data.studios.0.name', 'MAPPA');
         $response->assertJsonPath('data.studios.0.is_main', true);
 
-        // Aceita id de temporada (não-root) e resolve a franquia
+        // Aceita id de temporada e resolve a franquia
         $viaSeason = $this->actingAs($user, 'sanctum')
             ->getJson("/api/v1/anime/franchises/{$s2->fresh()->id}");
         $viaSeason->assertStatus(200);
-        $viaSeason->assertJsonPath('data.id', $s1->id);
+        $viaSeason->assertJsonPath('data.id', $franchiseId);
         $viaSeason->assertJsonCount(2, 'data.seasons');
     }
 

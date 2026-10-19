@@ -42,9 +42,14 @@ class User extends Authenticatable
         ];
     }
 
+    public function franchiseLists()
+    {
+        return $this->hasMany(FranchiseList::class);
+    }
+
     public function animeLists()
     {
-        return $this->hasMany(AnimeList::class);
+        return $this->hasManyThrough(AnimeList::class, FranchiseList::class);
     }
 
     public function followers()

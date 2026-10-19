@@ -18,11 +18,13 @@ class AnimeListPolicy
             return false;
         }
 
-        if ($animeList->user_id === $user->id) {
+        $animeList->loadMissing('franchiseList');
+
+        if ($animeList->franchiseList?->user_id === $user->id) {
             return true;
         }
 
-        return (bool) $animeList->is_public;
+        return (bool) $animeList->franchiseList?->is_public;
     }
 
     public function create(User $user): bool
@@ -32,11 +34,17 @@ class AnimeListPolicy
 
     public function update(User $user, AnimeList $animeList): bool
     {
-        return $user->can('anime.view') && $animeList->user_id === $user->id;
+        $animeList->loadMissing('franchiseList');
+
+        return $user->can('anime.view')
+            && $animeList->franchiseList?->user_id === $user->id;
     }
 
     public function delete(User $user, AnimeList $animeList): bool
     {
-        return $user->can('anime.view') && $animeList->user_id === $user->id;
+        $animeList->loadMissing('franchiseList');
+
+        return $user->can('anime.view')
+            && $animeList->franchiseList?->user_id === $user->id;
     }
 }

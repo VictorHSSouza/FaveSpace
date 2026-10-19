@@ -27,7 +27,7 @@ class StoreAnimeListRequest extends FormRequest
             ],
             'status_id' => ['required', 'exists:anime_list_status,id'],
             'progress' => ['required', 'integer', 'min:0'],
-            'score' => ['required', 'integer', 'min:0', 'max:10'],
+            'score' => ['required', 'numeric', 'min:0', 'max:10', 'decimal:0,1'],
             'favorite' => ['required', 'boolean'],
             'is_public' => ['sometimes', 'boolean'],
             'review' => ['nullable', 'string', 'max:1000'],

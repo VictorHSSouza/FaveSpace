@@ -18,7 +18,7 @@ class AnimeListScore extends Model
     protected function casts(): array
     {
         return [
-            'score' => 'integer',
+            'score' => 'float',
         ];
     }
 

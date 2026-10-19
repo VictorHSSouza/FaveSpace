@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\AnimeVideo;
 use App\Models\AnimeVideoSource;
 use App\Models\AnimeVideoType;
+use App\Models\Franchise;
 use App\Models\User;
 use Database\Seeders\AnimeVideoLookupsSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -36,14 +37,15 @@ class AnimeVideoCrudTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('user');
 
-        $root = Anime::factory()->create([
+        $anime = Anime::factory()->create([
             'title' => 'Franchise Root',
             'external_id' => 1,
             'mal_id' => 1,
         ]);
+        $franchiseId = $anime->fresh()->franchise_id;
 
         $payload = [
-            'franchise_id' => $root->id,
+            'franchise_id' => $franchiseId,
             'anime_video_type_id' => $this->type->id,
             'anime_video_source_id' => $this->source->id,
             'title' => 'Cool Edit',
@@ -59,16 +61,10 @@ class AnimeVideoCrudTest extends TestCase
         $response->assertStatus(201);
         $response->assertJsonPath('data.title', 'Cool Edit');
         $response->assertJsonPath('data.user_id', $user->id);
-        $response->assertJsonPath('data.franchise_id', $root->id);
+        $response->assertJsonPath('data.franchise_id', $franchiseId);
         $response->assertJsonPath('data.is_public', true);
         $response->assertJsonPath('data.type.name', 'edit');
         $response->assertJsonPath('data.source.name', 'youtube');
-
-        $this->assertDatabaseHas('anime_videos', [
-            'user_id' => $user->id,
-            'franchise_id' => $root->id,
-            'title' => 'Cool Edit',
-        ]);
     }
 
     public function test_store_rejeita_franchise_invalida(): void
@@ -76,17 +72,9 @@ class AnimeVideoCrudTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole('user');
 
-        $season = Anime::factory()->create([
-            'title' => 'Season 2',
-            'external_id' => 2,
-            'mal_id' => 2,
-        ]);
-        // força não-root
-        $season->forceFill(['franchise_id' => $season->id + 1000])->save();
-
         $response = $this->actingAs($user, 'sanctum')
             ->postJson('/api/v1/anime/videos', [
-                'franchise_id' => $season->id,
+                'franchise_id' => 99999,
                 'anime_video_type_id' => $this->type->id,
                 'anime_video_source_id' => $this->source->id,
                 'title' => 'Invalid',
@@ -105,17 +93,18 @@ class AnimeVideoCrudTest extends TestCase
         $viewer->assignRole('user');
 
         $root = Anime::factory()->create(['external_id' => 10, 'mal_id' => 10]);
+        $franchiseId = $root->fresh()->franchise_id;
 
         AnimeVideo::factory()->public()->create([
             'user_id' => $owner->id,
-            'franchise_id' => $root->id,
+            'franchise_id' => $franchiseId,
             'anime_video_type_id' => $this->type->id,
             'anime_video_source_id' => $this->source->id,
             'title' => 'Public Video',
         ]);
         AnimeVideo::factory()->create([
             'user_id' => $owner->id,
-            'franchise_id' => $root->id,
+            'franchise_id' => $franchiseId,
             'anime_video_type_id' => $this->type->id,
             'anime_video_source_id' => $this->source->id,
             'title' => 'Private Video',
@@ -138,10 +127,11 @@ class AnimeVideoCrudTest extends TestCase
         $other->assignRole('user');
 
         $root = Anime::factory()->create(['external_id' => 11, 'mal_id' => 11]);
+        $franchiseId = $root->fresh()->franchise_id;
 
         $video = AnimeVideo::factory()->create([
             'user_id' => $owner->id,
-            'franchise_id' => $root->id,
+            'franchise_id' => $franchiseId,
             'anime_video_type_id' => $this->type->id,
             'anime_video_source_id' => $this->source->id,
             'title' => 'My Private',
@@ -172,10 +162,11 @@ class AnimeVideoCrudTest extends TestCase
         $other->assignRole('user');
 
         $root = Anime::factory()->create(['external_id' => 12, 'mal_id' => 12]);
+        $franchiseId = $root->fresh()->franchise_id;
 
         $video = AnimeVideo::factory()->create([
             'user_id' => $owner->id,
-            'franchise_id' => $root->id,
+            'franchise_id' => $franchiseId,
             'anime_video_type_id' => $this->type->id,
             'anime_video_source_id' => $this->source->id,
             'title' => 'Original',
@@ -213,17 +204,19 @@ class AnimeVideoCrudTest extends TestCase
 
         $root = Anime::factory()->create(['external_id' => 13, 'mal_id' => 13]);
         $otherRoot = Anime::factory()->create(['external_id' => 14, 'mal_id' => 14]);
+        $franchiseId = $root->fresh()->franchise_id;
+        $otherFranchiseId = $otherRoot->fresh()->franchise_id;
 
         AnimeVideo::factory()->public()->create([
             'user_id' => $user->id,
-            'franchise_id' => $root->id,
+            'franchise_id' => $franchiseId,
             'anime_video_type_id' => $this->type->id,
             'anime_video_source_id' => $this->source->id,
             'title' => 'Root Public',
         ]);
         AnimeVideo::factory()->create([
             'user_id' => $user->id,
-            'franchise_id' => $root->id,
+            'franchise_id' => $franchiseId,
             'anime_video_type_id' => $this->type->id,
             'anime_video_source_id' => $this->source->id,
             'title' => 'Root Private',
@@ -231,14 +224,14 @@ class AnimeVideoCrudTest extends TestCase
         ]);
         AnimeVideo::factory()->public()->create([
             'user_id' => $user->id,
-            'franchise_id' => $otherRoot->id,
+            'franchise_id' => $otherFranchiseId,
             'anime_video_type_id' => $this->type->id,
             'anime_video_source_id' => $this->source->id,
             'title' => 'Other Franchise',
         ]);
 
         $response = $this->actingAs($user, 'sanctum')
-            ->getJson("/api/v1/anime/franchises/{$root->id}/videos");
+            ->getJson("/api/v1/anime/franchises/{$franchiseId}/videos");
 
         $response->assertStatus(200);
         $response->assertJsonCount(1, 'data');

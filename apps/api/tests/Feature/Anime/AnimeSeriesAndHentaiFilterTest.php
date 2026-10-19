@@ -197,10 +197,9 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
         $s2->refresh();
         $s3->refresh();
 
-        $this->assertSame($s1->id, $s1->franchise_id);
-        $this->assertSame($s1->id, $s2->franchise_id);
-        $this->assertSame($s1->id, $s3->franchise_id);
-        $this->assertSame($standalone->id, $standalone->fresh()->franchise_id);
+        $this->assertSame($s1->franchise_id, $s2->franchise_id);
+        $this->assertSame($s1->franchise_id, $s3->franchise_id);
+        $this->assertNotSame($s1->franchise_id, $standalone->fresh()->franchise_id);
 
         $response = $this->actingAs($user, 'sanctum')->getJson('/api/v1/anime/franchises');
 
@@ -265,7 +264,6 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
         $this->artisan('anime:rebuild-franchises', ['--source' => 'jikan'])
             ->assertSuccessful();
 
-        $this->assertSame($a->id, $a->fresh()->franchise_id);
-        $this->assertSame($a->id, $b->fresh()->franchise_id);
+        $this->assertSame($a->fresh()->franchise_id, $b->fresh()->franchise_id);
     }
 }

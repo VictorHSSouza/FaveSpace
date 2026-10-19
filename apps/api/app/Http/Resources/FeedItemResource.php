@@ -22,18 +22,25 @@ class FeedItemResource extends JsonResource
 
         return [
             'id' => $this->id,
-            'type' => 'anime_list_update',
+            'type' => 'franchise_list_update',
             'user' => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
                 'username' => $this->user->username,
             ],
-            'anime' => new AnimeResource($this->whenLoaded('anime')),
-            'status' => $this->whenLoaded('status', fn () => [
+            'franchise' => $this->whenLoaded('franchise', fn () => [
+                'id' => $this->franchise->id,
+                'title' => $this->franchise->title,
+                'image' => $this->franchise->relationLoaded('representative')
+                    ? $this->franchise->representative?->coverImageUrl()
+                    : null,
+            ]),
+            'status' => $this->whenLoaded('status', fn () => $this->status ? [
                 'id' => $this->status->id,
                 'status' => $this->status->status,
-            ]),
-            'score' => $this->score,
+            ] : null),
+            'score' => $this->effectiveScore(),
+            'score_manual' => $this->scoreManual(),
             'progress' => $this->progress,
             'favorite' => (bool) $this->favorite,
             'review' => $latestReview?->review,

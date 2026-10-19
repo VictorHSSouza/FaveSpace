@@ -2,10 +2,10 @@
 
 namespace Database\Factories;
 
-use App\Models\Anime;
 use App\Models\AnimeVideo;
 use App\Models\AnimeVideoSource;
 use App\Models\AnimeVideoType;
+use App\Models\Franchise;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -20,7 +20,7 @@ class AnimeVideoFactory extends Factory
     {
         return [
             'user_id' => User::factory(),
-            'franchise_id' => Anime::factory(),
+            'franchise_id' => Franchise::factory(),
             'anime_video_type_id' => AnimeVideoType::factory(),
             'anime_video_source_id' => AnimeVideoSource::factory(),
             'title' => fake()->sentence(3),

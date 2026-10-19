@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
@@ -49,9 +50,18 @@ class Anime extends Model
     protected static function booted(): void
     {
         static::created(function (Anime $anime) {
-            if ($anime->franchise_id === null) {
-                $anime->forceFill(['franchise_id' => $anime->id])->saveQuietly();
+            if ($anime->franchise_id !== null) {
+                return;
             }
+
+            $franchise = Franchise::query()->create([
+                'source' => $anime->source,
+                'representative_anime_id' => $anime->id,
+                'title' => $anime->title,
+                'title_english' => $anime->title_english,
+            ]);
+
+            $anime->forceFill(['franchise_id' => $franchise->id])->saveQuietly();
         });
     }
 
@@ -71,9 +81,9 @@ class Anime extends Model
             });
     }
 
-    public function scopeFranchiseRoots(Builder $query): Builder
+    public function franchise(): BelongsTo
     {
-        return $query->whereColumn('id', 'franchise_id');
+        return $this->belongsTo(Franchise::class);
     }
 
     /**
@@ -176,123 +186,6 @@ class Anime extends Model
         $allowedSorts = ['title', 'score', 'popularity', 'start_date', 'season_year', 'episodes'];
         if (in_array($sort, $allowedSorts, true)) {
             $query->orderBy($sort, $order);
-        }
-
-        return $query;
-    }
-
-    /**
-     * Search filters applied to franchise roots (matches across franchise members for relations).
-     *
-     * @param  array<string, mixed>  $filters
-     */
-    public function scopeFranchiseSearch(Builder $query, array $filters): Builder
-    {
-        if (! empty($filters['q']) || ! empty($filters['title'])) {
-            $term = $filters['q'] ?? $filters['title'];
-            $query->where(function (Builder $builder) use ($term) {
-                $builder->where('title', 'like', "%{$term}%")
-                    ->orWhere('title_english', 'like', "%{$term}%")
-                    ->orWhere('title_japanese', 'like', "%{$term}%")
-                    ->orWhereHas('franchiseMembers', function (Builder $members) use ($term) {
-                        $members->where('title', 'like', "%{$term}%")
-                            ->orWhere('title_english', 'like', "%{$term}%")
-                            ->orWhere('title_japanese', 'like', "%{$term}%");
-                    });
-            });
-        }
-
-        foreach (['type', 'status', 'season'] as $exact) {
-            if (! empty($filters[$exact])) {
-                $value = $filters[$exact];
-                $query->whereHas('franchiseMembers', function (Builder $members) use ($exact, $value) {
-                    $members->where($exact, $value);
-                });
-            }
-        }
-
-        if (! empty($filters['season_year'])) {
-            $year = (int) $filters['season_year'];
-            $query->whereHas('franchiseMembers', fn (Builder $m) => $m->where('season_year', $year));
-        }
-
-        if (! empty($filters['year'])) {
-            $year = (int) $filters['year'];
-            $query->whereHas('franchiseMembers', function (Builder $members) use ($year) {
-                $members->where('season_year', $year)
-                    ->orWhereYear('start_date', $year);
-            });
-        }
-
-        if (! empty($filters['year_from'])) {
-            $yearFrom = (int) $filters['year_from'];
-            $query->whereHas('franchiseMembers', function (Builder $members) use ($yearFrom) {
-                $members->where('season_year', '>=', $yearFrom)
-                    ->orWhereYear('start_date', '>=', $yearFrom);
-            });
-        }
-
-        if (! empty($filters['year_to'])) {
-            $yearTo = (int) $filters['year_to'];
-            $query->whereHas('franchiseMembers', function (Builder $members) use ($yearTo) {
-                $members->where('season_year', '<=', $yearTo)
-                    ->orWhereYear('start_date', '<=', $yearTo);
-            });
-        }
-
-        if (isset($filters['score_min']) && $filters['score_min'] !== null && $filters['score_min'] !== '') {
-            $query->whereHas('franchiseMembers', fn (Builder $m) => $m->where('score', '>=', (float) $filters['score_min']));
-        }
-
-        if (isset($filters['score_max']) && $filters['score_max'] !== null && $filters['score_max'] !== '') {
-            $query->whereHas('franchiseMembers', fn (Builder $m) => $m->where('score', '<=', (float) $filters['score_max']));
-        }
-
-        if (isset($filters['episodes_min']) && $filters['episodes_min'] !== null && $filters['episodes_min'] !== '') {
-            $query->whereHas('franchiseMembers', fn (Builder $m) => $m->where('episodes', '>=', (int) $filters['episodes_min']));
-        }
-
-        $genres = $this->splitList($filters['genres'] ?? $filters['genre'] ?? null);
-        foreach ($genres as $genre) {
-            $query->whereHas('franchiseMembers.genres', function (Builder $builder) use ($genre) {
-                $builder->where('name', 'like', "%{$genre}%")
-                    ->orWhere('slug', 'like', "%{$genre}%");
-            });
-        }
-
-        $tags = $this->splitList($filters['tags'] ?? $filters['tag'] ?? null);
-        foreach ($tags as $tag) {
-            $query->whereHas('franchiseMembers.tags', function (Builder $builder) use ($tag) {
-                $builder->where('name', 'like', "%{$tag}%");
-            });
-        }
-
-        $studios = $this->splitList($filters['studios'] ?? $filters['studio'] ?? null);
-        foreach ($studios as $studio) {
-            $query->whereHas('franchiseMembers.studios', function (Builder $builder) use ($studio) {
-                $builder->where('name', 'like', "%{$studio}%");
-            });
-        }
-
-        if (isset($filters['seasons_min']) && $filters['seasons_min'] !== null && $filters['seasons_min'] !== '') {
-            $query->has('franchiseMembers', '>=', (int) $filters['seasons_min']);
-        }
-
-        if (isset($filters['seasons_max']) && $filters['seasons_max'] !== null && $filters['seasons_max'] !== '') {
-            $query->has('franchiseMembers', '<=', (int) $filters['seasons_max']);
-        }
-
-        $sort = $filters['sort'] ?? 'title';
-        $order = strtolower((string) ($filters['order'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
-
-        if ($sort === 'seasons_count') {
-            $query->withCount('franchiseMembers as seasons_count')
-                ->orderBy('seasons_count', $order);
-        } else {
-            $allowedSorts = ['title', 'score', 'popularity', 'start_date', 'season_year'];
-            if (in_array($sort, $allowedSorts, true)) {
-                $query->orderBy($sort, $order);
-            }
         }
 
         return $query;

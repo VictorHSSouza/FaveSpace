@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Franchise extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'source',
+        'representative_anime_id',
+        'title',
+        'title_english',
+    ];
+
+    protected $casts = [
+        'representative_anime_id' => 'integer',
+    ];
+
+    public function scopeForActiveProvider(Builder $query): Builder
+    {
+        return $query->where('source', config('services.anime.provider'));
+    }
+
+    public function representative(): BelongsTo
+    {
+        return $this->belongsTo(Anime::class, 'representative_anime_id');
+    }
+
+    public function animes(): HasMany
+    {
+        return $this->hasMany(Anime::class, 'franchise_id');
+    }
+
+    public function videos(): HasMany
+    {
+        return $this->hasMany(AnimeVideo::class, 'franchise_id');
+    }
+
+    public function lists(): HasMany
+    {
+        return $this->hasMany(FranchiseList::class);
+    }
+}

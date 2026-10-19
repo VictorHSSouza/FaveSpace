@@ -20,7 +20,7 @@ class UpdateAnimeListRequest extends FormRequest
         return [
             'status_id' => ['sometimes', 'exists:anime_list_status,id'],
             'progress' => ['sometimes', 'integer', 'min:0'],
-            'score' => ['sometimes', 'integer', 'min:0', 'max:10'],
+            'score' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10', 'decimal:0,1'],
             'favorite' => ['sometimes', 'boolean'],
             'is_public' => ['sometimes', 'boolean'],
             'review' => ['nullable', 'string', 'max:1000'],

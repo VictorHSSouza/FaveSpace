@@ -27,17 +27,21 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/feed', [\App\Http\Controllers\Api\FeedController::class, 'index']);
 
         Route::group(['prefix' => 'anime'], function () {
-            Route::group(['prefix' => 'list'], function () {
-                Route::get('/', [\App\Http\Controllers\Api\AnimeListController::class, 'index']);
-                Route::post('/', [\App\Http\Controllers\Api\AnimeListController::class, 'store']);
-                Route::put('/{animeList}', [\App\Http\Controllers\Api\AnimeListController::class, 'update']);
-                Route::patch('/{animeList}', [\App\Http\Controllers\Api\AnimeListController::class, 'update']);
-                Route::patch('/{animeList}/reviews/{review}', [\App\Http\Controllers\Api\AnimeListController::class, 'updateReviewVisibility']);
-                Route::delete('/{animeList}/reviews/{review}', [\App\Http\Controllers\Api\AnimeListController::class, 'destroyReview']);
-                Route::delete('/{animeList}', [\App\Http\Controllers\Api\AnimeListController::class, 'destroy']);
+            Route::group(['prefix' => 'lists'], function () {
+                Route::get('/', [\App\Http\Controllers\Api\FranchiseListController::class, 'index']);
+                Route::post('/', [\App\Http\Controllers\Api\FranchiseListController::class, 'store']);
+                Route::get('/{franchiseList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'show']);
+                Route::put('/{franchiseList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'update']);
+                Route::patch('/{franchiseList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'update']);
+                Route::delete('/{franchiseList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'destroy']);
+                Route::patch('/{franchiseList}/seasons/{animeList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'updateSeason']);
+                Route::patch('/{franchiseList}/reviews/{review}', [\App\Http\Controllers\Api\FranchiseListController::class, 'updateReviewVisibility']);
+                Route::delete('/{franchiseList}/reviews/{review}', [\App\Http\Controllers\Api\FranchiseListController::class, 'destroyReview']);
+                Route::patch('/{franchiseList}/seasons/{animeList}/reviews/{review}', [\App\Http\Controllers\Api\FranchiseListController::class, 'updateSeasonReviewVisibility']);
+                Route::delete('/{franchiseList}/seasons/{animeList}/reviews/{review}', [\App\Http\Controllers\Api\FranchiseListController::class, 'destroySeasonReview']);
             });
 
-            Route::get('/users/{user}/list', [\App\Http\Controllers\Api\AnimeListController::class, 'publicIndex']);
+            Route::get('/users/{user}/lists', [\App\Http\Controllers\Api\FranchiseListController::class, 'publicIndex']);
 
             Route::get('/', [\App\Http\Controllers\Api\AnimeController::class, 'index']);
             Route::get('/search', [\App\Http\Controllers\Api\AnimeController::class, 'search']);
