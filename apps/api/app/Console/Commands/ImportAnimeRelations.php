@@ -6,7 +6,6 @@ use App\Contracts\AnimeProvider;
 use App\Models\Anime;
 use App\Models\AnimeRelationImport;
 use App\Services\AnimeService;
-use App\Services\FranchiseService;
 use Illuminate\Console\Command;
 
 class ImportAnimeRelations extends Command
@@ -20,7 +19,7 @@ class ImportAnimeRelations extends Command
         parent::__construct();
     }
 
-    public function handle(AnimeService $animeService, FranchiseService $franchiseService): int
+    public function handle(AnimeService $animeService): int
     {
         $this->info('Importando relations do provider '.$this->provider->name.'...');
 
@@ -68,10 +67,8 @@ class ImportAnimeRelations extends Command
             'last_imported' => $anime->id,
         ]);
 
-        $franchiseService->rebuild(config('services.anime.provider'));
-
         $this->info(
-            "Relations: {$result['linked']} vínculo(s), {$result['created']} anime(s) criado(s). Franquias atualizadas."
+            "Relations: {$result['linked']} vínculo(s), {$result['created']} anime(s) criado(s)."
         );
 
         return self::SUCCESS;
