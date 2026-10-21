@@ -62,10 +62,10 @@ Route::group(['prefix' => 'v1'], function () {
             });
 
             Route::group(['prefix' => 'franchises'], function () {
-                Route::get('/search', [\App\Http\Controllers\Api\AnimeController::class, 'searchFranchises']);
-                Route::get('/', [\App\Http\Controllers\Api\AnimeController::class, 'franchises']);
+                Route::get('/search', [\App\Http\Controllers\Api\FranchiseController::class, 'search']);
+                Route::get('/', [\App\Http\Controllers\Api\FranchiseController::class, 'index']);
                 Route::get('/{franchise}/videos', [\App\Http\Controllers\Api\AnimeVideoController::class, 'byFranchise']);
-                Route::get('/{franchise}', [\App\Http\Controllers\Api\AnimeController::class, 'franchise']);
+                Route::get('/{franchise}', [\App\Http\Controllers\Api\FranchiseController::class, 'show']);
             });
 
             Route::get('/{anime}', [\App\Http\Controllers\Api\AnimeController::class, 'show']);

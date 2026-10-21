@@ -28,6 +28,16 @@ class Franchise extends Model
         return $query->where('source', config('services.anime.provider'));
     }
 
+    public function scopeWithoutHentai(Builder $query): Builder
+    {
+        return $query->whereDoesntHave('animes', function (Builder $builder) {
+            $builder->where(function (Builder $inner) {
+                $inner->where('is_adult', true)
+                    ->orWhereHas('genres', fn (Builder $g) => $g->whereRaw('LOWER(name) = ?', ['hentai']));
+            });
+        });
+    }
+
     public function representative(): BelongsTo
     {
         return $this->belongsTo(Anime::class, 'representative_anime_id');

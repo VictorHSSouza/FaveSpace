@@ -27,6 +27,8 @@ class FranchiseService
     /**
      * Rebuild franchises for a source. Franchise IDs stay stable when possible.
      *
+     * Uses query-builder rows (not Eloquent) to keep memory low on large catalogs.
+     *
      * @param  (callable(string): void)|null  $onProgress
      * @return int Number of animes updated
      */
@@ -36,15 +38,32 @@ class FranchiseService
         $progress = $onProgress ?? static fn (string $message) => null;
 
         $progress('Loading animes...');
-        $animes = Anime::query()
-            ->where('source', $source)
-            ->get(['id', 'external_id', 'start_date', 'title', 'title_english', 'franchise_id']);
+        /** @var array<int, object{id:int,external_id:?int,start_date:?string,title:?string,title_english:?string,franchise_id:?int}> $byId */
+        $byId = [];
+        $ids = [];
+        $memberCountByFranchise = [];
 
-        if ($animes->isEmpty()) {
+        foreach (
+            DB::table('animes')
+                ->where('source', $source)
+                ->orderBy('id')
+                ->select(['id', 'external_id', 'start_date', 'title', 'title_english', 'franchise_id'])
+                ->cursor()
+            as $row
+        ) {
+            $id = (int) $row->id;
+            $byId[$id] = $row;
+            $ids[] = $id;
+            if ($row->franchise_id) {
+                $fid = (int) $row->franchise_id;
+                $memberCountByFranchise[$fid] = ($memberCountByFranchise[$fid] ?? 0) + 1;
+            }
+        }
+
+        if ($ids === []) {
             return 0;
         }
 
-        $ids = $animes->pluck('id')->map(fn ($id) => (int) $id)->all();
         $idSet = array_fill_keys($ids, true);
         $parent = [];
         foreach ($ids as $id) {
@@ -68,13 +87,16 @@ class FranchiseService
         };
 
         $progress('Loading continuity relations...');
-        $edges = DB::table('anime_relations')
-            ->whereIn('relation_type', self::CONTINUITY_TYPES)
-            ->whereIn('anime_id', $ids)
-            ->get(['anime_id', 'related_anime_id', 'relation_type']);
-
         $prequelTargets = [];
-        foreach ($edges as $edge) {
+        foreach (
+            DB::table('anime_relations as r')
+                ->join('animes as a', 'a.id', '=', 'r.anime_id')
+                ->where('a.source', $source)
+                ->whereIn('r.relation_type', self::CONTINUITY_TYPES)
+                ->select(['r.anime_id', 'r.related_anime_id', 'r.relation_type'])
+                ->cursor()
+            as $edge
+        ) {
             $from = (int) $edge->anime_id;
             $to = (int) $edge->related_anime_id;
             if (! isset($idSet[$to])) {
@@ -85,29 +107,26 @@ class FranchiseService
                 $prequelTargets[$from] = true;
             }
         }
+        unset($idSet);
 
         $components = [];
         foreach ($ids as $id) {
             $components[$find($id)][] = $id;
         }
+        unset($ids, $parent);
 
         $progress('Resolving '.count($components).' franchise component(s)...');
-        $byId = $animes->keyBy('id');
 
-        /** @var array<int, Franchise> $franchisesById */
-        $franchisesById = Franchise::query()
-            ->where('source', $source)
-            ->get()
-            ->keyBy('id')
-            ->all();
-
-        /** @var array<int, int> $memberCountByFranchise */
-        $memberCountByFranchise = [];
-        foreach ($animes as $anime) {
-            if ($anime->franchise_id) {
-                $fid = (int) $anime->franchise_id;
-                $memberCountByFranchise[$fid] = ($memberCountByFranchise[$fid] ?? 0) + 1;
-            }
+        /** @var array<int, object{id:int,representative_anime_id:?int,title:?string,title_english:?string}> $franchisesById */
+        $franchisesById = [];
+        foreach (
+            DB::table('franchises')
+                ->where('source', $source)
+                ->select(['id', 'representative_anime_id', 'title', 'title_english'])
+                ->cursor()
+            as $row
+        ) {
+            $franchisesById[(int) $row->id] = $row;
         }
 
         $updates = 0;
@@ -118,11 +137,11 @@ class FranchiseService
 
         foreach ($components as $members) {
             $representativeId = $this->pickRepresentative($members, $byId, $prequelTargets);
-            $representative = $byId->get($representativeId);
+            $representative = $byId[$representativeId] ?? null;
 
             $existingFranchiseIds = [];
             foreach ($members as $memberId) {
-                $fid = $byId->get($memberId)?->franchise_id;
+                $fid = $byId[$memberId]->franchise_id ?? null;
                 if ($fid) {
                     $existingFranchiseIds[(int) $fid] = true;
                 }
@@ -130,32 +149,44 @@ class FranchiseService
             $existingFranchiseIds = array_keys($existingFranchiseIds);
 
             $franchise = null;
+            $franchiseId = null;
             if (count($existingFranchiseIds) === 1) {
-                $franchise = $franchisesById[$existingFranchiseIds[0]] ?? null;
+                $franchiseId = $existingFranchiseIds[0];
+                $franchise = $franchisesById[$franchiseId] ?? null;
             } elseif ($existingFranchiseIds !== []) {
                 usort($existingFranchiseIds, function (int $a, int $b) use ($memberCountByFranchise) {
                     return ($memberCountByFranchise[$b] ?? 0) <=> ($memberCountByFranchise[$a] ?? 0);
                 });
-                $franchise = $franchisesById[$existingFranchiseIds[0]] ?? null;
+                $franchiseId = $existingFranchiseIds[0];
+                $franchise = $franchisesById[$franchiseId] ?? null;
             }
 
             if (! $franchise) {
-                $franchise = Franchise::query()->create([
+                $franchiseId = (int) DB::table('franchises')->insertGetId([
                     'source' => $source,
                     'representative_anime_id' => $representativeId,
-                    'title' => $representative?->title,
-                    'title_english' => $representative?->title_english,
+                    'title' => $representative->title ?? null,
+                    'title_english' => $representative->title_english ?? null,
+                    'created_at' => $now,
+                    'updated_at' => $now,
                 ]);
-                $franchisesById[$franchise->id] = $franchise;
+                $franchise = (object) [
+                    'id' => $franchiseId,
+                    'representative_anime_id' => $representativeId,
+                    'title' => $representative->title ?? null,
+                    'title_english' => $representative->title_english ?? null,
+                ];
+                $franchisesById[$franchiseId] = $franchise;
             } else {
-                $newTitle = $representative?->title ?? $franchise->title;
-                $newTitleEnglish = $representative?->title_english ?? $franchise->title_english;
+                $franchiseId = (int) $franchise->id;
+                $newTitle = $representative->title ?? $franchise->title;
+                $newTitleEnglish = $representative->title_english ?? $franchise->title_english;
                 if (
                     (int) $franchise->representative_anime_id !== $representativeId
                     || $franchise->title !== $newTitle
                     || $franchise->title_english !== $newTitleEnglish
                 ) {
-                    $franchiseMetaUpdates[$franchise->id] = [
+                    $franchiseMetaUpdates[$franchiseId] = [
                         'representative_anime_id' => $representativeId,
                         'title' => $newTitle,
                         'title_english' => $newTitleEnglish,
@@ -169,53 +200,73 @@ class FranchiseService
 
             $needsAnimeUpdate = false;
             foreach ($members as $memberId) {
-                if ((int) ($byId->get($memberId)?->franchise_id) !== (int) $franchise->id) {
+                if ((int) ($byId[$memberId]->franchise_id ?? 0) !== $franchiseId) {
                     $needsAnimeUpdate = true;
                     break;
                 }
             }
 
             if ($needsAnimeUpdate) {
-                $animeIdsByFranchise[$franchise->id] = array_merge(
-                    $animeIdsByFranchise[$franchise->id] ?? [],
+                $animeIdsByFranchise[$franchiseId] = array_merge(
+                    $animeIdsByFranchise[$franchiseId] ?? [],
                     $members
                 );
                 $updates += count($members);
             }
 
-            $touchedFranchiseIds[$franchise->id] = true;
+            $touchedFranchiseIds[$franchiseId] = true;
         }
+
+        unset($components, $byId, $franchisesById, $memberCountByFranchise, $prequelTargets);
 
         $progress('Updating franchise metadata ('.count($franchiseMetaUpdates).')...');
         foreach ($franchiseMetaUpdates as $franchiseId => $payload) {
-            Franchise::query()->whereKey($franchiseId)->update($payload);
+            DB::table('franchises')->where('id', $franchiseId)->update($payload);
         }
+        unset($franchiseMetaUpdates);
 
         $progress('Updating anime franchise_id ('.count($animeIdsByFranchise).' group(s))...');
         foreach ($animeIdsByFranchise as $franchiseId => $memberIds) {
             foreach (array_chunk($memberIds, 500) as $chunk) {
-                Anime::query()
+                DB::table('animes')
                     ->whereIn('id', $chunk)
                     ->update(['franchise_id' => $franchiseId]);
             }
         }
+        unset($animeIdsByFranchise);
 
         $progress('Syncing season stubs...');
-        $franchiseIdsWithLists = FranchiseList::query()
-            ->whereIn('franchise_id', array_keys($touchedFranchiseIds))
-            ->distinct()
-            ->pluck('franchise_id');
+        if (DB::table('franchise_lists')->exists()) {
+            $listFranchiseIds = DB::table('franchise_lists')
+                ->distinct()
+                ->pluck('franchise_id');
 
-        foreach ($franchiseIdsWithLists as $franchiseId) {
-            $this->syncSeasonStubsForFranchise((int) $franchiseId);
+            foreach ($listFranchiseIds as $franchiseId) {
+                if (isset($touchedFranchiseIds[(int) $franchiseId])) {
+                    $this->syncSeasonStubsForFranchise((int) $franchiseId);
+                }
+            }
         }
+        unset($touchedFranchiseIds);
 
         $progress('Cleaning orphan franchises...');
-        Franchise::query()
+        DB::table('franchises')
             ->where('source', $source)
-            ->whereDoesntHave('animes')
-            ->whereDoesntHave('lists')
-            ->whereDoesntHave('videos')
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('animes')
+                    ->whereColumn('animes.franchise_id', 'franchises.id');
+            })
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('franchise_lists')
+                    ->whereColumn('franchise_lists.franchise_id', 'franchises.id');
+            })
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))
+                    ->from('anime_videos')
+                    ->whereColumn('anime_videos.franchise_id', 'franchises.id');
+            })
             ->delete();
 
         return $updates;
@@ -223,10 +274,10 @@ class FranchiseService
 
     /**
      * @param  list<int>  $members
-     * @param  \Illuminate\Support\Collection<int, Anime>  $byId
+     * @param  array<int, object>  $byId
      * @param  array<int, true>  $prequelTargets
      */
-    private function pickRepresentative(array $members, $byId, array $prequelTargets): int
+    private function pickRepresentative(array $members, array $byId, array $prequelTargets): int
     {
         $candidates = array_values(array_filter(
             $members,
@@ -238,11 +289,11 @@ class FranchiseService
         }
 
         usort($candidates, function (int $a, int $b) use ($byId) {
-            $animeA = $byId->get($a);
-            $animeB = $byId->get($b);
+            $animeA = $byId[$a] ?? null;
+            $animeB = $byId[$b] ?? null;
 
-            $dateA = $animeA?->start_date?->format('Y-m-d') ?? '9999-99-99';
-            $dateB = $animeB?->start_date?->format('Y-m-d') ?? '9999-99-99';
+            $dateA = $animeA?->start_date ? substr((string) $animeA->start_date, 0, 10) : '9999-99-99';
+            $dateB = $animeB?->start_date ? substr((string) $animeB->start_date, 0, 10) : '9999-99-99';
 
             if ($dateA !== $dateB) {
                 return $dateA <=> $dateB;
