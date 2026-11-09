@@ -146,12 +146,10 @@ class AnimeFranchiseShowTest extends TestCase
         $response->assertJsonPath('data.studios.0.name', 'MAPPA');
         $response->assertJsonPath('data.studios.0.is_main', true);
 
-        // Aceita id de temporada e resolve a franquia
+        // IDs de anime nao sao aliases de IDs de franquia.
         $viaSeason = $this->actingAs($user, 'sanctum')
             ->getJson("/api/v1/anime/franchises/{$s2->fresh()->id}");
-        $viaSeason->assertStatus(200);
-        $viaSeason->assertJsonPath('data.id', $franchiseId);
-        $viaSeason->assertJsonCount(2, 'data.seasons');
+        $viaSeason->assertStatus(404);
     }
 
     public function test_franchise_inexistente_retorna_404(): void

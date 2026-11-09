@@ -1,0 +1,303 @@
+# Plano de evolução da API FaveSpace
+
+Data de referência: 26/10/2026. Status: etapas técnicas e MVP social implementados e validados localmente. A autorização do uso público do AniList permanece pendente.
+
+## Objetivo e contexto
+
+Consolidar uma API Laravel para uma rede social sobre gostos pessoais, começando por animes. O catálogo vem de um provider externo, atualmente AniList; autenticação com Sanctum e permissões com Spatie. Preservar a separação entre dados de catálogo e conteúdo dos usuários.
+
+A análise encontrou contratos de providers, DTOs, services, Form Requests, Resources, policies, factories e testes. O domínio organiza listas por franquia, com entradas por anime/temporada, reviews e histórico de notas. O usuário autorizou a implementação do plano e confirmou comentários, curtidas, compartilhamentos e restrição total do catálogo adulto nesta fase.
+
+A proposta original derivou da revisão do código. A implementação acrescenta testes de regressão e registra as validações abaixo; não representa uma auditoria completa nem validação de infraestrutura de produção.
+
+Todos os caminhos abaixo são relativos a `apps/api`. Arquivos novos são propostas e precisam ser definidos no detalhamento da respectiva etapa.
+
+## Decisões da implementação autorizada
+
+- Cliente inicial: site próprio, seguido de aplicativo e exposição seletiva da API. Autenticação por sessão/CSRF para a SPA e Bearer para clientes sem origem stateful. Tokens duram 30 dias por padrão, com configuração em minutos e múltiplos dispositivos.
+- Banco local confirmado como PostgreSQL. O usuário informou que as migrations só rodaram localmente. Nenhum dado local foi apagado e as novas migrations não foram aplicadas ao schema da aplicação nesta entrega; testes PostgreSQL usam schema temporário removido ao final.
+- Sessões, fila e cache compartilhado: banco de dados. Logout global e mudanças de senha revogam tokens e sessões de banco. Escritas sociais novas exigem e-mail verificado; não foi acrescentada essa exigência indiscriminadamente às rotas antigas.
+- AniList mantido como implementação disponível; uso público ainda sem autorização. Coleta agendada fica desligada por padrão, e chamadas AniList em produção exigem a configuração explícita de aprovação após resolver a pendência externa. Não houve contato com o provider nem troca automática de fonte.
+- Busca vazia: `200` com coleção vazia. Personagens usam Resource e envelope paginado uniforme. Rotas de franquia aceitam apenas ID de franquia. Importações HTTP retornam `202`, com status e cancelamento restritos ao solicitante autorizado.
+- Paginação por página, 25 itens. Históricos embutidos limitados a 10 registros por relação e históricos completos em endpoints paginados próprios. O feed mantém estado recente de listas; alterações em temporadas atualizam a data da lista.
+- Conteúdo adulto identificado por flag/gênero fica restrito inclusive no detalhe, relações, listas, vídeos e interações; franquias com membros adultos ficam ocultas como um todo. Texto dos usuários depende também de denúncia/moderação e renderização segura no frontend.
+- MVP social: comentários em reviews de franquia/temporada, uma camada de respostas, marcação de spoiler em comentários, curtidas e compartilhamento idempotente de referência pública. Compartilhar não copia texto nem publica externamente; um feed específico de compartilhamentos não faz parte desta versão.
+- Bloqueio nos dois sentidos remove follows e restringe leitura/interação. Denúncias são moderadas por `users.manage`, com resolução/descarte e ocultação. Notificações internas de interações guardam IDs e revalidam visibilidade na entrega/leitura.
+- Execuções de importação ficam armazenadas sem expurgo automático nesta versão. Retentativas são limitadas, timeout do job é 60 segundos e o padrão de reserva da fila de banco é 90 segundos. Política de retenção para produção pode ser ajustada posteriormente.
+
+## Forma de execução
+
+- A implementação das etapas foi autorizada no conjunto pelo pedido “Implemente o planejamento”. Alterações fora deste escopo, publicação, contato externo e execução contra dados reais continuam separados da implementação local.
+- Cada etapa deve produzir uma alteração revisável e validável. As dependências indicam pré-requisitos; etapas sem dependência podem ser executadas separadamente, sem exigir uma grande refatoração conjunta.
+- Antes de implementar, reler o `AGENTS.md`, as regras e skills aplicáveis e conferir versões instaladas. Resolver decisões que mudem contrato, dados ou comportamento de produto antes da implementação dependente.
+- Registrar por etapa: status, decisões aprovadas, arquivos efetivamente alterados, validações executadas e pendências. Não marcar testes planejados como executados.
+- Usar testes focados no comportamento e nas falhas relevantes, com factories e serviços externos simulados. Confirmar o ambiente de testes isolado antes de rodar testes que alterem dados; o `phpunit.xml` prevê SQLite em memória.
+- Rodar os testes pertinentes e o formatador exigido pelo projeto quando houver mudanças PHP. Ampliar a validação quando houver impacto compartilhado ou falhas que justifiquem isso.
+- Não executar migrations contra bancos com dados reais nesta fase. Avaliar preservação e recuperação dos dados antes de autorizar mudanças de esquema.
+- Ao concluir uma etapa, apresentar evidências e atualizar este plano. Novas funcionalidades sociais devem ser divididas em entregas menores antes de sua execução.
+
+## Prioridades e sequência sugerida
+
+P0: corrigir exposição de dados e esclarecer a viabilidade do provider. P1: proteger contas e estabilizar persistência e importação. P2: melhorar desempenho, contratos e manutenção. P3: ampliar a interação social.
+
+| Etapa | Prioridade | Entrega | Dependências | Status |
+| --- | --- | --- | --- | --- |
+| 01 | P0 | Privacidade das reviews | Nenhuma | Implementada e validada localmente |
+| 02 | P0 | Decisão sobre uso do provider | Autorização antes da publicação | Pendente externa; controles implementados |
+| 03 | P1 | Tokens, cadastro e proteção de login | Clientes definidos acima | Implementada e validada localmente |
+| 04 | P1 | Recuperação de conta e verificação de e-mail | 03 | Implementada e validada localmente |
+| 05 | P1 | Validação e erros de importação | Sem ampliar coleta pública enquanto 02 estiver pendente | Implementada e validada localmente |
+| 06 | P1 | Controle compartilhado de chamadas externas | 05; execução pública condicionada à 02 | Implementada e validada localmente |
+| 07 | P1 | Persistência consistente e consultas sem escrita | Coordenada com 05 e 06 | Implementada e validada localmente |
+| 08 | P1 | Segurança das migrations e atualização de dados | PostgreSQL local confirmado | Implementada e validada localmente |
+| 09 | P2 | Paginação e consultas eficientes | 01 | Implementada e validada localmente |
+| 10 | P2 | Organização, contratos e documentação | Contratos definidos acima | Implementada e validada localmente |
+| 11 | P2 | Regras de conteúdo e URLs | Restrição total aprovada | Implementada e validada localmente |
+| 12 | P3 | Conversa, moderação e atividades sociais | MVP definido acima | Implementada e validada localmente |
+
+## 01 — Corrigir privacidade de reviews
+
+**Objetivo:** impedir que outra pessoa obtenha reviews privadas ao consultar uma lista pública, incluindo reviews das temporadas. O detalhe atualmente carrega `reviews` e `seasons.reviews`, e os Resources serializam essas relações sem distinguir o proprietário do visitante.
+
+**Arquivos envolvidos:** `app/Http/Controllers/Api/FranchiseListController.php`; `app/Http/Resources/FranchiseListResource.php`; `app/Http/Resources/AnimeListResource.php`; `app/Policies/FranchiseListPolicy.php`; relações de reviews em `app/Models/FranchiseList.php` e `app/Models/AnimeList.php`; `tests/Feature/AnimeList/FranchiseListCrudTest.php`. Conferir também `app/Http/Resources/FeedItemResource.php` e `tests/Feature/Feed/FeedTest.php`.
+
+**Critérios de aceite:**
+
+- Proprietário autorizado continua vendo suas próprias reviews públicas e privadas.
+- Outro usuário autorizado vê somente reviews públicas, tanto da franquia quanto das temporadas, no detalhe e na listagem pública.
+- Lista privada permanece inacessível a terceiros; requisições sem autenticação seguem protegidas.
+- Alterar IDs de lista, temporada ou review não permite editar ou excluir conteúdo de outra pessoa ou de outro vínculo.
+- O feed não revela textos privados, e a correção preserva os demais campos e contratos existentes.
+
+**Testes:** reproduzir a exposição no detalhe com dois usuários e reviews de ambas as visibilidades; verificar IDs e textos ausentes na resposta; cobrir lista privada, proprietário, visitante e ausência de autenticação; testar vínculos aninhados incorretos nas operações de escrita. Executar os testes de listas e feed afetados.
+
+**Decisões adotadas e pendências:** Manter `403` para leitura de lista privada e `404` para vínculos aninhados incorretos. Correção implementada sem liberar leitura anônima; os testes de regressão reproduziram e impediram o vazamento.
+
+## 02 — Validar a estratégia de uso do provider
+
+**Objetivo:** decidir uma fonte e uma estratégia de obtenção de dados compatíveis com o produto antes de ampliar a coleta ou publicar a aplicação. O importador percorre anos desde 1917, e o agendamento reinicia importações semanalmente.
+
+**Arquivos envolvidos para avaliação:** `app/Contracts/AnimeProvider.php`; `app/Contracts/CharacterProvider.php`; `app/Services/AniListClient.php`, `JikanClient.php` e `MyAnimeListClient.php`; `app/Providers/AppServiceProvider.php`; `app/Console/Commands/Import*.php` e `ResetImport*.php`; `routes/console.php`; `config/services.php`; `.env.example`. Registrar a decisão neste plano antes de propor alterações nesses arquivos.
+
+**Critérios de aceite:** documentar a fonte escolhida, finalidade de uso, condições aplicáveis, limites de coleta/armazenamento e necessidade de autorização. Definir atualização incremental, sob demanda ou outra estratégia permitida. Considerar o impacto sobre identificadores e listas existentes se houver troca de fonte.
+
+**Testes/validação:** conferir as condições oficiais atuais e o comportamento dos contratos existentes; testar mapeamento e identidade com respostas simuladas se uma mudança de provider for aprovada. Não iniciar coleta real como forma de validação.
+
+**Decisões adotadas e pendências:** O usuário confirmou produto público sem autorização. A autorização/compatibilidade do AniList continua pendente externa. Controles técnicos impedem chamadas em produção sem confirmação operacional e desativam coleta agendada por padrão; isso não substitui autorização do provider.
+
+Referências consultadas na análise, a reconfirmar nesta etapa: [termos do AniList](https://docs.anilist.co/guide/terms-of-use) e [limites de requisição](https://docs.anilist.co/guide/rate-limiting). O enquadramento do projeto ainda precisa ser esclarecido; este plano não representa autorização do provider.
+
+## 03 — Fortalecer tokens, cadastro e login
+
+**Objetivo:** definir o ciclo de acesso da conta e evitar cadastro parcial. Hoje o Sanctum tem expiração global `null`, o login emite novos tokens e o cadastro cria usuário antes de atribuir a role, sem transação explícita.
+
+**Arquivos envolvidos:** `app/Http/Controllers/Api/AuthController.php`; `app/Models/User.php`; `config/sanctum.php`; `app/Providers/AppServiceProvider.php`; `bootstrap/app.php`; `routes/api.php`; `tests/Feature/AuthTest.php`; `tests/Feature/Auth/AuthThrottleTest.php`. Form Requests de autenticação e endpoints de gestão de acessos, se aprovados, serão novos.
+
+**Critérios de aceite:** cadastro, role e token ficam consistentes diante de falhas; tokens possuem política explícita de validade; logout revoga o acesso correto; usuário pode revogar todos os acessos por um fluxo definido; proteção de login considera IP e conta sem permitir bloqueio indiscriminado de usuários; erros não revelam credenciais.
+
+**Testes:** token válido, expirado e revogado; logout e revogação global; falha na atribuição de role sem usuário parcialmente criado; credenciais inválidas; limites por IP e conta; preservação de permissões e proteção das rotas.
+
+**Decisões adotadas e pendências:** SPA própria com sessão/CSRF e suporte Bearer aos futuros clientes. Tokens com validade configurável de 30 dias, múltiplos dispositivos e expiração global também aplicada aos antigos. Cadastro transacional, logout atual/global e limitação por IP mais conta/IP implementados.
+
+## 04 — Completar recuperação de conta e verificação de e-mail
+
+**Objetivo:** permitir recuperar e alterar senha e comprovar controle do e-mail.
+
+**Arquivos envolvidos:** `app/Models/User.php`; `app/Http/Controllers/Api/AuthController.php`; `routes/api.php`; `config/auth.php`; `config/mail.php`; `.env.example`; tabela `password_reset_tokens` prevista na migration inicial de usuários. Novos Requests, notificações, controllers e testes de autenticação serão definidos conforme os fluxos aprovados.
+
+**Critérios de aceite:** recuperação com token temporário e de uso único; alteração autenticada com validação apropriada; verificação e reenvio de e-mail protegidos; respostas de recuperação não enumeram contas; revogação de acessos segue política definida.
+
+**Testes:** token inválido, vencido e reutilizado; senha incorreta no fluxo autenticado; URLs de verificação inválidas/expiradas; reenvio limitado; notificações simuladas; rotas que exigirem e-mail verificado.
+
+**Decisões adotadas e pendências:** Notificações de e-mail em fila; recuperação usa FRONTEND_URL/reset-password. Troca/recuperação revogam todos os acessos. Novas escritas sociais exigem e-mail verificado. Serviço real de e-mail e frontend são configuração/entrega posteriores.
+
+## 05 — Validar entradas e padronizar falhas de importação
+
+**Objetivo:** rejeitar parâmetros inválidos e traduzir indisponibilidade do provider em respostas previsíveis. Os controllers capturam falhas de conexão, enquanto o client AniList também lança `RuntimeException` para falhas HTTP/GraphQL.
+
+**Arquivos envolvidos:** `app/Http/Controllers/Api/AnimeController.php` e `CharacterController.php`; `app/Services/AniListClient.php`; `app/Services/AnimeService.php` e `CharacterService.php`; comandos de importação; `config/services.php`; novos Form Requests e exceções, se necessários. Testes: `tests/Feature/Anime/ImportAnimesTest.php`, `AniListClientTest.php` e `tests/Feature/Character/AniListCharacterImportTest.php`.
+
+**Critérios de aceite:** `page`, `limit` e identificadores têm limites explícitos; valor inválido gera `422` sem chamada externa; definir a precedência entre limite enviado e limite configurado; diferenciar fim de catálogo, entidade ausente e falha externa; falhas conhecidas não escapam como `500` genérico; preservar permissões e throttle das importações.
+
+**Testes:** entradas ausentes, negativas, inválidas e acima do limite; timeout, HTTP `429`, `5xx`, erros GraphQL com HTTP `200`, payload inesperado e catálogo vazio; usuário sem permissão; progresso preservado quando houver falha.
+
+**Decisões adotadas e pendências:** `page` positivo limitado a 100000; `limit` entre 1 e 25, com valor explícito prevalecendo sobre o padrão. Identificadores positivos e alias `mal_id` exclusivo. HTTP enfileira e acompanha status; falhas externas mantêm mensagem pública genérica. Retornos internos sentinela foram preservados para evitar refatoração desnecessária.
+
+## 06 — Coordenar requisições e executar importações em fila
+
+**Objetivo:** compartilhar o orçamento de chamadas entre animes, personagens, relações e entradas HTTP, respeitando limites do provider e permitindo acompanhamento da execução.
+
+**Arquivos envolvidos:** clients e services de importação; `app/Console/Commands/Import*.php`; `routes/console.php`; controllers de importação; `config/queue.php`; `config/cache.php`; models `AnimeImport`, `CharacterImport` e `AnimeRelationImport`. Jobs, armazenamento de acompanhamento e endpoint de status são propostas a detalhar; migrations somente se necessárias.
+
+**Critérios de aceite:** controle compartilhado funciona entre processos; respeitar `Retry-After` e headers pertinentes; retentativas limitadas, com espera progressiva; execução repetida não duplica dados; retomada preserva progresso; importação HTTP retorna `202` com identificador e consulta de status protegida; falhas definitivas ficam observáveis sem dados sensíveis.
+
+**Testes:** HTTP e filas simulados; contenção pelo mesmo orçamento; retentativas e esgotamento; retomada e execução repetida; status acessível somente ao usuário/perfil autorizado. Validar concorrência com infraestrutura equivalente à escolhida, além dos testes unitários.
+
+**Decisões adotadas e pendências:** Cache compartilhado e fila de banco. Orçamento AniList padrão de 30/min, cooldown compartilhado e Retry-After. Jobs com timeout de 60s, até 20 tentativas, exclusão mútua e estado persistido por página. Execuções mantidas sem expurgo automático; cancelamento não desfaz páginas gravadas. Carga real de múltiplos workers em produção não foi exercitada.
+
+## 07 — Garantir consistência de catálogo e remover escrita em GET
+
+**Objetivo:** impedir importações parcialmente persistidas e retirar a criação de temporadas do detalhe de listas. Atualmente `show()` chama sincronização que pode criar entradas para todas as listas da franquia.
+
+**Arquivos envolvidos:** `app/Services/AnimeService.php`; `CharacterService.php`; `FranchiseService.php`; `FranchiseListService.php`; `app/Http/Controllers/Api/FranchiseListController.php`; fluxo de reconstrução/importação; testes de importação e `tests/Feature/AnimeList/FranchiseListCrudTest.php`.
+
+**Critérios de aceite:** definir transação por entidade e suas relações, sem manter chamadas de rede dentro de transações longas; consultas GET não criam nem atualizam registros de domínio; sincronização ocorre em fluxo explícito de atualização; repetição e concorrência não geram temporadas duplicadas; notas, reviews e IDs referenciados por usuários são preservados.
+
+**Testes:** falha entre gravação da entidade e relações com rollback; repetição da importação; GET com temporadas faltantes sem alteração de dados; sincronização após novo anime; concorrência e preservação de vínculos no rebuild.
+
+**Decisões adotadas e pendências:** Transação por entidade e relações, sem chamada de rede dentro da transação. GET não sincroniza temporadas; sincronização permanece em criação/atualização/rebuild explícitos e usa criação idempotente. Preservada a regra existente de listas concluídas; atualização de temporada também toca a lista para o feed.
+
+## 08 — Revisar migrations e preservação de dados
+
+**Objetivo:** validar instalação limpa e atualização de bases existentes. A reorganização das listas descarta entradas sem franquia e não possui reversão completa no `down()`.
+
+**Arquivos envolvidos:** `database/migrations/2026_10_18_233936_create_franchises_and_repoint_franchise_ids.php`; `2026_10_18_234004_create_franchise_lists_and_rework_anime_lists.php`; `2026_10_19_003010_remove_user_and_visibility_from_anime_lists.php`; `2026_10_19_003431_change_list_scores_to_decimal.php`; migrations anteriores relacionadas; `database/seeders`; testes específicos de migração a definir.
+
+**Critérios de aceite:** instalação limpa com seeders funciona; atualização preserva usuários, listas, notas e reviews ou identifica explicitamente exceções aprovadas; não há descarte silencioso de registros sem franquia; chaves estrangeiras e unicidade permanecem válidas; recuperação/rollback tem procedimento verificável e limitações documentadas.
+
+**Testes:** banco descartável vazio e base representativa do esquema anterior, incluindo entradas sem franquia, reviews privadas e notas decimais; validar no mecanismo de produção escolhido, além de SQLite quando pertinente; testar rollback suportado ou restauração prevista.
+
+**Decisões adotadas e pendências:** PostgreSQL local confirmado e histórico não distribuído, permitindo correção da migration antiga. Entradas sem franquia recebem uma franquia; visibilidade de listas agrupadas é combinada conservadoramente. Rollback destrutivo da transformação é recusado. Validada instalação PostgreSQL em schema temporário e upgrade com dados em SQLite; dados já perdidos antes desta entrega só são recuperáveis de backup.
+
+## 09 — Paginar coleções e reduzir consultas e payloads
+
+**Objetivo:** manter custo previsível conforme crescem seguidores, listas, temporadas e históricos.
+
+**Arquivos envolvidos:** `app/Http/Controllers/Api/FollowController.php`, `FranchiseListController.php`, `FranchiseController.php` e `FeedController.php`; `app/Services/FranchiseService.php`; Resources e relações de listas; testes de follow, feed, franquias e listas. Novos índices somente após análise das consultas no banco escolhido.
+
+**Critérios de aceite:** seguidores, seguindo e listas paginados com limites e ordenação estáveis; resumo de franquia não carrega todas as relações de temporadas por item; feed obtém a review pública necessária sem carregar todo o histórico; históricos extensos têm acesso limitado ou separado; privacidade preservada; medir consultas e volume de resposta antes/depois.
+
+**Testes:** múltiplas páginas, página vazia e ordenação determinística; registros com muitos relacionamentos; ausência de vazamento privado; consultas com volume crescente para detectar N+1; compatibilidade dos campos e metadados documentados.
+
+**Decisões adotadas e pendências:** Paginação por página, 25 itens; históricos embutidos de até 10 e endpoints de histórico completo. Resumos de franquias usam relações carregadas em lote, e o feed usa última review pública e média de notas agregada. Teste compara quantidade de consultas com uma e cinco franquias.
+
+## 10 — Consolidar organização e contrato da API
+
+**Objetivo:** reduzir código obsoleto e ambiguidades e tornar a API reproduzível para consumidores e desenvolvimento.
+
+**Arquivos envolvidos:** `app/Http/Controllers/Api/AnimeListController.php` e `GenreController.php`; Requests antigos de listas; `CharacterController.php` e controllers de busca; Resources; `app/Services/FranchiseService.php`; `routes/api.php`; `README.md`; `.env.example`; `config/services.php`; testes dos endpoints afetados. Local/formato do OpenAPI a definir.
+
+**Critérios de aceite:** confirmar referências antes de remover código sem rotas; não publicar o CRUD de gêneros sem autorização adequada; padronizar envelopes e erros sem expor dados internos; definir buscas sem resultado; uma rota de franquia identifica inequivocamente uma franquia, sem aceitar alternativamente ID de anime; documentar setup, provider, seeders, filas, scheduler e autenticação; contrato OpenAPI cobre endpoints mantidos.
+
+**Testes:** regressão das rotas afetadas; busca vazia; colisão entre IDs de anime e franquia; serialização sem campos sensíveis; verificação do contrato OpenAPI e reprodução do setup em ambiente descartável quando essa documentação for alterada.
+
+**Decisões adotadas e pendências:** Removidos controllers/Requests antigos sem referências de rotas; gêneros não ganharam CRUD público. Busca vazia retorna 200, personagens usam Resource e IDs de franquia são inequívocos. README e openapi.json adicionam setup, mudanças de contrato, autenticação e endpoints; teste confere cobertura de métodos/rotas.
+
+## 11 — Definir conteúdo adulto, spoilers e URLs externas
+
+**Objetivo:** estabelecer regras consistentes de conteúdo e links antes de ampliar publicação pelos usuários. A listagem `/anime/all` não aplica o filtro da listagem principal; URLs de vídeos aceitam uma URL válida sem validar correspondência com a fonte declarada.
+
+**Arquivos envolvidos:** `app/Http/Controllers/Api/AnimeController.php`; `FranchiseController.php`; `AnimeVideoController.php`; `app/Models/Anime.php` e `Franchise.php`; Requests de vídeos e perfil; Resources; `tests/Feature/Anime/AnimeSeriesAndHentaiFilterTest.php`; `tests/Feature/AnimeVideo/AnimeVideoCrudTest.php` e testes de perfil. Campos de spoilers/preferências exigem modelagem posterior.
+
+**Critérios de aceite:** aplicar a política aprovada em listagem, busca, detalhe e relações; definir quais protocolos/domínios são aceitos e validar coerência entre fonte e URL; documentar o tratamento seguro de texto pelo cliente; se houver busca de mídia no servidor, definir proteção contra SSRF antes de implementá-la. A aceitação de URL atual não comprova SSRF, pois isso depende de uma requisição feita pelo servidor.
+
+**Testes:** acesso direto e por relações a conteúdo restrito conforme política escolhida; filtros consistentes; URLs com protocolo/domínio não permitido e fonte divergente; texto com marcação não causa interpretação inesperada no contrato definido.
+
+**Decisões adotadas e pendências:** Usuário aprovou restrição total do catálogo adulto nesta fase. URLs aceitam HTTP/HTTPS; YouTube/TikTok validam host e mudança isolada de fonte também revalida a URL. Spoiler é campo de comentário no MVP. Não há busca de mídia no servidor nesta entrega.
+
+## 12 — Entregar interação social e moderação
+
+**Objetivo:** permitir conversas sobre animes com controles mínimos de convivência. Tratar como evolução do produto, não como correção já aprovada.
+
+**Arquivos envolvidos:** `routes/api.php`; models de usuários e reviews; `app/Http/Controllers/Api/FeedController.php`; `app/Http/Resources/FeedItemResource.php`; policies e testes sociais existentes. Novos models, migrations, controllers, Requests, Resources e testes de comentários, bloqueios, denúncias, atividades e notificações serão definidos em planos menores.
+
+**Critérios de aceite:** aprovar e implementar separadamente comentários/respostas com autorização do autor; bloqueio e denúncia com fluxo de moderação antes de abertura pública; impedir interação e acesso a conteúdo privado por comentários ou notificações; definir se o feed mostra estado atual ou histórico de eventos; se houver eventos, edições e atualizações de temporadas devem ter comportamento explícito; notificações não expõem texto privado nem são enviadas antes de confirmação da transação.
+
+**Testes:** comentário/resposta e edição/exclusão por autor; tentativa de acesso ou alteração por terceiros; spam e limites; efeitos do bloqueio em interação e leitura; denúncia e autorização de moderadores; eventos repetidos; atualização de temporadas; notificações simuladas respeitando visibilidade e destinatários.
+
+**Decisões adotadas e pendências:** MVP autorizado com comentários/respostas em reviews, curtidas e compartilhamentos internos. Bloqueio bidirecional, denúncia e moderação por users.manage, notificações internas sem cópia de texto. Feed continua de estado recente, não de eventos imutáveis; feed próprio de compartilhamentos, notificações de follow, restauração de conteúdo oculto e posts independentes ficam para evolução posterior.
+
+## Registro de execução
+
+| Data | Etapa | Alteração/decisão | Validação observada | Pendências |
+| --- | --- | --- | --- | --- |
+| 26/10/2026 | Planejamento | Criação deste documento solicitada pelo usuário; implementação não iniciada | Conferência dos caminhos e dos trechos centrais do código; nenhuma suíte executada nesta tarefa | Revisar prioridades e autorizar uma etapa |
+| 26/10/2026 | Autorização | Usuário pediu implementação do plano e confirmou site, aplicativo futuro, API seletiva, PostgreSQL local, restrição de adultos e interações em reviews | Decisões incorporadas acima; sem reset de dados | AniList público ainda sem autorização |
+| 26/10/2026 | 01 e 07 | Corrigido carregamento de reviews privadas; GET deixou de criar temporadas; transações por entidade e relações; sincronização idempotente em operações explícitas | Testes de privacidade inicialmente reproduziram os dois defeitos; regressões de listas/feed e rollback de anime/personagem passaram | Nenhuma pendência de código identificada neste escopo |
+| 26/10/2026 | 03 e 04 | Sessão/CSRF, Bearer com validade, revogação de acessos, cadastro transacional, recuperação/troca de senha e verificação de e-mail | Testes de autenticação, CSRF real no middleware, tokens vencidos/revogados, links assinados e recuperação passaram | Configurar frontend, e-mail e workers ao executar/deployar |
+| 26/10/2026 | 02, 05 e 06 | ImportRun, job paginado, cancelamento, validação de parâmetros, limite/cooldown compartilhados e bloqueio de chamadas AniList em produção sem confirmação | Testes de entradas inválidas, permissões, erros HTTP/GraphQL, 429/Retry-After, isolamento entre usuários, retomada e reexecução passaram | Autorização externa do AniList; carga de produção com múltiplos workers não exercitada |
+| 26/10/2026 | 08 | Preservação de listas sem franquia e rollback da transformação recusado; migrations novas de importações, interações e notificações | `FAVESPACE_TEST_POSTGRES=1` habilitou instalação/seeds e consultas reais em schema PostgreSQL temporário; upgrade com dados representativos validado em SQLite | Aplicar migrations novas no banco da aplicação em momento próprio; dados locais preservados |
+| 26/10/2026 | 09 e 10 | Paginação, histórico separado, consultas em lote/agregadas, Resources, remoção de código antigo e documentação de contratos | Testes de paginação, limite de históricos, quantidade de consultas e cobertura de métodos/rotas no OpenAPI passaram | Sem mudança de dependências |
+| 26/10/2026 | 11 e 12 | Restrição de catálogo adulto, validação de URLs, comentários/respostas, likes/shares, bloqueios, denúncias/moderação e notificações internas | Regressões de acesso direto/indireto, vínculos, proprietário, fonte de URL, idempotência, spam, bloqueio e visibilidade de notificações passaram | Frontend e feed próprio de compartilhamentos são evoluções posteriores |
+| 26/10/2026 | Validação completa | `PAO_DISABLE=1 FAVESPACE_TEST_POSTGRES=1 php vendor/bin/phpunit --no-coverage --display-warnings` (variáveis definidas pelo PowerShell) | **129 testes, 913 asserções, zero avisos, código de saída 0**; schema PostgreSQL temporário removido | Nenhuma publicação realizada |
+| 26/10/2026 | Higiene da suíte | Removidos dois arquivos ExampleTest com todos os métodos comentados; mantido diretório Unit com `.gitkeep` | A suíte antes emitia dois avisos e saía com código 1 apesar das asserções passarem; nenhum teste executável foi removido | Nenhuma |
+
+### Arquivos efetivos por entrega
+
+- 01: `FranchiseListController` e `tests/Feature/FranchiseListPrivacyTest.php`; preservadas as policies existentes.
+- 02/05/06: `ImportRunController`, `ImportAnimeRequest`, `ImportCharacterRequest`, `ImportRun`, `ImportCatalog`, `ProviderRequestLimiter`, `AnimeProviderException`, `AniListClient`, `config/services.php`, `routes/api.php`, `routes/console.php`, migration `2026_10_26_175312_create_import_runs_table.php` e testes de importação/limites/fila.
+- 03/04: `AuthController`, `AccountSecurityController`, `User`, `AppServiceProvider`, notificações `VerifyAccountEmail`/`ResetAccountPassword`, `bootstrap/app.php`, `config/sanctum.php`, `config/cors.php`, rotas e testes de conta/contrato.
+- 07/08: `AnimeService`, `CharacterService`, `FranchiseService`, `FranchiseListService`, migration histórica de reorganização e `tests/Feature/MigrationSafetyTest.php`.
+- 09/10: controllers de follow/feed/listas/franquias/personagens/vídeos, models/Resources correspondentes, `README.md`, `.env.example`, `openapi.json`, testes de paginação/contrato e remoção dos controllers/Requests antigos sem referências.
+- 11: middleware `RestrictAdultContent`, scopes de catálogo, `VideoSourceUrl`, Requests de vídeos/perfil, Resources de anime e testes de conteúdo/URLs.
+- 12: `ReviewInteractionController`, `UserBlockController`, `ModerationController`, `NotificationController`, `ReviewAccessService`, models `UserBlock`/`ReviewComment`/`ReviewInteraction`/`ContentReport`, trait `HasReviewInteractions`, `ReviewCommentResource`, notificação `ReviewActivity`, migrations `2026_10_26_175701_create_social_interactions_tables.php` e `2026_10_26_175717_create_notifications_table.php`, rotas e `tests/Feature/SocialInteractionTest.php`.
+- Suporte à validação: `phpunit.xml` força SQLite em memória e `tests/TestCase.php` impede HTTP externo acidental; o teste PostgreSQL é opt-in e usa somente schema isolado em host local.
+
+### Pendências para execução e publicação
+
+- Aplicar as migrations novas no schema da aplicação e revisar as variáveis de `.env.example`, sem sobrescrever o `.env` existente nem gerar nova chave em instalação já utilizada.
+- Configurar o domínio real da SPA, e-mail e workers/scheduler conforme `README.md`; não houve deploy nem alteração de infraestrutura nesta entrega.
+- Esclarecer autorização/compatibilidade do uso público do AniList ou aprovar outra fonte antes da publicação. A etapa 02 não está concluída.
+- Avaliar carga real, retenção e observabilidade ao preparar a infraestrutura de produção. Notificações de follow, feed de compartilhamentos, posts independentes e restauração de conteúdo moderado não fazem parte do MVP implementado.
+
+Ao registrar uma conclusão futura, incluir comandos executados e resultados reais. Etapa com falhas de validação ou critérios de aceite pendentes permanece em andamento ou com impedimento descrito.
+
+## Evolução aprovada em 27/10/2026 — Integridade e favoritos
+
+Escopo autorizado pelo usuário: FKs explícitas em comentários, interações e denúncias; favoritos públicos de anime/franquia/lista pública; textos salvos privadamente; pastas privadas apenas para listas favoritadas. A marcação antiga `franchise_lists.favorite` permanece independente. Nenhuma migration foi aplicada ao banco da aplicação.
+
+### Prioridade 1 — Integridade e conversão
+
+**Objetivo:** garantir referências, unicidade, tipos e exclusões pelo banco sem perder dados antigos.
+
+**Arquivos envolvidos:** migrations novas `2026_10_27_002808_replace_social_morphs_with_explicit_foreign_keys.php` e `2026_10_27_002809_create_catalog_favorites_and_folders_tables.php`; `ReviewInteractionKind`; models e trait `HasReviewInteractions`; `ReviewInteractionController`, `ModerationController` e `AppServiceProvider`.
+
+**Implementado:** FKs específicas, CHECK de exatamente um alvo para comentários/interações/favoritos, até um alvo em denúncias, enum e CHECK de kind, comentário aceita somente favorite. Resolvedores de domínio substituem morphTo. Cascatas removem dependentes; denúncias mantêm identificação histórica com SET NULL. Conversão transacional reconhece aliases/FQCNs e recusa dados inválidos antes da troca de tabelas. SQLite usa reconstrução; PostgreSQL ajusta sequências e bloqueia tabelas sociais. Migrations anteriores foram mantidas neste ajuste.
+
+**Critérios de aceite e testes:** `ExplicitSocialRelationsTest` verifica CHECKs, FKs, duplicações, cascatas por SQL e contrato de moderação após exclusão. `SocialReferenceMigrationTest` preserva dados e vínculos, testa aliases, IDs/sequências, recusa inconsistências e rollback destrutivo, usando bancos isolados.
+
+**Decisões pendentes:** aplicação operacional posterior, com backup e suspensão de escritores. Rollback da conversão exige correção por nova migration ou backup; favoritos/pastas não admitem rollback com dados.
+
+### Prioridade 2 — Favoritos públicos e textos privados
+
+**Objetivo:** permitir marcações idempotentes com regras de exposição próprias.
+
+**Arquivos envolvidos:** `FavoriteController`; `CatalogFavorite`; trait `HasCatalogFavorites`; `SavedTextResource` e `CatalogFavoriteResource`; Resources/controllers de catálogo, listas e reviews; `ListFavorited` e `NotificationController`; `routes/api.php`.
+
+**Implementado:** ações de favorito nos três alvos de catálogo, salvamento de reviews/comentários, coleções próprias com filtros, exclusão própria por ID mesmo com alvo inacessível. Catálogo expõe contador e estado do visitante; textos não expõem contador nem notificam. Somente lista pública pode receber favorito público, inclusive quando o visitante é proprietário. Notificação de lista ocorre apenas na criação e revalida visibilidade.
+
+**Critérios de aceite e testes:** `FavoriteApiTest` cobre alvos, idempotência, estado individual, privacidade, bloqueios bidirecionais, moderação, adulto, propriedade, notificações, paginação estável e consultas limitadas. Consultas filtram visibilidade antes dos resultados e totais.
+
+**Decisões pendentes:** nenhuma de produto neste escopo; a liberação pública continua dependendo da autorização do provider registrada anteriormente.
+
+### Prioridade 3 — Pastas privadas
+
+**Objetivo:** organizar somente listas favoritadas, com uma pasta opcional por favorito.
+
+**Arquivos envolvidos:** `FavoriteFolder`, `FavoriteFolderController`, `FavoriteFolderRequest`, relações em `User`/`CatalogFavorite`, factories, migration de favoritos e rotas.
+
+**Implementado:** CRUD privado; nomes aparados, obrigatórios, até 100 caracteres e únicos com grafia exata por dono. PATCH move/retira de pasta própria. Exclusão de pasta mantém favoritos sem pasta. GET de catálogo aceita type e folder_id, usando 0 para listas sem pasta. Coleções de 25 itens ordenadas por criação e ID decrescentes; contagem da pasta inclui somente listas visíveis.
+
+**Critérios de aceite e testes:** `FavoriteApiTest` cobre acesso por terceiros, associação exclusiva de listas, troca/null, nomes, filtros e exclusão sem perda. Restrições de referência/alvo e SET NULL também são exercitadas nos dois bancos.
+
+**Decisões pendentes:** nenhuma; pastas não organizam animes, franquias ou textos.
+
+### Prioridade 4 — Contrato e verificação
+
+**Objetivo:** entregar contrato revisável e preservar os recursos sociais anteriores.
+
+**Arquivos envolvidos:** `openapi.json`, `README.md`, `PLANS.md`, testes novos e regressões existentes.
+
+**Implementado:** documentação de endpoints, filtros, respostas públicas/privadas, auditoria histórica, compatibilidade da marcação pessoal antiga e procedimento de atualização sem reset. OpenAPI inclui autenticação e todos os novos métodos/rotas.
+
+**Critérios de aceite e testes:** executar suíte completa, Pint, teste de cobertura do contrato, testes de conversão e restrições em SQLite e PostgreSQL temporário. Registrar os resultados finais abaixo.
+
+**Decisões pendentes:** execução no banco da aplicação permanece separada desta implementação; nenhuma publicação ou reset autorizado/realizado.
+
+### Registro desta evolução
+
+| Data | Entrega | Validação observada | Pendência |
+| --- | --- | --- | --- |
+| 27/10/2026 | Conversão com dados representativos | SQLite e PostgreSQL em schema temporário preservaram IDs, timestamps, respostas e denúncias órfãs; CHECKs/FKs e cascatas verificadas nos dois bancos | Aplicação operacional posterior |
+| 27/10/2026 | Favoritos, textos e pastas | Testes dos novos endpoints passaram, incluindo privacidade, propriedade e revalidação de conteúdo salvo | Nenhuma de implementação neste escopo |
+| 27/10/2026 | Verificação completa | `PAO_DISABLE=1 FAVESPACE_TEST_POSTGRES=1 php vendor/bin/phpunit --no-coverage --display-warnings` (variáveis no PowerShell): **172 testes, 1.291 asserções, nenhum aviso, saída 0**. `php vendor/bin/pint --dirty --format agent`: passou. Cobertura de rotas OpenAPI e teste de consultas limitadas incluídos na suíte | Migrations do banco da aplicação não executadas; schemas temporários removidos pelos testes |

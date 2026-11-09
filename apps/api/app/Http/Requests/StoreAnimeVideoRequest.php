@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\AnimeVideo;
+use App\Rules\VideoSourceUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreAnimeVideoRequest extends FormRequest
@@ -23,8 +24,8 @@ class StoreAnimeVideoRequest extends FormRequest
             'anime_video_source_id' => ['required', 'integer', 'exists:anime_video_sources,id'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string', 'max:5000'],
-            'url' => ['required', 'url', 'max:2048'],
-            'thumbnail_url' => ['nullable', 'url', 'max:2048'],
+            'url' => ['required', 'url:http,https', 'max:2048', new VideoSourceUrl($this->input('anime_video_source_id'))],
+            'thumbnail_url' => ['nullable', 'url:http,https', 'max:2048'],
             'is_public' => ['sometimes', 'boolean'],
         ];
     }

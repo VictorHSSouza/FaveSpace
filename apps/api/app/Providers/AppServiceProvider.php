@@ -7,11 +7,13 @@ use App\Contracts\CharacterProvider;
 use App\Services\AniListClient;
 use App\Services\JikanClient;
 use App\Services\MyAnimeListClient;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -59,12 +61,22 @@ class AppServiceProvider extends ServiceProvider
         }
 
         RateLimiter::for('auth', function (Request $request) {
-            return Limit::perMinute(10)->by($request->ip());
+            return [
+                Limit::perMinute(10)->by('ip:'.$request->ip()),
+                Limit::perMinute(5)->by('account:'.hash('sha256', Str::lower((string) $request->input('email')).'|'.$request->ip())),
+            ];
         });
+
+        RateLimiter::for('account', fn (Request $request) => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('social', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
+
+        ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('services.frontend_url'), '/').'/reset-password?'.http_build_query([
+            'token' => $token,
+            'email' => $user->getEmailForPasswordReset(),
+        ]));
 
         RateLimiter::for('import', function (Request $request) {
             return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
         });
     }
 }
-

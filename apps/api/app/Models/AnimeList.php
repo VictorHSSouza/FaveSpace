@@ -44,12 +44,12 @@ class AnimeList extends Model
 
     public function reviews(): HasMany
     {
-        return $this->hasMany(AnimeListReview::class);
+        return $this->hasMany(AnimeListReview::class)->whereNull('hidden_at')->withInteractionCounts();
     }
 
     public function publicReviews(): HasMany
     {
-        return $this->hasMany(AnimeListReview::class)->where('is_public', true);
+        return $this->hasMany(AnimeListReview::class)->where('is_public', true)->whereNull('hidden_at')->withInteractionCounts();
     }
 
     public function scores(): HasMany

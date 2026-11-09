@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
 
     /*
     |--------------------------------------------------------------------------
@@ -15,7 +16,8 @@ return [
     */
     'anime' => [
         'provider' => env('ANIME_PROVIDER', 'jikan'),
-        'limit' => env('ANIME_IMPORT_LIMIT', 10)
+        'limit' => max(1, min(25, (int) env('ANIME_IMPORT_LIMIT', 10))),
+        'bulk_import_enabled' => (bool) env('ANIME_BULK_IMPORT_ENABLED', false),
     ],
 
     'jikan' => [
@@ -33,13 +35,14 @@ return [
 
     'anilist' => [
         'base_url' => env('ANILIST_BASE_URL', 'https://graphql.anilist.co'),
+        'requests_per_minute' => (int) env('ANILIST_REQUESTS_PER_MINUTE', 30),
+        'public_use_approved' => (bool) env('ANILIST_PUBLIC_USE_APPROVED', false),
     ],
 
     'character' => [
         // Pages fetched per artisan character:import run (AniList max 25 chars/page).
         'pages_per_run' => (int) env('CHARACTER_IMPORT_PAGES', 1),
     ],
-
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),

@@ -1,0 +1,63 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Models\Anime;
+use App\Models\AnimeList;
+use App\Models\AnimeVideo;
+use App\Models\Character;
+use App\Models\Franchise;
+use App\Models\FranchiseList;
+use App\Models\User;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class RestrictAdultContent
+{
+    /**
+     * Handle an incoming request.
+     *
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        foreach ($request->route()->parameters() as $model) {
+            $ownerId = match (true) {
+                $model instanceof User => $model->id,
+                $model instanceof FranchiseList, $model instanceof AnimeVideo => $model->user_id,
+                default => null,
+            };
+            if ($ownerId !== null && $request->user() && ! $request->is('api/v1/users/*/block')) {
+                abort_if($request->user()->hasBlockedInteractionWith($ownerId), 404);
+            }
+            if ($model instanceof Anime) {
+                abort_unless(Anime::forActiveProvider()->withoutHentai()->whereKey($model->id)->exists(), 404);
+            }
+
+            if ($model instanceof Character) {
+                abort_unless(Character::forActiveProvider()->withoutAdultOnly()->whereKey($model->id)->exists(), 404);
+            }
+
+            $franchiseId = match (true) {
+                $model instanceof FranchiseList, $model instanceof AnimeVideo => $model->franchise_id,
+                $model instanceof AnimeList => $model->franchiseList?->franchise_id,
+                default => null,
+            };
+
+            if ($franchiseId !== null) {
+                abort_unless(Franchise::forActiveProvider()->withoutHentai()->whereKey($franchiseId)->exists(), 404);
+            }
+        }
+
+        if ($request->isMethod('POST') || $request->isMethod('PUT') || $request->isMethod('PATCH')) {
+            $franchiseId = $request->input('franchise_id');
+            $validatedId = is_scalar($franchiseId) ? filter_var($franchiseId, FILTER_VALIDATE_INT) : false;
+            if ($validatedId !== false && $validatedId > 0 && Franchise::whereKey($validatedId)->exists()) {
+                abort_unless(Franchise::forActiveProvider()->withoutHentai()->whereKey($validatedId)->exists(), 404);
+            }
+        }
+
+        return $next($request);
+    }
+}

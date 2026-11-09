@@ -44,6 +44,20 @@ return new class extends Migration
 
         $driver = Schema::getConnection()->getDriverName();
 
+        DB::table('animes')->whereNull('franchise_id')->orderBy('id')->chunkById(500, function ($animes): void {
+            foreach ($animes as $anime) {
+                $franchiseId = DB::table('franchises')->insertGetId([
+                    'source' => $anime->source,
+                    'representative_anime_id' => $anime->id,
+                    'title' => $anime->title,
+                    'title_english' => $anime->title_english,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                DB::table('animes')->where('id', $anime->id)->update(['franchise_id' => $franchiseId]);
+            }
+        });
+
         $lists = DB::table('anime_lists')
             ->join('animes', 'animes.id', '=', 'anime_lists.anime_id')
             ->select(
@@ -70,6 +84,13 @@ return new class extends Migration
                     'created_at' => $row->created_at ?? now(),
                     'updated_at' => $row->updated_at ?? now(),
                 ]);
+            } else {
+                if (! $row->is_public) {
+                    DB::table('franchise_lists')->where('id', $franchiseListByKey[$key])->update(['is_public' => false]);
+                }
+                if ($row->favorite) {
+                    DB::table('franchise_lists')->where('id', $franchiseListByKey[$key])->update(['favorite' => true]);
+                }
             }
         }
 
@@ -195,8 +216,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('franchise_list_scores');
-        Schema::dropIfExists('franchise_list_reviews');
-        Schema::dropIfExists('franchise_lists');
+        throw new LogicException('This data transformation cannot be safely reversed. Restore a verified backup or apply a forward migration.');
     }
 };

@@ -7,10 +7,15 @@ use App\Contracts\CharacterProvider;
 use App\DTOs\AnimeData;
 use App\DTOs\CharacterData;
 use App\DTOs\VoiceActorData;
+use App\Exceptions\AnimeProviderException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 class AniListClient implements AnimeProvider, CharacterProvider
 {
+    public function __construct(private ProviderRequestLimiter $limiter) {}
+
     public string $name = 'anilist';
 
     private const MEDIA_FIELDS = <<<'GRAPHQL'
@@ -142,10 +147,12 @@ class AniListClient implements AnimeProvider, CharacterProvider
             );
         }
 
-        return array_map(
-            fn (array $media) => $this->mapAnime($media),
-            $data['Page']['media'] ?? []
-        );
+        $media = $data['Page']['media'] ?? null;
+        if (! is_array($media)) {
+            throw new AnimeProviderException('AniList returned an invalid media page.');
+        }
+
+        return array_map(fn (array $item) => $this->mapAnime($item), $media);
     }
 
     public function getAnimeById(int $externalId): ?AnimeData
@@ -265,29 +272,56 @@ class AniListClient implements AnimeProvider, CharacterProvider
 
     private function graphql(string $query, array $variables = []): ?array
     {
-        $response = Http::retry(2, 200, throw: false)
-            ->timeout(10)
-            ->asJson()
-            ->post(config('services.anilist.base_url'), [
-                'query' => $query,
-                'variables' => $variables,
-            ]);
+        if (app()->isProduction() && ! config('services.anilist.public_use_approved')) {
+            throw new AnimeProviderException('Public use of AniList must be approved before making requests.');
+        }
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $this->limiter->acquire('anilist');
+            try {
+                $response = Http::connectTimeout(3)->timeout(10)->asJson()
+                    ->post(config('services.anilist.base_url'), ['query' => $query, 'variables' => $variables]);
+            } catch (ConnectionException $exception) {
+                if ($attempt === 1) {
+                    throw $exception;
+                }
+                Sleep::for(200)->milliseconds();
+
+                continue;
+            }
+            if ($response->status() === 429) {
+                $retryAfter = max(1, (int) $response->header('Retry-After', '60'));
+                $this->limiter->cooldown('anilist', $retryAfter);
+                throw new AnimeProviderException('Too Many Requests. AniList rate limit reached.', $retryAfter);
+            }
+            if (! $response->serverError() || $attempt === 1) {
+                break;
+            }
+            Sleep::for(200)->milliseconds();
+        }
 
         $errors = $response->json('errors');
 
         if (is_array($errors) && $errors !== []) {
-            throw new \RuntimeException(
-                $errors[0]['message'] ?? 'AniList GraphQL error'
+            throw new AnimeProviderException(
+                $errors[0]['message'] ?? 'AniList GraphQL error',
+                $response->status() === 429 ? max(1, (int) $response->header('Retry-After', '60')) : null,
             );
         }
 
         if (! $response->successful()) {
-            throw new \RuntimeException(
-                'AniList HTTP '.$response->status()
+            throw new AnimeProviderException(
+                'AniList HTTP '.$response->status(),
+                $response->status() === 429 ? max(1, (int) $response->header('Retry-After', '60')) : null,
             );
         }
 
-        return $response->json('data');
+        $data = $response->json('data');
+
+        if (! is_array($data)) {
+            throw new AnimeProviderException('AniList returned an invalid data payload.');
+        }
+
+        return $data;
     }
 
     private function mediaFields(): string

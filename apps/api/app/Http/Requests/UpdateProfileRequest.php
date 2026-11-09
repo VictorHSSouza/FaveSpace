@@ -28,7 +28,7 @@ class UpdateProfileRequest extends FormRequest
                 Rule::unique('users', 'username')->ignore($this->user()->id),
             ],
             'bio' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'avatar' => ['sometimes', 'nullable', 'string', 'max:255', 'url'],
+            'avatar' => ['sometimes', 'nullable', 'string', 'max:255', 'url:http,https'],
         ];
     }
 }

@@ -86,14 +86,14 @@ class FranchiseSearchTest extends TestCase
         $this->assertArrayNotHasKey('seasons', $response->json('data.0'));
     }
 
-    public function test_franchise_search_vazio_retorna_404(): void
+    public function test_franchise_search_vazio_retorna_colecao_vazia(): void
     {
         $user = User::factory()->create();
         $user->assignRole('user');
 
         $this->actingAs($user, 'sanctum')
             ->getJson('/api/v1/anime/franchises/search?q=DoesNotExist')
-            ->assertStatus(404)
-            ->assertJsonPath('message', 'No franchises found.');
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +33,16 @@ class AnimeVideo extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function franchise(): BelongsTo
+    {
+        return $this->belongsTo(Franchise::class);
+    }
+
+    public function scopeAvailable(Builder $query): Builder
+    {
+        return $query->whereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai());
+    }
+
     public function type(): BelongsTo
     {
         return $this->belongsTo(AnimeVideoType::class, 'anime_video_type_id');
@@ -40,13 +51,5 @@ class AnimeVideo extends Model
     public function source(): BelongsTo
     {
         return $this->belongsTo(AnimeVideoSource::class, 'anime_video_source_id');
-    }
-
-    public function franchiseRoot(): ?Anime
-    {
-        return Anime::query()
-            ->whereKey($this->franchise_id)
-            ->whereColumn('id', 'franchise_id')
-            ->first();
     }
 }

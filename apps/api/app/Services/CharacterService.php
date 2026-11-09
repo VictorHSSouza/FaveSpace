@@ -9,6 +9,7 @@ use App\Models\Character;
 use App\Models\CharacterImage;
 use App\Models\CharacterNickname;
 use App\Models\VoiceActor;
+use Illuminate\Support\Facades\DB;
 
 class CharacterService
 {
@@ -82,10 +83,11 @@ class CharacterService
 
     private function persistCharacter(CharacterData $character, Anime $anime): void
     {
-        $characterModel = Character::where('source', $character->source)
-            ->where('external_id', $character->externalId)
-            ->first();
+        DB::transaction(fn () => $this->persistCharacterWithRelations($character, $anime));
+    }
 
+    private function persistCharacterWithRelations(CharacterData $character, Anime $anime): void
+    {
         $payload = [
             'external_id' => $character->externalId,
             'mal_id' => $character->malId,
@@ -101,11 +103,10 @@ class CharacterService
             'url' => $character->url,
         ];
 
-        if ($characterModel) {
-            $characterModel->update($payload);
-        } else {
-            $characterModel = Character::create($payload);
-        }
+        $characterModel = Character::query()->updateOrCreate(
+            ['source' => $character->source, 'external_id' => $character->externalId],
+            $payload,
+        );
 
         $this->syncRelations($characterModel, $character, $anime);
     }

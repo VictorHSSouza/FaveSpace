@@ -17,6 +17,8 @@ class FranchiseResource extends JsonResource
 
         return [
             'id' => $franchise->id,
+            'favorites_count' => $this->when(isset($franchise->favorites_count), fn () => (int) $franchise->favorites_count),
+            'viewer_favorited' => $this->when(isset($franchise->viewer_favorited), fn () => (bool) $franchise->viewer_favorited),
             'franchise_id' => $franchise->id,
             'title' => $franchise->title ?? $representative?->title,
             'title_english' => $franchise->title_english ?? $representative?->title_english,

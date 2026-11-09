@@ -1,81 +1,147 @@
 <?php
 
+use App\Http\Controllers\Api\AccountSecurityController;
+use App\Http\Controllers\Api\AnimeController;
+use App\Http\Controllers\Api\AnimeVideoController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CharacterController;
+use App\Http\Controllers\Api\FavoriteController;
+use App\Http\Controllers\Api\FavoriteFolderController;
+use App\Http\Controllers\Api\FeedController;
+use App\Http\Controllers\Api\FollowController;
+use App\Http\Controllers\Api\FranchiseController;
+use App\Http\Controllers\Api\FranchiseListController;
+use App\Http\Controllers\Api\ImportRunController;
+use App\Http\Controllers\Api\ModerationController;
+use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\ReviewInteractionController;
+use App\Http\Controllers\Api\UserBlockController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['prefix' => 'v1'], function () {
-    Route::post('/register', [\App\Http\Controllers\Api\AuthController::class, 'register'])
+    Route::post('/password/forgot', [AccountSecurityController::class, 'forgotPassword'])->middleware('throttle:account');
+    Route::post('/password/reset', [AccountSecurityController::class, 'resetPassword'])->middleware('throttle:account');
+    Route::get('/email/verify/{id}/{hash}', [AccountSecurityController::class, 'verifyEmail'])
+        ->middleware(['signed', 'throttle:account'])->name('verification.verify');
+    Route::post('/register', [AuthController::class, 'register'])
         ->middleware('throttle:auth');
-    Route::post('/login', [\App\Http\Controllers\Api\AuthController::class, 'login'])
+    Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:auth');
 
     Route::middleware('auth:sanctum')->group(function () {
-        Route::post('/logout', [\App\Http\Controllers\Api\AuthController::class, 'logout']);
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::post('/logout-all', [AuthController::class, 'logoutAll']);
+        Route::put('/password', [AccountSecurityController::class, 'changePassword'])->middleware('throttle:account');
+        Route::post('/email/verification-notification', [AccountSecurityController::class, 'resendVerification'])->middleware('throttle:account');
+        Route::get('/imports/{importRun}', [ImportRunController::class, 'show']);
+        Route::delete('/imports/{importRun}', [ImportRunController::class, 'destroy']);
         Route::get('/user', function (Request $request) {
             return $request->user();
         });
 
-        Route::get('/profile/me', [\App\Http\Controllers\Api\ProfileController::class, 'me']);
-        Route::put('/profile/me', [\App\Http\Controllers\Api\ProfileController::class, 'update']);
-        Route::get('/profile/{user}', [\App\Http\Controllers\Api\ProfileController::class, 'show']);
+        Route::get('/profile/me', [ProfileController::class, 'me']);
+        Route::put('/profile/me', [ProfileController::class, 'update']);
+        Route::get('/profile/{user}', [ProfileController::class, 'show']);
 
-        Route::post('/users/{user}/follow', [\App\Http\Controllers\Api\FollowController::class, 'follow']);
-        Route::delete('/users/{user}/follow', [\App\Http\Controllers\Api\FollowController::class, 'unfollow']);
-        Route::get('/users/{user}/followers', [\App\Http\Controllers\Api\FollowController::class, 'followers']);
-        Route::get('/users/{user}/following', [\App\Http\Controllers\Api\FollowController::class, 'following']);
+        Route::post('/users/{user}/follow', [FollowController::class, 'follow']);
+        Route::delete('/users/{user}/follow', [FollowController::class, 'unfollow']);
+        Route::get('/users/{user}/followers', [FollowController::class, 'followers']);
+        Route::get('/users/{user}/following', [FollowController::class, 'following']);
 
-        Route::get('/feed', [\App\Http\Controllers\Api\FeedController::class, 'index']);
+        Route::get('/feed', [FeedController::class, 'index']);
+        Route::get('/me/favorites/texts', [FavoriteController::class, 'texts']);
+        Route::get('/me/favorites/catalog', [FavoriteController::class, 'catalog']);
+        Route::get('/favorite-folders', [FavoriteFolderController::class, 'index']);
+        Route::get('/favorite-folders/{favoriteFolder}', [FavoriteFolderController::class, 'show'])->whereNumber('favoriteFolder');
+        Route::middleware(['verified', 'throttle:social'])->group(function () {
+            Route::post('/favorite-folders', [FavoriteFolderController::class, 'store']);
+            Route::patch('/favorite-folders/{favoriteFolder}', [FavoriteFolderController::class, 'update'])->whereNumber('favoriteFolder');
+            Route::delete('/favorite-folders/{favoriteFolder}', [FavoriteFolderController::class, 'destroy'])->whereNumber('favoriteFolder');
+            Route::patch('/me/favorites/catalog/{catalogFavorite}', [FavoriteController::class, 'updateCatalog'])->whereNumber('catalogFavorite');
+            Route::delete('/me/favorites/catalog/{catalogFavorite}', [FavoriteController::class, 'destroyCatalog'])->whereNumber('catalogFavorite');
+            Route::delete('/me/favorites/texts/{interaction}', [FavoriteController::class, 'destroyText'])->whereNumber('interaction');
+            Route::match(['POST', 'DELETE'], '/comments/{comment}/favorite', [FavoriteController::class, 'comment'])->whereNumber('comment');
+            Route::match(['POST', 'DELETE'], '/anime/{anime}/favorite', [FavoriteController::class, 'anime'])->whereNumber('anime');
+            Route::match(['POST', 'DELETE'], '/anime/franchises/{franchise}/favorite', [FavoriteController::class, 'franchise'])->whereNumber('franchise');
+            Route::match(['POST', 'DELETE'], '/anime/lists/{franchiseList}/favorite', [FavoriteController::class, 'franchiseList'])->whereNumber('franchiseList');
+        });
+        Route::get('/blocks', [UserBlockController::class, 'index']);
+        Route::post('/users/{user}/block', [UserBlockController::class, 'store'])->middleware('throttle:social');
+        Route::delete('/users/{user}/block', [UserBlockController::class, 'destroy']);
+        Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::patch('/notifications/{notification}', [NotificationController::class, 'update'])->whereUuid('notification');
+        Route::get('/moderation/reports', [ModerationController::class, 'index']);
+        Route::patch('/moderation/reports/{report}', [ModerationController::class, 'update']);
+        Route::group(['prefix' => 'reviews/{kind}/{reviewId}', 'where' => ['kind' => 'franchise|anime', 'reviewId' => '[0-9]+']], function () {
+            Route::get('/', [ReviewInteractionController::class, 'show']);
+            Route::get('/comments', [ReviewInteractionController::class, 'index']);
+            Route::middleware(['verified', 'throttle:social'])->group(function () {
+                Route::post('/comments', [ReviewInteractionController::class, 'store']);
+                Route::post('/reports', [ReviewInteractionController::class, 'report']);
+                Route::post('/{interaction}', [ReviewInteractionController::class, 'interact'])->where('interaction', 'like|share|favorite');
+                Route::delete('/{interaction}', [ReviewInteractionController::class, 'uninteract'])->where('interaction', 'like|share|favorite');
+            });
+        });
+        Route::middleware(['verified', 'throttle:social'])->group(function () {
+            Route::patch('/comments/{comment}', [ReviewInteractionController::class, 'update']);
+            Route::delete('/comments/{comment}', [ReviewInteractionController::class, 'destroy']);
+            Route::post('/comments/{comment}/reports', [ReviewInteractionController::class, 'reportComment']);
+        });
 
         Route::group(['prefix' => 'anime'], function () {
             Route::group(['prefix' => 'lists'], function () {
-                Route::get('/', [\App\Http\Controllers\Api\FranchiseListController::class, 'index']);
-                Route::post('/', [\App\Http\Controllers\Api\FranchiseListController::class, 'store']);
-                Route::get('/{franchiseList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'show']);
-                Route::put('/{franchiseList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'update']);
-                Route::patch('/{franchiseList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'update']);
-                Route::delete('/{franchiseList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'destroy']);
-                Route::patch('/{franchiseList}/seasons/{animeList}', [\App\Http\Controllers\Api\FranchiseListController::class, 'updateSeason']);
-                Route::patch('/{franchiseList}/reviews/{review}', [\App\Http\Controllers\Api\FranchiseListController::class, 'updateReviewVisibility']);
-                Route::delete('/{franchiseList}/reviews/{review}', [\App\Http\Controllers\Api\FranchiseListController::class, 'destroyReview']);
-                Route::patch('/{franchiseList}/seasons/{animeList}/reviews/{review}', [\App\Http\Controllers\Api\FranchiseListController::class, 'updateSeasonReviewVisibility']);
-                Route::delete('/{franchiseList}/seasons/{animeList}/reviews/{review}', [\App\Http\Controllers\Api\FranchiseListController::class, 'destroySeasonReview']);
+                Route::get('/', [FranchiseListController::class, 'index']);
+                Route::post('/', [FranchiseListController::class, 'store']);
+                Route::get('/{franchiseList}', [FranchiseListController::class, 'show']);
+                Route::get('/{franchiseList}/history/{history}', [FranchiseListController::class, 'history'])->where('history', 'reviews|scores');
+                Route::get('/{franchiseList}/seasons/{animeList}/history/{history}', [FranchiseListController::class, 'seasonHistory'])->where('history', 'reviews|scores');
+                Route::put('/{franchiseList}', [FranchiseListController::class, 'update']);
+                Route::patch('/{franchiseList}', [FranchiseListController::class, 'update']);
+                Route::delete('/{franchiseList}', [FranchiseListController::class, 'destroy']);
+                Route::patch('/{franchiseList}/seasons/{animeList}', [FranchiseListController::class, 'updateSeason']);
+                Route::patch('/{franchiseList}/reviews/{review}', [FranchiseListController::class, 'updateReviewVisibility']);
+                Route::delete('/{franchiseList}/reviews/{review}', [FranchiseListController::class, 'destroyReview']);
+                Route::patch('/{franchiseList}/seasons/{animeList}/reviews/{review}', [FranchiseListController::class, 'updateSeasonReviewVisibility']);
+                Route::delete('/{franchiseList}/seasons/{animeList}/reviews/{review}', [FranchiseListController::class, 'destroySeasonReview']);
             });
 
-            Route::get('/users/{user}/lists', [\App\Http\Controllers\Api\FranchiseListController::class, 'publicIndex']);
+            Route::get('/users/{user}/lists', [FranchiseListController::class, 'publicIndex']);
 
-            Route::get('/', [\App\Http\Controllers\Api\AnimeController::class, 'index']);
-            Route::get('/search', [\App\Http\Controllers\Api\AnimeController::class, 'search']);
-            Route::get('/all', [\App\Http\Controllers\Api\AnimeController::class, 'all']);
-            Route::post('/import', [\App\Http\Controllers\Api\AnimeController::class, 'import'])
+            Route::get('/', [AnimeController::class, 'index']);
+            Route::get('/search', [AnimeController::class, 'search']);
+            Route::get('/all', [AnimeController::class, 'all']);
+            Route::post('/import', [ImportRunController::class, 'anime'])
                 ->middleware(['permission:anime.import', 'throttle:import']);
 
             Route::group(['prefix' => 'videos'], function () {
-                Route::get('/types', [\App\Http\Controllers\Api\AnimeVideoController::class, 'types']);
-                Route::get('/sources', [\App\Http\Controllers\Api\AnimeVideoController::class, 'sources']);
-                Route::get('/me', [\App\Http\Controllers\Api\AnimeVideoController::class, 'me']);
-                Route::get('/', [\App\Http\Controllers\Api\AnimeVideoController::class, 'index']);
-                Route::post('/', [\App\Http\Controllers\Api\AnimeVideoController::class, 'store']);
-                Route::get('/{animeVideo}', [\App\Http\Controllers\Api\AnimeVideoController::class, 'show']);
-                Route::put('/{animeVideo}', [\App\Http\Controllers\Api\AnimeVideoController::class, 'update']);
-                Route::patch('/{animeVideo}', [\App\Http\Controllers\Api\AnimeVideoController::class, 'update']);
-                Route::delete('/{animeVideo}', [\App\Http\Controllers\Api\AnimeVideoController::class, 'destroy']);
+                Route::get('/types', [AnimeVideoController::class, 'types']);
+                Route::get('/sources', [AnimeVideoController::class, 'sources']);
+                Route::get('/me', [AnimeVideoController::class, 'me']);
+                Route::get('/', [AnimeVideoController::class, 'index']);
+                Route::post('/', [AnimeVideoController::class, 'store']);
+                Route::get('/{animeVideo}', [AnimeVideoController::class, 'show']);
+                Route::put('/{animeVideo}', [AnimeVideoController::class, 'update']);
+                Route::patch('/{animeVideo}', [AnimeVideoController::class, 'update']);
+                Route::delete('/{animeVideo}', [AnimeVideoController::class, 'destroy']);
             });
 
             Route::group(['prefix' => 'franchises'], function () {
-                Route::get('/search', [\App\Http\Controllers\Api\FranchiseController::class, 'search']);
-                Route::get('/', [\App\Http\Controllers\Api\FranchiseController::class, 'index']);
-                Route::get('/{franchise}/videos', [\App\Http\Controllers\Api\AnimeVideoController::class, 'byFranchise']);
-                Route::get('/{franchise}', [\App\Http\Controllers\Api\FranchiseController::class, 'show']);
+                Route::get('/search', [FranchiseController::class, 'search']);
+                Route::get('/', [FranchiseController::class, 'index']);
+                Route::get('/{franchise}/videos', [AnimeVideoController::class, 'byFranchise']);
+                Route::get('/{franchise}', [FranchiseController::class, 'show']);
             });
 
-            Route::get('/{anime}', [\App\Http\Controllers\Api\AnimeController::class, 'show']);
+            Route::get('/{anime}', [AnimeController::class, 'show']);
         })->middleware('permission:anime.view|anime.import');
 
         Route::group(['prefix' => 'character'], function () {
-            Route::get('/', [\App\Http\Controllers\Api\CharacterController::class, 'index']);
-            Route::get('/search', [\App\Http\Controllers\Api\CharacterController::class, 'search']);
-            Route::get('/{character}', [\App\Http\Controllers\Api\CharacterController::class, 'show']);
-            Route::post('/import', [\App\Http\Controllers\Api\CharacterController::class, 'import'])
+            Route::get('/', [CharacterController::class, 'index']);
+            Route::get('/search', [CharacterController::class, 'search']);
+            Route::get('/{character}', [CharacterController::class, 'show']);
+            Route::post('/import', [ImportRunController::class, 'character'])
                 ->middleware(['permission:character.import', 'throttle:import']);
         })->middleware('permission:character.view|character.import');
     });

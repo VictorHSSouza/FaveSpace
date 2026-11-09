@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Anime;
 use App\Models\AnimeList;
 use App\Models\AnimeListStatus;
-use App\Models\Franchise;
 use App\Models\FranchiseList;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -45,12 +44,12 @@ class FranchiseListService
             return $list->fresh()->load([
                 'franchise.representative.images',
                 'status',
-                'reviews',
-                'scores',
+                'reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'scores' => fn ($query) => $query->latest('id')->limit(10),
                 'seasons.anime',
                 'seasons.status',
-                'seasons.reviews',
-                'seasons.scores',
+                'seasons.reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ]);
         });
     }
@@ -116,12 +115,12 @@ class FranchiseListService
             return $list->fresh()->load([
                 'franchise.representative.images',
                 'status',
-                'reviews',
-                'scores',
+                'reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'scores' => fn ($query) => $query->latest('id')->limit(10),
                 'seasons.anime',
                 'seasons.status',
-                'seasons.reviews',
-                'seasons.scores',
+                'seasons.reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ]);
         });
     }
@@ -134,7 +133,7 @@ class FranchiseListService
 
         $list->load('status');
 
-        if ($list->isCompleted() && array_key_exists('status_id', $data) && $data['status_id'] !== null) {
+        if ($list->isCompleted() && array_key_exists('status_id', $data)) {
             $completedId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
             if ((int) $data['status_id'] !== (int) $completedId) {
                 throw ValidationException::withMessages([
@@ -163,6 +162,7 @@ class FranchiseListService
             }
 
             $season->save();
+            $list->touch();
 
             if (array_key_exists('score', $data) && $data['score'] !== null) {
                 $season->recordScoreHistory(
@@ -189,7 +189,11 @@ class FranchiseListService
                 }
             }
 
-            return $season->fresh()->load(['anime', 'status', 'reviews', 'scores']);
+            return $season->fresh()->load([
+                'anime', 'status',
+                'reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'scores' => fn ($query) => $query->latest('id')->limit(10),
+            ]);
         });
     }
 

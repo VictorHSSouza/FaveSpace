@@ -69,15 +69,14 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
 
         $searchAdult = $this->actingAs($user, 'sanctum')
             ->getJson('/api/v1/anime/search?q=Adult%20Flag');
-        $searchAdult->assertStatus(404);
+        $searchAdult->assertStatus(200);
 
         $this->actingAs($user, 'sanctum')
             ->getJson("/api/v1/anime/{$adultFlag->id}")
-            ->assertStatus(200)
-            ->assertJsonPath('data.title', 'Adult Flag Anime');
+            ->assertStatus(404);
     }
 
-    public function test_all_inclui_hentai(): void
+    public function test_all_tambem_exclui_conteudo_adulto(): void
     {
         $user = User::factory()->create();
         $user->assignRole('user');
@@ -98,10 +97,10 @@ class AnimeSeriesAndHentaiFilterTest extends TestCase
         $response = $this->actingAs($user, 'sanctum')->getJson('/api/v1/anime/all');
 
         $response->assertStatus(200);
-        $response->assertJsonCount(2, 'data');
+        $response->assertJsonCount(1, 'data');
         $titles = collect($response->json('data'))->pluck('title')->all();
         $this->assertContains('Safe Anime', $titles);
-        $this->assertContains('Adult Anime', $titles);
+        $this->assertNotContains('Adult Anime', $titles);
     }
 
     public function test_franchises_retorna_um_por_grupo_sequel_e_exclui_hentai(): void

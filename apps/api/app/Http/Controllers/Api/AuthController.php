@@ -3,55 +3,86 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
+use Illuminate\Auth\Events\Registered;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    public function register(Request $request)
+    public function register(Request $request): JsonResponse
     {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:8|confirmed',
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'device_name' => ['sometimes', 'string', 'max:100'],
         ]);
 
-        $user = \App\Models\User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'password' => $request->password,
-        ]);
+        return DB::transaction(function () use ($request, $data): JsonResponse {
+            $user = User::create(collect($data)->only(['name', 'email', 'password'])->all());
+            $user->assignRole('user');
+            event(new Registered($user));
 
-        $user->assignRole('user');
-
-        $token = $user->createToken('auth_token')->plainTextToken;
-
-        return response()->json(['message' => 'Usuário registrado com sucesso', 'user' => $user, 'token' => $token], 201);
+            return $this->authenticatedResponse($request, $user, 201);
+        });
     }
 
-    public function login(Request $request)
+    public function login(Request $request): JsonResponse
     {
-        $request->validate([
-            'email' => 'required|string|email',
-            'password' => 'required|string',
+        $data = $request->validate([
+            'email' => ['required', 'string', 'email', 'max:255'],
+            'password' => ['required', 'string'],
+            'device_name' => ['sometimes', 'string', 'max:100'],
         ]);
-
-        $user = \App\Models\User::where('email', $request->email)->first();
-
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Credenciais inválidas'], 401);
+        $user = User::where('email', $data['email'])->first();
+        if (! $user || ! Hash::check($data['password'], $user->password)) {
+            return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
-
-        return response()->json(['message' => 'Login realizado com sucesso', 'user' => $user, 'token' => $token], 200);
+        return $this->authenticatedResponse($request, $user);
     }
 
-    public function logout(Request $request)
+    public function logout(Request $request): JsonResponse
     {
-        $request->user()->currentAccessToken()->delete();
+        if ($request->hasSession()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        } else {
+            $request->user()->currentAccessToken()?->delete();
+        }
 
-        return response()->json(['message' => 'Logout realizado com sucesso'], 200);
+        return response()->json(['message' => 'Logged out successfully.']);
     }
 
+    public function logoutAll(Request $request): JsonResponse
+    {
+        $request->user()->revokeAllAccess();
+        if ($request->hasSession()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+        }
+
+        return response()->json(['message' => 'All access revoked.']);
+    }
+
+    private function authenticatedResponse(Request $request, User $user, int $status = 200): JsonResponse
+    {
+        $payload = ['message' => 'Authenticated successfully.', 'user' => $user];
+        if ($request->hasSession()) {
+            Auth::guard('web')->login($user);
+            $request->session()->regenerate();
+        } else {
+            $expiresAt = now()->addMinutes((int) config('sanctum.expiration', 43200));
+            $payload['token'] = $user->createToken($request->input('device_name', 'auth_token'), ['*'], $expiresAt)->plainTextToken;
+            $payload['expires_at'] = $expiresAt->toIso8601String();
+        }
+
+        return response()->json($payload, $status);
+    }
 }

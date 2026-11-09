@@ -6,14 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchAnimeRequest;
 use App\Http\Resources\AnimeResource;
 use App\Models\Anime;
-use App\Services\AnimeService;
-use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 
 class AnimeController extends Controller
 {
-    public function __construct(private AnimeService $animeService) {}
-
     public function index(Request $request)
     {
         if (! $request->user()->can('anime.view')) {
@@ -23,6 +19,7 @@ class AnimeController extends Controller
         }
 
         $animes = Anime::forActiveProvider()
+            ->withPublicFavoriteState($request->user())
             ->withoutHentai()
             ->with(['images', 'genres', 'studios', 'tags', 'staff'])
             ->paginate(25);
@@ -39,6 +36,8 @@ class AnimeController extends Controller
         }
 
         $animes = Anime::forActiveProvider()
+            ->withPublicFavoriteState($request->user())
+            ->withoutHentai()
             ->with(['images', 'genres', 'studios', 'tags', 'staff'])
             ->paginate(25);
 
@@ -57,47 +56,18 @@ class AnimeController extends Controller
             abort(404);
         }
 
+        $anime->loadPublicFavoriteState($request->user());
         $anime->load([
             'images',
             'genres',
             'studios',
             'tags',
             'staff',
-            'relatedAnimes.images',
+            'relatedAnimes' => fn ($query) => $query->forActiveProvider()->withoutHentai()->with('images'),
         ]);
         $anime->loadCount('franchiseMembers as seasons_count');
 
         return new AnimeResource($anime);
-    }
-
-    public function import(Request $request)
-    {
-        if (! $request->user()->can('anime.import')) {
-            return response()->json([
-                'message' => 'You are not authorized to import animes.',
-            ], 403);
-        }
-
-        $page = $request->input('page', 1);
-        $limit = $request->input('limit', 25);
-
-        try {
-            $importedCount = $this->animeService->importPageAnime($page, $limit);
-        } catch (ConnectionException) {
-            return response()->json([
-                'error' => 'Failed to connect to the anime provider.',
-            ], 503);
-        }
-
-        if ($importedCount === -1) {
-            return response()->json([
-                'message' => 'No more animes to import.',
-            ], 200);
-        }
-
-        return response()->json([
-            'message' => "Imported {$importedCount} animes from page {$page}.",
-        ], 200);
     }
 
     public function search(SearchAnimeRequest $request)
@@ -109,16 +79,11 @@ class AnimeController extends Controller
         }
 
         $animes = Anime::forActiveProvider()
+            ->withPublicFavoriteState($request->user())
             ->withoutHentai()
             ->search($request->filters())
             ->with(['images', 'genres', 'studios', 'tags', 'staff'])
             ->paginate(25);
-
-        if ($animes->isEmpty()) {
-            return response()->json([
-                'message' => 'No animes found.',
-            ], 404);
-        }
 
         return AnimeResource::collection($animes);
     }

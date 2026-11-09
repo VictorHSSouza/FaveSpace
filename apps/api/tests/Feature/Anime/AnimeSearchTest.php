@@ -55,8 +55,8 @@ class AnimeSearchTest extends TestCase
         $response = $this->actingAs($user, 'sanctum')
             ->getJson('/api/v1/anime/search?q=One%20Piece');
 
-        $response->assertStatus(404);
-        $response->assertJsonPath('message', 'No animes found.');
+        $response->assertStatus(200);
+        $response->assertJsonCount(0, 'data');
     }
 
     public function test_search_filtra_por_type_year_score_e_genre(): void

@@ -2,13 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasCatalogFavorites;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class FranchiseList extends Model
 {
+    use HasCatalogFavorites;
     use HasFactory;
 
     protected $fillable = [
@@ -36,6 +40,11 @@ class FranchiseList extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function scopeAvailable(Builder $query): Builder
+    {
+        return $query->whereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai());
+    }
+
     public function franchise(): BelongsTo
     {
         return $this->belongsTo(Franchise::class);
@@ -53,12 +62,17 @@ class FranchiseList extends Model
 
     public function reviews(): HasMany
     {
-        return $this->hasMany(FranchiseListReview::class);
+        return $this->hasMany(FranchiseListReview::class)->whereNull('hidden_at')->withInteractionCounts();
     }
 
     public function publicReviews(): HasMany
     {
-        return $this->hasMany(FranchiseListReview::class)->where('is_public', true);
+        return $this->hasMany(FranchiseListReview::class)->where('is_public', true)->whereNull('hidden_at')->withInteractionCounts();
+    }
+
+    public function latestPublicReview(): HasOne
+    {
+        return $this->hasOne(FranchiseListReview::class)->ofMany(['created_at' => 'max', 'id' => 'max'], fn ($query) => $query->where('is_public', true)->whereNull('hidden_at'));
     }
 
     public function scores(): HasMany
@@ -111,6 +125,10 @@ class FranchiseList extends Model
     {
         if ($this->score !== null) {
             return (float) $this->score;
+        }
+
+        if (array_key_exists('seasons_avg_score', $this->getAttributes())) {
+            return $this->seasons_avg_score !== null ? round((float) $this->seasons_avg_score, 1) : null;
         }
 
         $seasonScores = $this->relationLoaded('seasons')

@@ -35,16 +35,16 @@ class FollowController extends Controller
         ], 200);
     }
 
-    public function followers(User $user)
+    public function followers(Request $request, User $user)
     {
-        $followers = $user->followers()->withCount(['followers', 'following'])->get();
+        $followers = $user->followers()->whereNotIn('users.id', $request->user()->blockedUserIds())->withCount(['followers', 'following'])->orderBy('users.id')->paginate(25);
 
         return UserProfileResource::collection($followers);
     }
 
-    public function following(User $user)
+    public function following(Request $request, User $user)
     {
-        $following = $user->following()->withCount(['followers', 'following'])->get();
+        $following = $user->following()->whereNotIn('users.id', $request->user()->blockedUserIds())->withCount(['followers', 'following'])->orderBy('users.id')->paginate(25);
 
         return UserProfileResource::collection($following);
     }

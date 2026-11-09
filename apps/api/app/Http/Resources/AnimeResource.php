@@ -14,6 +14,8 @@ class AnimeResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'favorites_count' => $this->when(isset($this->favorites_count), fn () => (int) $this->favorites_count),
+            'viewer_favorited' => $this->when(isset($this->viewer_favorited), fn () => (bool) $this->viewer_favorited),
             'external_id' => $this->external_id,
             'mal_id' => $this->mal_id,
             'title' => $this->title,
@@ -55,7 +57,7 @@ class AnimeResource extends JsonResource
                 'url' => $studio->url,
                 'is_main' => (bool) $studio->pivot->is_main,
             ])->values()),
-            'tags' => $this->whenLoaded('tags', fn () => $this->tags->map(fn ($tag) => [
+            'tags' => $this->whenLoaded('tags', fn () => $this->tags->where('is_adult', false)->values()->map(fn ($tag) => [
                 'id' => $tag->id,
                 'external_id' => $tag->external_id,
                 'name' => $tag->name,

@@ -48,8 +48,7 @@ class FranchiseService
                 ->where('source', $source)
                 ->orderBy('id')
                 ->select(['id', 'external_id', 'start_date', 'title', 'title_english', 'franchise_id'])
-                ->cursor()
-            as $row
+                ->cursor() as $row
         ) {
             $id = (int) $row->id;
             $byId[$id] = $row;
@@ -94,8 +93,7 @@ class FranchiseService
                 ->where('a.source', $source)
                 ->whereIn('r.relation_type', self::CONTINUITY_TYPES)
                 ->select(['r.anime_id', 'r.related_anime_id', 'r.relation_type'])
-                ->cursor()
-            as $edge
+                ->cursor() as $edge
         ) {
             $from = (int) $edge->anime_id;
             $to = (int) $edge->related_anime_id;
@@ -123,8 +121,7 @@ class FranchiseService
             DB::table('franchises')
                 ->where('source', $source)
                 ->select(['id', 'representative_anime_id', 'title', 'title_english'])
-                ->cursor()
-            as $row
+                ->cursor() as $row
         ) {
             $franchisesById[(int) $row->id] = $row;
         }
@@ -312,29 +309,15 @@ class FranchiseService
         return $candidates[0];
     }
 
-    public function resolve(int $franchiseOrAnimeId, ?string $source = null): ?Franchise
+    public function resolve(int $franchiseId, ?string $source = null): ?Franchise
     {
         $source ??= config('services.anime.provider');
 
-        $franchise = Franchise::query()
+        return Franchise::query()
             ->where('source', $source)
-            ->whereKey($franchiseOrAnimeId)
+            ->withoutHentai()
+            ->whereKey($franchiseId)
             ->first();
-
-        if ($franchise) {
-            return $franchise;
-        }
-
-        $anime = Anime::query()
-            ->where('source', $source)
-            ->whereKey($franchiseOrAnimeId)
-            ->first();
-
-        if (! $anime?->franchise_id) {
-            return null;
-        }
-
-        return Franchise::query()->find($anime->franchise_id);
     }
 
     /**
@@ -367,9 +350,10 @@ class FranchiseService
                 $statusId = $list->isCompleted() ? $completedStatusId : null;
 
                 foreach ($missing as $animeId) {
-                    AnimeList::query()->create([
+                    AnimeList::query()->firstOrCreate([
                         'franchise_list_id' => $list->id,
                         'anime_id' => $animeId,
+                    ], [
                         'status_id' => $statusId,
                         'progress' => null,
                         'score' => null,
@@ -383,7 +367,7 @@ class FranchiseService
      */
     public function details(Franchise $franchise, bool $withSeasons = true, bool $withStaff = true): array
     {
-        $seasons = Anime::query()
+        $seasons = $franchise->relationLoaded('animes') ? $franchise->animes : Anime::query()
             ->where('franchise_id', $franchise->id)
             ->with(['images', 'genres', 'studios', 'tags', 'staff'])
             ->orderByRaw('start_date is null')
@@ -419,6 +403,9 @@ class FranchiseService
         $tagsById = [];
         foreach ($seasons as $anime) {
             foreach ($anime->tags as $tag) {
+                if ($tag->is_adult) {
+                    continue;
+                }
                 $id = (int) $tag->id;
                 $rank = (int) ($tag->pivot->rank ?? 0);
                 if (! isset($tagsById[$id]) || $rank > (int) ($tagsById[$id]['rank'] ?? 0)) {

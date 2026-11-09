@@ -39,6 +39,8 @@ class AnimeVideoController extends Controller
         $this->authorize('viewAny', AnimeVideo::class);
 
         $videos = AnimeVideo::query()
+            ->available()
+            ->whereNotIn('user_id', $request->user()->blockedUserIds())
             ->with(['type', 'source', 'user'])
             ->where('user_id', $request->user()->id)
             ->latest()
@@ -50,8 +52,15 @@ class AnimeVideoController extends Controller
     public function index(Request $request)
     {
         $this->authorize('viewAny', AnimeVideo::class);
+        $request->validate([
+            'franchise_id' => ['sometimes', 'integer', 'min:1'],
+            'type' => ['sometimes', 'string', 'max:100'],
+            'source' => ['sometimes', 'string', 'max:100'],
+        ]);
 
         $videos = AnimeVideo::query()
+            ->available()
+            ->whereNotIn('user_id', $request->user()->blockedUserIds())
             ->with(['type', 'source', 'user'])
             ->where('is_public', true)
             ->when($request->filled('franchise_id'), function ($query) use ($request) {
@@ -60,15 +69,13 @@ class AnimeVideoController extends Controller
             ->when($request->filled('type'), function ($query) use ($request) {
                 $type = $request->input('type');
                 $query->whereHas('type', function ($builder) use ($type) {
-                    $builder->where('name', $type)
-                        ->orWhere('id', $type);
+                    ctype_digit((string) $type) ? $builder->whereKey((int) $type) : $builder->where('name', $type);
                 });
             })
             ->when($request->filled('source'), function ($query) use ($request) {
                 $source = $request->input('source');
                 $query->whereHas('source', function ($builder) use ($source) {
-                    $builder->where('name', $source)
-                        ->orWhere('id', $source);
+                    ctype_digit((string) $source) ? $builder->whereKey((int) $source) : $builder->where('name', $source);
                 });
             })
             ->latest()
@@ -88,6 +95,8 @@ class AnimeVideoController extends Controller
         }
 
         $videos = AnimeVideo::query()
+            ->available()
+            ->whereNotIn('user_id', $request->user()->blockedUserIds())
             ->with(['type', 'source', 'user'])
             ->where('franchise_id', $franchiseModel->id)
             ->where('is_public', true)

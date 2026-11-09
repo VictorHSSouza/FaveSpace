@@ -11,21 +11,22 @@ class FeedController extends Controller
 {
     public function index(Request $request)
     {
-        $followingIds = $request->user()->following()->pluck('users.id');
-
-        if ($followingIds->isEmpty()) {
-            return FeedItemResource::collection(collect());
-        }
+        $followingIds = $request->user()->following()->select('users.id');
 
         $items = FranchiseList::with([
             'user',
             'franchise.representative.images',
             'status',
-            'publicReviews',
+            'latestPublicReview',
         ])
+            ->available()
+            ->withPublicFavoriteState($request->user())
+            ->withAvg('seasons', 'score')
             ->whereIn('user_id', $followingIds)
+            ->whereNotIn('user_id', $request->user()->blockedUserIds())
             ->where('is_public', true)
             ->latest('updated_at')
+            ->orderByDesc('id')
             ->paginate(25);
 
         return FeedItemResource::collection($items);

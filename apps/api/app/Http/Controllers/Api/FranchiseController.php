@@ -11,6 +11,15 @@ use Illuminate\Http\Request;
 
 class FranchiseController extends Controller
 {
+    private function summaryRelations(): array
+    {
+        return [
+            'representative.images',
+            'animes' => fn ($query) => $query->select(['id', 'franchise_id', 'source', 'score', 'episodes', 'popularity', 'start_date', 'end_date', 'season_year', 'is_adult'])
+                ->with(['genres', 'tags', 'studios']),
+        ];
+    }
+
     public function __construct(private FranchiseService $franchiseService) {}
 
     public function index(Request $request)
@@ -22,9 +31,10 @@ class FranchiseController extends Controller
         }
 
         $franchises = Franchise::forActiveProvider()
+            ->withPublicFavoriteState($request->user())
             ->has('animes')
             ->withoutHentai()
-            ->with('representative.images')
+            ->with($this->summaryRelations())
             ->orderBy('title')
             ->paginate(25);
 
@@ -51,6 +61,8 @@ class FranchiseController extends Controller
             abort(404);
         }
 
+        $model->loadPublicFavoriteState($request->user());
+
         return new FranchiseResource($this->franchiseService->details($model, withSeasons: true, withStaff: true));
     }
 
@@ -65,9 +77,10 @@ class FranchiseController extends Controller
         $filters = $request->filters();
 
         $query = Franchise::forActiveProvider()
+            ->withPublicFavoriteState($request->user())
             ->has('animes')
             ->withoutHentai()
-            ->with('representative.images');
+            ->with($this->summaryRelations());
 
         if (! empty($filters['q']) || ! empty($filters['title'])) {
             $term = $filters['q'] ?? $filters['title'];
@@ -121,12 +134,6 @@ class FranchiseController extends Controller
         }
 
         $franchises = $query->paginate(25);
-
-        if ($franchises->isEmpty()) {
-            return response()->json([
-                'message' => 'No franchises found.',
-            ], 404);
-        }
 
         $franchises->setCollection(
             $franchises->getCollection()->map(

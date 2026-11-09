@@ -18,10 +18,14 @@ class FeedItemResource extends JsonResource
                 ? $this->reviews->where('is_public', true)
                 : collect());
 
-        $latestReview = $reviews->sortByDesc('created_at')->first();
+        $latestReview = $this->relationLoaded('latestPublicReview')
+            ? $this->latestPublicReview
+            : $reviews->sortByDesc('created_at')->first();
 
         return [
             'id' => $this->id,
+            'favorites_count' => $this->when(isset($this->favorites_count), fn () => (int) $this->favorites_count),
+            'viewer_favorited' => $this->when(isset($this->viewer_favorited), fn () => (bool) $this->viewer_favorited),
             'type' => 'franchise_list_update',
             'user' => [
                 'id' => $this->user->id,

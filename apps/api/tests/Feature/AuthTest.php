@@ -53,7 +53,7 @@ class AuthTest extends TestCase
             ->getJson('/api/v1/anime/search?q=Anything');
 
         $this->assertNotEquals(403, $response->status());
-        $response->assertStatus(404);
+        $response->assertStatus(200);
     }
 
     public function test_usuario_sem_role_nao_pode_acessar_rotas_com_permissao(): void

@@ -37,7 +37,7 @@ class CaracterSearchTest extends TestCase
             ->getJson('/api/v1/character/search?q=Luffy');
 
         $response->assertStatus(200);
-        $response->assertJsonPath('data.data.0.name', 'Luffy');
+        $response->assertJsonPath('data.0.name', 'Luffy');
     }
 
     public function test_usuario_nao_pode_pesquisar_personagens_sem_permissao(): void
@@ -55,8 +55,8 @@ class CaracterSearchTest extends TestCase
         $response = $this->actingAs($user, 'sanctum')
             ->getJson('/api/v1/character/search?q=Luffy');
 
-        $response->assertStatus(404);
-        $response->assertJsonPath('message', 'No characters found.');
+        $response->assertStatus(200);
+        $response->assertJsonCount(0, 'data');
     }
 
     public function test_search_por_nickname_gender_favourites_e_anime(): void
@@ -95,12 +95,12 @@ class CaracterSearchTest extends TestCase
         $byNick = $this->actingAs($user, 'sanctum')
             ->getJson('/api/v1/character/search?q=Straw%20Hat');
         $byNick->assertStatus(200);
-        $byNick->assertJsonPath('data.data.0.name', 'Monkey D. Luffy');
+        $byNick->assertJsonPath('data.0.name', 'Monkey D. Luffy');
 
         $filtered = $this->actingAs($user, 'sanctum')
             ->getJson('/api/v1/character/search?gender=Male&favourites_min=1000&anime_id='.$anime->id.'&role=MAIN&sort=favourites&order=desc');
         $filtered->assertStatus(200);
-        $filtered->assertJsonCount(1, 'data.data');
-        $filtered->assertJsonPath('data.data.0.name', 'Monkey D. Luffy');
+        $filtered->assertJsonCount(1, 'data');
+        $filtered->assertJsonPath('data.0.name', 'Monkey D. Luffy');
     }
 }

@@ -37,6 +37,14 @@ class Character extends Model
         return $query->where('source', config('services.anime.provider'));
     }
 
+    public function scopeWithoutAdultOnly(Builder $query): Builder
+    {
+        return $query->where(function (Builder $builder) {
+            $builder->doesntHave('animes')
+                ->orWhereHas('animes', fn (Builder $animes) => $animes->forActiveProvider()->withoutHentai());
+        });
+    }
+
     /**
      * @param  array<string, mixed>  $filters
      */

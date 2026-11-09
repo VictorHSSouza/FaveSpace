@@ -11,6 +11,7 @@ use App\Models\Staff;
 use App\Models\StaffImage;
 use App\Models\Studio;
 use App\Models\Tag;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 class AnimeService
@@ -32,7 +33,7 @@ class AnimeService
     ): int {
         $animes = $this->provider->getAnimePage(
             page: $page,
-            limit: config('services.anime.limit', $limit),
+            limit: $limit,
             year: $year,
             status: $status,
         );
@@ -53,28 +54,25 @@ class AnimeService
 
     public function upsertAnime(AnimeData $anime): Anime
     {
-        $animeModel = Anime::where('source', $anime->source)
-            ->where('external_id', $anime->externalId)
-            ->first();
+        return DB::transaction(function () use ($anime): Anime {
+            $payload = $anime->toArray();
+            unset(
+                $payload['genres'],
+                $payload['images'],
+                $payload['studios'],
+                $payload['tags'],
+                $payload['staff'],
+            );
 
-        $payload = $anime->toArray();
-        unset(
-            $payload['genres'],
-            $payload['images'],
-            $payload['studios'],
-            $payload['tags'],
-            $payload['staff'],
-        );
+            $animeModel = Anime::query()->updateOrCreate(
+                ['source' => $anime->source, 'external_id' => $anime->externalId],
+                $payload,
+            );
 
-        if ($animeModel) {
-            $animeModel->update($payload);
-        } else {
-            $animeModel = Anime::create($payload);
-        }
+            $this->syncCatalogRelations($animeModel, $anime);
 
-        $this->syncCatalogRelations($animeModel, $anime);
-
-        return $animeModel->refresh();
+            return $animeModel->refresh();
+        });
     }
 
     /**

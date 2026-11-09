@@ -34,7 +34,14 @@ class AnimeListResource extends JsonResource
                     return $reviews->map(fn ($review) => [
                         'id' => $review->id,
                         'review' => $review->review,
+                        ...(isset($review->viewer_favorited) ? [
+                            'viewer_favorited' => (bool) $review->viewer_favorited,
+                            'favorite_id' => $review->favorite_id,
+                        ] : []),
                         'is_public' => (bool) $review->is_public,
+                        'comments_count' => (int) $review->comments_count,
+                        'likes_count' => (int) $review->likes_count,
+                        'shares_count' => (int) $review->shares_count,
                         'created_at' => $review->created_at,
                     ]);
                 }

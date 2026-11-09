@@ -4,9 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreFranchiseListRequest;
+use App\Http\Requests\UpdateAnimeListReviewVisibilityRequest;
 use App\Http\Requests\UpdateFranchiseListRequest;
 use App\Http\Requests\UpdateFranchiseListSeasonRequest;
-use App\Http\Requests\UpdateAnimeListReviewVisibilityRequest;
 use App\Http\Resources\AnimeListResource;
 use App\Http\Resources\AnimeListReviewResource;
 use App\Http\Resources\FranchiseListResource;
@@ -16,14 +16,13 @@ use App\Models\FranchiseList;
 use App\Models\FranchiseListReview;
 use App\Models\User;
 use App\Services\FranchiseListService;
-use App\Services\FranchiseService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class FranchiseListController extends Controller
 {
     public function __construct(
         private FranchiseListService $franchiseListService,
-        private FranchiseService $franchiseService,
     ) {}
 
     public function index(Request $request)
@@ -31,19 +30,21 @@ class FranchiseListController extends Controller
         $this->authorize('viewAny', FranchiseList::class);
 
         $lists = FranchiseList::query()
+            ->withPublicFavoriteState($request->user())
+            ->available()
             ->with([
                 'franchise.representative.images',
                 'status',
-                'reviews',
-                'scores',
+                'reviews' => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+                'scores' => fn ($query) => $query->latest('id')->limit(10),
                 'seasons.anime',
                 'seasons.status',
-                'seasons.reviews',
-                'seasons.scores',
+                'seasons.reviews' => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+                'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ])
             ->where('user_id', $request->user()->id)
-            ->latest()
-            ->get();
+            ->latest()->orderByDesc('id')
+            ->paginate(25);
 
         return FranchiseListResource::collection($lists);
     }
@@ -53,20 +54,23 @@ class FranchiseListController extends Controller
         $this->authorize('viewAny', FranchiseList::class);
 
         $lists = FranchiseList::query()
+            ->withPublicFavoriteState($request->user())
+            ->available()
             ->with([
                 'franchise.representative.images',
                 'status',
-                'publicReviews',
-                'scores',
+                'publicReviews' => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+                'scores' => fn ($query) => $query->latest('id')->limit(10),
                 'seasons.anime',
                 'seasons.status',
-                'seasons.publicReviews',
-                'seasons.scores',
+                'seasons.publicReviews' => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+                'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ])
             ->where('user_id', $user->id)
+            ->whereNotIn('user_id', $request->user()->blockedUserIds())
             ->where('is_public', true)
-            ->latest()
-            ->get();
+            ->latest()->orderByDesc('id')
+            ->paginate(25);
 
         return FranchiseListResource::collection($lists);
     }
@@ -74,6 +78,7 @@ class FranchiseListController extends Controller
     public function store(StoreFranchiseListRequest $request)
     {
         $list = $this->franchiseListService->create($request->validated(), $request->user()->id);
+        $list->loadPublicFavoriteState($request->user());
 
         return (new FranchiseListResource($list))
             ->response()
@@ -84,17 +89,18 @@ class FranchiseListController extends Controller
     {
         $this->authorize('view', $franchiseList);
 
-        $this->franchiseService->syncSeasonStubsForFranchise($franchiseList->franchise_id);
+        $reviews = $franchiseList->user_id === $request->user()->id ? 'reviews' : 'publicReviews';
+        $franchiseList->loadPublicFavoriteState($request->user());
 
         $franchiseList->load([
             'franchise.representative.images',
             'status',
-            'reviews',
-            'scores',
+            $reviews => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+            'scores' => fn ($query) => $query->latest('id')->limit(10),
             'seasons.anime',
             'seasons.status',
-            'seasons.reviews',
-            'seasons.scores',
+            'seasons.'.$reviews => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+            'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             'user',
         ]);
 
@@ -104,8 +110,36 @@ class FranchiseListController extends Controller
     public function update(UpdateFranchiseListRequest $request, FranchiseList $franchiseList)
     {
         $list = $this->franchiseListService->update($franchiseList, $request->validated());
+        $list->loadPublicFavoriteState($request->user());
 
         return new FranchiseListResource($list);
+    }
+
+    public function history(Request $request, FranchiseList $franchiseList, string $history): JsonResponse
+    {
+        return $this->historyResponse($request, $franchiseList, $history);
+    }
+
+    public function seasonHistory(Request $request, FranchiseList $franchiseList, AnimeList $animeList, string $history): JsonResponse
+    {
+        abort_unless($animeList->franchise_list_id === $franchiseList->id, 404);
+
+        return $this->historyResponse($request, $franchiseList, $history, $animeList);
+    }
+
+    private function historyResponse(Request $request, FranchiseList $list, string $history, ?AnimeList $season = null): JsonResponse
+    {
+        $this->authorize('view', $list);
+        abort_unless(in_array($history, ['reviews', 'scores'], true), 404);
+        $target = $season ?? $list;
+        $query = $history === 'reviews' && $list->user_id !== $request->user()->id
+            ? $target->publicReviews() : $target->{$history}();
+
+        if ($history === 'reviews') {
+            $query->withSavedState($request->user());
+        }
+
+        return response()->json($query->latest('id')->orderByDesc('id')->paginate(25));
     }
 
     public function destroy(Request $request, FranchiseList $franchiseList)
