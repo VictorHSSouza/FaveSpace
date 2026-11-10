@@ -22,7 +22,7 @@ try {
         throw new RuntimeException('Clear cached configuration before running browser fixtures.');
     }
     $database = $root.'/database/browser-tests.sqlite';
-    foreach (['DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database] as $key => $value) {
+    foreach (['DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => 'null', 'CACHE_STORE' => 'database', 'DB_CACHE_CONNECTION' => 'sqlite', 'DB_CACHE_LOCK_CONNECTION' => 'sqlite'] as $key => $value) {
         putenv($key.'='.$value);
         $_ENV[$key] = $value;
         $_SERVER[$key] = $value;
