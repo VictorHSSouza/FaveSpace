@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchFranchiseRequest;
+use App\Http\Resources\CommunityReviewResource;
 use App\Http\Resources\FranchiseResource;
 use App\Models\Franchise;
+use App\Models\FranchiseListReview;
 use App\Services\FranchiseService;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class FranchiseController extends Controller
 {
@@ -85,12 +88,12 @@ class FranchiseController extends Controller
         if (! empty($filters['q']) || ! empty($filters['title'])) {
             $term = $filters['q'] ?? $filters['title'];
             $query->where(function ($builder) use ($term) {
-                $builder->where('title', 'like', "%{$term}%")
-                    ->orWhere('title_english', 'like', "%{$term}%")
+                $builder->whereLike('title', "%{$term}%")
+                    ->orWhereLike('title_english', "%{$term}%")
                     ->orWhereHas('animes', function ($animes) use ($term) {
-                        $animes->where('title', 'like', "%{$term}%")
-                            ->orWhere('title_english', 'like', "%{$term}%")
-                            ->orWhere('title_japanese', 'like', "%{$term}%");
+                        $animes->whereLike('title', "%{$term}%")
+                            ->orWhereLike('title_english', "%{$term}%")
+                            ->orWhereLike('title_japanese', "%{$term}%");
                     });
             });
         }
@@ -120,8 +123,8 @@ class FranchiseController extends Controller
         $genres = array_filter(array_map('trim', explode(',', (string) ($filters['genres'] ?? $filters['genre'] ?? ''))));
         foreach ($genres as $genre) {
             $query->whereHas('animes.genres', function ($builder) use ($genre) {
-                $builder->where('name', 'like', "%{$genre}%")
-                    ->orWhere('slug', 'like', "%{$genre}%");
+                $builder->whereLike('name', "%{$genre}%")
+                    ->orWhereLike('slug', "%{$genre}%");
             });
         }
 
@@ -142,5 +145,24 @@ class FranchiseController extends Controller
         );
 
         return FranchiseResource::collection($franchises);
+    }
+
+    public function reviews(Request $request, int $franchise): AnonymousResourceCollection
+    {
+        abort_unless($request->user()->can('anime.view'), 403);
+        $model = $this->franchiseService->resolve($franchise);
+        abort_unless($model, 404);
+
+        $reviews = FranchiseListReview::query()
+            ->visibleTo($request->user())
+            ->where('is_public', true)
+            ->whereHas('franchiseList', fn ($lists) => $lists->where('franchise_id', $model->id)->where('is_public', true))
+            ->with('franchiseList.user:id,name,username,avatar')
+            ->withInteractionCounts($request->user())
+            ->withSavedState($request->user())
+            ->latest('id')
+            ->paginate(25);
+
+        return CommunityReviewResource::collection($reviews);
     }
 }

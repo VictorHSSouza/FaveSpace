@@ -29,6 +29,8 @@ class FranchiseListController extends Controller
     {
         $this->authorize('viewAny', FranchiseList::class);
 
+        $filters = $request->validate(['franchise_id' => ['sometimes', 'integer', 'min:1']]);
+
         $lists = FranchiseList::query()
             ->withPublicFavoriteState($request->user())
             ->available()
@@ -43,6 +45,7 @@ class FranchiseListController extends Controller
                 'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ])
             ->where('user_id', $request->user()->id)
+            ->when(isset($filters['franchise_id']), fn ($query) => $query->where('franchise_id', $filters['franchise_id']))
             ->latest()->orderByDesc('id')
             ->paginate(25);
 

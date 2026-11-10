@@ -48,6 +48,8 @@ class FeedItemResource extends JsonResource
             'progress' => $this->progress,
             'favorite' => (bool) $this->favorite,
             'review' => $latestReview?->review,
+            'review_id' => $latestReview?->id,
+            'review_kind' => $latestReview ? 'franchise' : null,
             'updated_at' => $this->updated_at,
         ];
     }

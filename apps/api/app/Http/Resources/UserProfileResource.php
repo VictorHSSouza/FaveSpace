@@ -18,6 +18,7 @@ class UserProfileResource extends JsonResource
             'username' => $this->username,
             'bio' => $this->bio,
             'avatar' => $this->avatar,
+            'viewer_follows' => $this->when(isset($this->viewer_follows), fn () => (bool) $this->viewer_follows),
             'followers_count' => $this->whenCounted('followers'),
             'following_count' => $this->whenCounted('following'),
         ];

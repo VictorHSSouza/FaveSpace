@@ -14,6 +14,8 @@ class ProfileController extends Controller
     {
         $user->loadCount(['followers', 'following']);
 
+        $user->setAttribute('viewer_follows', $request->user()->following()->where('users.id', $user->id)->exists());
+
         return new UserProfileResource($user);
     }
 

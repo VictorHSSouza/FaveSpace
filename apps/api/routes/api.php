@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\AccountSecurityController;
 use App\Http\Controllers\Api\AccountSuspensionController;
 use App\Http\Controllers\Api\AnimeController;
+use App\Http\Controllers\Api\AnimeListStatusController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CharacterController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\ReviewInteractionController;
 use App\Http\Controllers\Api\UserBlockController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
+use App\Http\Resources\SessionUserResource;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -41,7 +43,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/imports/{importRun}', [ImportRunController::class, 'show']);
         Route::delete('/imports/{importRun}', [ImportRunController::class, 'destroy']);
         Route::get('/user', function (Request $request) {
-            return $request->user();
+            return response()->json((new SessionUserResource($request->user()))->resolve($request));
         });
 
         Route::get('/profile/me', [ProfileController::class, 'me']);
@@ -96,6 +98,7 @@ Route::group(['prefix' => 'v1'], function () {
         });
 
         Route::group(['prefix' => 'anime'], function () {
+            Route::get('/list-statuses', [AnimeListStatusController::class, 'index']);
             Route::group(['prefix' => 'lists'], function () {
                 Route::get('/', [FranchiseListController::class, 'index']);
                 Route::post('/', [FranchiseListController::class, 'store']);
@@ -136,6 +139,7 @@ Route::group(['prefix' => 'v1'], function () {
                 Route::get('/search', [FranchiseController::class, 'search']);
                 Route::get('/', [FranchiseController::class, 'index']);
                 Route::get('/{franchise}/videos', [AnimeVideoController::class, 'byFranchise']);
+                Route::get('/{franchise}/reviews', [FranchiseController::class, 'reviews']);
                 Route::get('/{franchise}', [FranchiseController::class, 'show']);
             });
 
