@@ -1409,7 +1409,8 @@
               }
             }
           }
-        }
+        },
+        "description": " comments_count includes comments and replies visible to the authenticated visitor."
       },
       "delete": {
         "operationId": "delete_api_v1_anime_lists_franchiseList_reviews_review",
@@ -1506,7 +1507,8 @@
               }
             }
           }
-        }
+        },
+        "description": " comments_count includes comments and replies visible to the authenticated visitor."
       }
     },
     "/api/v1/anime/lists/{franchiseList}/seasons/{animeList}": {
@@ -1843,7 +1845,8 @@
               }
             }
           }
-        }
+        },
+        "description": " comments_count includes comments and replies visible to the authenticated visitor."
       },
       "delete": {
         "operationId": "delete_api_v1_anime_lists_franchiseList_seasons_animeList_reviews_review",
@@ -1949,7 +1952,8 @@
               }
             }
           }
-        }
+        },
+        "description": " comments_count includes comments and replies visible to the authenticated visitor."
       }
     },
     "/api/v1/anime/search": {
@@ -4728,7 +4732,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded."
       }
     },
     "/api/v1/notifications/{notification}": {
@@ -5397,7 +5402,7 @@
             }
           }
         },
-        "description": " Includes viewer_favorited and favorite_id only for the visitor; never a public favorites_count."
+        "description": " Includes viewer_favorited and favorite_id only for the visitor; never a public favorites_count. comments_count includes comments and replies visible to the authenticated visitor."
       }
     },
     "/api/v1/reviews/{kind}/{reviewId}/comments": {
@@ -5508,7 +5513,8 @@
               }
             }
           }
-        }
+        },
+        "description": " comments_count includes comments and replies visible to the authenticated visitor."
       },
       "post": {
         "operationId": "post_api_v1_reviews_kind_reviewId_comments",
@@ -5618,7 +5624,8 @@
               }
             }
           }
-        }
+        },
+        "description": " comments_count includes comments and replies visible to the authenticated visitor."
       }
     },
     "/api/v1/reviews/{kind}/{reviewId}/reports": {
@@ -5730,7 +5737,8 @@
               }
             }
           }
-        }
+        },
+        "description": " comments_count includes comments and replies visible to the authenticated visitor."
       }
     },
     "/api/v1/reviews/{kind}/{reviewId}/{interaction}": {
@@ -5861,7 +5869,7 @@
             }
           }
         },
-        "description": "Idempotent like/share reference. Sharing a private review is forbidden; no content is copied or posted to external services. kind=favorite privately saves the review without public count, folder or author notification. POST returns data.favorite_id and data.viewer_favorited; DELETE returns a message."
+        "description": "Idempotent like/share reference. Sharing a private review is forbidden; no content is copied or posted to external services. kind=favorite privately saves the review without public count, folder or author notification. POST returns data.favorite_id and data.viewer_favorited; DELETE returns a message. comments_count includes comments and replies visible to the authenticated visitor."
       },
       "delete": {
         "operationId": "delete_api_v1_reviews_kind_reviewId_interaction",
@@ -5975,7 +5983,7 @@
             }
           }
         },
-        "description": " kind=favorite privately saves the review without public count, folder or author notification. POST returns data.favorite_id and data.viewer_favorited; DELETE returns a message."
+        "description": " kind=favorite privately saves the review without public count, folder or author notification. POST returns data.favorite_id and data.viewer_favorited; DELETE returns a message. comments_count includes comments and replies visible to the authenticated visitor."
       }
     },
     "/api/v1/user": {

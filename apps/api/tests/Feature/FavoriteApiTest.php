@@ -211,7 +211,7 @@ class FavoriteApiTest extends TestCase
         $list->user->notifyNow($notification);
         $this->assertSame(['catalog_list_id' => $list->id, 'actor_id' => $viewer->id, 'action' => 'favorite'], $notification->toArray($list->user));
         // Exercise persisted inbox filtering independently from the notification fake.
-        $list->user->notifications()->create(['id' => (string) Str::uuid(), 'type' => ListFavorited::class, 'data' => $notification->toArray($list->user)]);
+        $list->user->notifications()->create(['id' => (string) Str::uuid(), 'type' => ListFavorited::class, 'data' => $notification->toArray($list->user), 'social_kind' => 'list_favorite', 'actor_id' => $viewer->id, 'franchise_list_id' => $list->id]);
         $this->actingAs($list->user, 'sanctum')->getJson('/api/v1/notifications')->assertOk()->assertJsonCount(1, 'data');
         $list->update(['is_public' => false]);
         $this->assertFalse($notification->shouldSend($list->user, 'database'));

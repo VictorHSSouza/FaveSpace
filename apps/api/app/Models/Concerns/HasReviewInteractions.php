@@ -33,10 +33,10 @@ trait HasReviewInteractions
         return $this->hasMany(ContentReport::class, $this->reviewReferenceColumn());
     }
 
-    public function scopeWithInteractionCounts(Builder $query): Builder
+    public function scopeWithInteractionCounts(Builder $query, User $viewer): Builder
     {
         return $query->withCount([
-            'comments' => fn ($comments) => $comments->whereNull('hidden_at'),
+            'comments' => fn ($comments) => $comments->visibleTo($viewer),
             'interactions as likes_count' => fn ($interactions) => $interactions->where('kind', ReviewInteractionKind::Like),
             'interactions as shares_count' => fn ($interactions) => $interactions->where('kind', ReviewInteractionKind::Share),
         ]);

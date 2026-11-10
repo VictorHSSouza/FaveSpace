@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Services;
+
+use App\Notifications\ListFavorited;
+use App\Notifications\ReviewActivity;
+use Illuminate\Support\Facades\DB;
+
+class NotificationVisibility
+{
+    public function references(string $type, array $data): array
+    {
+        $references = array_fill_keys(['social_kind', 'actor_id', 'franchise_list_review_id', 'anime_list_review_id', 'review_comment_id', 'franchise_list_id'], null);
+        $actor = $this->positiveId($data['actor_id'] ?? null);
+        $references['actor_id'] = $actor && DB::table('users')->where('id', $actor)->exists() ? $actor : null;
+        if ($type === ListFavorited::class) {
+            $id = $this->positiveId($data['catalog_list_id'] ?? null);
+            $references['social_kind'] = 'list_favorite';
+            $references['franchise_list_id'] = $id && DB::table('franchise_lists')->where('id', $id)->exists() ? $id : null;
+
+            return $references;
+        }
+        if ($type !== ReviewActivity::class || ! in_array($data['action'] ?? null, ['like', 'share', 'comment'], true)) {
+            return $references;
+        }
+        $references['social_kind'] = 'review_'.$data['action'];
+        $column = match ($data['review_kind'] ?? null) {
+            'franchise' => 'franchise_list_review_id',
+            'anime' => 'anime_list_review_id',
+            default => null,
+        };
+        $id = $this->positiveId($data['review_id'] ?? null);
+        $table = $column === 'franchise_list_review_id' ? 'franchise_list_reviews' : 'anime_list_reviews';
+        if (! $column || ! $id || ! DB::table($table)->where('id', $id)->exists()) {
+            return $references;
+        }
+        $references[$column] = $id;
+        if ($data['action'] === 'comment') {
+            $comment = $this->positiveId($data['comment_id'] ?? null);
+            $references['review_comment_id'] = $comment && DB::table('review_comments')->where('id', $comment)->where($column, $id)->exists() ? $comment : null;
+        }
+
+        return $references;
+    }
+
+    private function positiveId(mixed $value): ?int
+    {
+        if (! is_int($value) && ! is_string($value)) {
+            return null;
+        }
+        $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $id === false ? null : $id;
+    }
+}

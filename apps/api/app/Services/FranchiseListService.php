@@ -44,11 +44,11 @@ class FranchiseListService
             return $list->fresh()->load([
                 'franchise.representative.images',
                 'status',
-                'reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
                 'scores' => fn ($query) => $query->latest('id')->limit(10),
                 'seasons.anime',
                 'seasons.status',
-                'seasons.reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'seasons.reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
                 'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ]);
         });
@@ -115,11 +115,11 @@ class FranchiseListService
             return $list->fresh()->load([
                 'franchise.representative.images',
                 'status',
-                'reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
                 'scores' => fn ($query) => $query->latest('id')->limit(10),
                 'seasons.anime',
                 'seasons.status',
-                'seasons.reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'seasons.reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
                 'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ]);
         });
@@ -191,7 +191,7 @@ class FranchiseListService
 
             return $season->fresh()->load([
                 'anime', 'status',
-                'reviews' => fn ($query) => $query->latest('id')->limit(10),
+                'reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
                 'scores' => fn ($query) => $query->latest('id')->limit(10),
             ]);
         });
