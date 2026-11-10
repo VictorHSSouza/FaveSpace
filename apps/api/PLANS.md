@@ -311,3 +311,7 @@ Proteção remota da main bloqueada pela resposta 403 do GitHub, exigindo GitHub
 ### Entrega 1 — Preservação no rebuild
 
 Implementada transferência transacional, deduplicação determinística, preservação em divisões e proteção de limpeza. Regressões específicas passaram e a suíte completa local passou com PostgreSQL isolado, 176 testes e 1.305 asserções. Pint aprovado. O CI inicial revelou dependência do provider do .env em um teste existente, corrigida por configuração explícita no phpunit.xml.
+
+### Entrega 2 — Jobs por página
+
+Implementado ImportCatalogPage com cursor esperado, atualização transacional e próximo job na mesma conexão. ImportCatalog mantém compatibilidade com mensagens antigas. Testes pertinentes passaram com 25 páginas processadas pelo worker, mensagem antiga com 25 tentativas, reentrega, falha atrasada e rollback do avanço ao falhar o enfileiramento.

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\DTOs\AnimeData;
-use App\Jobs\ImportCatalog;
+use App\Jobs\ImportCatalogPage;
 use App\Models\Anime;
 use App\Models\AnimeImage;
 use App\Models\CharacterImage;
@@ -51,7 +51,7 @@ class ImportValidationTest extends TestCase
 
     public function test_importacao_honra_limite_enviado_e_distingue_catalogo_vazio(): void
     {
-        Queue::fake([ImportCatalog::class]);
+        Queue::fake([ImportCatalogPage::class]);
         Http::preventStrayRequests();
         Http::fake(['https://graphql.anilist.co' => Http::response(['data' => ['Page' => ['media' => []]]])]);
         $user = User::factory()->create();
@@ -59,8 +59,8 @@ class ImportValidationTest extends TestCase
 
         $response = $this->actingAs($user, 'sanctum')->postJson('/api/v1/anime/import', ['page' => 2, 'limit' => 3])
             ->assertStatus(202)->assertJsonPath('data.status', 'queued');
-        Queue::assertPushed(ImportCatalog::class);
-        (new ImportCatalog($response->json('data.id')))->handle();
+        Queue::assertPushed(ImportCatalogPage::class);
+        (new ImportCatalogPage($response->json('data.id')))->handle();
         $this->getJson('/api/v1/imports/'.$response->json('data.id'))->assertOk()->assertJsonPath('data.status', 'completed');
 
         Http::assertSent(fn ($request) => $request['variables']['page'] === 2 && $request['variables']['perPage'] === 3);
@@ -72,15 +72,15 @@ class ImportValidationTest extends TestCase
     public function test_falha_do_provider_mantem_importacao_para_retry_sem_expor_resposta(int $status, array $body): void
     {
         Sleep::fake();
-        Queue::fake([ImportCatalog::class]);
+        Queue::fake([ImportCatalogPage::class]);
         Http::preventStrayRequests();
         Http::fake(['https://graphql.anilist.co' => Http::response($body, $status)]);
         $user = User::factory()->create();
         $user->assignRole('editor');
 
         $response = $this->actingAs($user, 'sanctum')->postJson('/api/v1/anime/import')->assertStatus(202);
-        Queue::assertPushed(ImportCatalog::class);
-        (new ImportCatalog($response->json('data.id')))->handle();
+        Queue::assertPushed(ImportCatalogPage::class);
+        (new ImportCatalogPage($response->json('data.id')))->handle();
         $this->getJson('/api/v1/imports/'.$response->json('data.id'))
             ->assertOk()->assertJsonPath('data.status', 'queued')
             ->assertJsonPath('data.error', 'Provider temporarily unavailable.');
