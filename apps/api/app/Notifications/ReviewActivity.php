@@ -24,7 +24,7 @@ class ReviewActivity extends Notification implements ShouldQueue
 
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        if ($this->commentId !== null && ! ReviewComment::whereKey($this->commentId)->whereNull('hidden_at')->exists()) {
+        if ($this->commentId !== null && ! ReviewComment::visibleTo($notifiable)->whereKey($this->commentId)->exists()) {
             return false;
         }
 

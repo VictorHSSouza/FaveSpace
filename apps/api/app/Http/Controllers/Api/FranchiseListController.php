@@ -35,11 +35,11 @@ class FranchiseListController extends Controller
             ->with([
                 'franchise.representative.images',
                 'status',
-                'reviews' => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+                'reviews' => fn ($query) => $query->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
                 'scores' => fn ($query) => $query->latest('id')->limit(10),
                 'seasons.anime',
                 'seasons.status',
-                'seasons.reviews' => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+                'seasons.reviews' => fn ($query) => $query->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
                 'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ])
             ->where('user_id', $request->user()->id)
@@ -59,11 +59,11 @@ class FranchiseListController extends Controller
             ->with([
                 'franchise.representative.images',
                 'status',
-                'publicReviews' => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+                'publicReviews' => fn ($query) => $query->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
                 'scores' => fn ($query) => $query->latest('id')->limit(10),
                 'seasons.anime',
                 'seasons.status',
-                'seasons.publicReviews' => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+                'seasons.publicReviews' => fn ($query) => $query->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
                 'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ])
             ->where('user_id', $user->id)
@@ -95,11 +95,11 @@ class FranchiseListController extends Controller
         $franchiseList->load([
             'franchise.representative.images',
             'status',
-            $reviews => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+            $reviews => fn ($query) => $query->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
             'scores' => fn ($query) => $query->latest('id')->limit(10),
             'seasons.anime',
             'seasons.status',
-            'seasons.'.$reviews => fn ($query) => $query->withSavedState($request->user())->latest('id')->limit(10),
+            'seasons.'.$reviews => fn ($query) => $query->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
             'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             'user',
         ]);
@@ -136,7 +136,7 @@ class FranchiseListController extends Controller
             ? $target->publicReviews() : $target->{$history}();
 
         if ($history === 'reviews') {
-            $query->withSavedState($request->user());
+            $query->withInteractionCounts($request->user())->withSavedState($request->user());
         }
 
         return response()->json($query->latest('id')->orderByDesc('id')->paginate(25));

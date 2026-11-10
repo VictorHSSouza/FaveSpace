@@ -4,12 +4,14 @@ namespace App\Providers;
 
 use App\Contracts\AnimeProvider;
 use App\Contracts\CharacterProvider;
+use App\Notifications\Channels\SocialDatabaseChannel;
 use App\Services\AniListClient;
 use App\Services\JikanClient;
 use App\Services\MyAnimeListClient;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -22,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(DatabaseChannel::class, SocialDatabaseChannel::class);
         $this->app->bind(
             AnimeProvider::class,
             function () {

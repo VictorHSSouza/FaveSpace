@@ -315,3 +315,7 @@ Implementada transferência transacional, deduplicação determinística, preser
 ### Entrega 2 — Jobs por página
 
 Implementado ImportCatalogPage com cursor esperado, atualização transacional e próximo job na mesma conexão. ImportCatalog mantém compatibilidade com mensagens antigas. Testes pertinentes passaram com 25 páginas processadas pelo worker, mensagem antiga com 25 tentativas, reentrega, falha atrasada e rollback do avanço ao falhar o enfileiramento.
+
+### Entrega 3 — Visibilidade e notificações
+
+Implementadas referências indexáveis, canal de banco estendido e conversão de notificações existentes. Listagem e marcação de leitura usam os mesmos filtros SQL. Contadores de comentários agora usam a visibilidade do visitante. Regressões verificam raiz oculta, bloqueio, paginação, totais, número de consultas e preservação de JSON após exclusão de alvo. A migration nova será aplicada ao banco da aplicação em etapa operacional própria.

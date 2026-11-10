@@ -25,7 +25,7 @@ class ReviewInteractionController extends Controller
     public function show(Request $request, string $kind, int $reviewId): JsonResponse
     {
         $review = $this->access->resolve($request->user(), $kind, $reviewId);
-        $review = $review->newQuery()->withInteractionCounts()->withSavedState($request->user())->findOrFail($reviewId);
+        $review = $review->newQuery()->withInteractionCounts($request->user())->withSavedState($request->user())->findOrFail($reviewId);
         $list = $this->access->ownerList($review);
         $interactions = $review->interactions()->where('user_id', $request->user()->id)->pluck('kind');
 
@@ -58,7 +58,7 @@ class ReviewInteractionController extends Controller
         ]);
         $parent = null;
         if (! empty($data['parent_id'])) {
-            $parent = $review->comments()->whereNull('hidden_at')->find($data['parent_id']);
+            $parent = $review->comments()->visibleTo($request->user())->find($data['parent_id']);
             if (! $parent || $parent->parent_id !== null || $request->user()->hasBlockedInteractionWith($parent->user_id)) {
                 throw ValidationException::withMessages(['parent_id' => 'Reply to a visible top-level comment on this review.']);
             }
@@ -140,9 +140,7 @@ class ReviewInteractionController extends Controller
 
     public function reportComment(Request $request, ReviewComment $comment): JsonResponse
     {
-        abort_unless($comment->reviewTarget() && $comment->hidden_at === null, 404);
-        $this->access->authorize($request->user(), $comment->reviewTarget());
-        abort_if($request->user()->hasBlockedInteractionWith($comment->user_id), 404);
+        abort_unless(ReviewComment::visibleTo($request->user())->whereKey($comment->id)->exists(), 404);
 
         return $this->createReport($request, $comment);
     }

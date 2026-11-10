@@ -62,12 +62,12 @@ class FranchiseList extends Model
 
     public function reviews(): HasMany
     {
-        return $this->hasMany(FranchiseListReview::class)->whereNull('hidden_at')->withInteractionCounts();
+        return $this->hasMany(FranchiseListReview::class)->whereNull('hidden_at');
     }
 
     public function publicReviews(): HasMany
     {
-        return $this->hasMany(FranchiseListReview::class)->where('is_public', true)->whereNull('hidden_at')->withInteractionCounts();
+        return $this->hasMany(FranchiseListReview::class)->where('is_public', true)->whereNull('hidden_at');
     }
 
     public function latestPublicReview(): HasOne

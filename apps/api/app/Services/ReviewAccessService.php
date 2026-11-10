@@ -33,10 +33,7 @@ class ReviewAccessService
     public function authorize(User $viewer, Model $review): void
     {
         abort_unless($viewer->can('anime.view') && ($review instanceof FranchiseListReview || $review instanceof AnimeListReview), 404);
-        $list = $this->ownerList($review);
-        abort_unless($list && $list->available()->whereKey($list->id)->exists(), 404);
-        abort_if($review->hidden_at !== null || $viewer->hasBlockedInteractionWith($list->user_id), 404);
-        abort_unless($viewer->id === $list->user_id || ($list->is_public && $review->is_public), 404);
+        abort_unless($review->newQuery()->visibleTo($viewer)->whereKey($review->id)->exists(), 404);
     }
 
     public function canRead(User $viewer, string $kind, int $id): bool
