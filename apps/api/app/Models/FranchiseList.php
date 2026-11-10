@@ -42,7 +42,8 @@ class FranchiseList extends Model
 
     public function scopeAvailable(Builder $query): Builder
     {
-        return $query->whereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai());
+        return $query->whereHas('user', fn ($users) => $users->active())
+            ->whereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai());
     }
 
     public function franchise(): BelongsTo

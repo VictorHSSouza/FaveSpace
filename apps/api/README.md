@@ -63,7 +63,7 @@ Recuperação e verificação:
 - `POST /email/verification-notification`: reenvio autenticado e limitado.
 - `GET /email/verify/{id}/{hash}`: link temporário assinado; a assinatura comprova acesso ao link, sem exigir login.
 
-Cadastro envia verificação por notificação em fila. Escritas nas novas interações de reviews exigem e-mail verificado. As rotas antigas de catálogo/listas mantêm suas regras de permissão.
+Cadastro envia verificação por notificação em fila. As escritas de produto exigem e-mail verificado e conta ativa, incluindo perfil, follows, listas, vídeos, favoritos, bloqueios e importações. Fluxos de autenticação, senha, verificação e logout conservam seus requisitos próprios.
 
 ## Catálogo, listas e privacidade
 
@@ -102,7 +102,7 @@ As mesmas regras de proprietário, visibilidade e vínculo entre lista e tempora
 
 Comentários aceitam um único nível de respostas: `parent_id` deve identificar comentário raiz visível na mesma review. Excluir o comentário raiz remove suas respostas. Compartilhamento registra a referência e o contador; não copia texto, não cria postagem em serviço externo e não libera acesso futuro se a review ficar privada. Um feed específico de compartilhamentos fica fora deste MVP.
 
-Bloqueio impede acesso e interação entre as duas contas. Notificações de comentário, curtida e compartilhamento guardam IDs, não cópias do texto. São verificadas novamente na entrega e na leitura; páginas podem conter menos itens após esse filtro. Denúncias do mesmo autor para o mesmo alvo são idempotentes. Moderação aceita `status=resolved|dismissed` e `action=hide|none`.
+Bloqueio impede acesso e interação entre as duas contas. Notificações de comentário, curtida e compartilhamento guardam IDs, não cópias do texto. A visibilidade é verificada na entrega e filtrada no banco antes da paginação e dos totais na leitura. Denúncias do mesmo autor para o mesmo alvo são idempotentes. Moderação aceita `status=resolved|dismissed`, `action=hide|none` e exige o motivo administrativo em `reason`.
 
 Textos da API são dados, não HTML confiável. O frontend deve renderizar reviews, comentários, nomes e biografias como texto ou usar sanitização apropriada ao contexto.
 
@@ -225,3 +225,17 @@ O rebuild transfere favoritos de franquias absorvidas para seu destino. Duplicat
 A importação de personagens usa um job por página, com 20 tentativas por página. O cursor e o próximo job são gravados atomicamente na fila database, que deve usar a mesma conexão do progresso. Mensagens antigas de ImportCatalog encaminham o cursor salvo para o novo job. Reentregas de páginas anteriores são ignoradas. Cada próximo job é liberado após dois segundos.
 
 As notificações sociais usam referências explícitas com SET NULL e preservam seu JSON histórico. A migration preenche referências conhecidas. Registros desconhecidos ou com conteúdo indisponível permanecem armazenados e são excluídos da listagem. Visibilidade é filtrada antes da paginação e dos totais. O contador de comentários representa os comentários e respostas acessíveis ao visitante, respeitando também a raiz.
+
+## Limites, suspensão e auditoria
+
+Os limites por usuário ficam em config/api_limits.php e aceitam variáveis API_READ_PER_MINUTE, API_SEARCH_PER_MINUTE, API_WRITE_PER_MINUTE, API_PROFILE_PER_MINUTE, API_MODERATION_PER_MINUTE e API_IMPORT_PER_MINUTE. Os padrões são 120 leituras por minuto, 30 buscas adicionais, 30 escritas sociais compartilhadas, 10 alterações adicionais de perfil, 20 operações administrativas e 5 escritas de importação. Leituras administrativas também consomem o limite administrativo. Respostas de limite retornam 429 e Retry-After.
+
+PATCH /api/v1/moderation/users/{user}/suspension recebe suspended booleano e reason obrigatório, aparado e limitado a 1.000 caracteres. Exige users.manage, e-mail verificado e conta ativa. A própria conta e contas admin são protegidas. Repetir o estado atual retorna o estado sem produzir outro evento.
+
+Suspensão revoga tokens e sessões. Login com credenciais corretas de uma conta suspensa retorna 403. O middleware consulta o estado persistido a cada requisição autenticada. Perfil e conteúdo público social da conta ficam ocultos, e suas contribuições deixam de compor contadores públicos. A reativação restaura a elegibilidade de exposição, respeitando privacidade, bloqueios e ocultações individuais.
+
+GET /api/v1/moderation/events lista eventos administrativos com 25 itens por página, ordenados por criação e ID decrescentes. Os filtros user_id e report_id usam identificação histórica e continuam funcionando após exclusões. O filtro action aceita user_suspended, user_reactivated, report_resolved, report_dismissed e content_hidden.
+
+Decisões sobre denúncias exigem reason. Alterações de status e ocultação de conteúdo geram eventos com ator, motivo e estados anterior e posterior. Os registros não copiam o texto do conteúdo. O banco impede alterações e exclusões dos eventos. FKs podem ser anuladas pela exclusão das entidades referenciadas, preservando seus IDs históricos.
+
+As migrations novas de 10/11/2026 adicionam referências de notificações, suspended_at e moderation_events. A aplicação ao banco da aplicação fica como operação posterior, com backup verificado e parada coordenada dos workers. O rollback é recusado quando descartaria auditoria, referências sociais ou suspensões ativas. Os testes usam SQLite em memória e schemas PostgreSQL temporários.

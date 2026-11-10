@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AccountSecurityController;
+use App\Http\Controllers\Api\AccountSuspensionController;
 use App\Http\Controllers\Api\AnimeController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
@@ -17,6 +18,8 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewInteractionController;
 use App\Http\Controllers\Api\UserBlockController;
+use App\Http\Middleware\EnforceApiLimits;
+use App\Http\Middleware\EnsureAccountActive;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -30,7 +33,7 @@ Route::group(['prefix' => 'v1'], function () {
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:auth');
 
-    Route::middleware('auth:sanctum')->group(function () {
+    Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnforceApiLimits::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/logout-all', [AuthController::class, 'logoutAll']);
         Route::put('/password', [AccountSecurityController::class, 'changePassword'])->middleware('throttle:account');
@@ -72,7 +75,9 @@ Route::group(['prefix' => 'v1'], function () {
         Route::delete('/users/{user}/block', [UserBlockController::class, 'destroy']);
         Route::get('/notifications', [NotificationController::class, 'index']);
         Route::patch('/notifications/{notification}', [NotificationController::class, 'update'])->whereUuid('notification');
-        Route::get('/moderation/reports', [ModerationController::class, 'index']);
+        Route::get('/moderation/reports', [ModerationController::class, 'index'])->middleware('verified');
+        Route::get('/moderation/events', [ModerationController::class, 'events'])->middleware('verified');
+        Route::patch('/moderation/users/{user}/suspension', [AccountSuspensionController::class, 'update'])->whereNumber('user');
         Route::patch('/moderation/reports/{report}', [ModerationController::class, 'update']);
         Route::group(['prefix' => 'reviews/{kind}/{reviewId}', 'where' => ['kind' => 'franchise|anime', 'reviewId' => '[0-9]+']], function () {
             Route::get('/', [ReviewInteractionController::class, 'show']);

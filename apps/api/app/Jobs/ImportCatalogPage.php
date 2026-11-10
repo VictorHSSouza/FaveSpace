@@ -47,7 +47,7 @@ class ImportCatalogPage implements ShouldQueue
         if (! $run || $run->next_page !== $this->page || ! in_array($run->status, ['queued', 'running'], true)) {
             return;
         }
-        if (! $run->user?->can($run->kind.'.import')) {
+        if (! $run->user?->can($run->kind.'.import') || $run->user->suspended_at !== null) {
             $this->updateActive(['status' => 'failed', 'error' => 'Import permission is no longer available.']);
 
             return;

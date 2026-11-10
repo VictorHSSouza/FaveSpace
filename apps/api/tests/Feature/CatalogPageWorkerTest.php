@@ -87,6 +87,56 @@ class CatalogPageWorkerTest extends TestCase
         $this->assertDatabaseCount('jobs', 0);
     }
 
+    public function test_cancelamento_durante_provider_preserva_estado_terminal_e_nao_enfileira_proxima_pagina(): void
+    {
+        $run = $this->runFixture();
+        Http::fake(['https://graphql.anilist.co' => function () use ($run) {
+            $run->update(['status' => 'cancelled']);
+
+            return Http::response(['data' => ['Media' => ['characters' => ['edges' => [], 'pageInfo' => ['hasNextPage' => true]]]]]);
+        }]);
+        (new ImportCatalogPage($run->id, 1))->handle();
+        $this->assertSame('cancelled', $run->fresh()->status);
+        $this->assertSame(1, $run->fresh()->next_page);
+        $this->assertDatabaseCount('jobs', 0);
+        Http::assertSentCount(1);
+    }
+
+    public function test_worker_esgota_tentativas_da_pagina_e_registra_falha_terminal(): void
+    {
+        $run = $this->runFixture();
+        $this->freezeTime();
+        Http::fake(['https://graphql.anilist.co' => Http::response([], 429, ['Retry-After' => '1'])]);
+        ImportCatalogPage::enqueue($run->id, 1);
+        DB::table('jobs')->update(['attempts' => 19]);
+        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])->assertExitCode(0);
+        $this->assertSame('queued', $run->fresh()->status);
+        $this->travel(2)->seconds();
+        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])->assertExitCode(0);
+        $this->assertSame('failed', $run->fresh()->status);
+        $this->assertSame(1, $run->fresh()->next_page);
+        $this->assertDatabaseCount('failed_jobs', 1);
+        Http::assertSentCount(1);
+    }
+
+    public function test_entregas_intercaladas_da_mesma_pagina_avancam_e_enfileiram_uma_vez(): void
+    {
+        $run = $this->runFixture();
+        $nested = false;
+        Http::fake(['https://graphql.anilist.co' => function () use ($run, &$nested) {
+            if (! $nested) {
+                $nested = true;
+                (new ImportCatalogPage($run->id, 1))->handle();
+            }
+
+            return Http::response(['data' => ['Media' => ['characters' => ['edges' => [], 'pageInfo' => ['hasNextPage' => true]]]]]);
+        }]);
+        (new ImportCatalogPage($run->id, 1))->handle();
+        $this->assertSame(2, $run->fresh()->next_page);
+        $this->assertDatabaseCount('jobs', 1);
+        Http::assertSentCount(2);
+    }
+
     private function runFixture(): ImportRun
     {
         $this->seed(RolesAndPermissionsSeeder::class);

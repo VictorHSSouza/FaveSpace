@@ -45,6 +45,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'email_verified_at' => 'datetime',
+            'suspended_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
@@ -52,6 +53,11 @@ class User extends Authenticatable implements MustVerifyEmail
     public function franchiseLists()
     {
         return $this->hasMany(FranchiseList::class);
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        return $query->whereNull($query->getModel()->qualifyColumn('suspended_at'));
     }
 
     public function favoriteFolders(): HasMany
@@ -106,12 +112,12 @@ class User extends Authenticatable implements MustVerifyEmail
     public function followers()
     {
         return $this->belongsToMany(User::class, 'follows', 'following_id', 'follower_id')
-            ->withTimestamps();
+            ->whereNull('suspended_at')->withTimestamps();
     }
 
     public function following()
     {
         return $this->belongsToMany(User::class, 'follows', 'follower_id', 'following_id')
-            ->withTimestamps();
+            ->whereNull('suspended_at')->withTimestamps();
     }
 }

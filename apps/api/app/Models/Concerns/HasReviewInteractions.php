@@ -25,7 +25,7 @@ trait HasReviewInteractions
 
     public function interactions(): HasMany
     {
-        return $this->hasMany(ReviewInteraction::class, $this->reviewReferenceColumn());
+        return $this->hasMany(ReviewInteraction::class, $this->reviewReferenceColumn())->whereHas('user', fn ($users) => $users->active());
     }
 
     public function reports(): HasMany

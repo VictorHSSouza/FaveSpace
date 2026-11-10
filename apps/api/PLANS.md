@@ -319,3 +319,11 @@ Implementado ImportCatalogPage com cursor esperado, atualização transacional e
 ### Entrega 3 — Visibilidade e notificações
 
 Implementadas referências indexáveis, canal de banco estendido e conversão de notificações existentes. Listagem e marcação de leitura usam os mesmos filtros SQL. Contadores de comentários agora usam a visibilidade do visitante. Regressões verificam raiz oculta, bloqueio, paginação, totais, número de consultas e preservação de JSON após exclusão de alvo. A migration nova será aplicada ao banco da aplicação em etapa operacional própria.
+
+### Entrega 4 — Abuso, suspensão e auditoria
+
+Implementados limites configuráveis e verificação de e-mail nas escritas de produto. Suspensão revoga acessos e oculta o conteúdo/contribuições até reativação. Auditoria administrativa é transacional, idempotente e protegida por triggers em SQLite e PostgreSQL, preservando IDs históricos após exclusões. Novos endpoints e requisito reason na moderação documentados no OpenAPI. O teste PostgreSQL também verifica a concorrência entre rebuild e criação de favorito e o rollback conjunto de cursor e job. Aplicação das migrations ao banco da aplicação continua pendente.
+
+### Validação final das quatro entregas
+
+Em 10/11/2026, a suíte completa passou com FAVESPACE_TEST_POSTGRES=1 e PAO_DISABLE=1, 202 testes, 1.552 asserções e nenhum aviso. Pint aprovado. PostgreSQL temporário validou locks concorrentes, referências de notificações, proteção de auditoria e rollback atômico de cursor/job. SQLite validou as regressões completas, incluindo 25 páginas pelo worker, falha terminal, cancelamento durante provider e entregas intercaladas. Os PRs iniciais de CI, rebuild, importação e notificações foram integrados após os checks. Proteção remota da main segue bloqueada pelo plano GitHub do repositório privado.

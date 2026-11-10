@@ -71,15 +71,14 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('account', fn (Request $request) => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()));
-        RateLimiter::for('social', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
+        foreach (['read', 'search', 'social', 'profile', 'moderation', 'import'] as $limiter) {
+            RateLimiter::for($limiter, fn (Request $request) => Limit::perMinute(max(1, (int) config('api_limits.'.$limiter)))->by($request->user()?->id ?: $request->ip()));
+        }
 
         ResetPassword::createUrlUsing(fn ($user, string $token) => rtrim(config('services.frontend_url'), '/').'/reset-password?'.http_build_query([
             'token' => $token,
             'email' => $user->getEmailForPasswordReset(),
         ]));
 
-        RateLimiter::for('import', function (Request $request) {
-            return Limit::perMinute(5)->by($request->user()?->id ?: $request->ip());
-        });
     }
 }

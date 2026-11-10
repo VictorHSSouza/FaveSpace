@@ -13,6 +13,11 @@ class CatalogFavorite extends Model
 
     protected $fillable = ['user_id', 'folder_id'];
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function anime(): BelongsTo
     {
         return $this->belongsTo(Anime::class);

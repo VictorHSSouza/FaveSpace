@@ -40,7 +40,8 @@ class AnimeVideo extends Model
 
     public function scopeAvailable(Builder $query): Builder
     {
-        return $query->whereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai());
+        return $query->where(fn ($owners) => $owners->whereNull('user_id')->orWhereHas('user', fn ($users) => $users->active()))
+            ->whereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai());
     }
 
     public function type(): BelongsTo

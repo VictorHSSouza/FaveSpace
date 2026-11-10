@@ -105,10 +105,10 @@ class SocialInteractionTest extends TestCase
         $report = $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/reviews/franchise/{$review->id}/reports", ['reason' => 'Abusive'])->assertCreated();
         $id = $report->json('data.id');
         $this->getJson('/api/v1/moderation/reports')->assertForbidden();
-        $this->patchJson("/api/v1/moderation/reports/{$id}", ['status' => 'resolved', 'action' => 'hide'])->assertForbidden();
+        $this->patchJson("/api/v1/moderation/reports/{$id}", ['status' => 'resolved', 'action' => 'hide', 'reason' => 'Abusive content'])->assertForbidden();
         $admin = User::factory()->create();
         $admin->assignRole('admin');
-        $this->actingAs($admin, 'sanctum')->patchJson("/api/v1/moderation/reports/{$id}", ['status' => 'resolved', 'action' => 'hide'])->assertOk();
+        $this->actingAs($admin, 'sanctum')->patchJson("/api/v1/moderation/reports/{$id}", ['status' => 'resolved', 'action' => 'hide', 'reason' => 'Abusive content'])->assertOk();
         $this->assertNotNull($review->fresh()->hidden_at);
         $this->assertDatabaseHas('content_reports', ['id' => $id, 'moderator_id' => $admin->id, 'status' => 'resolved']);
         $this->actingAs($viewer, 'sanctum')->getJson("/api/v1/anime/lists/{$list->id}")->assertOk()->assertJsonCount(0, 'data.reviews');

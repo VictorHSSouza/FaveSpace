@@ -23,12 +23,19 @@ class RestrictAdultContent
     public function handle(Request $request, Closure $next): Response
     {
         foreach ($request->route()->parameters() as $model) {
+            if ($request->is('api/v1/moderation/*')) {
+                continue;
+            }
+            if ($model instanceof User) {
+                abort_if($model->suspended_at !== null, 404);
+            }
             $ownerId = match (true) {
                 $model instanceof User => $model->id,
                 $model instanceof FranchiseList, $model instanceof AnimeVideo => $model->user_id,
                 default => null,
             };
             if ($ownerId !== null && $request->user() && ! $request->is('api/v1/users/*/block')) {
+                abort_unless(User::active()->whereKey($ownerId)->exists(), 404);
                 abort_if($request->user()->hasBlockedInteractionWith($ownerId), 404);
             }
             if ($model instanceof Anime) {
