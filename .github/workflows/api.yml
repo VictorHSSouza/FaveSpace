@@ -1,0 +1,107 @@
+name: API
+
+on:
+  pull_request:
+    branches: [main, backend, frontend]
+  push:
+    branches: [main, backend, frontend]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/api
+
+jobs:
+  sqlite:
+    name: SQLite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: cp .env.example .env
+      - run: php artisan key:generate --no-interaction
+      - run: php vendor/bin/phpunit --no-coverage --display-warnings
+        env:
+          PAO_DISABLE: '1'
+          FAVESPACE_TEST_POSTGRES: '0'
+  postgresql:
+    name: PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: favespace_ci
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: testing
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite, pdo_pgsql
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Configure isolated database tests
+        run: |
+          cp .env.example .env
+          cat >> .env <<'ENV'
+          DB_CONNECTION=pgsql
+          DB_HOST=127.0.0.1
+          DB_PORT=5432
+          DB_DATABASE=favespace_ci
+          DB_USERNAME=postgres
+          DB_PASSWORD=testing
+          ENV
+          php artisan key:generate --no-interaction
+      - run: php vendor/bin/phpunit --no-coverage --display-warnings tests/Feature/MigrationSafetyTest.php tests/Feature/SocialReferenceMigrationTest.php
+        env:
+          PAO_DISABLE: '1'
+          FAVESPACE_TEST_POSTGRES: '1'
+  format:
+    name: Pint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Format changed PHP files
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          base="$BASE_SHA"
+          if [[ -z "$base" || "$base" =~ ^0+$ ]]; then
+            base="$(git merge-base origin/main "$HEAD_SHA")"
+          fi
+          files=()
+          while IFS= read -r path; do
+            [[ -f "${path#apps/api/}" ]] && files+=("${path#apps/api/}")
+          done < <(git diff --name-only --diff-filter=ACMR "$base" "$HEAD_SHA" -- '*.php')
+          if (( ${#files[@]} )); then
+            php vendor/bin/pint --format agent "${files[@]}"
+          fi
+      - run: git diff --exit-code
+

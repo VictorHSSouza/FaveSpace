@@ -211,3 +211,11 @@ php vendor/bin/phpunit --no-coverage --display-warnings
 Remove-Item Env:FAVESPACE_TEST_POSTGRES
 Remove-Item Env:PAO_DISABLE
 ```
+
+## Fluxo Git e integração
+
+O monorepo mantém três branches permanentes, main, backend e frontend. As branches backend e frontend partem da main e compartilham toda a árvore do projeto. A API fica em apps/api e a interface futura em apps/web.
+
+Trabalhe na branch da sua área, publique os commits e abra um pull request para main. Integre com merge commit após SQLite, PostgreSQL e Pint passarem. Preserve as branches após o merge. Incorpore origin/main por merge tanto em backend quanto em frontend após cada integração. Inicie a próxima entrega com a árvore de trabalho limpa.
+
+O workflow API executa em pushes e pull requests das três branches, incluindo alterações de frontend. A main deve exigir PR, checks SQLite/PostgreSQL/Pint e resolução das discussões, com force push e exclusão desabilitados.

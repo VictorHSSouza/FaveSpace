@@ -301,3 +301,9 @@ Escopo autorizado pelo usuário: FKs explícitas em comentários, interações e
 | 27/10/2026 | Conversão com dados representativos | SQLite e PostgreSQL em schema temporário preservaram IDs, timestamps, respostas e denúncias órfãs; CHECKs/FKs e cascatas verificadas nos dois bancos | Aplicação operacional posterior |
 | 27/10/2026 | Favoritos, textos e pastas | Testes dos novos endpoints passaram, incluindo privacidade, propriedade e revalidação de conteúdo salvo | Nenhuma de implementação neste escopo |
 | 27/10/2026 | Verificação completa | `PAO_DISABLE=1 FAVESPACE_TEST_POSTGRES=1 php vendor/bin/phpunit --no-coverage --display-warnings` (variáveis no PowerShell): **172 testes, 1.291 asserções, nenhum aviso, saída 0**. `php vendor/bin/pint --dirty --format agent`: passou. Cobertura de rotas OpenAPI e teste de consultas limitadas incluídos na suíte | Migrations do banco da aplicação não executadas; schemas temporários removidos pelos testes |
+
+## Correções prioritárias — 10/11/2026
+
+Plano aprovado com três branches permanentes e entregas independentes de preservação de favoritos, paginação de importação, visibilidade de notificações e suspensão/auditoria. Backend e frontend criadas no commit 503f730 e publicadas com upstream. CI adicionado para SQLite, PostgreSQL isolado e Pint. Resultados das entregas serão registrados abaixo.
+
+Proteção remota da main bloqueada pela resposta 403 do GitHub, exigindo GitHub Pro para repositório privado. Integrações serão feitas por PR com verificação manual dos checks enquanto essa restrição externa persistir.
