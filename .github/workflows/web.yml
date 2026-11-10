@@ -1,0 +1,51 @@
+name: Web
+on:
+  push:
+    branches: [main, frontend, backend]
+  pull_request:
+    branches: [main, frontend, backend]
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          extensions: mbstring, pdo_sqlite
+          coverage: none
+      - run: composer install --no-interaction --prefer-dist --no-progress
+        working-directory: apps/api
+      - name: Configure isolated browser environment
+        working-directory: apps/api
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web-browser-results
+          path: |
+            apps/web/test-results
+            apps/web/playwright-report
+          retention-days: 7

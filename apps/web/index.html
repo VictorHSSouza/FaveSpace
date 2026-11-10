@@ -1,35 +1,18 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    
-    <form action="/api/v1/register" method="post">
-        <input type="text" name="name" placeholder="Name">
-        <input type="email" name="email" placeholder="Email">
-        <input type="password" name="password" placeholder="Password">
-        <input type="password" name="password_confirmation" placeholder="Password Confirmation">
-        <input type="submit" value="Register">
-    </form>
-
-    <form action="/api/v1/login" method="post">
-        <input type="email" name="email" placeholder="Email">
-        <input type="password" name="password" placeholder="Password">
-        <input type="submit" value="Login">
-    </form>
-
-    <form action="/api/v1/logout" method="post">
-        <input type="submit" value="Logout">
-    </form>
-
-    <form action="/api/v1/user" method="get">
-        <input type="submit" value="User">
-    </form>
-
-    <script src="script.js" defer></script>
-</body>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111016" />
+    <meta
+      name="description"
+      content="Seu espaço para descobrir animes, organizar o que você acompanha e compartilhar suas opiniões."
+    />
+    <title>FaveSpace — seu próximo favorito</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>
