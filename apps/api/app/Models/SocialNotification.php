@@ -37,7 +37,7 @@ class SocialNotification extends DatabaseNotification
 
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
-        return $query->whereHas('actor')->whereNotIn('actor_id', $viewer->blockedUserIds())
+        return $query->whereHas('actor', fn ($users) => $users->active())->whereNotIn('actor_id', $viewer->blockedUserIds())
             ->where(function (Builder $kinds) use ($viewer): void {
                 $kinds->where(function (Builder $reviews) use ($viewer): void {
                     $reviews->whereIn('social_kind', ['review_like', 'review_share'])

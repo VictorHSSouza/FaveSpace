@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\ReviewComment;
+use App\Models\User;
 use App\Services\ReviewAccessService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -24,6 +25,9 @@ class ReviewActivity extends Notification implements ShouldQueue
 
     public function shouldSend(object $notifiable, string $channel): bool
     {
+        if (! User::active()->whereKey($notifiable->id)->exists() || ! User::active()->whereKey($this->actorId)->exists()) {
+            return false;
+        }
         if ($this->commentId !== null && ! ReviewComment::visibleTo($notifiable)->whereKey($this->commentId)->exists()) {
             return false;
         }

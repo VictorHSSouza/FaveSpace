@@ -11,6 +11,11 @@ class ReviewInteraction extends Model
 {
     protected $fillable = ['user_id', 'kind'];
 
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
     protected function casts(): array
     {
         return ['kind' => ReviewInteractionKind::class];

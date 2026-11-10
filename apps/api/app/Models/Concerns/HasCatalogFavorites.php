@@ -22,7 +22,7 @@ trait HasCatalogFavorites
 
     public function catalogFavorites(): HasMany
     {
-        return $this->hasMany(CatalogFavorite::class, $this->catalogReferenceColumn());
+        return $this->hasMany(CatalogFavorite::class, $this->catalogReferenceColumn())->whereHas('user', fn ($users) => $users->active());
     }
 
     public function scopeWithPublicFavoriteState(Builder $query, User $viewer): Builder

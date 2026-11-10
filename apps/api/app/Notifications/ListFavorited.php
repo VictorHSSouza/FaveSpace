@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\FranchiseList;
+use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -23,7 +24,8 @@ class ListFavorited extends Notification implements ShouldQueue
 
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        return $notifiable->can('anime.view') && ! $notifiable->hasBlockedInteractionWith($this->actorId)
+        return User::active()->whereKey($notifiable->id)->exists() && User::active()->whereKey($this->actorId)->exists()
+            && $notifiable->can('anime.view') && ! $notifiable->hasBlockedInteractionWith($this->actorId)
             && FranchiseList::available()->whereKey($this->listId)->where('user_id', $notifiable->id)->where('is_public', true)->exists();
     }
 

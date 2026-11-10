@@ -66,10 +66,10 @@ class ReviewComment extends Model
 
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
-        return $query->whereNull('hidden_at')->whereNotIn('user_id', $viewer->blockedUserIds())
+        return $query->whereNull('hidden_at')->whereHas('user', fn ($users) => $users->active())->whereNotIn('user_id', $viewer->blockedUserIds())
             ->where(fn (Builder $targets) => $targets
                 ->whereHas('franchiseListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer))
                 ->orWhereHas('animeListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer)))
-            ->where(fn (Builder $parents) => $parents->whereNull('parent_id')->orWhereHas('parent', fn (Builder $parent) => $parent->whereNull('hidden_at')->whereNotIn('user_id', $viewer->blockedUserIds())));
+            ->where(fn (Builder $parents) => $parents->whereNull('parent_id')->orWhereHas('parent', fn (Builder $parent) => $parent->whereNull('hidden_at')->whereHas('user', fn ($users) => $users->active())->whereNotIn('user_id', $viewer->blockedUserIds())));
     }
 }

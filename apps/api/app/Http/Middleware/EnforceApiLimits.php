@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Http\Controllers\Api\AccountSecurityController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ImportRunController;
+use App\Http\Controllers\Api\ProfileController;
+use Closure;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnforceApiLimits
+{
+    public function __construct(private ThrottleRequests $throttle) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        $route = $request->route();
+        if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
+            $additionalLimit = match (true) {
+                $route->getActionMethod() === 'search' => 'search',
+                $request->is('api/v1/moderation/*') => 'moderation',
+                default => null,
+            };
+
+            return $this->throttle->handle($request, function (Request $request) use ($additionalLimit, $next): Response {
+                return $additionalLimit
+                    ? $this->throttle->handle($request, $next, $additionalLimit) : $next($request);
+            }, 'read');
+        }
+        $controller = $route->getControllerClass();
+        if (in_array($controller, [AuthController::class, AccountSecurityController::class], true)) {
+            return $next($request);
+        }
+        abort_unless($request->user()->hasVerifiedEmail(), 403, 'Your email address is not verified.');
+        $limiter = match (true) {
+            $request->is('api/v1/moderation/*') => 'moderation',
+            $controller === ImportRunController::class => 'import',
+            default => 'social',
+        };
+        $operation = function (Request $request) use ($controller, $next): Response {
+            return $controller === ProfileController::class
+                ? $this->throttle->handle($request, $next, 'profile') : $next($request);
+        };
+
+        return in_array('throttle:'.$limiter, $route->gatherMiddleware(), true)
+            ? $operation($request) : $this->throttle->handle($request, $operation, $limiter);
+    }
+}

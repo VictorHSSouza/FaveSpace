@@ -43,6 +43,8 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
+        abort_if($user->suspended_at !== null, 403, 'Account suspended.');
+
         return $this->authenticatedResponse($request, $user);
     }
 
