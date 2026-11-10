@@ -34,6 +34,16 @@ class FranchiseService
      */
     public function rebuild(?string $source = null, ?callable $onProgress = null): int
     {
+        return DB::transaction(function () use ($source, $onProgress): int {
+            Franchise::where('source', $source ?? config('services.anime.provider'))
+                ->orderBy('id')->lockForUpdate()->get(['id']);
+
+            return $this->rebuildLocked($source, $onProgress);
+        });
+    }
+
+    private function rebuildLocked(?string $source, ?callable $onProgress): int
+    {
         $source ??= config('services.anime.provider');
         $progress = $onProgress ?? static fn (string $message) => null;
 
@@ -108,8 +118,15 @@ class FranchiseService
         unset($idSet);
 
         $components = [];
+        $componentForAnime = [];
+        $firstMemberByFranchise = [];
         foreach ($ids as $id) {
-            $components[$find($id)][] = $id;
+            $component = $find($id);
+            $components[$component][] = $id;
+            $componentForAnime[$id] = $component;
+            if ($byId[$id]->franchise_id) {
+                $firstMemberByFranchise[$byId[$id]->franchise_id] ??= $id;
+            }
         }
         unset($ids, $parent);
 
@@ -131,15 +148,21 @@ class FranchiseService
         $now = now();
         $franchiseMetaUpdates = [];
         $animeIdsByFranchise = [];
+        $destinationsByFranchise = [];
+        $homeComponent = [];
+        foreach ($franchisesById as $id => $existing) {
+            $homeComponent[$id] = $componentForAnime[$existing->representative_anime_id]
+                ?? $componentForAnime[$firstMemberByFranchise[$id] ?? 0] ?? null;
+        }
 
-        foreach ($components as $members) {
+        foreach ($components as $component => $members) {
             $representativeId = $this->pickRepresentative($members, $byId, $prequelTargets);
             $representative = $byId[$representativeId] ?? null;
 
             $existingFranchiseIds = [];
             foreach ($members as $memberId) {
                 $fid = $byId[$memberId]->franchise_id ?? null;
-                if ($fid) {
+                if ($fid && ($homeComponent[$fid] ?? null) === $component) {
                     $existingFranchiseIds[(int) $fid] = true;
                 }
             }
@@ -152,7 +175,7 @@ class FranchiseService
                 $franchise = $franchisesById[$franchiseId] ?? null;
             } elseif ($existingFranchiseIds !== []) {
                 usort($existingFranchiseIds, function (int $a, int $b) use ($memberCountByFranchise) {
-                    return ($memberCountByFranchise[$b] ?? 0) <=> ($memberCountByFranchise[$a] ?? 0);
+                    return (($memberCountByFranchise[$b] ?? 0) <=> ($memberCountByFranchise[$a] ?? 0)) ?: $a <=> $b;
                 });
                 $franchiseId = $existingFranchiseIds[0];
                 $franchise = $franchisesById[$franchiseId] ?? null;
@@ -197,6 +220,11 @@ class FranchiseService
 
             $needsAnimeUpdate = false;
             foreach ($members as $memberId) {
+                if ($oldId = $byId[$memberId]->franchise_id) {
+                    $destinationsByFranchise[$oldId][$franchiseId] = true;
+                }
+            }
+            foreach ($members as $memberId) {
                 if ((int) ($byId[$memberId]->franchise_id ?? 0) !== $franchiseId) {
                     $needsAnimeUpdate = true;
                     break;
@@ -232,6 +260,12 @@ class FranchiseService
         }
         unset($animeIdsByFranchise);
 
+        foreach ($destinationsByFranchise as $oldId => $destinations) {
+            if (count($destinations) === 1 && ! isset($destinations[$oldId])) {
+                $this->transferFranchiseFavorites((int) $oldId, (int) array_key_first($destinations));
+            }
+        }
+
         $progress('Syncing season stubs...');
         if (DB::table('franchise_lists')->exists()) {
             $listFranchiseIds = DB::table('franchise_lists')
@@ -264,9 +298,34 @@ class FranchiseService
                     ->from('anime_videos')
                     ->whereColumn('anime_videos.franchise_id', 'franchises.id');
             })
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))->from('catalog_favorites')
+                    ->whereColumn('catalog_favorites.franchise_id', 'franchises.id');
+            })
             ->delete();
 
         return $updates;
+    }
+
+    private function transferFranchiseFavorites(int $sourceId, int $destinationId): void
+    {
+        DB::table('catalog_favorites')->where('franchise_id', $sourceId)->orderBy('id')
+            ->chunkById(100, function ($favorites) use ($destinationId): void {
+                foreach ($favorites as $favorite) {
+                    $existing = DB::table('catalog_favorites')->where('franchise_id', $destinationId)
+                        ->where('user_id', $favorite->user_id)->first();
+                    if ($existing) {
+                        $sourceWins = [$favorite->created_at ?? '', $favorite->id] < [$existing->created_at ?? '', $existing->id];
+                        if (! $sourceWins) {
+                            DB::table('catalog_favorites')->where('id', $favorite->id)->delete();
+
+                            continue;
+                        }
+                        DB::table('catalog_favorites')->where('id', $existing->id)->delete();
+                    }
+                    DB::table('catalog_favorites')->where('id', $favorite->id)->update(['franchise_id' => $destinationId]);
+                }
+            });
     }
 
     /**

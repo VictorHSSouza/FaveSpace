@@ -57,6 +57,9 @@ class FavoriteController extends Controller
             $target->catalogFavorites()->where('user_id', $viewer->id)->delete();
         } else {
             $record = DB::transaction(function () use ($target, $viewer, $folderId): CatalogFavorite {
+                if ($target instanceof Franchise) {
+                    Franchise::whereKey($target->id)->lockForUpdate()->firstOrFail();
+                }
                 $record = $target->catalogFavorites()->firstOrCreate(['user_id' => $viewer->id], ['folder_id' => $folderId]);
                 if ($record->wasRecentlyCreated && $target instanceof FranchiseList && $target->user_id !== $viewer->id) {
                     $target->user->notify(new ListFavorited($target->id, $viewer->id));
