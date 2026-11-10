@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ImportAnimeRequest;
 use App\Http\Requests\ImportCharacterRequest;
-use App\Jobs\ImportCatalog;
+use App\Jobs\ImportCatalogPage;
 use App\Models\ImportRun;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -37,7 +37,7 @@ class ImportRunController extends Controller
                 'user_id' => $request->user()->id, 'source' => config('services.anime.provider'),
                 'kind' => $kind, 'parameters' => $parameters, 'status' => 'queued',
             ])->refresh();
-            ImportCatalog::dispatch($run->id)->onConnection('database')->afterCommit();
+            ImportCatalogPage::enqueue($run->id, $run->next_page);
 
             return $run;
         });

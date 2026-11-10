@@ -4166,7 +4166,8 @@
               }
             }
           }
-        }
+        },
+        "description": " Character import runs advance through independently retried page jobs. Repeated deliveries do not increment committed progress twice."
       },
       "delete": {
         "operationId": "delete_api_v1_imports_importRun",
@@ -4254,7 +4255,8 @@
               }
             }
           }
-        }
+        },
+        "description": " Character import runs advance through independently retried page jobs. Repeated deliveries do not increment committed progress twice."
       }
     },
     "/api/v1/login": {
