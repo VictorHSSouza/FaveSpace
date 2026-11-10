@@ -10,13 +10,23 @@ export default async function setup() {
     encoding: 'utf8',
   });
   mkdirSync('test-results', { recursive: true });
-  writeFileSync('test-results/fixtures.json', JSON.stringify(JSON.parse(result)));
+  let fixtures: unknown;
+  try {
+    fixtures = JSON.parse(result);
+  } catch {
+    throw new Error(`Browser fixtures returned invalid output: ${result.slice(0, 1500)}`);
+  }
+  writeFileSync('test-results/fixtures.json', JSON.stringify(fixtures));
   const client = await request.newContext({
     baseURL: 'http://localhost:3000',
     extraHTTPHeaders: { Accept: 'application/json', Origin: 'http://localhost:3000' },
   });
   try {
-    await client.get('/sanctum/csrf-cookie');
+    const initialized = await client.get('/sanctum/csrf-cookie');
+    if (!initialized.ok())
+      throw new Error(
+        `CSRF initialization failed (${initialized.status()}): ${(await initialized.text()).slice(0, 1500)}`,
+      );
     const cookie = (await client.storageState()).cookies.find((item) => item.name === 'XSRF-TOKEN');
     if (!cookie) throw new Error('CSRF initialization failed.');
     const login = await client.post('/api/v1/login', {
