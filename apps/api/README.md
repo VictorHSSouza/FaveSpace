@@ -219,3 +219,5 @@ O monorepo mantém três branches permanentes, main, backend e frontend. As bran
 Trabalhe na branch da sua área, publique os commits e abra um pull request para main. Integre com merge commit após SQLite, PostgreSQL e Pint passarem. Preserve as branches após o merge. Incorpore origin/main por merge tanto em backend quanto em frontend após cada integração. Inicie a próxima entrega com a árvore de trabalho limpa.
 
 O workflow API executa em pushes e pull requests das três branches, incluindo alterações de frontend. A main deve exigir PR, checks SQLite/PostgreSQL/Pint e resolução das discussões, com force push e exclusão desabilitados.
+
+O rebuild transfere favoritos de franquias absorvidas para seu destino. Duplicatas mantêm a marcação mais antiga por criação e ID. Divisões preservam os favoritos no componente do representante histórico. Transferências e reorganização são transacionais e usam os mesmos locks de franquia que a criação de favoritos.

@@ -307,3 +307,7 @@ Escopo autorizado pelo usuário: FKs explícitas em comentários, interações e
 Plano aprovado com três branches permanentes e entregas independentes de preservação de favoritos, paginação de importação, visibilidade de notificações e suspensão/auditoria. Backend e frontend criadas no commit 503f730 e publicadas com upstream. CI adicionado para SQLite, PostgreSQL isolado e Pint. Resultados das entregas serão registrados abaixo.
 
 Proteção remota da main bloqueada pela resposta 403 do GitHub, exigindo GitHub Pro para repositório privado. Integrações serão feitas por PR com verificação manual dos checks enquanto essa restrição externa persistir.
+
+### Entrega 1 — Preservação no rebuild
+
+Implementada transferência transacional, deduplicação determinística, preservação em divisões e proteção de limpeza. Regressões específicas passaram e a suíte completa local passou com PostgreSQL isolado, 176 testes e 1.305 asserções. Pint aprovado. O CI inicial revelou dependência do provider do .env em um teste existente, corrigida por configuração explícita no phpunit.xml.
