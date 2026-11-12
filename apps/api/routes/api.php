@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AnimeController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CharacterController;
+use App\Http\Controllers\Api\CloseFriendController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
 use App\Http\Controllers\Api\FeedController;
@@ -52,6 +53,14 @@ Route::group(['prefix' => 'v1'], function () {
         Route::delete('/users/{user}/follow', [FollowController::class, 'unfollow']);
         Route::get('/users/{user}/followers', [FollowController::class, 'followers']);
         Route::get('/users/{user}/following', [FollowController::class, 'following']);
+
+        Route::get('/me/close-friends', [CloseFriendController::class, 'index']);
+        Route::get('/me/close-friend-invitations', [CloseFriendController::class, 'invitations']);
+        Route::middleware(['verified', 'throttle:social'])->group(function (): void {
+            Route::post('/users/{user}/close-friends', [CloseFriendController::class, 'store']);
+            Route::patch('/close-friend-invitations/{membership}', [CloseFriendController::class, 'update'])->whereNumber('membership');
+            Route::delete('/close-friends/{membership}', [CloseFriendController::class, 'destroy'])->whereNumber('membership');
+        });
 
         Route::get('/feed', [FeedController::class, 'index']);
         Route::get('/me/favorites/texts', [FavoriteController::class, 'texts']);

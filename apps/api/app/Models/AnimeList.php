@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasReviewPublication;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class AnimeList extends Model
 {
     use HasFactory;
+    use HasReviewPublication;
 
     protected $fillable = [
         'franchise_list_id',
@@ -47,11 +49,6 @@ class AnimeList extends Model
         return $this->hasMany(AnimeListReview::class)->whereNull('hidden_at');
     }
 
-    public function publicReviews(): HasMany
-    {
-        return $this->hasMany(AnimeListReview::class)->where('is_public', true)->whereNull('hidden_at');
-    }
-
     public function scores(): HasMany
     {
         return $this->hasMany(AnimeListScore::class);
@@ -64,17 +61,6 @@ class AnimeList extends Model
         }
 
         $this->scores()->create(['score' => round($score, 1)]);
-    }
-
-    public function resolveReviewVisibility(?bool $reviewIsPublic = null, bool $isFirstReview = false): bool
-    {
-        $parent = $this->franchiseList;
-
-        if ($parent) {
-            return $parent->resolveReviewVisibility($reviewIsPublic, $isFirstReview);
-        }
-
-        return $reviewIsPublic ?? true;
     }
 
     public function ownerId(): ?int

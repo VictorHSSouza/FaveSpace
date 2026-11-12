@@ -152,7 +152,7 @@ class FranchiseListCrudTest extends TestCase
 
         $create = $this->actingAs($user, 'sanctum')->postJson('/api/v1/anime/lists', [
             'franchise_id' => $franchiseId,
-            'status_id' => $completed->id,
+            'status_id' => $completed->id, 'review' => 'Completed franchise opinion',
         ]);
         $create->assertStatus(201);
         $listId = $create->json('data.id');

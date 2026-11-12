@@ -6,7 +6,6 @@ use App\Models\Anime;
 use App\Models\AnimeVideo;
 use App\Models\AnimeVideoSource;
 use App\Models\AnimeVideoType;
-use App\Models\Franchise;
 use App\Models\User;
 use Database\Seeders\AnimeVideoLookupsSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -230,7 +229,9 @@ class AnimeVideoCrudTest extends TestCase
             'title' => 'Other Franchise',
         ]);
 
-        $response = $this->actingAs($user, 'sanctum')
+        $visitor = User::factory()->create();
+        $visitor->assignRole('user');
+        $response = $this->actingAs($visitor, 'sanctum')
             ->getJson("/api/v1/anime/franchises/{$franchiseId}/videos");
 
         $response->assertStatus(200);

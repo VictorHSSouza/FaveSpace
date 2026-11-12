@@ -26,7 +26,7 @@ class ListFavorited extends Notification implements ShouldQueue
     {
         return User::active()->whereKey($notifiable->id)->exists() && User::active()->whereKey($this->actorId)->exists()
             && $notifiable->can('anime.view') && ! $notifiable->hasBlockedInteractionWith($this->actorId)
-            && FranchiseList::available()->whereKey($this->listId)->where('user_id', $notifiable->id)->where('is_public', true)->exists();
+            && FranchiseList::visibleTo(User::findOrFail($this->actorId))->whereKey($this->listId)->where('user_id', $notifiable->id)->where('visibility', '<>', 'private')->exists();
     }
 
     public function toArray(object $notifiable): array

@@ -6,9 +6,12 @@ use App\Models\ContentReport;
 use App\Models\FranchiseListReview;
 use App\Models\ReviewComment;
 use App\Models\ReviewInteraction;
+use App\Models\ReviewPublication;
 use App\Models\User;
 use App\ReviewInteractionKind;
+use App\Services\AudienceAccess;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 trait HasReviewInteractions
@@ -35,7 +38,7 @@ trait HasReviewInteractions
 
     public function scopeWithInteractionCounts(Builder $query, User $viewer): Builder
     {
-        return $query->withCount([
+        return $query->withVersionState()->withCount([
             'comments' => fn ($comments) => $comments->visibleTo($viewer),
             'interactions as likes_count' => fn ($interactions) => $interactions->where('kind', ReviewInteractionKind::Like),
             'interactions as shares_count' => fn ($interactions) => $interactions->where('kind', ReviewInteractionKind::Share),
@@ -49,6 +52,43 @@ trait HasReviewInteractions
         return $query->withExists(['interactions as viewer_favorited' => $mine])->withMax(['interactions as favorite_id' => $mine], 'id');
     }
 
+    public static function bootHasReviewInteractions(): void
+    {
+        static::creating(function ($review): void {
+            $franchise = $review instanceof FranchiseListReview;
+            $parent = $franchise ? $review->franchiseList : $review->animeList;
+            $publication = $parent->reviewPublication()->lockForUpdate()->firstOrFail();
+            $review->review_publication_id = $publication->id;
+            $review->version_number = 1 + (int) $review->newQuery()->where('review_publication_id', $publication->id)->max('version_number');
+            if (! array_key_exists('visibility', $review->getAttributes())) {
+                $review->visibility = $franchise ? $parent->visibility : $parent->franchiseList->visibility;
+            }
+        });
+        static::created(function ($review): void {
+            $column = $review instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id';
+            ReviewPublication::whereKey($review->review_publication_id)->update([$column => $review->id]);
+        });
+    }
+
+    public function publication(): BelongsTo
+    {
+        return $this->belongsTo(ReviewPublication::class, 'review_publication_id');
+    }
+
+    public function scopeCurrent(Builder $query): Builder
+    {
+        $column = $this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id';
+
+        return $query->whereHas('publication', fn ($publication) => $publication->whereColumn($column, $this->getTable().'.id'));
+    }
+
+    public function scopeWithVersionState(Builder $query): Builder
+    {
+        $column = $this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id';
+
+        return $query->withExists(['publication as is_current' => fn ($publication) => $publication->whereColumn($column, $this->getTable().'.id')]);
+    }
+
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
         if (! $viewer->can('anime.view')) {
@@ -56,11 +96,22 @@ trait HasReviewInteractions
         }
         $table = $this->getTable();
         $relation = $this instanceof FranchiseListReview ? 'franchiseList' : 'animeList.franchiseList';
+        $current = $this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id';
 
-        return $query->whereNull($table.'.hidden_at')->whereHas($relation, function (Builder $lists) use ($viewer, $table): void {
-            $lists->available()->whereNotIn('user_id', $viewer->blockedUserIds())
-                ->where(fn (Builder $visibility) => $visibility->where('user_id', $viewer->id)
-                    ->orWhere(fn (Builder $public) => $public->where('is_public', true)->where($table.'.is_public', true)));
+        return $query->whereNull($table.'.hidden_at')->whereHas($relation, function (Builder $lists) use ($viewer, $table, $current): void {
+            $lists->visibleTo($viewer);
+            AudienceAccess::constrain($lists, $viewer, $table.'.visibility', 'franchise_lists.user_id');
+            $lists->whereExists(function ($publication) use ($viewer, $table, $current): void {
+                $publication->selectRaw('1')->from('review_publications')->whereColumn('review_publications.id', $table.'.review_publication_id')
+                    ->where(function ($access) use ($viewer, $table, $current): void {
+                        $access->whereColumn('review_publications.'.$current, $table.'.id')->orWhere(function ($history) use ($viewer): void {
+                            // Reuse the Eloquent audience predicate while retaining the correlated owner.
+                            $predicate = ReviewPublication::query();
+                            AudienceAccess::constrain($predicate, $viewer, 'review_publications.history_visibility', 'franchise_lists.user_id');
+                            $history->addNestedWhereQuery($predicate->getQuery());
+                        });
+                    });
+            });
         });
     }
 }

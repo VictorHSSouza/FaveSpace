@@ -23,7 +23,8 @@ class FranchiseListResource extends JsonResource
             'score' => $this->effectiveScore(),
             'score_manual' => $this->scoreManual(),
             'favorite' => (bool) $this->favorite,
-            'is_public' => (bool) $this->is_public,
+            'is_public' => (bool) $this->is_public, 'visibility' => $this->visibility,
+            'needs_review' => $this->when($this->relationLoaded('status') && $this->relationLoaded('reviewPublication'), fn () => $this->isCompleted() && $this->reviewPublication?->currentId() === null),
             'franchise' => $this->whenLoaded('franchise', fn () => [
                 'id' => $this->franchise->id,
                 'title' => $this->franchise->title,
@@ -38,14 +39,13 @@ class FranchiseListResource extends JsonResource
                 'status' => $this->status->status,
             ] : null),
             'reviews' => $this->when(
-                $this->relationLoaded('reviews') || $this->relationLoaded('publicReviews'),
+                $this->relationLoaded('reviews'),
                 function () {
-                    $reviews = $this->relationLoaded('publicReviews')
-                        ? $this->publicReviews
-                        : $this->reviews;
+                    $reviews = $this->reviews;
 
                     return $reviews->map(fn ($review) => [
-                        'id' => $review->id,
+                        'id' => $review->id, 'visibility' => $review->visibility,
+                        'review_publication_id' => $review->review_publication_id, 'version_number' => (int) $review->version_number, 'is_current' => (bool) $review->is_current,
                         'review' => $review->review,
                         ...(isset($review->viewer_favorited) ? [
                             'viewer_favorited' => (bool) $review->viewer_favorited,
@@ -69,6 +69,8 @@ class FranchiseListResource extends JsonResource
                 'id' => $this->user->id,
                 'name' => $this->user->name,
             ]),
+            'review_publication_id' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->id),
+            'history_visibility' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->history_visibility),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

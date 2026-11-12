@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasVisibility;
+use App\Services\AudienceAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -10,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AnimeVideo extends Model
 {
     use HasFactory;
+    use HasVisibility;
 
     protected $fillable = [
         'user_id',
@@ -20,7 +23,7 @@ class AnimeVideo extends Model
         'description',
         'url',
         'thumbnail_url',
-        'is_public',
+        'is_public', 'visibility',
     ];
 
     protected $casts = [
@@ -42,6 +45,16 @@ class AnimeVideo extends Model
     {
         return $query->where(fn ($owners) => $owners->whereNull('user_id')->orWhereHas('user', fn ($users) => $users->active()))
             ->whereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai());
+    }
+
+    public function scopeVisibleTo(Builder $query, User $viewer): Builder
+    {
+        if (! $viewer->can('anime.view')) {
+            return $query->whereRaw('1 = 0');
+        }
+        $query->available()->where(fn ($owners) => $owners->whereNull('user_id')->orWhereHas('user', fn ($users) => $users->audienceVisibleTo($viewer)));
+
+        return AudienceAccess::constrain($query, $viewer, 'anime_videos.visibility', 'anime_videos.user_id');
     }
 
     public function type(): BelongsTo

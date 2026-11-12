@@ -24,7 +24,7 @@ class PaginationPerformanceTest extends TestCase
         foreach (range(1, 27) as $number) {
             $list->reviews()->create(['review' => 'Review '.$number, 'is_public' => true]);
         }
-        $this->actingAs($owner, 'sanctum')->getJson("/api/v1/anime/lists/{$list->id}")->assertOk()->assertJsonCount(10, 'data.reviews');
+        $this->actingAs($owner, 'sanctum')->getJson("/api/v1/anime/lists/{$list->id}")->assertOk()->assertJsonCount(1, 'data.reviews');
         $this->getJson("/api/v1/anime/lists/{$list->id}/history/reviews")->assertOk()->assertJsonCount(25, 'data')->assertJsonPath('total', 27);
         $this->getJson("/api/v1/anime/lists/{$list->id}/history/reviews?page=2")->assertOk()->assertJsonCount(2, 'data');
     }

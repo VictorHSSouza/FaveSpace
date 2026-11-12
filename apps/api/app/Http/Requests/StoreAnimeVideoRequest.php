@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesVisibility;
 use App\Models\AnimeVideo;
 use App\Rules\VideoSourceUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StoreAnimeVideoRequest extends FormRequest
 {
+    use ValidatesVisibility;
+
     public function authorize(): bool
     {
         return $this->user()->can('create', AnimeVideo::class);
@@ -18,7 +21,7 @@ class StoreAnimeVideoRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return $this->visibilityRules(false) + [
             'franchise_id' => ['required', 'integer', 'exists:franchises,id'],
             'anime_video_type_id' => ['required', 'integer', 'exists:anime_video_types,id'],
             'anime_video_source_id' => ['required', 'integer', 'exists:anime_video_sources,id'],

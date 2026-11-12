@@ -12,7 +12,7 @@ class ProfileController extends Controller
 {
     public function show(Request $request, User $user)
     {
-        $user->loadCount(['followers', 'following']);
+        $user = User::withAudienceState($request->user())->withCount(['followers', 'following'])->findOrFail($user->id);
 
         return new UserProfileResource($user);
     }
@@ -20,7 +20,7 @@ class ProfileController extends Controller
     public function me(Request $request)
     {
         $user = $request->user();
-        $user->loadCount(['followers', 'following']);
+        $user = User::withAudienceState($request->user())->withCount(['followers', 'following'])->findOrFail($user->id);
 
         return new UserProfileResource($user);
     }
@@ -29,7 +29,7 @@ class ProfileController extends Controller
     {
         $user = $request->user();
         $user->update($request->validated());
-        $user->loadCount(['followers', 'following']);
+        $user = User::withAudienceState($request->user())->withCount(['followers', 'following'])->findOrFail($user->id);
 
         return new UserProfileResource($user);
     }

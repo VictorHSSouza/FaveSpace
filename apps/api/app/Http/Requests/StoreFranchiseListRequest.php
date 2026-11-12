@@ -2,12 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesVisibility;
 use App\Models\FranchiseList;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreFranchiseListRequest extends FormRequest
 {
+    use ValidatesVisibility;
+
     public function authorize(): bool
     {
         return $this->user()->can('create', FranchiseList::class);
@@ -18,7 +21,7 @@ class StoreFranchiseListRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return array_diff_key($this->visibilityRules(true), ['expected_review_id' => true]) + [
             'franchise_id' => [
                 'required',
                 'integer',

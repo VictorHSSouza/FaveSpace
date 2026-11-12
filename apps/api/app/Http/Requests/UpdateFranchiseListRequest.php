@@ -2,10 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesVisibility;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateFranchiseListRequest extends FormRequest
 {
+    use ValidatesVisibility;
+
     public function authorize(): bool
     {
         return $this->user()->can('update', $this->route('franchiseList'));
@@ -16,7 +19,7 @@ class UpdateFranchiseListRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return $this->visibilityRules(true) + [
             'status_id' => ['sometimes', 'nullable', 'exists:anime_list_status,id'],
             'progress' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'score' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10', 'decimal:0,1'],

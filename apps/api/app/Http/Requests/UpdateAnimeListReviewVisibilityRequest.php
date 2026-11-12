@@ -2,10 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesVisibility;
+use App\Visibility;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateAnimeListReviewVisibilityRequest extends FormRequest
 {
+    use ValidatesVisibility;
+
     public function authorize(): bool
     {
         if ($this->route('franchiseList')) {
@@ -20,8 +25,8 @@ class UpdateAnimeListReviewVisibilityRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
-            'is_public' => ['required', 'boolean'],
+        return ['visibility' => ['required_without:is_public', Rule::enum(Visibility::class)]] + [
+            'is_public' => ['required_without:visibility', 'boolean'],
         ];
     }
 }

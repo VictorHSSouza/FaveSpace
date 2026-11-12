@@ -14,15 +14,7 @@ class FranchiseListPolicy
 
     public function view(User $user, FranchiseList $franchiseList): bool
     {
-        if (! $user->can('anime.view')) {
-            return false;
-        }
-
-        if ($franchiseList->user_id === $user->id) {
-            return true;
-        }
-
-        return (bool) $franchiseList->is_public;
+        return FranchiseList::visibleTo($user)->whereKey($franchiseList->id)->exists();
     }
 
     public function create(User $user): bool

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Notifications\CloseFriendInvited;
 use App\Notifications\ListFavorited;
 use App\Notifications\ReviewActivity;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +14,13 @@ class NotificationVisibility
         $references = array_fill_keys(['social_kind', 'actor_id', 'franchise_list_review_id', 'anime_list_review_id', 'review_comment_id', 'franchise_list_id'], null);
         $actor = $this->positiveId($data['actor_id'] ?? null);
         $references['actor_id'] = $actor && DB::table('users')->where('id', $actor)->exists() ? $actor : null;
+        if ($type === CloseFriendInvited::class) {
+            $id = $this->positiveId($data['membership_id'] ?? null);
+            $references['social_kind'] = 'close_friend_invitation';
+            $references['close_friend_membership_id'] = $id && DB::table('close_friend_memberships')->where('id', $id)->exists() ? $id : null;
+
+            return $references;
+        }
         if ($type === ListFavorited::class) {
             $id = $this->positiveId($data['catalog_list_id'] ?? null);
             $references['social_kind'] = 'list_favorite';
