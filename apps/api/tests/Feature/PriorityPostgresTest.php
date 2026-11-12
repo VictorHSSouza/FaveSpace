@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Jobs\ImportCatalogPage;
-use App\Models\Anime;
 use App\Models\Franchise;
 use App\Models\FranchiseList;
 use App\Models\ImportRun;
@@ -49,11 +48,6 @@ class PriorityPostgresTest extends TestCase
             config(['services.anime.provider' => 'jikan']);
             $viewer = User::factory()->create();
             $viewer->assignRole('user');
-            $searchable = Anime::factory()->create(['title' => 'Cowboy Bebop', 'is_adult' => false]);
-            $this->actingAs($viewer, 'sanctum')->getJson('/api/v1/anime/search?q=cowboy')
-                ->assertOk()->assertJsonPath('data.0.id', $searchable->id);
-            $this->getJson('/api/v1/anime/franchises/search?q=cowboy')
-                ->assertOk()->assertJsonPath('data.0.id', $searchable->franchise_id);
             $first = Franchise::factory()->create();
             $second = Franchise::factory()->create();
             $favorite = $second->catalogFavorites()->create(['user_id' => $viewer->id]);

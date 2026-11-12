@@ -3,17 +3,21 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCatalogFavorites;
+use App\Models\Concerns\HasReviewPublication;
+use App\Models\Concerns\HasVisibility;
+use App\Services\AudienceAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class FranchiseList extends Model
 {
     use HasCatalogFavorites;
     use HasFactory;
+    use HasReviewPublication;
+    use HasVisibility;
 
     protected $fillable = [
         'user_id',
@@ -22,7 +26,7 @@ class FranchiseList extends Model
         'progress',
         'score',
         'favorite',
-        'is_public',
+        'is_public', 'visibility',
     ];
 
     protected function casts(): array
@@ -46,6 +50,16 @@ class FranchiseList extends Model
             ->whereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai());
     }
 
+    public function scopeVisibleTo(Builder $query, User $viewer): Builder
+    {
+        if (! $viewer->can('anime.view')) {
+            return $query->whereRaw('1 = 0');
+        }
+        $query->available()->whereHas('user', fn ($users) => $users->audienceVisibleTo($viewer));
+
+        return AudienceAccess::constrain($query, $viewer, 'franchise_lists.visibility', 'franchise_lists.user_id');
+    }
+
     public function franchise(): BelongsTo
     {
         return $this->belongsTo(Franchise::class);
@@ -66,16 +80,6 @@ class FranchiseList extends Model
         return $this->hasMany(FranchiseListReview::class)->whereNull('hidden_at');
     }
 
-    public function publicReviews(): HasMany
-    {
-        return $this->hasMany(FranchiseListReview::class)->where('is_public', true)->whereNull('hidden_at');
-    }
-
-    public function latestPublicReview(): HasOne
-    {
-        return $this->hasOne(FranchiseListReview::class)->ofMany(['created_at' => 'max', 'id' => 'max'], fn ($query) => $query->where('is_public', true)->whereNull('hidden_at'));
-    }
-
     public function scores(): HasMany
     {
         return $this->hasMany(FranchiseListScore::class);
@@ -92,29 +96,6 @@ class FranchiseList extends Model
         }
 
         $this->scores()->create(['score' => round($score, 1)]);
-    }
-
-    public function resolveReviewVisibility(?bool $reviewIsPublic = null, bool $isFirstReview = false): bool
-    {
-        if (! $this->is_public) {
-            return false;
-        }
-
-        if ($isFirstReview) {
-            return true;
-        }
-
-        return $reviewIsPublic ?? true;
-    }
-
-    public function syncReviewsVisibilityFromList(): void
-    {
-        if (! $this->is_public) {
-            $this->reviews()->update(['is_public' => false]);
-            foreach ($this->seasons as $season) {
-                $season->reviews()->update(['is_public' => false]);
-            }
-        }
     }
 
     public function isCompleted(): bool

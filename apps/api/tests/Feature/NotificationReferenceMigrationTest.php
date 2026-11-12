@@ -27,8 +27,11 @@ class NotificationReferenceMigrationTest extends TestCase
                 }
                 (require $file)->up();
             }
-            $list = FranchiseList::factory()->create();
-            $review = $list->reviews()->create(['review' => 'Legacy']);
+            $attributes = FranchiseList::factory()->make()->getAttributes();
+            unset($attributes['visibility']);
+            $listId = DB::table('franchise_lists')->insertGetId($attributes);
+            $list = DB::table('franchise_lists')->find($listId);
+            $review = (object) ['id' => DB::table('franchise_list_reviews')->insertGetId(['franchise_list_id' => $listId, 'review' => 'Legacy'])];
             $recipient = User::factory()->create();
             $data = ['review_kind' => 'franchise', 'review_id' => $review->id, 'actor_id' => $list->user_id, 'action' => 'like'];
             $base = ['notifiable_type' => User::class, 'notifiable_id' => $recipient->id, 'type' => ReviewActivity::class];

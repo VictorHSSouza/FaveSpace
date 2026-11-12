@@ -30,7 +30,7 @@ class ReviewInteractionController extends Controller
         $interactions = $review->interactions()->where('user_id', $request->user()->id)->pluck('kind');
 
         return response()->json(['data' => [
-            'id' => $review->id, 'kind' => $kind, 'review' => $review->review, 'is_public' => $review->is_public,
+            'id' => $review->id, 'visibility' => $review->visibility, 'review_publication_id' => $review->review_publication_id, 'version_number' => (int) $review->version_number, 'is_current' => (bool) $review->is_current, 'kind' => $kind, 'review' => $review->review, 'is_public' => $review->is_public,
             'user' => ['id' => $list->user_id, 'name' => $list->user->name],
             'comments_count' => (int) $review->comments_count, 'likes_count' => (int) $review->likes_count,
             'shares_count' => (int) $review->shares_count, 'viewer_liked' => $interactions->contains(ReviewInteractionKind::Like),
@@ -107,8 +107,9 @@ class ReviewInteractionController extends Controller
         $action = ReviewInteractionKind::tryFrom($interaction);
         abort_unless($action, 404);
         $review = $this->access->resolve($request->user(), $kind, $reviewId);
-        if ($interaction === 'share') {
-            abort_unless($review->is_public && $this->access->ownerList($review)->is_public, 403);
+        if ($action === ReviewInteractionKind::Share) {
+            $list = $this->access->ownerList($review);
+            abort_if($review->visibility === 'private' || $list->visibility === 'private' || $list->user->visibility === 'private', 403);
         }
         $record = $review->interactions()->firstOrCreate(['user_id' => $request->user()->id, 'kind' => $interaction]);
         if ($action === ReviewInteractionKind::Favorite) {

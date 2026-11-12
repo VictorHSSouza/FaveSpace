@@ -96,18 +96,18 @@ class Anime extends Model
         if (! empty($filters['q'])) {
             $q = $filters['q'];
             $query->where(function (Builder $builder) use ($q) {
-                $builder->whereLike('title', "%{$q}%")
-                    ->orWhereLike('title_english', "%{$q}%")
-                    ->orWhereLike('title_japanese', "%{$q}%");
+                $builder->where('title', 'like', "%{$q}%")
+                    ->orWhere('title_english', 'like', "%{$q}%")
+                    ->orWhere('title_japanese', 'like', "%{$q}%");
             });
         }
 
         if (! empty($filters['title'])) {
             $title = $filters['title'];
             $query->where(function (Builder $builder) use ($title) {
-                $builder->whereLike('title', "%{$title}%")
-                    ->orWhereLike('title_english', "%{$title}%")
-                    ->orWhereLike('title_japanese', "%{$title}%");
+                $builder->where('title', 'like', "%{$title}%")
+                    ->orWhere('title_english', 'like', "%{$title}%")
+                    ->orWhere('title_japanese', 'like', "%{$title}%");
             });
         }
 
@@ -164,22 +164,22 @@ class Anime extends Model
         $genres = $this->splitList($filters['genres'] ?? $filters['genre'] ?? null);
         foreach ($genres as $genre) {
             $query->whereHas('genres', function (Builder $builder) use ($genre) {
-                $builder->whereLike('name', "%{$genre}%")
-                    ->orWhereLike('slug', "%{$genre}%");
+                $builder->where('name', 'like', "%{$genre}%")
+                    ->orWhere('slug', 'like', "%{$genre}%");
             });
         }
 
         $tags = $this->splitList($filters['tags'] ?? $filters['tag'] ?? null);
         foreach ($tags as $tag) {
             $query->whereHas('tags', function (Builder $builder) use ($tag) {
-                $builder->whereLike('name', "%{$tag}%");
+                $builder->where('name', 'like', "%{$tag}%");
             });
         }
 
         $studios = $this->splitList($filters['studios'] ?? $filters['studio'] ?? null);
         foreach ($studios as $studio) {
             $query->whereHas('studios', function (Builder $builder) use ($studio) {
-                $builder->whereLike('name', "%{$studio}%");
+                $builder->where('name', 'like', "%{$studio}%");
             });
         }
 

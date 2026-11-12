@@ -12,15 +12,21 @@ class UserProfileResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
+        $canView = (bool) $this->viewer_can_view_content;
+
         return [
             'id' => $this->id,
             'name' => $this->name,
             'username' => $this->username,
-            'bio' => $this->bio,
+            'bio' => $this->when($canView, $this->bio),
             'avatar' => $this->avatar,
-            'viewer_follows' => $this->when(isset($this->viewer_follows), fn () => (bool) $this->viewer_follows),
-            'followers_count' => $this->whenCounted('followers'),
-            'following_count' => $this->whenCounted('following'),
+            'followers_count' => $this->when($canView && isset($this->followers_count), fn () => $this->followers_count),
+            'following_count' => $this->when($canView && isset($this->following_count), fn () => $this->following_count),
+            'visibility' => $this->when($canView, $this->visibility),
+            'can_view_content' => $canView,
+            'viewer_follows' => (bool) $this->viewer_follows,
+            'follows_viewer' => (bool) $this->follows_viewer,
+            'viewer_is_close_friend' => (bool) $this->viewer_is_close_friend,
         ];
     }
 }

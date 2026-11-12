@@ -11,190 +11,97 @@ use Illuminate\Validation\ValidationException;
 
 class FranchiseListService
 {
-    public function __construct(private FranchiseService $franchiseService) {}
+    public function __construct(private FranchiseService $franchiseService, private ReviewVersionService $versions) {}
 
     public function create(array $data, int $userId): FranchiseList
     {
         return DB::transaction(function () use ($data, $userId) {
-            $list = FranchiseList::query()->create([
+            $list = FranchiseList::create([
+                ...collect($data)->only(['franchise_id', 'status_id', 'progress', 'score', 'favorite'])->all(),
                 'user_id' => $userId,
-                'franchise_id' => $data['franchise_id'],
-                'status_id' => $data['status_id'] ?? null,
-                'progress' => $data['progress'] ?? null,
-                'score' => $data['score'] ?? null,
-                'favorite' => (bool) ($data['favorite'] ?? false),
-                'is_public' => (bool) ($data['is_public'] ?? false),
+                'visibility' => ReviewVersionService::visibility($data, default: 'private'),
             ]);
-
+            $list->load('status');
             $list->recordScoreHistory($data['score'] ?? null);
-
+            $this->versions->apply($list, $data, creating: true);
+            $this->versions->requireCompletedReview($list);
             $this->createSeasonStubs($list);
-
-            if (($data['status_id'] ?? null) && $list->fresh()->isCompleted()) {
+            if ($list->isCompleted()) {
                 $this->markSeasonsCompleted($list);
             }
 
-            if (! empty($data['review'])) {
-                $list->reviews()->create([
-                    'review' => $data['review'],
-                    'is_public' => $list->resolveReviewVisibility(isFirstReview: true),
-                ]);
-            }
-
-            return $list->fresh()->load([
-                'franchise.representative.images',
-                'status',
-                'reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
-                'scores' => fn ($query) => $query->latest('id')->limit(10),
-                'seasons.anime',
-                'seasons.status',
-                'seasons.reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
-                'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
-            ]);
+            return $this->loadForOwner($list);
         });
     }
 
     public function update(FranchiseList $list, array $data): FranchiseList
     {
         return DB::transaction(function () use ($list, $data) {
+            $list = FranchiseList::whereKey($list->id)->lockForUpdate()->firstOrFail();
             $previousScore = $list->score;
-            $wasCompleted = $list->isCompleted();
-
-            $list->fill(collect($data)->only([
-                'status_id',
-                'progress',
-                'score',
-                'favorite',
-                'is_public',
-            ])->all());
-
-            if (array_key_exists('score', $data) && $data['score'] === null) {
-                $list->score = null;
+            $list->fill(collect($data)->only(['status_id', 'progress', 'score', 'favorite'])->all());
+            if (($visibility = ReviewVersionService::visibility($data)) !== null) {
+                $list->visibility = $visibility;
             }
-
             $list->save();
-
-            if (array_key_exists('score', $data)) {
-                $list->recordScoreHistory(
-                    $data['score'] !== null ? (float) $data['score'] : null,
-                    $previousScore !== null ? (float) $previousScore : null
-                );
-            }
-
             $list->load('status');
-            $isCompleted = $list->isCompleted();
-
-            if ($isCompleted) {
+            $this->versions->apply($list, $data);
+            if (array_key_exists('status_id', $data)) {
+                $this->versions->requireCompletedReview($list);
+            }
+            if (array_key_exists('score', $data)) {
+                $list->recordScoreHistory($data['score'] !== null ? (float) $data['score'] : null, $previousScore !== null ? (float) $previousScore : null);
+            }
+            if ($list->isCompleted()) {
                 $this->franchiseService->syncSeasonStubsForFranchise($list->franchise_id);
-                $this->markSeasonsCompleted($list->fresh());
+                $this->markSeasonsCompleted($list);
             }
 
-            $list->syncReviewsVisibilityFromList();
-
-            if (! empty($data['review'])) {
-                $latest = $list->reviews()->latest()->first();
-                $isFirstReview = $latest === null;
-                $textChanged = $latest && $latest->review !== $data['review'];
-                $visibilityChanged = $latest
-                    && array_key_exists('review_is_public', $data)
-                    && (bool) $latest->is_public !== (bool) $data['review_is_public'];
-
-                if ($isFirstReview || $textChanged || $visibilityChanged) {
-                    $list->reviews()->create([
-                        'review' => $data['review'],
-                        'is_public' => $list->resolveReviewVisibility(
-                            array_key_exists('review_is_public', $data)
-                                ? (bool) $data['review_is_public']
-                                : null,
-                            $isFirstReview,
-                        ),
-                    ]);
-                }
-            }
-
-            return $list->fresh()->load([
-                'franchise.representative.images',
-                'status',
-                'reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
-                'scores' => fn ($query) => $query->latest('id')->limit(10),
-                'seasons.anime',
-                'seasons.status',
-                'seasons.reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
-                'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
-            ]);
+            return $this->loadForOwner($list);
         });
     }
 
     public function updateSeason(FranchiseList $list, AnimeList $season, array $data): AnimeList
     {
-        if ($season->franchise_list_id !== $list->id) {
-            abort(404);
-        }
+        abort_unless($season->franchise_list_id === $list->id, 404);
 
-        $list->load('status');
-
-        if ($list->isCompleted() && array_key_exists('status_id', $data)) {
-            $completedId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
-            if ((int) $data['status_id'] !== (int) $completedId) {
-                throw ValidationException::withMessages([
-                    'status_id' => 'Cannot change season status while the franchise list is Completed.',
-                ]);
-            }
-        }
-
-        return DB::transaction(function () use ($season, $data, $list) {
-            $previousScore = $season->score;
-
-            $season->fill(collect($data)->only([
-                'status_id',
-                'progress',
-                'score',
-            ])->all());
-
-            if (array_key_exists('score', $data) && $data['score'] === null) {
-                $season->score = null;
-            }
-            if (array_key_exists('status_id', $data) && $data['status_id'] === null) {
-                $season->status_id = null;
-            }
-            if (array_key_exists('progress', $data) && $data['progress'] === null) {
-                $season->progress = null;
-            }
-
-            $season->save();
-            $list->touch();
-
-            if (array_key_exists('score', $data) && $data['score'] !== null) {
-                $season->recordScoreHistory(
-                    (float) $data['score'],
-                    $previousScore !== null ? (float) $previousScore : null
-                );
-            }
-
-            if (! empty($data['review'])) {
-                $latest = $season->reviews()->latest()->first();
-                $isFirstReview = $latest === null;
-                $textChanged = $latest && $latest->review !== $data['review'];
-
-                if ($isFirstReview || $textChanged) {
-                    $season->reviews()->create([
-                        'review' => $data['review'],
-                        'is_public' => $list->resolveReviewVisibility(
-                            array_key_exists('review_is_public', $data)
-                                ? (bool) $data['review_is_public']
-                                : null,
-                            $isFirstReview,
-                        ),
-                    ]);
+        return DB::transaction(function () use ($list, $season, $data) {
+            $list = FranchiseList::whereKey($list->id)->lockForUpdate()->firstOrFail()->load('status');
+            $season = AnimeList::whereKey($season->id)->lockForUpdate()->firstOrFail();
+            if ($list->isCompleted() && array_key_exists('status_id', $data)) {
+                $completedId = AnimeListStatus::where('status', 'Completed')->value('id');
+                if ((int) $data['status_id'] !== (int) $completedId) {
+                    throw ValidationException::withMessages(['status_id' => 'Cannot change season status while the franchise list is Completed.']);
                 }
             }
+            $previousScore = $season->score;
+            $season->fill(collect($data)->only(['status_id', 'progress', 'score'])->all())->save();
+            $this->versions->apply($season, $data);
+            if (isset($data['score'])) {
+                $season->recordScoreHistory((float) $data['score'], $previousScore !== null ? (float) $previousScore : null);
+            }
+            $list->touch();
 
             return $season->fresh()->load([
-                'anime', 'status',
-                'reviews' => fn ($query) => $query->withInteractionCounts($list->user)->latest('id')->limit(10),
-                'scores' => fn ($query) => $query->latest('id')->limit(10),
+                'anime', 'status', 'reviewPublication',
+                'reviews' => fn ($reviews) => $reviews->current()->visibleTo($list->user)->withInteractionCounts($list->user)->withSavedState($list->user),
+                'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             ]);
         });
+    }
+
+    private function loadForOwner(FranchiseList $list): FranchiseList
+    {
+        $viewer = $list->user;
+
+        return $list->fresh()->load([
+            'franchise.representative.images', 'status', 'reviewPublication', 'seasons.reviewPublication',
+            'reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
+            'scores' => fn ($scores) => $scores->latest('id')->limit(10),
+            'seasons.anime', 'seasons.status',
+            'seasons.reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
+            'seasons.scores' => fn ($scores) => $scores->latest('id')->limit(10),
+        ]);
     }
 
     public function createSeasonStubs(FranchiseList $list): void

@@ -41,7 +41,7 @@ Os seeders criam roles/permissões, status de listas e fontes/tipos de vídeos. 
 | `ANIME_BULK_IMPORT_ENABLED` | `false` | Habilita os agendamentos de coleta e reinicialização de importações |
 | `ANILIST_PUBLIC_USE_APPROVED` | `false` | Registro operacional de que o uso público foi esclarecido/autorizado; não concede autorização por si só |
 
-Para produção, configure `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, `SESSION_SECURE_COOKIE=true`, origens permitidas e `SESSION_DOMAIN` conforme o domínio real. Use SMTP/provedor de e-mail próprio; `MAIL_MAILER=log` serve ao desenvolvimento. O frontend deve existir em `FRONTEND_URL/reset-password` para receber o link de recuperação.
+Para produção, configure `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, `SESSION_SECURE_COOKIE=true`, origens permitidas e `SESSION_DOMAIN` conforme o domínio real. Use SMTP/provedor de e-mail próprio; o desenvolvimento local usa o SMTP do Mailpit, conforme a seção de preparação do backend. O frontend deve existir em `FRONTEND_URL/reset-password` para receber o link de recuperação.
 
 ## Autenticação do site e dos futuros clientes
 
@@ -73,12 +73,12 @@ Uma `FranchiseList` pertence a um usuário e agrupa entradas `AnimeList` por ani
 
 Conteúdo adulto identificado pelo catálogo é restringido por flag e gênero: listagens, busca, acesso direto, relações, listas, vídeos e interações não devem contornar a regra. Franquias com membros adultos são ocultadas como um todo. Personagens vinculados exclusivamente a animes restritos também são ocultados. Isso não substitui denúncia e moderação de conteúdo criado por usuários.
 
-Coleções usam páginas de 25 itens, com `?page=2`. Os históricos embutidos na leitura de listas retornam até 10 reviews/notas recentes por relação. Para consultar o histórico completo, use:
+Coleções usam páginas de 25 itens, com `?page=2`. As leituras de listas retornam somente a versão atual acessível da review e até 10 notas recentes por relação. Para consultar o histórico completo, use:
 
 - `GET /anime/lists/{franchiseList}/history/reviews` ou `/history/scores`.
 - `GET /anime/lists/{franchiseList}/seasons/{animeList}/history/reviews` ou `/history/scores`.
 
-As mesmas regras de proprietário, visibilidade e vínculo entre lista e temporada são aplicadas nesses endpoints. Atualizar uma temporada atualiza a data da lista para o feed. O feed continua representando o estado recente das listas públicas seguidas; não é um histórico imutável de eventos.
+As mesmas regras de proprietário, visibilidade e vínculo entre lista e temporada são aplicadas nesses endpoints. Atualizar uma temporada atualiza a data da lista para o feed. O feed representa o estado recente das listas seguidas acessíveis ao visitante; não é um histórico imutável de eventos.
 
 ## Interações sociais
 
@@ -90,7 +90,7 @@ As mesmas regras de proprietário, visibilidade e vínculo entre lista e tempora
 | `GET/POST /reviews/{kind}/{reviewId}/comments` | Listar/criar comentários; corpo de até 2.000 caracteres e marcação de spoiler |
 | `PATCH/DELETE /comments/{comment}` | Editar/excluir comentário do próprio autor |
 | `POST/DELETE /reviews/{kind}/{reviewId}/like` | Curtir/descurtir de forma idempotente |
-| `POST/DELETE /reviews/{kind}/{reviewId}/share` | Registrar/remover compartilhamento interno de uma referência pública |
+| `POST/DELETE /reviews/{kind}/{reviewId}/share` | Registrar/remover compartilhamento interno de uma referência acessível e não privada |
 | `POST /reviews/{kind}/{reviewId}/reports` | Denunciar review |
 | `POST /comments/{comment}/reports` | Denunciar comentário |
 | `POST/DELETE /users/{user}/block` | Bloquear/desbloquear; bloqueio remove follows nos dois sentidos |
@@ -169,7 +169,7 @@ Todos os caminhos abaixo usam o prefixo `/api/v1` e exigem autenticação. Escri
 | --- | --- |
 | `POST/DELETE /anime/{anime}/favorite` | Favoritar/remover anime |
 | `POST/DELETE /anime/franchises/{franchise}/favorite` | Favoritar/remover franquia |
-| `POST/DELETE /anime/lists/{franchiseList}/favorite` | Favoritar/remover lista pública, inclusive para seu próprio autor |
+| `POST/DELETE /anime/lists/{franchiseList}/favorite` | Favoritar/remover lista acessível public/friends/close_friends, inclusive para seu autor |
 | `POST/DELETE /reviews/{kind}/{reviewId}/favorite` | Salvar/remover review privadamente; kind é franchise ou anime |
 | `POST/DELETE /comments/{comment}/favorite` | Salvar/remover comentário privadamente |
 | `GET /me/favorites/catalog` | Favoritos próprios, filtro type=anime, franchise ou list |
@@ -198,7 +198,7 @@ Aliases históricos e nomes completos dos três models conhecidos são convertid
 
 Exclusões diretas no banco também removem comentários, respostas, interações e favoritos dependentes. Denúncias usam SET NULL para alvo, denunciante e moderador: motivo, status e identificação histórica permanecem, sem cópia automática do texto. O contrato de moderação mantém `target_type` e `target_id` históricos, com `target=null` quando o conteúdo deixa de existir.
 
-**A aplicação das migrations ao banco da aplicação é uma etapa operacional pendente.** Os testes não executam essa atualização. Para realizá-la posteriormente, faça backup verificável, suspenda escritas HTTP e workers, revise o diagnóstico dos dados antigos e execute `php artisan migrate` (com `--force` no ambiente de produção), sem reset/fresh. Reinicie os processos após confirmar o resultado. A conversão obtém locks no PostgreSQL; a pausa de escritores evita corrida com exclusões/novos registros durante a atualização.
+**As migrations anteriores foram aplicadas pelo usuário. As duas migrations de 12/11/2026 continuam como etapa operacional separada.** Os testes não executam essa atualização. Para realizá-la posteriormente, faça backup verificável, suspenda escritas HTTP e workers, revise o diagnóstico dos dados antigos e execute `php artisan migrate` (com `--force` no ambiente de produção), sem reset/fresh. Reinicie os processos após confirmar o resultado. A conversão obtém locks no PostgreSQL; a pausa de escritores evita corrida com exclusões/novos registros durante a atualização.
 
 O rollback da conversão é recusado por segurança; use correção por nova migration ou restauração de backup verificado. O rollback de favoritos/pastas também é recusado se houver dados. Não utilize `migrate:fresh` no banco utilizado pela aplicação.
 
@@ -238,4 +238,115 @@ GET /api/v1/moderation/events lista eventos administrativos com 25 itens por pá
 
 Decisões sobre denúncias exigem reason. Alterações de status e ocultação de conteúdo geram eventos com ator, motivo e estados anterior e posterior. Os registros não copiam o texto do conteúdo. O banco impede alterações e exclusões dos eventos. FKs podem ser anuladas pela exclusão das entidades referenciadas, preservando seus IDs históricos.
 
-As migrations novas de 10/11/2026 adicionam referências de notificações, suspended_at e moderation_events. A aplicação ao banco da aplicação fica como operação posterior, com backup verificado e parada coordenada dos workers. O rollback é recusado quando descartaria auditoria, referências sociais ou suspensões ativas. Os testes usam SQLite em memória e schemas PostgreSQL temporários.
+As migrations de 10/11/2026 adicionam referências de notificações, suspended_at e moderation_events e já foram aplicadas pelo usuário. Para futuras migrations, a aplicação ao banco da aplicação exige operação separada, com backup verificado e parada coordenada dos workers. O rollback é recusado quando descartaria auditoria, referências sociais ou suspensões ativas. Os testes usam SQLite em memória e schemas PostgreSQL temporários.
+
+
+## Preparação do backend — audiências e reviews
+
+`visibility` aceita `public`, `friends`, `close_friends` e `private`. Public exige autenticação e permissões. Friends admite follows recíprocos ou integrantes aceitos da lista de amigos próximos do autor. Close friends admite somente integrantes aceitos; private admite somente o dono. Suspensão, bloqueios, moderação, provider e restrição de conteúdo adulto continuam sendo aplicados.
+
+Amigos próximos são direcionais: se A convida B e B aceita, B entra na audiência de A. Isso não inclui A na audiência de B e não cria follow. As associações e os convites são privados; uma pessoa pode sair da audiência, e seu proprietário pode removê-la. Bloqueio remove follows e associações nos dois sentidos; desbloqueio não restaura esses vínculos. Suspensão preserva as associações, mas desabilita o acesso até reativação.
+
+A audiência do perfil limita listas, reviews e vídeos. A audiência da lista limita suas reviews. Cada versão pode restringir ainda mais o acesso. A leitura de versões históricas também exige a audiência `history_visibility`; a atual não depende dessa configuração. As condições são intersectadas, sem sobrescrever as preferências dos filhos. Comentários e reações seguem a audiência da review, inclusive quando seu autor tem perfil restrito. Fora da audiência do perfil, o cartão básico mostra nome, username, avatar e estado do relacionamento, omitindo bio, contadores e conteúdo. Bloqueios e suspensão tornam o perfil indisponível.
+
+`is_public` e `review_is_public` permanecem como aliases legados para public/private. Sua combinação conflitante com visibility/review_visibility retorna 422. As respostas derivam `is_public` da audiência armazenada; esse booleano não substitui a avaliação do acesso efetivo. Perfis antigos permanecem public; os demais registros preservam seus valores anteriores. Novas listas/vídeos começam private.
+
+### Convites
+
+Todos os caminhos abaixo recebem o prefixo `/api/v1`. Escritas exigem e-mail verificado e o limite social compartilhado.
+
+| Método e caminho | Uso |
+| --- | --- |
+| POST `/users/{user}/close-friends` | Convidar para a própria audiência; repetição não duplica convite/notificação |
+| GET `/me/close-friends` | Integrantes aceitos da própria audiência |
+| GET `/me/close-friend-invitations?direction=sent\|received` | Convites pendentes; padrão received |
+| PATCH `/close-friend-invitations/{membership}` | Destinatário envia `decision=accepted` ou `declined` |
+| DELETE `/close-friends/{membership}` | Participante cancela, remove ou sai |
+
+As coleções retornam 25 itens por página em criação e ID decrescentes. A notificação interna do convite fica acessível enquanto o convite estiver pendente e disponível. Aceitar concede acesso apenas no sentido proprietário → integrante.
+
+Favoritos de listas e compartilhamentos admitem alvos acessíveis friends/close_friends e mantêm a audiência original. Listas private não recebem favorito público, e conteúdo efetivamente privado não pode ser compartilhado. Salvar textos continua privado. As referências persistem após perda de acesso, mas ficam fora dos resultados e totais; o próprio usuário ainda pode removê-las por ID.
+
+### Formulário da lista e versões
+
+Use `PATCH /anime/lists/{franchiseList}` ou `PATCH /anime/lists/{franchiseList}/seasons/{animeList}` para gravar nota, status e review juntos. O PUT antigo da lista é um alias de compatibilidade. Não há endpoint PUT de review nem endpoint independente para escrever seu texto.
+
+```json
+{
+  "score": 9,
+  "status_id": 2,
+  "review": "Minha opinião atualizada",
+  "review_visibility": "friends",
+  "expected_review_id": 42
+}
+```
+
+O exemplo de status_id deve ser substituído pelo ID real de Completed. Todos os campos são validados e gravados na mesma transação. Texto diferente cria outra versão, preservando comentários, interações e denúncias na anterior. Texto idêntico, nota, status ou audiência não criam versões. Texto omitido, null ou vazio não remove a review; a exclusão continua explícita. Sempre que enviar review em uma atualização, envie expected_review_id, com null se não houver versão atual. Conflitos retornam 409 e exigem recarregar a lista.
+
+A primeira versão herda a audiência da lista; as seguintes herdam a anterior, salvo escolha explícita. history_visibility pode ser atualizado no mesmo PATCH. Histórico novo herda a audiência inicial da lista; os históricos convertidos começam public, mantendo as restrições individuais antigas. As respostas incluem review_publication_id, version_number e is_current. Feed e resumos usam somente a versão atual acessível, sem escolher uma versão antiga quando a atual estiver privada/oculta.
+
+O PATCH existente em `/anime/lists/{franchiseList}/reviews/{review}` e seu equivalente de temporada altera somente a audiência da versão (`visibility`, com `is_public` como alias legado). `/reviews/{kind}/{reviewId}` continua lendo/interagindo com uma versão específica. O histórico completo é paginado nos caminhos existentes e revalida a audiência também nas leituras diretas.
+
+Criar ou selecionar explicitamente Completed em uma lista de franquia exige review preenchida após aplicar o formulário. Temporadas têm review opcional. Listas antigas concluídas sem review retornam needs_review=true e permitem editar outros campos. Excluir a atual de uma franquia Completed retorna 422; em outros casos, a exclusão deixa a publicação sem versão atual e preserva as antigas, sem promover outra silenciosamente.
+
+As migrations `2026_11_12_175747_add_audiences_and_close_friends` e `2026_11_12_175749_create_review_publications` preservam os registros existentes e instalam FKs, unicidade e restrições em SQLite/PostgreSQL. O banco rejeita audiência inválida, autoassociação e versão vinculada à publicação/lista errada. Rollback destrutivo é recusado. A aplicação ao banco da aplicação exige backup verificado, pausa de escritores/workers, `php artisan migrate --no-interaction` e reinício coordenado; não executar reset/fresh.
+
+## Mailpit e validação de integração
+
+Na raiz do repositório:
+
+```powershell
+docker compose -f compose.mailpit.yml up -d
+```
+
+O [Mailpit](https://mailpit.axllent.org/docs/install/docker/) captura e-mails localmente. A configuração SMTP usa 127.0.0.1:1025 sem credenciais; a interface está na porta 8025. Ambas ficam restritas ao loopback. O .env.example já usa MAIL_MAILER=smtp e MAIL_PORT=1025. Envio a caixas reais exige provedor SMTP posterior.
+
+Depois da aplicação operacional das novas migrations, execute em apps/api:
+
+```powershell
+php artisan config:clear
+php artisan queue:work database --sleep=1 --tries=20 --timeout=60
+```
+
+O retry_after da fila database permanece 90 segundos. Cadastro e reenvio usam o link assinado da API para verificação; recuperação usa FRONTEND_URL/reset-password. Sem worker, as mensagens aguardam na tabela jobs.
+
+A suíte SMTP usa um SQLite temporário e destinatário exclusivo, processa a fila e consulta a API do Mailpit sem apagar mensagens de outros testes:
+
+```powershell
+$env:FAVESPACE_TEST_MAILPIT='1'
+$env:FAVESPACE_TEST_POSTGRES='1'
+$env:PAO_DISABLE='1'
+php vendor/bin/phpunit --no-coverage --display-warnings
+```
+
+O CI SQLite também executa a integração SMTP. O CI PostgreSQL inclui conversão com dados antigos, referências, restrições e concorrência da lista, sempre em schema temporário.
+
+### Coleção Postman com dados descartáveis
+
+A coleção está em `tests/Fixtures/backend.postman_collection.json`. Ela testa Bearer tokens, o formulário completo, convites, perda de acesso e sessão Sanctum com cookies/CSRF. Execute em um terminal exclusivo configurado para um SQLite novo; o seeder recusa outros ambientes/caminhos:
+
+```powershell
+$env:APP_ENV='testing'
+$env:DB_CONNECTION='sqlite'
+$env:DB_URL=''
+$env:DB_DATABASE=Join-Path $env:TEMP ('favespace_integration_' + [guid]::NewGuid().ToString('N') + '.sqlite')
+New-Item -ItemType File -Path $env:DB_DATABASE | Out-Null
+$env:CACHE_STORE='array'
+$env:SESSION_DRIVER='database'
+$env:QUEUE_CONNECTION='database'
+$env:DB_QUEUE_CONNECTION='sqlite'
+$env:ANIME_PROVIDER='jikan'
+$env:MAIL_MAILER='array'
+php artisan migrate --force --no-interaction
+php artisan db:seed --class=FrontendIntegrationSeeder --force --no-interaction
+$env:APP_ENV='local'
+php artisan serve --host=127.0.0.1 --port=8099 --no-reload
+```
+
+O seeder imprime list_id, member_id e completed_status_id. Use esses valores em outro terminal na mesma pasta:
+
+```powershell
+postman collection run tests/Fixtures/backend.postman_collection.json --env-var 'base_url=http://127.0.0.1:8099' --env-var 'list_id=1' --env-var 'member_id=2' --env-var 'completed_status_id=2' --bail --no-report-events --reporters cli
+```
+
+Os IDs acima são exemplos; substitua pelos impressos. Cada execução da coleção exige fixtures novos. APP_ENV=local no servidor permite testar a proteção CSRF real, enquanto o seeder exige testing. Credenciais de teste estão limitadas a essa base descartável. Encerre o servidor ao terminar. As migrations e os seeds desse procedimento não usam o banco da aplicação.

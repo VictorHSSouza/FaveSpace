@@ -30,12 +30,13 @@ class FranchiseListPrivacyTest extends TestCase
         $this->actingAs($visitor, 'sanctum')
             ->getJson("/api/v1/anime/lists/{$list->id}")
             ->assertOk()
-            ->assertJsonCount(1, 'data.reviews')
-            ->assertJsonCount(1, 'data.seasons.0.reviews')
-            ->assertJsonFragment(['review' => 'Public franchise review'])
-            ->assertJsonFragment(['review' => 'Public season review'])
-            ->assertJsonMissing(['review' => 'Private franchise review'])
-            ->assertJsonMissing(['review' => 'Private season review']);
+            ->assertJsonCount(0, 'data.reviews')
+            ->assertJsonCount(0, 'data.seasons.0.reviews')
+            ->assertJsonMissing(['review' => 'Public franchise review'])
+            ->assertJsonMissing(['review' => 'Private franchise review']);
+
+        $this->getJson("/api/v1/anime/lists/{$list->id}/history/reviews")->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonFragment(['review' => 'Public franchise review']);
 
         $this->getJson("/api/v1/anime/users/{$list->user_id}/lists")
             ->assertOk()
@@ -50,8 +51,8 @@ class FranchiseListPrivacyTest extends TestCase
         $this->actingAs($list->user, 'sanctum')
             ->getJson("/api/v1/anime/lists/{$list->id}")
             ->assertOk()
-            ->assertJsonCount(2, 'data.reviews')
-            ->assertJsonCount(2, 'data.seasons.0.reviews')
+            ->assertJsonCount(1, 'data.reviews')
+            ->assertJsonCount(1, 'data.seasons.0.reviews')
             ->assertJsonFragment(['review' => 'Private franchise review'])
             ->assertJsonFragment(['review' => 'Private season review']);
     }
@@ -128,7 +129,7 @@ class FranchiseListPrivacyTest extends TestCase
 
         $this->actingAs($visitor, 'sanctum')->getJson('/api/v1/feed')
             ->assertOk()
-            ->assertJsonPath('data.0.review', 'Public franchise review')
+            ->assertJsonPath('data.0.review', null)
             ->assertJsonMissing(['review' => 'Private franchise review']);
     }
 

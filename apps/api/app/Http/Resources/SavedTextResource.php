@@ -2,7 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Models\FranchiseListReview;
 use App\Models\ReviewComment;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -17,21 +16,16 @@ class SavedTextResource extends JsonResource
             $this->anime_list_review_id !== null => 'anime_review',
             default => 'comment',
         };
-        $reviewKind = $target instanceof ReviewComment
-            ? ($target->franchise_list_review_id !== null ? 'franchise' : 'anime')
-            : ($target instanceof FranchiseListReview ? 'franchise' : 'anime');
-        $reviewId = $target instanceof ReviewComment
-            ? ($target->franchise_list_review_id ?? $target->anime_list_review_id)
-            : $target?->id;
 
         return [
             'id' => $this->id, 'type' => $type, 'saved_at' => $this->created_at,
             'target' => $target ? [
                 'id' => $target->id,
+                ...($target instanceof ReviewComment ? [] : [
+                    'review_publication_id' => $target->review_publication_id, 'version_number' => (int) $target->version_number, 'is_current' => (bool) $target->is_current,
+                ]),
                 'text' => $target instanceof ReviewComment ? $target->body : $target->review,
                 'contains_spoilers' => $target instanceof ReviewComment ? $target->contains_spoilers : false,
-                'review_kind' => $reviewKind,
-                'review_id' => $reviewId,
             ] : null,
         ];
     }

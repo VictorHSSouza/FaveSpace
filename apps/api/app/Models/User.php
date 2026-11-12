@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Notifications\ResetAccountPassword;
 use App\Notifications\VerifyAccountEmail;
+use App\Services\AudienceAccess;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -30,7 +31,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'username',
         'bio',
-        'avatar',
+        'avatar', 'visibility',
     ];
 
     protected $hidden = [
@@ -53,6 +54,30 @@ class User extends Authenticatable implements MustVerifyEmail
     public function franchiseLists()
     {
         return $this->hasMany(FranchiseList::class);
+    }
+
+    public function closeFriendMemberships(): HasMany
+    {
+        return $this->hasMany(CloseFriendMembership::class, 'owner_id');
+    }
+
+    public function scopeAudienceVisibleTo(Builder $query, User $viewer): Builder
+    {
+        return AudienceAccess::constrain($query->active()->whereNotIn($query->qualifyColumn('id'), $viewer->blockedUserIds()), $viewer, $query->qualifyColumn('visibility'), $query->qualifyColumn('id'));
+    }
+
+    public function scopeWithAudienceState(Builder $query, User $viewer): Builder
+    {
+        $access = self::query()->from('users as audience_profiles')->selectRaw('1')
+            ->whereColumn('audience_profiles.id', 'users.id')->whereNull('audience_profiles.suspended_at')
+            ->whereNotIn('audience_profiles.id', $viewer->blockedUserIds());
+        AudienceAccess::constrain($access, $viewer, 'audience_profiles.visibility', 'audience_profiles.id');
+
+        return $query->addSelect('users.*')->selectSub($access->limit(1), 'viewer_can_view_content')->withExists([
+            'followers as viewer_follows' => fn ($users) => $users->where('users.id', $viewer->id),
+            'following as follows_viewer' => fn ($users) => $users->where('users.id', $viewer->id),
+            'closeFriendMemberships as viewer_is_close_friend' => fn ($members) => $members->where('member_id', $viewer->id)->whereNotNull('accepted_at'),
+        ]);
     }
 
     public function scopeActive(Builder $query): Builder

@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesVisibility;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateProfileRequest extends FormRequest
 {
+    use ValidatesVisibility;
+
     public function authorize(): bool
     {
         return true;
@@ -17,7 +20,7 @@ class UpdateProfileRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return $this->visibilityRules(false) + [
             'name' => ['sometimes', 'string', 'max:255'],
             'username' => [
                 'sometimes',

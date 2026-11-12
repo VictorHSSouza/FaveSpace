@@ -44,7 +44,7 @@ class FavoriteController extends Controller
         $available = match (true) {
             $target instanceof Anime => Anime::forActiveProvider()->withoutHentai()->whereKey($target->id)->exists(),
             $target instanceof Franchise => Franchise::forActiveProvider()->withoutHentai()->whereKey($target->id)->exists(),
-            default => FranchiseList::available()->whereKey($target->id)->where('is_public', true)->whereNotIn('user_id', $viewer->blockedUserIds())->exists(),
+            default => FranchiseList::visibleTo($viewer)->whereKey($target->id)->where('visibility', '<>', 'private')->exists(),
         };
         abort_unless($available, 404);
         $folderId = null;
@@ -98,8 +98,8 @@ class FavoriteController extends Controller
             $query->whereNotNull($column);
         }
         $items = $query->with([
-            'franchiseListReview' => fn ($reviews) => $reviews->visibleTo($viewer),
-            'animeListReview' => fn ($reviews) => $reviews->visibleTo($viewer),
+            'franchiseListReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
+            'animeListReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
             'reviewComment' => fn ($comments) => $comments->visibleTo($viewer),
         ])->orderByDesc('created_at')->orderByDesc('id')->paginate(25);
 
@@ -132,7 +132,7 @@ class FavoriteController extends Controller
         $items = $query->with([
             'anime' => fn ($animes) => $animes->forActiveProvider()->withoutHentai()->with('images')->withPublicFavoriteState($viewer),
             'franchise' => fn ($franchises) => $franchises->forActiveProvider()->withoutHentai()->with('representative.images')->withPublicFavoriteState($viewer),
-            'franchiseList' => fn ($lists) => $lists->available()->where('is_public', true)->whereNotIn('user_id', $viewer->blockedUserIds())->with('franchise.representative.images')->withPublicFavoriteState($viewer),
+            'franchiseList' => fn ($lists) => $lists->visibleTo($viewer)->where('visibility', '<>', 'private')->with('franchise.representative.images')->withPublicFavoriteState($viewer),
         ])->orderByDesc('created_at')->orderByDesc('id')->paginate(25);
 
         return CatalogFavoriteResource::collection($items);

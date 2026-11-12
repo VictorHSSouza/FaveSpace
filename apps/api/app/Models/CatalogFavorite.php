@@ -56,6 +56,6 @@ class CatalogFavorite extends Model
         return $query->where(fn (Builder $targets) => $targets
             ->whereHas('anime', fn (Builder $animes) => $animes->forActiveProvider()->withoutHentai())
             ->orWhereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai())
-            ->orWhereHas('franchiseList', fn (Builder $lists) => $lists->available()->where('is_public', true)->whereNotIn('user_id', $viewer->blockedUserIds())));
+            ->orWhereHas('franchiseList', fn (Builder $lists) => $lists->visibleTo($viewer)->where('visibility', '<>', 'private')));
     }
 }

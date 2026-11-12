@@ -34,6 +34,7 @@ class FeedTest extends TestCase
     public function test_feed_mostra_listas_publicas_de_usuarios_seguidos(): void
     {
         $user = User::factory()->create();
+        $user->assignRole('user');
         $followed = User::factory()->create();
         $user->following()->attach($followed->id);
 

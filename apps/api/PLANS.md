@@ -327,3 +327,43 @@ Implementados limites configuráveis e verificação de e-mail nas escritas de p
 ### Validação final das quatro entregas
 
 Em 10/11/2026, a suíte completa passou com FAVESPACE_TEST_POSTGRES=1 e PAO_DISABLE=1, 202 testes, 1.552 asserções e nenhum aviso. Pint aprovado. PostgreSQL temporário validou locks concorrentes, referências de notificações, proteção de auditoria e rollback atômico de cursor/job. SQLite validou as regressões completas, incluindo 25 páginas pelo worker, falha terminal, cancelamento durante provider e entregas intercaladas. Os PRs iniciais de CI, rebuild, importação e notificações foram integrados após os checks. Proteção remota da main segue bloqueada pelo plano GitHub do repositório privado.
+
+## Preparação do backend — execução de 12/11/2026
+
+Escopo autorizado: quatro audiências, amigos próximos direcionais com consentimento, privacidade nas consultas sociais, versões de review atualizadas pelo PATCH da lista, Mailpit e contrato de integração. As migrations anteriores foram aplicadas pelo usuário; as novas não foram aplicadas ao banco da aplicação.
+
+### Etapas 1 a 3 — Audiências e relacionamentos
+
+**Objetivo:** centralizar a audiência e aplicá-la antes de consultar/paginar, preservando o cartão básico do perfil e a audiência da review para comentários.
+
+**Arquivos envolvidos:** Visibility, AudienceAccess, modelos/scopes/policies/Resources de usuários/listas/reviews/vídeos/favoritos/notificações, CloseFriendController, CloseFriendInvited e migration nova de audiências/associações.
+
+**Implementado:** public/friends/close_friends/private; compatibilidade dos aliases antigos com rejeição de conflito; teto do perfil e da lista; convites direcionais, aceite exclusivo do destinatário, remoção por participante, notificação pendente e limpeza de vínculos ao bloquear. Referências salvas são reavaliadas sem perder a exclusão própria por ID. Amigos próximos não criam follows. Suspensão preserva vínculos e impede exposição.
+
+**Aceite e testes:** AudiencePrivacyTest/CloseFriendTest verificam matriz de audiências, convites, independência dos follows, cartão básico, comentário de perfil restrito, perda de acesso, notificações, suspensão e quantidade constante de consultas. Testes sociais anteriores continuam cobrindo bloqueio, adulto e moderação.
+
+**Decisões pendentes:** nenhuma de produto. Aplicação operacional das migrations permanece separada.
+
+### Etapa 4 — Formulário transacional e versões
+
+**Objetivo:** gravar nota/status/review juntos no PATCH da lista, sem endpoint independente de escrita de texto.
+
+**Arquivos envolvidos:** ReviewVersionService, FranchiseListService/controller/requests, ReviewPublication, traits dos modelos, migration nova de publicações e Resources/OpenAPI.
+
+**Implementado:** publicação estável com versão atual, IDs antigos preservados, sequência por publicação, interações por versão, expected_review_id com 409, histórico com audiência própria e atual sem fallback. Visibilidade isolada usa os PATCHes já existentes das versões. Completed exige texto em criação/seleção explícita; legado sem texto retorna needs_review. Exclusão não promove versão antiga.
+
+**Aceite e testes:** ReviewVersionTest verifica atomicidade, rollback, conflitos, herança de audiência, conclusão, histórico direto e preservação das interações. BackendMigrationTest converte dados representativos em SQLite/PostgreSQL, preserva IDs/timestamps/comentários/interações/denúncias, rejeita relações inválidas, verifica cascatas e rollback recusado. PostgreSQL verifica bloqueio concorrente da lista.
+
+**Decisões pendentes:** nenhuma de produto. Novas migrations exigem backup e coordenação de escritores/workers antes de aplicação operacional.
+
+### Etapa 5 — E-mails e integração
+
+**Objetivo:** comprovar autenticação e contratos que o frontend utilizará.
+
+**Arquivos envolvidos:** compose.mailpit.yml, .env.example, FrontendIntegrationSeeder, coleção Postman, MailpitDeliveryTest, SanctumCookieContractTest, workflow API, README e OpenAPI.
+
+**Implementado:** SMTP Mailpit somente em loopback, ambiente local ajustado, processamento real da fila no teste SMTP, destinatários exclusivos, recuperação/verificação pelos links entregues. Fixtures recusam ambiente e base inadequados. Coleção cobre cookies/CSRF e Bearer, formulário, audiências, convites e revogação de acesso. CI inclui SMTP no job SQLite e conversão nova no PostgreSQL.
+
+**Validação observada:** suíte completa com FAVESPACE_TEST_POSTGRES=1, FAVESPACE_TEST_MAILPIT=1 e PAO_DISABLE=1: 228 testes, 1.806 asserções, nenhum aviso e saída 0. Pint aprovado. A coleção Postman executou 25 requisições e 28 verificações sem falha em servidor HTTP e SQLite descartáveis, sem publicar relatórios no Postman cloud. Os testes PostgreSQL usaram schemas temporários e os removeram ao concluir. O servidor descartável foi encerrado; Mailpit local permanece disponível.
+
+**Decisões pendentes:** provedor de envio pela internet e fonte de catálogo autorizada serão definidos antes da publicação pública. O protótipo de frontend não foi incorporado. As duas migrations novas permanecem como aplicação operacional separada; o banco e a fila da aplicação não foram resetados.

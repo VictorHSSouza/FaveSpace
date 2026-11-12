@@ -47,9 +47,14 @@ class SocialNotification extends DatabaseNotification
                 })->orWhere(fn (Builder $comments) => $comments->where('social_kind', 'review_comment')
                     ->whereHas('reviewComment', fn ($comment) => $comment->visibleTo($viewer)))
                     ->orWhere(fn (Builder $lists) => $lists->where('social_kind', 'list_favorite')
-                        ->whereHas('franchiseList', fn ($list) => $list->available()->where('is_public', true)
-                            ->whereNotIn('user_id', $viewer->blockedUserIds())
-                            ->when(! $viewer->can('anime.view'), fn ($denied) => $denied->whereRaw('1 = 0'))));
+                        ->whereHas('franchiseList', fn ($list) => $list->visibleTo($viewer)->where('visibility', '<>', 'private')))
+                    ->orWhere(fn (Builder $invites) => $invites->where('social_kind', 'close_friend_invitation')
+                        ->whereHas('closeFriendMembership', fn ($members) => $members->availableTo($viewer)->where('member_id', $viewer->id)->whereNull('accepted_at')));
             });
+    }
+
+    public function closeFriendMembership(): BelongsTo
+    {
+        return $this->belongsTo(CloseFriendMembership::class);
     }
 }

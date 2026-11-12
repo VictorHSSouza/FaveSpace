@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests;
 
+use App\Http\Requests\Concerns\ValidatesVisibility;
 use App\Rules\VideoSourceUrl;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateAnimeVideoRequest extends FormRequest
 {
+    use ValidatesVisibility;
+
     protected function prepareForValidation(): void
     {
         if ($this->has('anime_video_source_id') && ! $this->has('url')) {
@@ -24,7 +27,7 @@ class UpdateAnimeVideoRequest extends FormRequest
      */
     public function rules(): array
     {
-        return [
+        return $this->visibilityRules(false) + [
             'franchise_id' => ['sometimes', 'integer', 'exists:franchises,id'],
             'anime_video_type_id' => ['sometimes', 'integer', 'exists:anime_video_types,id'],
             'anime_video_source_id' => ['sometimes', 'integer', 'exists:anime_video_sources,id'],

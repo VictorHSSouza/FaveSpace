@@ -3,6 +3,7 @@
 namespace App\Policies;
 
 use App\Models\AnimeList;
+use App\Models\FranchiseList;
 use App\Models\User;
 
 class AnimeListPolicy
@@ -24,7 +25,7 @@ class AnimeListPolicy
             return true;
         }
 
-        return (bool) $animeList->franchiseList?->is_public;
+        return $animeList->franchiseList && FranchiseList::visibleTo($user)->whereKey($animeList->franchise_list_id)->exists();
     }
 
     public function create(User $user): bool

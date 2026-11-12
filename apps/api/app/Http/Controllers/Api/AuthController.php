@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Http\Resources\SessionUserResource;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -76,7 +75,7 @@ class AuthController extends Controller
 
     private function authenticatedResponse(Request $request, User $user, int $status = 200): JsonResponse
     {
-        $payload = ['message' => 'Authenticated successfully.', 'user' => new SessionUserResource($user)];
+        $payload = ['message' => 'Authenticated successfully.', 'user' => $user];
         if ($request->hasSession()) {
             Auth::guard('web')->login($user);
             $request->session()->regenerate();
