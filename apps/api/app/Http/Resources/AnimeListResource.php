@@ -25,14 +25,13 @@ class AnimeListResource extends JsonResource
                 'status' => $this->status->status,
             ] : null),
             'reviews' => $this->when(
-                $this->relationLoaded('reviews') || $this->relationLoaded('publicReviews'),
+                $this->relationLoaded('reviews'),
                 function () {
-                    $reviews = $this->relationLoaded('publicReviews')
-                        ? $this->publicReviews
-                        : $this->reviews;
+                    $reviews = $this->reviews;
 
                     return $reviews->map(fn ($review) => [
-                        'id' => $review->id,
+                        'id' => $review->id, 'visibility' => $review->visibility,
+                        'review_publication_id' => $review->review_publication_id, 'version_number' => (int) $review->version_number, 'is_current' => (bool) $review->is_current,
                         'review' => $review->review,
                         ...(isset($review->viewer_favorited) ? [
                             'viewer_favorited' => (bool) $review->viewer_favorited,
@@ -51,6 +50,8 @@ class AnimeListResource extends JsonResource
                 'score' => $score->score,
                 'created_at' => $score->created_at,
             ])),
+            'review_publication_id' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->id),
+            'history_visibility' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->history_visibility),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

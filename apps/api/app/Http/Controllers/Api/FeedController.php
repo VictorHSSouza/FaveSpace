@@ -17,14 +17,14 @@ class FeedController extends Controller
             'user',
             'franchise.representative.images',
             'status',
-            'latestPublicReview',
+            'currentReview' => fn ($reviews) => $reviews->visibleTo($request->user())->withVersionState(),
         ])
             ->available()
             ->withPublicFavoriteState($request->user())
             ->withAvg('seasons', 'score')
             ->whereIn('user_id', $followingIds)
             ->whereNotIn('user_id', $request->user()->blockedUserIds())
-            ->where('is_public', true)
+            ->visibleTo($request->user())
             ->latest('updated_at')
             ->orderByDesc('id')
             ->paginate(25);

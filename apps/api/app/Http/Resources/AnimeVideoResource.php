@@ -20,7 +20,7 @@ class AnimeVideoResource extends JsonResource
             'description' => $this->description,
             'url' => $this->url,
             'thumbnail_url' => $this->thumbnail_url,
-            'is_public' => (bool) $this->is_public,
+            'is_public' => (bool) $this->is_public, 'visibility' => $this->visibility,
             'type' => $this->whenLoaded('type', fn () => [
                 'id' => $this->type->id,
                 'name' => $this->type->name,
@@ -32,8 +32,8 @@ class AnimeVideoResource extends JsonResource
                 'description' => $this->source->description,
             ]),
             'user' => $this->whenLoaded('user', fn () => [
-                'id' => $this->user->id,
-                'name' => $this->user->name,
+                'id' => $this->user?->id,
+                'name' => $this->user?->name,
             ]),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

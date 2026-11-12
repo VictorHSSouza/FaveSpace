@@ -21,6 +21,9 @@ class SavedTextResource extends JsonResource
             'id' => $this->id, 'type' => $type, 'saved_at' => $this->created_at,
             'target' => $target ? [
                 'id' => $target->id,
+                ...($target instanceof ReviewComment ? [] : [
+                    'review_publication_id' => $target->review_publication_id, 'version_number' => (int) $target->version_number, 'is_current' => (bool) $target->is_current,
+                ]),
                 'text' => $target instanceof ReviewComment ? $target->body : $target->review,
                 'contains_spoilers' => $target instanceof ReviewComment ? $target->contains_spoilers : false,
             ] : null,

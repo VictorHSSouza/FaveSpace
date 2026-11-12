@@ -37,14 +37,16 @@ class FollowController extends Controller
 
     public function followers(Request $request, User $user)
     {
-        $followers = $user->followers()->whereNotIn('users.id', $request->user()->blockedUserIds())->withCount(['followers', 'following'])->orderBy('users.id')->paginate(25);
+        abort_unless(User::audienceVisibleTo($request->user())->whereKey($user->id)->exists(), 404);
+        $followers = $user->followers()->whereNotIn('users.id', $request->user()->blockedUserIds())->withAudienceState($request->user())->withCount(['followers', 'following'])->orderBy('users.id')->paginate(25);
 
         return UserProfileResource::collection($followers);
     }
 
     public function following(Request $request, User $user)
     {
-        $following = $user->following()->whereNotIn('users.id', $request->user()->blockedUserIds())->withCount(['followers', 'following'])->orderBy('users.id')->paginate(25);
+        abort_unless(User::audienceVisibleTo($request->user())->whereKey($user->id)->exists(), 404);
+        $following = $user->following()->whereNotIn('users.id', $request->user()->blockedUserIds())->withAudienceState($request->user())->withCount(['followers', 'following'])->orderBy('users.id')->paginate(25);
 
         return UserProfileResource::collection($following);
     }

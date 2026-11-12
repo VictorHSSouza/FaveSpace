@@ -12,15 +12,7 @@ class FeedItemResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        $reviews = $this->relationLoaded('publicReviews')
-            ? $this->publicReviews
-            : ($this->relationLoaded('reviews')
-                ? $this->reviews->where('is_public', true)
-                : collect());
-
-        $latestReview = $this->relationLoaded('latestPublicReview')
-            ? $this->latestPublicReview
-            : $reviews->sortByDesc('created_at')->first();
+        $latestReview = $this->relationLoaded('currentReview') ? $this->currentReview : null;
 
         return [
             'id' => $this->id,
@@ -48,6 +40,9 @@ class FeedItemResource extends JsonResource
             'progress' => $this->progress,
             'favorite' => (bool) $this->favorite,
             'review' => $latestReview?->review,
+            'review_id' => $latestReview?->id,
+            'review_publication_id' => $latestReview?->review_publication_id,
+            'version_number' => $latestReview?->version_number,
             'updated_at' => $this->updated_at,
         ];
     }

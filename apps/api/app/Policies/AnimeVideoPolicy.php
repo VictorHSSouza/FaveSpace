@@ -14,15 +14,7 @@ class AnimeVideoPolicy
 
     public function view(User $user, AnimeVideo $animeVideo): bool
     {
-        if (! $user->can('anime.view')) {
-            return false;
-        }
-
-        if ($animeVideo->user_id === $user->id) {
-            return true;
-        }
-
-        return (bool) $animeVideo->is_public;
+        return AnimeVideo::visibleTo($user)->whereKey($animeVideo->id)->exists();
     }
 
     public function create(User $user): bool

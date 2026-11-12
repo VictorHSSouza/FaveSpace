@@ -158,11 +158,16 @@ class SocialReferenceMigrationTest extends TestCase
 
     private function legacyFixture(): array
     {
-        $list = FranchiseList::factory()->public()->create();
-        $review = $list->reviews()->create(['review' => 'Legacy', 'is_public' => true]);
-        $animeList = AnimeList::factory()->create(['franchise_list_id' => $list->id]);
+        $attributes = FranchiseList::factory()->public()->make()->getAttributes();
+        unset($attributes['visibility']);
+        $listId = DB::table('franchise_lists')->insertGetId($attributes);
+        $list = DB::table('franchise_lists')->find($listId);
+        $review = (object) ['id' => DB::table('franchise_list_reviews')->insertGetId(['franchise_list_id' => $listId, 'review' => 'Legacy', 'is_public' => true])];
+        $season = AnimeList::factory()->make(['franchise_list_id' => $listId])->getAttributes();
+        $seasonId = DB::table('anime_lists')->insertGetId($season);
+        $animeReview = (object) ['id' => DB::table('anime_list_reviews')->insertGetId(['anime_list_id' => $seasonId, 'review' => 'Anime legacy', 'is_public' => true])];
 
-        return [$list, $review, $animeList->reviews()->create(['review' => 'Anime legacy', 'is_public' => true])];
+        return [$list, $review, $animeReview];
     }
 
     private function isolated(string $driver, callable $test): void

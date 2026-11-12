@@ -10,6 +10,7 @@ use App\Models\AnimeVideo;
 use App\Models\AnimeVideoSource;
 use App\Models\AnimeVideoType;
 use App\Services\FranchiseService;
+use App\Services\ReviewVersionService;
 use Illuminate\Http\Request;
 
 class AnimeVideoController extends Controller
@@ -40,7 +41,7 @@ class AnimeVideoController extends Controller
 
         $videos = AnimeVideo::query()
             ->available()
-            ->whereNotIn('user_id', $request->user()->blockedUserIds())
+
             ->with(['type', 'source', 'user'])
             ->where('user_id', $request->user()->id)
             ->latest()
@@ -60,9 +61,9 @@ class AnimeVideoController extends Controller
 
         $videos = AnimeVideo::query()
             ->available()
-            ->whereNotIn('user_id', $request->user()->blockedUserIds())
+
             ->with(['type', 'source', 'user'])
-            ->where('is_public', true)
+            ->visibleTo($request->user())
             ->when($request->filled('franchise_id'), function ($query) use ($request) {
                 $query->where('franchise_id', (int) $request->input('franchise_id'));
             })
@@ -96,10 +97,10 @@ class AnimeVideoController extends Controller
 
         $videos = AnimeVideo::query()
             ->available()
-            ->whereNotIn('user_id', $request->user()->blockedUserIds())
+
             ->with(['type', 'source', 'user'])
             ->where('franchise_id', $franchiseModel->id)
-            ->where('is_public', true)
+            ->visibleTo($request->user())
             ->latest()
             ->paginate(25);
 
@@ -117,7 +118,7 @@ class AnimeVideoController extends Controller
             'description' => $request->input('description'),
             'url' => $request->input('url'),
             'thumbnail_url' => $request->input('thumbnail_url'),
-            'is_public' => $request->boolean('is_public', false),
+            'visibility' => ReviewVersionService::visibility($request->validated(), default: 'private'),
         ])->load(['type', 'source', 'user']);
 
         return (new AnimeVideoResource($video))
@@ -146,8 +147,8 @@ class AnimeVideoController extends Controller
             'thumbnail_url',
         ]);
 
-        if ($request->has('is_public')) {
-            $data['is_public'] = $request->boolean('is_public');
+        if (($visibility = ReviewVersionService::visibility($request->validated())) !== null) {
+            $data['visibility'] = $visibility;
         }
 
         $animeVideo->update($data);
