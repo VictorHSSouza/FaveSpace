@@ -112,7 +112,17 @@ async function leaveAudience() {
         <p v-if="profile.data.value.viewer_is_close_friend" class="badge">
           Você faz parte da audiência de amigos próximos desta pessoa.
         </p>
-        <button v-if="profile.data.value.viewer_is_close_friend && profile.data.value.viewer_close_friend_membership_id" class="text-button small" :disabled="busy || !canWrite()" @click="leaveAudience">Sair desta audiência de amigos próximos</button>
+        <button
+          v-if="
+            profile.data.value.viewer_is_close_friend &&
+            profile.data.value.viewer_close_friend_membership_id
+          "
+          class="text-button small"
+          :disabled="busy || !canWrite()"
+          @click="leaveAudience"
+        >
+          Sair desta audiência de amigos próximos
+        </button>
         <div v-if="!owner" class="actions">
           <button
             class="button"

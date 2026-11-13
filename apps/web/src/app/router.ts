@@ -64,22 +64,16 @@ export const router = createRouter({
           component: () => import('../features/profiles/SettingsPage.vue'),
           meta: { title: 'Configurações' },
         },
-        ...['notificacoes', 'favoritos'].map((path) => ({
-          path,
-          component: delivery,
-          meta: {
-            title: (
-              {
-                inicio: 'Início',
-                explorar: 'Explorar',
-                'minha-lista': 'Minha lista',
-                notificacoes: 'Notificações',
-                favoritos: 'Favoritos',
-                configuracoes: 'Configurações',
-              } as Record<string, string>
-            )[path],
-          },
-        })),
+        {
+          path: 'notificacoes',
+          component: () => import('../features/notifications/NotificationsPage.vue'),
+          meta: { title: 'Notificações' },
+        },
+        {
+          path: 'favoritos',
+          component: () => import('../features/favorites/FavoritesPage.vue'),
+          meta: { title: 'Favoritos' },
+        },
         {
           path: 'perfil/:id(\\d+)',
           component: () => import('../features/profiles/ProfilePage.vue'),
