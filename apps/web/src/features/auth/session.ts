@@ -1,42 +1,17 @@
 import { ref } from 'vue';
-import { csrf, get, send } from '../../lib/http';
+import type { SessionUser } from '../../types/api';
+import { csrf, get, send, statusOf } from '../../lib/http';
 import { queryClient } from '../../lib/query';
-import type { User } from '../../types/api';
-export const currentUser = ref<User | null>(null);
-let bootstrap: Promise<void> | undefined;
-let epoch = 0;
-export function clearSession() {
-  epoch++;
-  currentUser.value = null;
-  bootstrap = undefined;
-  void queryClient.cancelQueries();
-  queryClient.clear();
+export const currentUser = ref<SessionUser | null>(null);
+let pending: Promise<void> | undefined; let restored = false; let generation = 0;
+export function clearSession() { generation++; pending = undefined; restored = false; currentUser.value = null; void queryClient.cancelQueries(); queryClient.clear(); window.dispatchEvent(new Event('favespace:session-cleared')); }
+export async function restoreSession(force = false): Promise<void> {
+  if (restored && !force) return;
+  if (pending) return pending;
+  const epoch = generation;
+  pending = get<SessionUser>('/user').then(user => { if (epoch === generation) { currentUser.value = user; restored = true; } }).catch(error => { if (statusOf(error) !== 401) throw error; if (epoch === generation) { currentUser.value = null; restored = true; } }).finally(() => { if (epoch === generation) pending = undefined; });
+  return pending;
 }
-export function restoreSession(): Promise<void> {
-  if (!bootstrap) {
-    const generation = epoch;
-    bootstrap = get<User>('/user')
-      .then((user) => {
-        if (generation === epoch) currentUser.value = user;
-      })
-      .catch((error) => {
-        bootstrap = undefined;
-        throw error;
-      });
-  }
-  return bootstrap;
-}
-export async function authenticate(path: '/login' | '/register', data: Record<string, string>) {
-  await csrf();
-  const result = await send<{ user: User }>('post', path, data);
-  clearSession();
-  currentUser.value = result.user;
-  bootstrap = Promise.resolve();
-}
-export async function refreshUser() {
-  currentUser.value = await get<User>('/user');
-}
-export async function logout(all = false) {
-  await send('post', all ? '/logout-all' : '/logout');
-  clearSession();
-}
+export async function authenticate(path: '/login' | '/register', body: Record<string, string>) { await csrf(); const result = await send<{ user: SessionUser }>('post', path, body); clearSession(); currentUser.value = result.user; restored = true; }
+export async function logout(all = false) { await send('post', all ? '/logout-all' : '/logout'); clearSession(); }
+export const canWrite = () => Boolean(currentUser.value?.email_verified_at);

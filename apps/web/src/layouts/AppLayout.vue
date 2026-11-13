@@ -1,136 +1,15 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import {
-  House,
-  Compass,
-  Library,
-  Heart,
-  Bell,
-  Settings,
-  LogOut,
-  Search,
-  ShieldCheck,
-  ArrowUpRight,
-  Sparkles,
-} from 'lucide-vue-next';
+import { computed } from 'vue';
+import { House, Search, ListVideo, Bell, Bookmark, UserRound, Settings, Shield, LogOut, SunMoon } from 'lucide-vue-next';
+import { useRouter } from 'vue-router';
 import AvatarImage from '../components/ui/AvatarImage.vue';
 import { currentUser, logout } from '../features/auth/session';
-import { message } from '../lib/http';
+import { theme, setTheme } from '../lib/theme';
 import { notify } from '../lib/feedback';
-const router = useRouter(),
-  route = useRoute();
-const search = ref(''),
-  leaving = ref(false);
-const links = [
-  { path: '/inicio', label: 'Início', icon: House },
-  { path: '/explorar', label: 'Explorar', icon: Compass },
-  { path: '/minha-lista', label: 'Minha lista', icon: Library },
-  { path: '/favoritos', label: 'Favoritos', icon: Heart },
-];
-async function leave() {
-  leaving.value = true;
-  try {
-    await logout();
-    await router.replace('/entrar');
-  } catch (error) {
-    notify(message(error), true);
-  } finally {
-    leaving.value = false;
-  }
-}
+import { message } from '../lib/http';
+const router = useRouter();
+const links = computed(() => [{ to: '/inicio', text: 'Início', icon: House }, { to: '/explorar', text: 'Explorar', icon: Search }, { to: '/minha-lista', text: 'Minha lista', icon: ListVideo }, { to: '/notificacoes', text: 'Notificações', icon: Bell }, { to: '/favoritos', text: 'Favoritos', icon: Bookmark }, { to: `/perfil/${currentUser.value?.id}`, text: 'Perfil', icon: UserRound }, { to: '/configuracoes', text: 'Configurações', icon: Settings }, ...(currentUser.value?.permissions?.includes('users.manage') ? [{ to: '/moderacao', text: 'Moderação', icon: Shield }] : [])]);
+function cycleTheme() { setTheme(theme.value === 'auto' ? 'light' : theme.value === 'light' ? 'dark' : 'auto'); }
+async function leave() { try { await logout(); await router.replace('/entrar'); } catch (error) { notify(message(error), true); } }
 </script>
-<template>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <RouterLink to="/inicio" class="brand"
-        ><span class="brand-mark">f<span>✦</span></span
-        >fave<span class="brand-light">space</span><span class="brand-dot">.</span></RouterLink
-      >
-      <p class="nav-caption">SEU UNIVERSO</p>
-      <nav aria-label="Principal">
-        <RouterLink
-          v-for="link in links"
-          :key="link.path"
-          :to="link.path"
-          :class="['nav-link', { active: route.path === link.path }]"
-          ><component :is="link.icon" :size="20" />{{ link.label
-          }}<span v-if="route.path === link.path" class="active-dot" /></RouterLink
-        ><RouterLink v-if="currentUser" :to="`/perfil/${currentUser.id}`" class="nav-link"
-          ><AvatarImage :name="currentUser.name" :src="currentUser.avatar" />Meu perfil</RouterLink
-        >
-      </nav>
-      <div class="sidebar-note">
-        <Sparkles :size="20" />
-        <h3>Gostos em comum.<br />Novas conexões.</h3>
-        <p>Descubra histórias e encontre quem também vive por elas.</p>
-        <RouterLink to="/explorar"
-          >Encontrar meu próximo favorito <ArrowUpRight :size="16"
-        /></RouterLink>
-      </div>
-      <div class="sidebar-bottom">
-        <RouterLink
-          v-if="currentUser?.permissions?.includes('users.manage')"
-          to="/moderacao"
-          class="nav-link"
-          ><ShieldCheck :size="19" />Moderação</RouterLink
-        ><RouterLink to="/configuracoes" class="nav-link"
-          ><Settings :size="19" />Configurações</RouterLink
-        ><button class="nav-link" :disabled="leaving" @click="leave">
-          <LogOut :size="19" />{{ leaving ? 'Saindo…' : 'Sair da conta' }}</button
-        ><span class="sidebar-footer">FEITO PARA QUEM É FÃ.</span>
-      </div>
-    </aside>
-    <div class="workspace">
-      <header class="topbar">
-        <span class="breadcrumb"
-          >Meu universo <span>/</span> <strong>{{ route.meta.title }}</strong></span
-        >
-        <form
-          class="top-search"
-          role="search"
-          @submit.prevent="router.push({ path: '/explorar', query: { q: search } })"
-        >
-          <Search :size="17" /><input
-            v-model="search"
-            aria-label="Buscar animes"
-            placeholder="Encontre seu próximo anime…"
-          /><kbd>↵</kbd>
-        </form>
-        <RouterLink class="icon-button" to="/notificacoes" aria-label="Notificações"
-          ><Bell :size="20" /></RouterLink
-        ><RouterLink
-          v-if="currentUser"
-          :to="`/perfil/${currentUser.id}`"
-          :aria-label="`Perfil de ${currentUser.name}`"
-          ><AvatarImage :name="currentUser.name" :src="currentUser.avatar" /></RouterLink
-        ><button
-          class="icon-button mobile-only"
-          aria-label="Sair da conta"
-          :disabled="leaving"
-          @click="leave"
-        >
-          <LogOut :size="18" />
-        </button>
-      </header>
-      <div v-if="currentUser && !currentUser.email_verified_at" class="verification-banner">
-        Seu espaço está pronto. Verifique seu e-mail para publicar e interagir.<RouterLink
-          to="/verificar-email"
-          >Verificar e-mail →</RouterLink
-        >
-      </div>
-      <main id="main" tabindex="-1"><RouterView :key="route.path" /></main>
-      <footer class="page-footer">
-        <span>favespace<span class="accent">.</span></span
-        ><span>Um espaço para o que você gosta.</span>
-      </footer>
-    </div>
-    <nav class="mobile-nav" aria-label="Principal no celular">
-      <RouterLink v-for="link in links" :key="link.path" :to="link.path"
-        ><component :is="link.icon" :size="20" /><span>{{ link.label }}</span></RouterLink
-      ><RouterLink v-if="currentUser" :to="`/perfil/${currentUser.id}`"
-        ><AvatarImage :name="currentUser.name" /><span>Perfil</span></RouterLink
-      >
-    </nav>
-  </div>
-</template>
+<template><div class="app-shell"><aside class="sidebar"><RouterLink class="wordmark" to="/inicio" aria-label="FaveSpace, início">favespace<span>.</span></RouterLink><nav aria-label="Principal"><RouterLink v-for="link in links" :key="link.to" :to="link.to" :aria-label="link.text"><component :is="link.icon" /><span>{{ link.text }}</span></RouterLink></nav><RouterLink class="button primary update-list" to="/minha-lista?editar=1"><ListVideo /><span>Atualizar lista</span></RouterLink><div class="sidebar-account"><RouterLink v-if="currentUser" class="person" :to="`/perfil/${currentUser.id}`"><AvatarImage :name="currentUser.name" :src="currentUser.avatar" /><span class="account-name"><strong>{{ currentUser.name }}</strong><small>{{ currentUser.username ? '@' + currentUser.username : 'Seu perfil' }}</small></span></RouterLink><button class="icon-button" aria-label="Sair da conta" @click="leave"><LogOut /></button></div></aside><div class="page-column"><div v-if="currentUser && !currentUser.email_verified_at" class="verification-banner">Verifique seu e-mail para publicar e interagir. <RouterLink to="/verificar-email">Verificar e-mail</RouterLink></div><main id="main" tabindex="-1"><RouterView :key="$route.path" /></main></div><aside class="support-column"><button class="theme-toggle" @click="cycleTheme"><SunMoon />{{ theme === 'auto' ? 'Tema do sistema' : theme === 'dark' ? 'Tema escuro' : 'Tema claro' }}</button><div class="support-section"><h2>Seu espaço</h2><RouterLink to="/minha-lista">Minha lista <ListVideo /></RouterLink><RouterLink to="/favoritos">Textos salvos <Bookmark /></RouterLink><RouterLink to="/configuracoes?aba=amigos">Amigos próximos <UserRound /></RouterLink></div><p class="muted small">FaveSpace</p></aside><nav class="mobile-nav" aria-label="Principal no celular"><RouterLink v-for="link in links.slice(0, 4)" :key="link.to" :to="link.to" :aria-label="link.text"><component :is="link.icon" /></RouterLink><RouterLink to="/configuracoes" aria-label="Configurações"><Settings /></RouterLink></nav></div></template>
