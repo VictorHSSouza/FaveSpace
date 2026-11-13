@@ -20,6 +20,7 @@ export interface Profile extends User {
   viewer_follows: boolean;
   follows_viewer: boolean;
   viewer_is_close_friend: boolean;
+  viewer_close_friend_membership_id?: number | null;
 }
 export interface Page<T> {
   data: T[];

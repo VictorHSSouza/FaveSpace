@@ -59,7 +59,12 @@ export const router = createRouter({
           component: () => import('../features/feed/FeedPage.vue'),
           meta: { title: 'Início' },
         },
-        ...['notificacoes', 'favoritos', 'configuracoes'].map((path) => ({
+        {
+          path: 'configuracoes',
+          component: () => import('../features/profiles/SettingsPage.vue'),
+          meta: { title: 'Configurações' },
+        },
+        ...['notificacoes', 'favoritos'].map((path) => ({
           path,
           component: delivery,
           meta: {
@@ -75,7 +80,11 @@ export const router = createRouter({
             )[path],
           },
         })),
-        { path: 'perfil/:id(\\d+)', component: delivery },
+        {
+          path: 'perfil/:id(\\d+)',
+          component: () => import('../features/profiles/ProfilePage.vue'),
+          meta: { title: 'Perfil' },
+        },
         {
           path: 'listas/:id(\\d+)',
           component: () => import('../features/lists/ListPage.vue'),
