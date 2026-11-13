@@ -20,22 +20,20 @@ it('renderiza apenas o cartão básico fora da audiência, sem consultar conteú
     email: 'a@example.test',
     email_verified_at: null,
   };
-  const request = vi
-    .spyOn(http, 'get')
-    .mockResolvedValue({
+  const request = vi.spyOn(http, 'get').mockResolvedValue({
+    data: {
       data: {
-        data: {
-          id: 2,
-          name: 'Pessoa',
-          can_view_content: false,
-          viewer_follows: false,
-          follows_viewer: false,
-          viewer_is_close_friend: false,
-          bio: 'Bio que não pode aparecer',
-          followers_count: 123,
-        },
+        id: 2,
+        name: 'Pessoa',
+        can_view_content: false,
+        viewer_follows: false,
+        follows_viewer: false,
+        viewer_is_close_friend: false,
+        bio: 'Bio que não pode aparecer',
+        followers_count: 123,
       },
-    });
+    },
+  });
   const wrapper = mount(ProfilePage, {
     global: {
       plugins: [[VueQueryPlugin, { queryClient }]],

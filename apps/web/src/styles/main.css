@@ -487,6 +487,7 @@ small,
   accent-color: var(--action);
 }
 dialog {
+  margin: auto;
   width: min(540px, calc(100% - 28px));
   max-height: calc(100dvh - 40px);
   padding: 22px;

@@ -25,7 +25,9 @@ const tabs = {
 };
 type Tab = keyof typeof tabs;
 const tab = computed(() =>
-  route.query.aba && String(route.query.aba) in tabs ? (String(route.query.aba) as Tab) : 'perfil',
+  route.query.aba && Object.hasOwn(tabs, String(route.query.aba))
+    ? (String(route.query.aba) as Tab)
+    : 'perfil',
 );
 const currentPage = ref(1);
 const profile = useQuery({
@@ -157,6 +159,7 @@ async function leaveAll() {
     <section v-else-if="tab === 'aparencia'" class="content-pad stack">
       <label
         >Tema<select
+          aria-label="Tema"
           :value="theme"
           @change="setTheme(($event.target as HTMLSelectElement).value as Theme)"
         >

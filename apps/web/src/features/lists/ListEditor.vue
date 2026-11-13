@@ -15,11 +15,15 @@ const emit = defineEmits<{ saved: [entry: ListEntry | SeasonEntry]; cancel: [] }
 const target = ref<ListEntry | SeasonEntry | undefined>(props.season ?? props.entry);
 const initial = ref(listForm(target.value, props.entry));
 const form = reactive({ ...initial.value });
-const reviewAudienceChosen = ref(false), historyAudienceChosen = ref(false);
-watch(() => form.visibility, value => {
-  if (!initial.value.review && !reviewAudienceChosen.value) form.review_visibility = value;
-  if (!target.value && !historyAudienceChosen.value) form.history_visibility = value;
-});
+const reviewAudienceChosen = ref(false),
+  historyAudienceChosen = ref(false);
+watch(
+  () => form.visibility,
+  (value) => {
+    if (!initial.value.review && !reviewAudienceChosen.value) form.review_visibility = value;
+    if (!target.value && !historyAudienceChosen.value) form.history_visibility = value;
+  },
+);
 const currentId = () => target.value?.reviews?.find((item) => item.is_current)?.id ?? null;
 const { busy, error, remaining, run } = useAction();
 const conflict = ref(false),
@@ -132,11 +136,13 @@ async function reload() {
       ><label
         >Nota pessoal<input
           v-model.number="form.score"
+          aria-label="Nota pessoal"
+          :aria-describedby="season ? undefined : 'list-score-help'"
           type="number"
           min="0"
           max="10"
           step="0.1"
-          placeholder="0 a 10" /><small v-if="!season" class="muted"
+          placeholder="0 a 10" /><small v-if="!season" id="list-score-help" class="muted"
           >Sem nota manual, usamos a média das temporadas.</small
         ><FieldErrors :error="error" field="score"
       /></label>
@@ -144,9 +150,11 @@ async function reload() {
     <label
       >Review<textarea
         v-model="form.review"
+        aria-label="Review"
+        aria-describedby="list-review-help"
         rows="5"
         maxlength="1000"
-        placeholder="Sua opinião sobre a obra" /><small class="muted"
+        placeholder="Sua opinião sobre a obra" /><small id="list-review-help" class="muted"
         >{{ form.review.length }}/1000 · Texto diferente cria uma versão. Deixar vazio preserva a
         review atual.</small
       ><FieldErrors :error="error" field="review" /></label
@@ -158,7 +166,11 @@ async function reload() {
       v-model="form.review_visibility"
       label="Audiência da review"
       @update:model-value="reviewAudienceChosen = true"
-    /><VisibilitySelect v-model="form.history_visibility" label="Audiência do histórico" @update:model-value="historyAudienceChosen = true" />
+    /><VisibilitySelect
+      v-model="form.history_visibility"
+      label="Audiência do histórico"
+      @update:model-value="historyAudienceChosen = true"
+    />
     <p class="muted small">
       O perfil e a lista também limitam quem pode acessar suas reviews e o histórico.
     </p>

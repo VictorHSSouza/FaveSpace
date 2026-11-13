@@ -7,7 +7,7 @@ const model = defineModel<Visibility>({ required: true });
 <template>
   <label
     >{{ label || 'Audiência'
-    }}<select v-model="model" :disabled="disabled">
+    }}<select v-model="model" :disabled="disabled" :aria-label="label || 'Audiência'">
       <option v-for="(text, value) in visibilityLabels" :key="value" :value="value">
         {{ text }}
       </option>

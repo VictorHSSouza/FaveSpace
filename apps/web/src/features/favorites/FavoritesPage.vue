@@ -153,6 +153,16 @@ async function move(item: CatalogFavorite, value: string) {
             <option value="">Todas as pastas</option>
             <option value="0">Sem pasta</option>
             <option
+              v-if="
+                folderFilter &&
+                folderFilter !== '0' &&
+                !folders.data.value?.data.some((folder) => String(folder.id) === folderFilter)
+              "
+              :value="folderFilter"
+            >
+              Pasta #{{ folderFilter }}
+            </option>
+            <option
               v-for="folder in folders.data.value?.data"
               :key="folder.id"
               :value="String(folder.id)"
@@ -196,6 +206,7 @@ async function move(item: CatalogFavorite, value: string) {
           <label v-if="item.type === 'list'"
             >Organizar em pasta<select
               :value="item.folder_id ?? ''"
+              aria-label="Organizar em pasta"
               :disabled="busy || !canWrite() || Boolean(folders.error.value)"
               @change="move(item, ($event.target as HTMLSelectElement).value)"
             >

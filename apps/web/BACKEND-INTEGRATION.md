@@ -1,0 +1,40 @@
+# Contratos necessários para concluir a integração web
+
+Requisitos para implementação no chat/branch de backend. A reescrita web não modifica PHP, migrations ou fixtures. Atualizar o OpenAPI e adicionar testes de autorização e privacidade junto de cada contrato.
+
+## Status e sessão
+
+1. `GET /api/v1/anime/list-statuses`: resposta `{ "data": [{ "id": 1, "status": "Watching" }] }`, usando os registros reais e os nomes existentes, incluindo `Completed`. ID 1 é ilustrativo. Autenticação e permissões de catálogo continuam aplicadas. O frontend não fixa IDs.
+2. `GET /api/v1/user`: adicionar `permissions: string[]` com permissões efetivas, inclusive as herdadas das roles. O guard administrativo exige `users.manage`; o backend continua autorizando cada ação.
+
+## Feed
+
+Adicionar `user.avatar: string | null` e `current_review: object | null`, mantendo os campos legados. O objeto usa os mesmos nomes da leitura de review:
+
+```text
+id, kind, review, visibility, review_publication_id,
+version_number, is_current, created_at,
+comments_count, likes_count, shares_count,
+viewer_liked, viewer_shared, viewer_favorited, favorite_id,
+can_share
+```
+
+`kind` é `franchise` no feed atual. `current_review` deve ser `null` quando não houver versão atual acessível, sem fallback para uma antiga. `can_share` considera também perfil, lista, bloqueios e moderação. Contadores e estados são calculados em lote; não adicionar consultas por item. Os campos externos `favorites_count`/`viewer_favorited` continuam representando favorito da **lista**, enquanto os internos representam estado da **review**.
+
+O frontend usa o contrato legado sem buscas adicionais por review enquanto essa adição não estiver disponível. No detalhe de review, é útil fornecer também `can_share`, mantendo a autorização final no endpoint da ação.
+
+## Saída de uma audiência aceita
+
+Adicionar `viewer_close_friend_membership_id: number | null` à leitura de perfil quando o visitante for membro aceito da audiência do autor. Expor somente o identificador da associação do próprio visitante, incluindo no cartão básico necessário para permitir a saída; não expor outros membros. A interface usa o DELETE existente `/close-friends/{membership}`. A flag `viewer_is_close_friend` sozinha não fornece o ID necessário.
+
+## Fixtures e validação
+
+### Regressão encontrada em execução real
+
+Após `POST /users/{owner}/follow` retornar 200, `GET /profile/{owner}` retorna `followers_count=1` e `viewer_follows=false`. Reproduzido em duas contas do seeder isolado; o feed confirma que o follow foi persistido. Isso impede apresentar o botão de deixar de seguir de forma coerente. Revisar os aliases das relações de usuários em `withAudienceState`, incluindo `viewer_follows` e `follows_viewer`, e testar as duas direções via HTTP. O teste `contrato do perfil confirma o follow gravado` mantém essa falha visível no CI até a correção. O frontend não altera PHP nem fabrica o estado retornado.
+
+O setup web passou a reutilizar `FrontendIntegrationSeeder`, em SQLite descartável de nome `favespace_integration_browser.sqlite`, no diretório ignorado `apps/web/test-results`. Não depende mais da fixture `tests/Fixtures/browser.php`, ausente neste checkout.
+
+Ampliar o contrato de fixtures ou disponibilizar seeder dedicado documentado para conta administrativa, usuário não verificado, suspenso, quatro audiências, histórico restrito, temporadas e conteúdo com spoiler. Retornar IDs estruturados; manter as proteções contra execução em banco real. Credenciais e chave dos testes não devem ser usadas na aplicação.
+
+A suíte web atual exercita cookies/CSRF reais, sessão, catálogo, PATCH/versionamento, conflito entre duas abas, revogação de leitura por audiência privada, convites direcionais, moderação negativa, temas e responsividade. Administração positiva, entrega de e-mails e a matriz completa com fixtures expandidas permanecem critérios de integração pendentes; não são declarados como aprovados por testes simulados.

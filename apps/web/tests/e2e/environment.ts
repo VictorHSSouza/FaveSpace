@@ -1,0 +1,26 @@
+import path from 'node:path';
+export const database = path.resolve('test-results/favespace_integration_browser.sqlite');
+export const testEnvironment = {
+  APP_ENV: 'testing',
+  APP_KEY: 'base64:' + Buffer.alloc(32, 7).toString('base64'),
+  APP_DEBUG: 'false',
+  PAO_DISABLE: '1',
+  APP_CONFIG_CACHE: path.resolve('test-results/config.php'),
+  APP_ROUTES_CACHE: path.resolve('test-results/routes.php'),
+  DB_CONNECTION: 'sqlite',
+  DB_DATABASE: database,
+  DB_URL: '',
+  DB_CACHE_CONNECTION: 'sqlite',
+  DB_CACHE_LOCK_CONNECTION: 'sqlite',
+  SESSION_CONNECTION: 'sqlite',
+  SESSION_DRIVER: 'database',
+  SESSION_DOMAIN: 'null',
+  SESSION_SECURE_COOKIE: 'false',
+  CACHE_STORE: 'array',
+  QUEUE_CONNECTION: 'sync',
+  MAIL_MAILER: 'array',
+  ANIME_PROVIDER: 'jikan',
+  FRONTEND_URL: 'http://localhost:3079',
+  CORS_ALLOWED_ORIGINS: 'http://localhost:3079',
+  SANCTUM_STATEFUL_DOMAINS: 'localhost:3079,localhost:8079',
+};

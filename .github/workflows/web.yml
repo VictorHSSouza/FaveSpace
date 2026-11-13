@@ -29,18 +29,13 @@ jobs:
           coverage: none
       - run: composer install --no-interaction --prefer-dist --no-progress
         working-directory: apps/api
-      - name: Configure isolated browser environment
-        working-directory: apps/api
-        run: |
-          cp .env.example .env
-          php artisan key:generate --no-interaction
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
+      - name: Browser tests with isolated SQLite and real CSRF
+        run: npm run test:e2e
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

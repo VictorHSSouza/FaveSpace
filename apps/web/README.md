@@ -1,24 +1,21 @@
 # FaveSpace Web
 
-SPA em Vue 3 e TypeScript, integrada à API Laravel de `../api`. Usa Vue Router, TanStack Query, Axios, Tailwind CSS, Vitest e Playwright.
+Frontend reescrito em Vue 3 e TypeScript, com navegação social, feed de listas seguidas e reviews vinculadas a versões. Usa Vite, Vue Router, TanStack Query, Axios, Tailwind e Lucide. Conteúdo e imagens vêm da API; não há catálogo, login ou contadores simulados na aplicação.
 
 ## Desenvolvimento
 
-Use Node 24 e npm. Na pasta `apps/web`:
+Requer Node 24 e npm. Em `apps/web`:
 
 ```sh
 npm ci
-cp .env.example .env
 npm run dev
 ```
 
-O site abre em `http://localhost:3000`. O proxy do Vite encaminha `/api` e `/sanctum` para `http://127.0.0.1:8000`. Inicie o Laravel separadamente em `apps/api`, com migrations e seeders aplicados conforme o README da API. Use o mesmo hostname no navegador ao autenticar; `localhost` e `127.0.0.1` têm cookies diferentes.
+O Vite usa a porta 3000 e encaminha `/api` e `/sanctum` para `http://127.0.0.1:8000`. Inicie a API separadamente conforme sua documentação. `VITE_DEV_API_TARGET` muda o destino do proxy; `VITE_API_ORIGIN`, vazio por padrão, permite uma origem de API explícita. As variáveis `VITE_` são públicas. Não inclua segredos.
 
-`VITE_DEV_API_TARGET` altera apenas o destino do proxy de desenvolvimento. `VITE_API_ORIGIN`, vazio por padrão, permite apontar o navegador diretamente para uma API. Neste caso, configure CORS com credenciais, os domínios stateful do Sanctum e os cookies para o domínio real. Variáveis `VITE_` são públicas e não devem conter segredos.
+Site e API usam Sanctum stateful com cookies e CSRF. Use sempre o mesmo hostname no navegador: cookies de `localhost` e `127.0.0.1` são diferentes. Em acesso entre subdomínios, configure CORS com credenciais, domínios stateful e domínio/segurança dos cookies no backend.
 
-O cliente usa sessões e cookies, com inicialização de CSRF e recuperação única de uma resposta 419. Não armazena tokens Bearer no navegador. O usuário é restaurado em `/api/v1/user`; o cache é descartado no logout. Dados de produto vêm da API, sem catálogo de demonstração ou modo de login simulado na aplicação.
-
-## Verificações
+## Verificação
 
 ```sh
 npm run lint
@@ -27,30 +24,56 @@ npm test
 npm run build
 ```
 
-Para os testes de navegador, instale as dependências PHP da API, copie sua `.env.example` para `.env` e gere uma chave local. Não use configuração de produção. Em seguida:
+Os testes novos verificam HTTP/CSRF, sessão e redirecionamento, PATCH parcial, concorrência de versões, privacidade de perfis, feed e destinos de notificações. O protótipo e seus testes foram substituídos.
+
+Para testar com navegador, instale as dependências PHP travadas em `apps/api` e execute em `apps/web`:
 
 ```sh
 npx playwright install chromium
 npm run test:e2e
 ```
 
-O Playwright inicia Laravel e Vite em ambiente isolado. Deixe as portas 3000 e 8000 livres antes da execução. Reutilizar servidores exige `FAVESPACE_E2E_REUSE_SERVER=1` e uma API já configurada para o banco exclusivo dos testes. O setup recria **somente** `apps/api/database/browser-tests.sqlite`, um banco exclusivo dos testes. Não use esse arquivo como banco de desenvolvimento. `tests/Fixtures/browser.php` recusa execução sem `FAVESPACE_E2E=1` e fora de ambiente local/testing. As contas e o catálogo sintéticos existem somente nesse banco. Os testes exercitam cookies, CSRF, sessão, listas, reviews, follow e navegação mobile com a API real.
+O Playwright compila a aplicação e inicia o preview do build na porta **3079** e Laravel na **8079**, sem reutilizar servidores existentes ou depender de HMR. O ambiente não precisa copiar `.env` nem gerar chave da aplicação: usa chave exclusiva de teste, provider `jikan` e e-mail em memória.
 
-Para reutilizar um Chromium já instalado, informe `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. Os resultados e traces ficam em `test-results` e `playwright-report`, ignorados pelo Git. O workflow `Web` executa build, lint, tipos, testes unitários e de navegador; o workflow da API continua separado.
+Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `apps/web/test-results/favespace_integration_browser.sqlite`. Ele chama o seeder existente `FrontendIntegrationSeeder` em `APP_ENV=testing`; o servidor usa `APP_ENV=local` para exercitar CSRF real. Não utilize esse arquivo como banco de desenvolvimento. Nenhuma migration é aplicada ao banco da aplicação.
+
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` permite um Chromium já instalado. Relatórios, traces e capturas ficam nos diretórios ignorados `playwright-report` e `test-results`. A suíte usa um worker, pois recria o mesmo banco isolado entre cenários. O CI Web executa lint, tipos, testes, build e Playwright; o workflow da API permanece independente.
+
+## Arquitetura e comportamento
+
+- `src/features`: páginas e operações de autenticação, catálogo, listas, reviews, feed, perfis, favoritos, notificações e moderação.
+- `src/lib`: transporte HTTP, cache, aparência, formatação, mensagens e execução de ações com cooldown de 429.
+- `src/components/ui` e `src/layouts`: componentes acessíveis e estrutura responsiva. Rotas carregam páginas sob demanda.
+- O cache remoto não é persistido. Logout e expiração cancelam requisições e apagam cache e sessão; mudanças de relacionamento resetam dados sociais. Aparência é a única preferência persistida no navegador.
+- Texto é renderizado por interpolação Vue; não usamos `v-html`. URLs de imagens aceitam HTTP/HTTPS e têm fallback.
+- O catálogo conserva busca/tipo/página na URL e usa debounce de 350 ms com cancelamento. O feed pagina manualmente, deduplica IDs de lista e revalida ao retornar à página.
+- O editor cria pelo POST e atualiza pelo PATCH da lista/temporada. Envia somente campos alterados, inclui `expected_review_id` quando envia texto e preserva rascunho em 409. Recarregar o conflito incorpora mudanças externas nos campos não editados e exige novo clique em Salvar.
+- Audiências usam `public`, `friends`, `close_friends` e `private`. O backend decide acesso efetivo e restringe perfil/lista/versão/histórico. A interface não interpreta `is_public` como permissão.
+- Favorito de catálogo, destaque pessoal da lista e salvamento privado de texto têm controles separados. Pastas organizam somente listas favoritadas.
+
+## Integração pendente
+
+O código web está preparado para as adições descritas em [BACKEND-INTEGRATION.md](BACKEND-INTEGRATION.md). Elas não foram implementadas neste chat:
+
+- Sem o endpoint de status, o seletor fica indisponível; os demais campos continuam editáveis, sem IDs fixos.
+- Sem permissões na sessão, a moderação fica oculta e a rota é negada.
+- Sem `current_review` no feed, mostramos o conteúdo já autorizado e o link para a discussão, sem contadores inventados nem consulta por item.
+- Sair de uma audiência aceita depende de o perfil fornecer o ID da associação. Convites, aceite, recusa, cancelamento e remoção da própria audiência usam os endpoints existentes.
+- A leitura do perfil retorna `viewer_follows=false` mesmo após um follow persistido. A regressão de navegador fica vermelha até a correção no backend; não há estado de relacionamento simulado para contornar essa resposta.
+
+Os testes reais usam o seeder atual, que não fornece administrador. Verificação por e-mail/recuperação entregue via SMTP e cenário administrativo positivo continuam dependentes das fixtures e do ambiente do backend.
+
+## Validação local — 13/11/2026
+
+- `npm run lint`: aprovado.
+- `npm run typecheck`: aprovado.
+- `npm test`: 30 testes aprovados.
+- Build de produção executado pelo Playwright: aprovado.
+- `npm run test:e2e`: 12 cenários aprovados e uma falha de contrato, `viewer_follows=false` após follow persistido. A suíte retorna saída 1 e o CI Web permanece bloqueado até o backend corrigir esse contrato.
+- Capturas reais em desktop e celular foram revisadas; a responsividade foi exercitada em 320, 390, 768 e 1440 px. Não houve alteração em código PHP, aplicação de migrations no banco utilizado ou publicação do produto.
 
 ## Produção
 
-```sh
-npm ci
-npm run build
-```
+Execute `npm ci` e `npm run build`; o resultado fica em `dist`. Configure fallback de rotas para `index.html`. Quando a origem for compartilhada, encaminhe `/api` e `/sanctum` para o Laravel antes do fallback. O proxy do Vite existe apenas em desenvolvimento.
 
-Publique o conteúdo de `dist` em um servidor estático. Configure fallback de rotas para `index.html`, preservando arquivos existentes. Se site e API compartilharem origem, encaminhe `/api` e `/sanctum` ao Laravel antes desse fallback. Em subdomínios, use o mesmo domínio principal e configure os cookies/CORS do Sanctum. O proxy do Vite não faz parte do build de produção.
-
-A API deve estar na mesma versão desta entrega: a interface usa os novos status de lista, reviews por franquia, estado de follow e identificadores de review no feed. Cadastro e recuperação também dependem da configuração de e-mail e execução da fila descritas no README da API.
-
-## Organização
-
-`src/features` agrupa páginas, componentes e operações por funcionalidade. `src/lib` concentra HTTP, paginação, mensagens e cache. Layouts e componentes compartilhados ficam em `src/layouts` e `src/components/ui`. As páginas são carregadas sob demanda.
-
-O MVP cobre autenticação, exploração, franquias, listas e temporadas, notas e histórico de reviews, comentários e respostas, interações, perfis, favoritos e pastas, notificações, bloqueios, configurações e moderação. As reviews pertencem às listas; o feed mostra atualizações recentes de listas seguidas. Publicações independentes, vídeos e importações administrativas não integram esta interface.
+Publicação, aplicação de migrations no banco utilizado e decisões de provider/e-mail são operações separadas. Vídeos, importações administrativas, posts independentes, recomendações algorítmicas, mensagens privadas e tempo real não fazem parte desta versão.

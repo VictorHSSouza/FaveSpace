@@ -17,7 +17,7 @@ export function notificationLabel(item: SocialNotification) {
         ? 'Sua review recebeu uma curtida'
         : item.data.action === 'share'
           ? 'Sua review foi compartilhada'
-          : item.data.type === 'list_favorited'
+          : item.data.action === 'favorite' || item.data.type === 'list_favorited'
             ? 'Sua lista foi favoritada'
             : 'Nova atividade';
 }

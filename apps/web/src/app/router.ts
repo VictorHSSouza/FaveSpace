@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { currentUser, restoreSession } from '../features/auth/session';
-const delivery = () => import('../components/ui/DeliveryPage.vue');
 export function internalRedirect(value: unknown) {
   if (
     typeof value !== 'string' ||
@@ -101,7 +100,7 @@ export const router = createRouter({
         },
         {
           path: 'moderacao',
-          component: delivery,
+          component: () => import('../features/moderation/ModerationPage.vue'),
           meta: { permission: 'users.manage', title: 'Moderação' },
         },
         { path: ':pathMatch(.*)*', component: () => import('../components/ui/NotFoundPage.vue') },

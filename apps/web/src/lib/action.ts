@@ -1,5 +1,6 @@
 import { computed, onUnmounted, ref } from 'vue';
 import { retryDelay, statusOf } from './http';
+import { queryClient } from './query';
 export function useAction() {
   const pending = ref(false),
     error = ref<unknown>(),
@@ -16,6 +17,10 @@ export function useAction() {
       return true;
     } catch (caught) {
       error.value = caught;
+      if ([403, 404].includes(statusOf(caught) ?? 0)) {
+        await queryClient.cancelQueries();
+        await queryClient.resetQueries();
+      }
       if (statusOf(caught) === 429) {
         clearInterval(timer);
         const end = Date.now() + (retryDelay(caught) || 60) * 1000;

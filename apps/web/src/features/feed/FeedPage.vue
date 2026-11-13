@@ -4,7 +4,7 @@ import { useInfiniteQuery } from '@tanstack/vue-query';
 import { ListVideo } from 'lucide-vue-next';
 import type { FeedItem } from '../../types/api';
 import { page } from '../../lib/http';
-import { uniqueFeed } from './feed';
+import { uniqueFeed, feedReviewText, legacyReviewId } from './feed';
 import { currentUser, canWrite } from '../auth/session';
 import { date, score, statusLabel } from '../../lib/format';
 import AvatarImage from '../../components/ui/AvatarImage.vue';
@@ -66,8 +66,8 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
           >
         </div>
         <p class="muted small">Atualizou sua lista</p>
-        <p v-if="item.current_review?.review || item.review" class="body-text post-review">
-          {{ item.current_review?.review || item.review }}
+        <p v-if="feedReviewText(item)" class="body-text post-review">
+          {{ feedReviewText(item) }}
         </p>
         <RouterLink class="work-reference" :to="`/listas/${item.id}`"
           ><CoverImage :src="item.franchise.image" :title="item.franchise.title" />
@@ -86,9 +86,9 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
           :review="item.current_review"
           :kind="item.current_review.kind || 'franchise'"
         /><RouterLink
-          v-else-if="item.review_id"
+          v-else-if="legacyReviewId(item)"
           class="text-button small"
-          :to="`/reviews/franchise/${item.review_id}`"
+          :to="`/reviews/franchise/${legacyReviewId(item)}`"
           >Abrir review e comentários</RouterLink
         >
       </div>

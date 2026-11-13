@@ -1,6 +1,11 @@
 import { expect, it } from 'vitest';
-import { uniqueFeed } from '../src/features/feed/feed';
+import { uniqueFeed, feedReviewText, legacyReviewId } from '../src/features/feed/feed';
 import type { FeedItem, Page } from '../src/types/api';
+it('não usa texto ou link legado quando a review atual está explicitamente indisponível', () => {
+  const item = { current_review: null, review: 'Texto antigo', review_id: 42 } as FeedItem;
+  expect(feedReviewText(item)).toBeNull();
+  expect(legacyReviewId(item)).toBeNull();
+});
 it('deduplica listas entre páginas sem confundir IDs de review com listas', () => {
   const item = (id: number) =>
     ({
