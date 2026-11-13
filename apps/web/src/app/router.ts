@@ -1,20 +1,95 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { currentUser, restoreSession } from '../features/auth/session';
 const delivery = () => import('../components/ui/DeliveryPage.vue');
-export function internalRedirect(value: unknown) { if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\') || [...value].some(char => char.charCodeAt(0) <= 32)) return '/inicio'; try { const path = decodeURIComponent(value); if (path.startsWith('//') || path.includes('\\') || /^\/(entrar|cadastro|conexao)(?:[/?#]|$)/.test(path)) return '/inicio'; } catch { return '/inicio'; } return value; }
-export const router = createRouter({ history: createWebHistory(), scrollBehavior: () => ({ top: 0 }), routes: [
-  ...['entrar', 'cadastro', 'recuperar-senha', 'reset-password', 'verificar-email', 'conexao'].map(path => ({ path: '/' + path, component: delivery, meta: { public: true, title: 'Conta' } })),
-  { path: '/', component: () => import('../layouts/AppLayout.vue'), children: [
-    { path: '', redirect: '/inicio' },
-    ...['inicio','explorar','minha-lista','notificacoes','favoritos','configuracoes'].map(path => ({ path, component: delivery, meta: { title: ({ inicio: 'Início', explorar: 'Explorar', 'minha-lista': 'Minha lista', notificacoes: 'Notificações', favoritos: 'Favoritos', configuracoes: 'Configurações' } as Record<string, string>)[path] } })),
-    { path: 'perfil/:id(\\d+)', component: delivery }, { path: 'listas/:id(\\d+)', component: delivery }, { path: 'animes/:id(\\d+)', component: delivery }, { path: 'franquias/:id(\\d+)', component: delivery },
-    { path: 'reviews/:kind(franchise|anime)/:id(\\d+)', component: delivery }, { path: 'moderacao', component: delivery, meta: { permission: 'users.manage', title: 'Moderação' } },
-    { path: ':pathMatch(.*)*', component: () => import('../components/ui/NotFoundPage.vue') },
-  ] },
-] });
-router.beforeEach(async to => { try { await restoreSession(); } catch { if (to.path !== '/conexao') return { path: '/conexao', query: { redirect: to.fullPath } }; }
-  if (!to.meta.public && !currentUser.value) return { path: '/entrar', query: { redirect: to.fullPath } };
-  if (currentUser.value && ['/entrar','/cadastro'].includes(to.path)) return '/inicio';
-  if (to.meta.permission && !currentUser.value?.permissions?.includes(String(to.meta.permission))) return '/inicio';
+export function internalRedirect(value: unknown) {
+  if (
+    typeof value !== 'string' ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.includes('\\') ||
+    [...value].some((char) => char.charCodeAt(0) <= 32)
+  )
+    return '/inicio';
+  try {
+    const path = decodeURIComponent(value);
+    if (
+      path.startsWith('//') ||
+      path.includes('\\') ||
+      /^\/(entrar|cadastro|conexao)(?:[/?#]|$)/.test(path)
+    )
+      return '/inicio';
+  } catch {
+    return '/inicio';
+  }
+  return value;
+}
+export const router = createRouter({
+  history: createWebHistory(),
+  scrollBehavior: () => ({ top: 0 }),
+  routes: [
+    ...[
+      'entrar',
+      'cadastro',
+      'recuperar-senha',
+      'reset-password',
+      'verificar-email',
+      'conexao',
+    ].map((path) => ({
+      path: '/' + path,
+      component: () => import('../features/auth/AuthPage.vue'),
+      meta: { public: true, title: 'Conta' },
+    })),
+    {
+      path: '/',
+      component: () => import('../layouts/AppLayout.vue'),
+      children: [
+        { path: '', redirect: '/inicio' },
+        ...['inicio', 'explorar', 'minha-lista', 'notificacoes', 'favoritos', 'configuracoes'].map(
+          (path) => ({
+            path,
+            component: delivery,
+            meta: {
+              title: (
+                {
+                  inicio: 'Início',
+                  explorar: 'Explorar',
+                  'minha-lista': 'Minha lista',
+                  notificacoes: 'Notificações',
+                  favoritos: 'Favoritos',
+                  configuracoes: 'Configurações',
+                } as Record<string, string>
+              )[path],
+            },
+          }),
+        ),
+        { path: 'perfil/:id(\\d+)', component: delivery },
+        { path: 'listas/:id(\\d+)', component: delivery },
+        { path: 'animes/:id(\\d+)', component: delivery },
+        { path: 'franquias/:id(\\d+)', component: delivery },
+        { path: 'reviews/:kind(franchise|anime)/:id(\\d+)', component: delivery },
+        {
+          path: 'moderacao',
+          component: delivery,
+          meta: { permission: 'users.manage', title: 'Moderação' },
+        },
+        { path: ':pathMatch(.*)*', component: () => import('../components/ui/NotFoundPage.vue') },
+      ],
+    },
+  ],
 });
-router.afterEach(to => { document.title = `${to.meta.title || 'FaveSpace'} · FaveSpace`; requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true })); });
+router.beforeEach(async (to) => {
+  try {
+    await restoreSession();
+  } catch {
+    if (to.path !== '/conexao') return { path: '/conexao', query: { redirect: to.fullPath } };
+  }
+  if (!to.meta.public && !currentUser.value)
+    return { path: '/entrar', query: { redirect: to.fullPath } };
+  if (currentUser.value && ['/entrar', '/cadastro'].includes(to.path)) return '/inicio';
+  if (to.meta.permission && !currentUser.value?.permissions?.includes(String(to.meta.permission)))
+    return '/inicio';
+});
+router.afterEach((to) => {
+  document.title = `${to.meta.title || 'FaveSpace'} · FaveSpace`;
+  requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }));
+});
