@@ -54,7 +54,12 @@ export const router = createRouter({
           component: () => import('../features/lists/ListsPage.vue'),
           meta: { title: 'Minha lista' },
         },
-        ...['inicio', 'notificacoes', 'favoritos', 'configuracoes'].map((path) => ({
+        {
+          path: 'inicio',
+          component: () => import('../features/feed/FeedPage.vue'),
+          meta: { title: 'Início' },
+        },
+        ...['notificacoes', 'favoritos', 'configuracoes'].map((path) => ({
           path,
           component: delivery,
           meta: {
@@ -86,7 +91,11 @@ export const router = createRouter({
           component: () => import('../features/catalog/DetailPage.vue'),
           meta: { title: 'Franquia' },
         },
-        { path: 'reviews/:kind(franchise|anime)/:id(\\d+)', component: delivery },
+        {
+          path: 'reviews/:kind(franchise|anime)/:id(\\d+)',
+          component: () => import('../features/reviews/ReviewPage.vue'),
+          meta: { title: 'Review' },
+        },
         {
           path: 'moderacao',
           component: delivery,
