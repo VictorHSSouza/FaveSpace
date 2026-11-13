@@ -44,28 +44,48 @@ export const router = createRouter({
       component: () => import('../layouts/AppLayout.vue'),
       children: [
         { path: '', redirect: '/inicio' },
-        ...['inicio', 'explorar', 'minha-lista', 'notificacoes', 'favoritos', 'configuracoes'].map(
-          (path) => ({
-            path,
-            component: delivery,
-            meta: {
-              title: (
-                {
-                  inicio: 'Início',
-                  explorar: 'Explorar',
-                  'minha-lista': 'Minha lista',
-                  notificacoes: 'Notificações',
-                  favoritos: 'Favoritos',
-                  configuracoes: 'Configurações',
-                } as Record<string, string>
-              )[path],
-            },
-          }),
-        ),
+        {
+          path: 'explorar',
+          component: () => import('../features/catalog/ExplorePage.vue'),
+          meta: { title: 'Explorar' },
+        },
+        {
+          path: 'minha-lista',
+          component: () => import('../features/lists/ListsPage.vue'),
+          meta: { title: 'Minha lista' },
+        },
+        ...['inicio', 'notificacoes', 'favoritos', 'configuracoes'].map((path) => ({
+          path,
+          component: delivery,
+          meta: {
+            title: (
+              {
+                inicio: 'Início',
+                explorar: 'Explorar',
+                'minha-lista': 'Minha lista',
+                notificacoes: 'Notificações',
+                favoritos: 'Favoritos',
+                configuracoes: 'Configurações',
+              } as Record<string, string>
+            )[path],
+          },
+        })),
         { path: 'perfil/:id(\\d+)', component: delivery },
-        { path: 'listas/:id(\\d+)', component: delivery },
-        { path: 'animes/:id(\\d+)', component: delivery },
-        { path: 'franquias/:id(\\d+)', component: delivery },
+        {
+          path: 'listas/:id(\\d+)',
+          component: () => import('../features/lists/ListPage.vue'),
+          meta: { title: 'Lista' },
+        },
+        {
+          path: 'animes/:id(\\d+)',
+          component: () => import('../features/catalog/DetailPage.vue'),
+          meta: { title: 'Anime' },
+        },
+        {
+          path: 'franquias/:id(\\d+)',
+          component: () => import('../features/catalog/DetailPage.vue'),
+          meta: { title: 'Franquia' },
+        },
         { path: 'reviews/:kind(franchise|anime)/:id(\\d+)', component: delivery },
         {
           path: 'moderacao',
