@@ -32,7 +32,7 @@ const conflict = ref(false),
   reloaded = ref(false);
 const statuses = useQuery({
   queryKey: ['statuses'],
-  queryFn: ({ signal }) => resource<Status[]>('/anime/list-statuses', signal),
+  queryFn: ({ signal }) => resource<Status[]>('/anime/lists/statuses', signal),
   staleTime: Infinity,
 });
 const completed = computed(
@@ -114,12 +114,20 @@ async function reload() {
         Tentar novamente
       </button>
     </p>
+    <p
+      v-else-if="statuses.data.value && !statuses.data.value.length"
+      class="muted small"
+      role="status"
+    >
+      Nenhum status está configurado no catálogo. Os demais campos continuam disponíveis.
+    </p>
     <div class="form-grid">
       <label
         >Status<select
           v-model="form.status_id"
           :disabled="
-            !statuses.data.value || (Boolean(season) && entry?.status?.status === 'Completed')
+            !statuses.data.value?.length ||
+            (Boolean(season) && entry?.status?.status === 'Completed')
           "
         >
           <option :value="null">Sem status</option>

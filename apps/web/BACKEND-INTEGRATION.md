@@ -4,7 +4,7 @@ Requisitos para implementação no chat/branch de backend. A reescrita web não 
 
 ## Status e sessão
 
-1. `GET /api/v1/anime/list-statuses`: resposta `{ "data": [{ "id": 1, "status": "Watching" }] }`, usando os registros reais e os nomes existentes, incluindo `Completed`. ID 1 é ilustrativo. Autenticação e permissões de catálogo continuam aplicadas. O frontend não fixa IDs.
+1. Status integrado pelo contrato `GET /api/v1/anime/lists/statuses`: resposta `{ "data": [{ "id": 1, "status": "Watching" }] }`, sem paginação, ordenada por ID. Os IDs vêm dos registros reais; ID 1 é ilustrativo. A leitura exige conta ativa e `anime.view`. O frontend usa os IDs retornados, inclusive para reconhecer Completed, e mantém os demais campos disponíveis se a coleção estiver vazia. A implementação foi conferida no checkout local do backend; precisa acompanhar a integração dessa branch para estar disponível no CI e em outros ambientes.
 2. `GET /api/v1/user`: adicionar `permissions: string[]` com permissões efetivas, inclusive as herdadas das roles. O guard administrativo exige `users.manage`; o backend continua autorizando cada ação.
 
 ## Feed

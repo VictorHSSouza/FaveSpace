@@ -58,7 +58,7 @@ Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `app
 
 O código web está preparado para as adições descritas em [BACKEND-INTEGRATION.md](BACKEND-INTEGRATION.md). Elas não foram implementadas neste chat:
 
-- Sem o endpoint de status, o seletor fica indisponível; os demais campos continuam editáveis, sem IDs fixos.
+- O seletor consome `GET /api/v1/anime/lists/statuses`, usando os IDs reais. O endpoint está implementado no checkout local do backend e precisa estar presente na versão da API executada. Falha ou coleção vazia mantém os demais campos editáveis.
 - Sem permissões na sessão, a moderação fica oculta e a rota é negada.
 - Sem `current_review` no feed, mostramos o conteúdo já autorizado e o link para a discussão, sem contadores inventados nem consulta por item.
 - Sair individualmente de amigos próximos depende de o perfil fornecer o ID da associação. A gestão da própria audiência usa inclusão direta e remoção; os endpoints legados de convites (410) não são chamados.
@@ -72,7 +72,7 @@ Os testes reais usam o seeder atual, que não fornece administrador. Verificaç�
 - `npm test`: 35 testes unitários aprovados.
 - Playwright: 16 cenários aprovados e uma falha de contrato, `viewer_follows=false` após follow persistido. A suíte retorna saída 1; o CI Web continua bloqueado por essa regressão do backend.
 - A integração real cobre cinco audiências, solicitações/decisões/cancelamento, inclusão direta em amigos próximos, remoção de seguidores com perda de acesso, conversões public/private e rascunho preservado após alteração em outra sessão.
-- A edição de nota em franquia Completed envia somente score e mantém protegida a versão atual. O seletor de status continua dependente do endpoint pendente; a preparação desse cenário usa o ID retornado pelo seeder descartável.
+- A edição de nota em franquia Completed envia somente score e mantém protegida a versão atual. A preparação desse cenário usa o ID retornado pelo seeder descartável; o seletor foi posteriormente alinhado ao endpoint `/api/v1/anime/lists/statuses`.
 - Páginas revisadas em 320, 390, 768 e 1440 px, com nota visível no celular e foco restaurado ao fechar o editor pelo teclado. Capturas em temas claro e escuro usam somente conteúdo da API de teste, incluindo imagens ausentes.
 - Execução local nas portas isoladas 3089/8089, com `favespace_integration_browser_3089.sqlite`. O banco da aplicação não foi alterado. O preview antigo compartilhava a pasta de resultados e caiu; a causa e a correção estão descritas abaixo. Não houve alteração em PHP ou publicação do produto.
 
