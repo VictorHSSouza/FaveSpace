@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
 use App\Http\Controllers\Api\FeedController;
 use App\Http\Controllers\Api\FollowController;
+use App\Http\Controllers\Api\FollowRequestController;
 use App\Http\Controllers\Api\FranchiseController;
 use App\Http\Controllers\Api\FranchiseListController;
 use App\Http\Controllers\Api\ImportRunController;
@@ -54,6 +55,11 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/users/{user}/followers', [FollowController::class, 'followers']);
         Route::get('/users/{user}/following', [FollowController::class, 'following']);
 
+        Route::get('/me/follow-requests', [FollowRequestController::class, 'index']);
+        Route::middleware(['verified', 'throttle:social'])->group(function (): void {
+            Route::patch('/follow-requests/{followRequest}', [FollowRequestController::class, 'update'])->whereNumber('followRequest');
+            Route::delete('/me/followers/{user}', [FollowController::class, 'removeFollower'])->whereNumber('user');
+        });
         Route::get('/me/close-friends', [CloseFriendController::class, 'index']);
         Route::get('/me/close-friend-invitations', [CloseFriendController::class, 'invitations']);
         Route::middleware(['verified', 'throttle:social'])->group(function (): void {

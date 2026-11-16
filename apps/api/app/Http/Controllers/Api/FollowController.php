@@ -5,34 +5,30 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserProfileResource;
 use App\Models\User;
+use App\Services\FollowService;
 use Illuminate\Http\Request;
 
 class FollowController extends Controller
 {
-    public function follow(Request $request, User $user)
+    public function follow(Request $request, User $user, FollowService $follows)
     {
-        $follower = $request->user();
+        $state = $follows->follow($request->user(), $user);
 
-        if ($follower->id === $user->id) {
-            return response()->json([
-                'message' => 'You cannot follow yourself.',
-            ], 422);
-        }
-
-        $follower->following()->syncWithoutDetaching([$user->id]);
-
-        return response()->json([
-            'message' => 'User followed successfully.',
-        ], 200);
+        return response()->json(['message' => $state['status'] === 'following' ? 'User followed successfully.' : 'Follow request sent.', 'data' => $state], $state['status'] === 'following' ? 200 : 202);
     }
 
-    public function unfollow(Request $request, User $user)
+    public function unfollow(Request $request, User $user, FollowService $follows)
     {
-        $request->user()->following()->detach($user->id);
+        $follows->remove($request->user(), $user);
 
-        return response()->json([
-            'message' => 'User unfollowed successfully.',
-        ], 200);
+        return response()->json(['message' => 'User unfollowed successfully.']);
+    }
+
+    public function removeFollower(Request $request, User $user, FollowService $follows)
+    {
+        $follows->remove($user, $request->user());
+
+        return response()->json(['message' => 'Follower removed.']);
     }
 
     public function followers(Request $request, User $user)

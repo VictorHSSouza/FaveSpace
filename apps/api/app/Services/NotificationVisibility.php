@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Notifications\CloseFriendInvited;
+use App\Notifications\FollowAccepted;
+use App\Notifications\FollowRequested;
 use App\Notifications\ListFavorited;
 use App\Notifications\ReviewActivity;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +16,16 @@ class NotificationVisibility
         $references = array_fill_keys(['social_kind', 'actor_id', 'franchise_list_review_id', 'anime_list_review_id', 'review_comment_id', 'franchise_list_id'], null);
         $actor = $this->positiveId($data['actor_id'] ?? null);
         $references['actor_id'] = $actor && DB::table('users')->where('id', $actor)->exists() ? $actor : null;
+        if ($type === FollowRequested::class || $type === FollowAccepted::class) {
+            $request = $type === FollowRequested::class;
+            $column = $request ? 'follow_request_id' : 'follow_id';
+            $id = $this->positiveId($data[$column] ?? null);
+            $table = $request ? 'follow_requests' : 'follows';
+            $references['social_kind'] = $request ? 'follow_requested' : 'follow_accepted';
+            $references[$column] = $id && DB::table($table)->where('id', $id)->exists() ? $id : null;
+
+            return $references;
+        }
         if ($type === CloseFriendInvited::class) {
             $id = $this->positiveId($data['membership_id'] ?? null);
             $references['social_kind'] = 'close_friend_invitation';

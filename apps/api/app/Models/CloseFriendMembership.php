@@ -11,7 +11,7 @@ class CloseFriendMembership extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['owner_id', 'member_id', 'accepted_at'];
+    protected $fillable = ['owner_id', 'member_id', 'follow_id', 'accepted_at'];
 
     protected function casts(): array
     {

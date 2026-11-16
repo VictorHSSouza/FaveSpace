@@ -2,7 +2,7 @@
   "info": {
     "name": "FaveSpace backend readiness — isolated fixtures",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run only against FrontendIntegrationSeeder in a disposable SQLite database. Supply list_id, member_id and completed_status_id from the seeder output. APP_ENV=local for the HTTP server to enforce CSRF; seeding requires testing."
+    "description": "Disposable FrontendIntegrationSeeder fixtures only. Supply owner_id, member_id, list_id, completed_status_id. Covers binary profile privacy, approved follows, five content audiences, profile conversions, direct close membership, list form, bearer tokens and real cookies/CSRF. HTTP server APP_ENV=local; seed APP_ENV=testing."
   },
   "variable": [
     {
@@ -111,9 +111,9 @@
       ]
     },
     {
-      "name": "Restrict list to friends",
+      "name": "Close profile and convert public content",
       "request": {
-        "method": "PATCH",
+        "method": "PUT",
         "header": [
           {
             "key": "Accept",
@@ -128,10 +128,10 @@
             "value": "Bearer {{owner_token}}"
           }
         ],
-        "url": "{{base_url}}/api/v1/anime/lists/{{list_id}}",
+        "url": "{{base_url}}/api/v1/profile/me",
         "body": {
           "mode": "raw",
-          "raw": "{\"visibility\": \"friends\"}"
+          "raw": "{\"visibility\": \"private\"}"
         }
       },
       "event": [
@@ -141,43 +141,6 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "Invite member",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          },
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          },
-          {
-            "key": "Authorization",
-            "value": "Bearer {{owner_token}}"
-          }
-        ],
-        "url": "{{base_url}}/api/v1/users/{{member_id}}/close-friends",
-        "body": {
-          "mode": "raw",
-          "raw": "{}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "type": "text/javascript",
-            "exec": [
-              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-              "pm.collectionVariables.set(\"membership_id\", pm.response.json().data.id);"
             ]
           }
         }
@@ -217,7 +180,44 @@
       ]
     },
     {
-      "name": "Pending invitation grants no access",
+      "name": "Request to follow private owner",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{member_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/users/{{owner_id}}/follow",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 202\", () => pm.response.to.have.status(202));",
+              "pm.collectionVariables.set(\"follow_request_id\", pm.response.json().data.follow_request_id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pending request grants no access",
       "request": {
         "method": "GET",
         "header": [
@@ -245,7 +245,7 @@
       ]
     },
     {
-      "name": "Accept invitation",
+      "name": "Owner accepts follow request",
       "request": {
         "method": "PATCH",
         "header": [
@@ -259,10 +259,10 @@
           },
           {
             "key": "Authorization",
-            "value": "Bearer {{member_token}}"
+            "value": "Bearer {{owner_token}}"
           }
         ],
-        "url": "{{base_url}}/api/v1/close-friend-invitations/{{membership_id}}",
+        "url": "{{base_url}}/api/v1/follow-requests/{{follow_request_id}}",
         "body": {
           "mode": "raw",
           "raw": "{\"decision\": \"accepted\"}"
@@ -281,7 +281,7 @@
       ]
     },
     {
-      "name": "Accepted member can access",
+      "name": "Approved follower can read followers content",
       "request": {
         "method": "GET",
         "header": [
@@ -295,6 +295,116 @@
           }
         ],
         "url": "{{base_url}}/api/v1/anime/lists/{{list_id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Followers audience\", () => pm.expect(pm.response.json().data.visibility).to.eql(\"followers\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Add close friend directly",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/users/{{member_id}}/close-friends",
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"membership_id\", pm.response.json().data.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Private profile rejects public content",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/lists/{{list_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"visibility\": \"public\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Set close-friend audience",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/lists/{{list_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"visibility\": \"close_friends\"}"
+        }
       },
       "event": [
         {
@@ -473,7 +583,7 @@
       ]
     },
     {
-      "name": "Leave the close-friend audience",
+      "name": "Remove effective follower",
       "request": {
         "method": "DELETE",
         "header": [
@@ -483,10 +593,10 @@
           },
           {
             "key": "Authorization",
-            "value": "Bearer {{member_token}}"
+            "value": "Bearer {{owner_token}}"
           }
         ],
-        "url": "{{base_url}}/api/v1/close-friends/{{membership_id}}"
+        "url": "{{base_url}}/api/v1/me/followers/{{member_id}}"
       },
       "event": [
         {
@@ -552,6 +662,106 @@
             "type": "text/javascript",
             "exec": [
               "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reopen profile and convert followers content",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/profile/me",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"visibility\": \"public\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Public profile rejects followers content",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/lists/{{list_id}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"visibility\": \"followers\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Legacy close invitations are retired",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/me/close-friend-invitations"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 410\", () => pm.response.to.have.status(410));"
             ]
           }
         }

@@ -367,3 +367,58 @@ Escopo autorizado: quatro audiências, amigos próximos direcionais com consenti
 **Validação observada:** suíte completa com FAVESPACE_TEST_POSTGRES=1, FAVESPACE_TEST_MAILPIT=1 e PAO_DISABLE=1: 228 testes, 1.806 asserções, nenhum aviso e saída 0. Pint aprovado. A coleção Postman executou 25 requisições e 28 verificações sem falha em servidor HTTP e SQLite descartáveis, sem publicar relatórios no Postman cloud. Os testes PostgreSQL usaram schemas temporários e os removeram ao concluir. O servidor descartável foi encerrado; Mailpit local permanece disponível.
 
 **Decisões pendentes:** provedor de envio pela internet e fonte de catálogo autorizada serão definidos antes da publicação pública. O protótipo de frontend não foi incorporado. As duas migrations novas permanecem como aplicação operacional separada; o banco e a fila da aplicação não foram resetados.
+
+
+## Perfis binários e cinco audiências — execução de 16/11/2026
+
+Escopo autorizado: perfil public/private; conteúdo public/followers/friends/close_friends/private; follows sujeitos a aprovação em perfil privado; amigos próximos adicionados diretamente entre seguidores efetivos. Friends exige reciprocidade e amigos próximos não a substituem. Public somente em perfil público; followers somente em privado. As mudanças do perfil convertem public ↔ followers em ambos os sentidos, incluindo todas as versões e configurações dos históricos. Abrir o perfil aceita pedidos pendentes; fechar mantém seguidores atuais.
+
+### Etapa 1 — Perfil e audiência separados
+
+**Objetivo:** validar e consultar as audiências respeitando o perfil e os demais filtros de segurança.
+
+**Arquivos envolvidos:** ProfileVisibility, Visibility, AudienceAccess, ContentVisibility, User/scopes/Resource, requests de perfil, serviços de listas/reviews e controllers de vídeos/reviews.
+
+**Implementado:** enums separados, cartão básico com visibility e estado do pedido, consultas antes da paginação, validação transacional de audiências explícitas/herdadas/aliases. Perfil privado exige follow efetivo; conteúdo friends exige reciprocidade. Comentários continuam seguindo a review. Compartilhamentos/favoritos followers revalidam o acesso original; remoções próprias por ID permanecem disponíveis.
+
+**Aceite e testes:** FollowerPrivacyTest e AudiencePrivacyTest cobrem a matriz, combinações inválidas, comentários de perfis restritos, notificações, referências salvas, suspensão, paginação e quantidade constante de consultas.
+
+### Etapa 2 — Solicitações e gestão de seguidores
+
+**Objetivo:** aprovar/recusar/cancelar pedidos e remover seguidores com autorização correta.
+
+**Arquivos envolvidos:** FollowRequest/model/factory, FollowService, FollowRequestController, FollowController, FollowRequested/FollowAccepted, SocialNotification, NotificationVisibility e rotas.
+
+**Implementado:** follow público imediato (200), privado pendente (202), resposta data.status/follow_request_id, coleções próprias de 25 itens, aceite/recusa apenas pelo destinatário e remoção pelo proprietário. Pedidos encerrados retornam 404; repetições não duplicam vínculos/notificações. Notificações usam FKs SET NULL, entrega após commit e filtros de acesso antes de contar/paginar.
+
+**Aceite e testes:** solicitação, duplicação, autoria, aprovação, recusa, cancelamento, remoção, e-mail verificado, suspensão, paginação e notificações cobertos pelos endpoints normais.
+
+### Etapa 3 — Amigos próximos dependentes de follow
+
+**Objetivo:** garantir que toda associação pertença a um seguidor efetivo.
+
+**Arquivos envolvidos:** CloseFriendController/model/factory, CloseFriendInvited, UserBlockController e migration nova.
+
+**Implementado:** inclusão direta idempotente, 422 sem follow, FK composta que vincula proprietário/integrante ao follow correto e cascata em exclusões. Convites antigos retornam 410 e jobs legados são consumidos sem envio. Bloqueio remove vínculos/pedidos nos dois sentidos; suspensão preserva associações até reativação.
+
+**Aceite e testes:** direcionalidade, ausência de segundo aceite/notificação de inclusão, terceiros proibidos, e-mail verificado, bloqueio e exclusão direta do follow verificados.
+
+### Etapa 4 — Conversões, integridade e concorrência
+
+**Objetivo:** aplicar transições sem estados parciais, preservar dados e evitar aprovação implícita de follows antigos sem acesso.
+
+**Arquivos envolvidos:** ProfilePrivacyService, FollowService, serviços/controllers de conteúdo e migration 2026_11_16_114125_separate_profile_privacy_and_add_follower_audiences.php.
+
+**Implementado:** locks compatíveis de usuários antes dos alvos de conteúdo; conversão transacional de perfil, conteúdo e pedidos. Follows antigos sem elegibilidade são movidos para follow_requests com participantes e datas preservados; marcações antigas ficam apenas quando aceitas e ligadas a follow preservado. SQLite reconstrói as tabelas de audiência preservando FKs, índices, triggers e sequências. Referências de associações encerradas são anuladas explicitamente, preservando o JSON das notificações. PostgreSQL adapta CHECKs e FKs sob locks. Diagnóstico de quantidades é registrado no log. Rollback destrutivo é recusado.
+
+**Aceite e testes:** FollowerPrivacyMigrationTest valida upgrade com dados antigos em SQLite e PostgreSQL temporários, preservação de textos/IDs/timestamps/interações/denúncias/auditoria, rejeição de relações inválidas e cascatas. PostgreSQL verifica contenção entre transição de perfil, escrita de lista, aprovação e bloqueio. Teste de falha intermediária comprova rollback do perfil/conteúdo/pedidos, sem criar versões.
+
+### Contrato e validação final
+
+OpenAPI, README e coleção Postman foram atualizados. O CI PostgreSQL inclui a nova conversão. O frontend deve consumir ProfileVisibility binário, o valor followers para conteúdo, o estado requested/following e o gerenciamento direto de amigos próximos; os endpoints de convite anteriores retornam 410.
+
+Validação local: PAO_DISABLE=1, FAVESPACE_TEST_POSTGRES=1 e FAVESPACE_TEST_MAILPIT=1; **251 testes, 2.056 asserções, nenhum aviso, saída 0**. Pint aprovado. Postman contra servidor HTTP e SQLite descartáveis: **31 requisições, 35 verificações, nenhuma falha**, incluindo cookies/CSRF e Bearer tokens, sem envio de relatórios ao Postman cloud. Schemas temporários foram removidos e o servidor descartável encerrado.
+
+**Pendência operacional:** aplicar a migration nova ao banco da aplicação em operação separada, com backup verificado e coordenação dos escritores/workers. O banco da aplicação não foi resetado. O ajuste das telas do frontend acompanha o contrato publicado nesta entrega.
+
+Consulta somente de leitura a migrate:status confirmou as migrations de 12/11/2026 aplicadas no batch 5 e apenas a migration nova de 16/11/2026 pendente.
