@@ -2,8 +2,8 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
 import { useRoute, useRouter } from 'vue-router';
-import type { Profile, Visibility } from '../../types/api';
-import { page, resource, send } from '../../lib/http';
+import type { Profile, ProfileVisibility } from '../../types/api';
+import { page, send } from '../../lib/http';
 import { resetSocialCache } from '../../lib/query';
 import { useAction } from '../../lib/action';
 import { theme, setTheme, type Theme } from '../../lib/theme';
@@ -12,14 +12,17 @@ import { notify } from '../../lib/feedback';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
-import VisibilitySelect from '../../components/ui/VisibilitySelect.vue';
+import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
 import CloseFriendsPanel from './CloseFriendsPanel.vue';
+import FollowRequestsPanel from './FollowRequestsPanel.vue';
+import { useOwnProfile, profileLabels } from './privacy';
 const route = useRoute(),
   router = useRouter();
 const tabs = {
   perfil: 'Perfil',
   aparencia: 'Aparência',
   amigos: 'Amigos próximos',
+  solicitacoes: 'Solicitações',
   bloqueios: 'Bloqueios',
   seguranca: 'Segurança',
 };
@@ -30,17 +33,15 @@ const tab = computed(() =>
     : 'perfil',
 );
 const currentPage = ref(1);
-const profile = useQuery({
-  queryKey: ['profile', 'me'],
-  queryFn: ({ signal }) => resource<Profile>('/profile/me', signal),
-  enabled: computed(() => tab.value === 'perfil'),
-});
+const profile = useOwnProfile();
+const privacyConfirmation = ref(false);
+const previousPrivacy = ref<ProfileVisibility>();
 const form = reactive({
   name: '',
   username: '',
   bio: '',
   avatar: '',
-  visibility: 'private' as Visibility,
+  visibility: 'public' as ProfileVisibility,
 });
 let initial: typeof form | undefined;
 watch(
@@ -52,7 +53,7 @@ watch(
         username: value.username ?? '',
         bio: value.bio ?? '',
         avatar: value.avatar ?? '',
-        visibility: value.visibility ?? 'private',
+        visibility: value.visibility ?? 'public',
       });
       initial = { ...form };
     }
@@ -69,16 +70,43 @@ const blocks = useQuery({
 });
 async function saveProfile() {
   await run(async () => {
-    const body: Record<string, unknown> = {};
-    for (const key of Object.keys(form) as (keyof typeof form)[])
-      if (form[key] !== initial?.[key])
-        body[key] = ['bio', 'username', 'avatar'].includes(key) && !form[key] ? null : form[key];
-    await send('put', '/profile/me', body);
-    initial = { ...form };
-    await restoreSession(true);
-    await resetSocialCache();
-    notify('Perfil atualizado.');
+    const latest = await profile.refetch();
+    if (latest.error) throw latest.error;
+    previousPrivacy.value = latest.data?.visibility;
+    if (!previousPrivacy.value) throw new Error('Não foi possível confirmar a privacidade atual.');
+    if (form.visibility !== previousPrivacy.value) privacyConfirmation.value = true;
+    else await persistProfile();
   });
+}
+async function confirmPrivacy() {
+  await run(async () => {
+    const latest = await profile.refetch();
+    if (latest.error) throw latest.error;
+    if (latest.data?.visibility !== previousPrivacy.value) {
+      privacyConfirmation.value = false;
+      throw new Error('A privacidade mudou em outra sessão. Revise os dados e salve novamente.');
+    }
+    await persistProfile();
+  });
+}
+async function persistProfile() {
+  const body: Record<string, unknown> = {};
+  for (const key of Object.keys(form) as (keyof typeof form)[])
+    if (form[key] !== (key === 'visibility' ? previousPrivacy.value : initial?.[key]))
+      body[key] = ['bio', 'username', 'avatar'].includes(key) && !form[key] ? null : form[key];
+  const result = await send<{ data: Profile }>('put', '/profile/me', body);
+  Object.assign(form, {
+    name: result.data.name,
+    username: result.data.username ?? '',
+    bio: result.data.bio ?? '',
+    avatar: result.data.avatar ?? '',
+    visibility: result.data.visibility,
+  });
+  initial = { ...form };
+  privacyConfirmation.value = false;
+  await restoreSession(true);
+  await resetSocialCache();
+  notify('Perfil atualizado.');
 }
 async function unblock(id: number) {
   await run(async () => {
@@ -148,10 +176,19 @@ async function leaveAll() {
             type="url"
             maxlength="255"
             placeholder="https://" /><FieldErrors :error="error" field="avatar" /></label
-        ><VisibilitySelect v-model="form.visibility" label="Audiência do perfil" />
+        ><label
+          >Privacidade do perfil<select
+            v-model="form.visibility"
+            aria-label="Privacidade do perfil"
+          >
+            <option v-for="(label, value) in profileLabels" :key="value" :value="value">
+              {{ label }}
+            </option></select
+          ><FieldErrors :error="error" field="visibility"
+        /></label>
         <p class="muted small">
-          A audiência do perfil também limita suas listas e reviews, sem alterar as preferências
-          delas.
+          Perfis privados exigem aprovação para seguir. Alterar a privacidade também converte as
+          audiências Público e Seguidores do seu conteúdo.
         </p>
         <button class="button primary" :disabled="busy || !canWrite()">Salvar perfil</button>
       </form></AsyncState
@@ -169,7 +206,9 @@ async function leaveAll() {
         </select></label
       >
     </section>
-    <CloseFriendsPanel v-else-if="tab === 'amigos'" /><template v-else-if="tab === 'bloqueios'"
+    <CloseFriendsPanel v-else-if="tab === 'amigos'" /><FollowRequestsPanel
+      v-else-if="tab === 'solicitacoes'"
+    /><template v-else-if="tab === 'bloqueios'"
       ><p class="content-pad muted small">
         Desbloquear uma conta não restaura follows ou associações.
       </p>
@@ -221,4 +260,27 @@ async function leaveAll() {
       <button class="danger" :disabled="busy" @click="leaveAll">Encerrar todas as sessões</button>
     </section>
   </div>
+  <ConfirmDialog
+    v-if="privacyConfirmation"
+    :title="form.visibility === 'private' ? 'Tornar perfil privado?' : 'Tornar perfil público?'"
+    :busy="busy"
+    @close="privacyConfirmation = false"
+  >
+    <p v-if="form.visibility === 'private'">
+      Seus seguidores atuais serão mantidos. Listas, reviews de todas as versões e históricos
+      públicos passarão à audiência Seguidores.
+    </p>
+    <p v-else>
+      Seus pedidos de follow pendentes serão aceitos. Listas, reviews de todas as versões e
+      históricos da audiência Seguidores passarão a Público.
+    </p>
+    <p class="muted small">As audiências Amigos, Amigos próximos e Somente eu serão preservadas.</p>
+    <FieldErrors :error="error" />
+    <div class="actions">
+      <button :disabled="busy" @click="privacyConfirmation = false">Cancelar</button
+      ><button class="button primary" :disabled="busy" @click="confirmPrivacy">
+        Confirmar alteração
+      </button>
+    </div>
+  </ConfirmDialog>
 </template>

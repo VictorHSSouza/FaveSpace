@@ -87,6 +87,7 @@ async function leave() {
         <RouterLink to="/minha-lista">Minha lista <ListVideo /></RouterLink
         ><RouterLink to="/favoritos">Textos salvos <Bookmark /></RouterLink
         ><RouterLink to="/configuracoes?aba=amigos">Amigos próximos <UserRound /></RouterLink>
+        <RouterLink to="/configuracoes?aba=solicitacoes">Solicitações <UserRound /></RouterLink>
       </div>
       <p class="muted small">FaveSpace</p>
     </aside>

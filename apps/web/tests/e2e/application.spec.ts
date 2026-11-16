@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seedBrowser, type Fixtures } from './setup';
+import { browserOrigin } from './environment';
 let fixtures: Fixtures;
 async function login(page: Page, role = 'owner') {
   await page.goto('/entrar');
@@ -55,7 +56,7 @@ test('conflito entre abas preserva rascunho e exige revisão', async ({ page, br
   await login(page);
   await editor(page);
   await page.getByLabel('Review', { exact: true }).fill('Rascunho da primeira aba');
-  const context = await browser.newContext({ baseURL: 'http://localhost:3079' });
+  const context = await browser.newContext({ baseURL: browserOrigin });
   try {
     const other = await context.newPage();
     await login(other);
@@ -81,7 +82,7 @@ test('audiência privada remove acesso de outra conta', async ({ page, browser }
   await login(page, 'member');
   await page.goto(`/listas/${fixtures.list_id}`);
   await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
-  const context = await browser.newContext({ baseURL: 'http://localhost:3079' });
+  const context = await browser.newContext({ baseURL: browserOrigin });
   try {
     const owner = await context.newPage();
     await login(owner);
@@ -91,29 +92,6 @@ test('audiência privada remove acesso de outra conta', async ({ page, browser }
     await page.reload();
     await expect(page.getByText('Initial opinion', { exact: true })).not.toBeVisible();
     await expect(page.getByRole('alert')).toBeVisible();
-  } finally {
-    await context.close();
-  }
-});
-test('convite direcional é aceito sem criar follow', async ({ page, browser }) => {
-  await login(page);
-  await page.goto(`/perfil/${fixtures.member_id}`);
-  await page.getByRole('button', { name: 'Convidar para minha audiência' }).click();
-  await expect(
-    page.getByText('Convite enviado para sua audiência de amigos próximos.'),
-  ).toBeVisible();
-  const context = await browser.newContext({ baseURL: 'http://localhost:3079' });
-  try {
-    const member = await context.newPage();
-    await login(member, 'member');
-    await member.goto('/configuracoes?aba=amigos');
-    await member.getByRole('tab', { name: 'Recebidos' }).click();
-    await member.getByRole('button', { name: 'Aceitar', exact: true }).click();
-    await member.goto(`/perfil/${fixtures.owner_id}`);
-    await expect(
-      member.getByText('Você faz parte da audiência de amigos próximos desta pessoa.'),
-    ).toBeVisible();
-    await expect(member.getByRole('button', { name: 'Seguir', exact: true })).toBeVisible();
   } finally {
     await context.close();
   }

@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { seedBrowser, type Fixtures } from './setup';
+import { browserOrigin } from './environment';
 let fixtures: Fixtures;
 async function login(page: Page, role = 'owner') {
   await page.goto('/entrar');
@@ -15,7 +16,7 @@ async function write(page: Page, method: string, path: string, data?: unknown) {
     data,
     headers: {
       Accept: 'application/json',
-      Origin: 'http://localhost:3079',
+      Origin: browserOrigin,
       'X-XSRF-TOKEN': decodeURIComponent(cookie!.value),
     },
   });
@@ -24,7 +25,7 @@ async function write(page: Page, method: string, path: string, data?: unknown) {
 }
 async function reviewId(page: Page) {
   const response = await page.request.get(`/api/v1/anime/lists/${fixtures.list_id}`, {
-    headers: { Accept: 'application/json', Origin: 'http://localhost:3079' },
+    headers: { Accept: 'application/json', Origin: browserOrigin },
   });
   expect(response.ok()).toBe(true);
   const result = await response.json();
@@ -77,13 +78,13 @@ test('pastas privadas preservam listas favoritadas após exclusão', async ({ pa
     '',
   );
 });
-test('quatro audiências respeitam follows recíprocos e convite direcional', async ({
+test('cinco audiências respeitam follows, perfil e amigos próximos diretos', async ({
   page,
   browser,
 }) => {
   test.setTimeout(120000);
   await login(page);
-  const context = await browser.newContext({ baseURL: 'http://localhost:3079' });
+  const context = await browser.newContext({ baseURL: browserOrigin });
   try {
     const member = await context.newPage();
     await login(member, 'member');
@@ -96,6 +97,15 @@ test('quatro audiências respeitam follows recíprocos e convite direcional', as
       }
     };
     await assertAccess(true);
+    await write(page, 'PUT', '/profile/me', { visibility: 'private' });
+    await assertAccess(false);
+    const requested = await write(member, 'POST', `/users/${fixtures.owner_id}/follow`);
+    expect(requested.data.status).toBe('requested');
+    await write(page, 'PATCH', `/follow-requests/${requested.data.follow_request_id}`, {
+      decision: 'accepted',
+    });
+    await assertAccess(true);
+    await write(page, 'PUT', '/profile/me', { visibility: 'public' });
     await write(page, 'PATCH', `/anime/lists/${fixtures.list_id}`, { visibility: 'friends' });
     await assertAccess(false);
     await write(page, 'POST', `/users/${fixtures.member_id}/follow`);
@@ -103,10 +113,7 @@ test('quatro audiências respeitam follows recíprocos e convite direcional', as
     await assertAccess(true);
     await write(page, 'PATCH', `/anime/lists/${fixtures.list_id}`, { visibility: 'close_friends' });
     await assertAccess(false);
-    const invitation = await write(page, 'POST', `/users/${fixtures.member_id}/close-friends`);
-    await write(member, 'PATCH', `/close-friend-invitations/${invitation.data.id}`, {
-      decision: 'accepted',
-    });
+    await write(page, 'POST', `/users/${fixtures.member_id}/close-friends`);
     await assertAccess(true);
     await write(page, 'PATCH', `/anime/lists/${fixtures.list_id}`, { visibility: 'private' });
     await assertAccess(false);
@@ -128,7 +135,7 @@ test('histórico privado não oculta a atual nem oferece versão antiga como fal
     history_visibility: 'private',
   });
   const currentId = result.data.reviews[0].id;
-  const context = await browser.newContext({ baseURL: 'http://localhost:3079' });
+  const context = await browser.newContext({ baseURL: browserOrigin });
   try {
     const member = await context.newPage();
     await login(member, 'member');
@@ -175,7 +182,7 @@ test('contrato do perfil confirma o follow gravado', async ({ page }) => {
   await login(page, 'member');
   await write(page, 'POST', `/users/${fixtures.owner_id}/follow`);
   const response = await page.request.get(`/api/v1/profile/${fixtures.owner_id}`, {
-    headers: { Accept: 'application/json', Origin: 'http://localhost:3079' },
+    headers: { Accept: 'application/json', Origin: browserOrigin },
   });
   expect(response.ok()).toBe(true);
   const result = await response.json();

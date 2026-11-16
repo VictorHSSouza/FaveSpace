@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { database, testEnvironment } from './environment';
+import { database, testEnvironment, browserPort } from './environment';
 export interface Fixtures {
   owner_id: number;
   member_id: number;
@@ -9,7 +9,7 @@ export interface Fixtures {
 }
 export function seedBrowser(): Fixtures {
   if (
-    path.basename(database) !== 'favespace_integration_browser.sqlite' ||
+    path.basename(database) !== `favespace_integration_browser_${browserPort}.sqlite` ||
     path.dirname(database) !== path.resolve('test-results')
   )
     throw new Error('Refusing a database outside the isolated browser test directory.');
