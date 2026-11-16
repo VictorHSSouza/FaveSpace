@@ -22,7 +22,10 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
 </script>
 <template>
   <header class="page-heading">
-    <h1>Início</h1>
+    <div>
+      <h1>Início</h1>
+      <p>Pessoas que você segue</p>
+    </div>
     <button class="text-button small" :disabled="feed.isFetching.value" @click="feed.refetch()">
       Atualizar
     </button>
@@ -139,7 +142,7 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
 .feed-post {
   display: flex;
   gap: 11px;
-  padding: 18px 20px 12px;
+  padding: 22px 20px 16px;
   border-bottom: 1px solid var(--line);
 }
 .post-body {
@@ -162,6 +165,8 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
 }
 .post-review {
   margin-top: 10px;
+  font-size: 15px;
+  line-height: 1.65;
 }
 .feed-post .work-reference {
   margin-bottom: 5px;

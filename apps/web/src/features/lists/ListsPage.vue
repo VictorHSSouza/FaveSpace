@@ -21,7 +21,10 @@ const lists = useQuery({
 </script>
 <template>
   <header class="page-heading">
-    <h1>Minha lista</h1>
+    <div>
+      <h1>Minha lista</h1>
+      <p>Suas obras, notas e reviews</p>
+    </div>
     <RouterLink class="text-button small" to="/explorar">Adicionar franquia</RouterLink>
   </header>
   <p v-if="route.query.editar" class="notice">
@@ -34,18 +37,30 @@ const lists = useQuery({
     empty-title="Sua lista está vazia"
     @retry="lists.refetch()"
     ><template #empty><RouterLink to="/explorar">Explorar catálogo</RouterLink></template>
-    <article v-for="entry in lists.data.value?.data" :key="entry.id" class="row">
+    <article v-for="entry in lists.data.value?.data" :key="entry.id" class="row library-row">
       <div class="row-top">
         <RouterLink class="person" :to="`/listas/${entry.id}`"
           ><CoverImage :src="entry.franchise.image" :title="entry.franchise.title" />
           <div>
             <h2>{{ entry.franchise.title }}</h2>
             <p class="muted small">
-              {{ statusLabel(entry.status?.status) }} · {{ score(entry.score) }} / 10
+              {{ statusLabel(entry.status?.status)
+              }}<template v-if="entry.progress != null"> · {{ entry.progress }} episódios</template>
             </p>
             <span class="badge">{{ visibilityLabels[entry.visibility] }}</span>
           </div></RouterLink
-        ><button class="text-button small" @click="selected = entry">Editar</button>
+        >
+        <div class="library-actions">
+          <strong class="library-score"
+            >{{ score(entry.score) }}<small class="muted"> / 10</small></strong
+          ><button
+            class="text-button small"
+            :aria-label="`Editar ${entry.franchise.title}`"
+            @click="selected = entry"
+          >
+            Editar
+          </button>
+        </div>
       </div>
     </article>
     <PaginationBar
@@ -55,3 +70,40 @@ const lists = useQuery({
     ><ListEditor :entry="selected" @cancel="selected = undefined" @saved="selected = undefined"
   /></ConfirmDialog>
 </template>
+<style scoped>
+.library-row {
+  padding-top: 12px;
+  padding-bottom: 12px;
+}
+.library-row .row-top {
+  align-items: center;
+}
+.library-row h2 {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.library-row .person {
+  flex: 1;
+}
+.library-row .person > div {
+  min-width: 0;
+}
+.library-row :deep(.cover) {
+  width: 48px;
+  height: 66px;
+}
+.library-actions {
+  text-align: right;
+  flex-shrink: 0;
+}
+.library-score {
+  color: var(--accent);
+  display: block;
+  font-size: 17px;
+  white-space: nowrap;
+}
+.library-score small {
+  font-weight: 400;
+  font-size: 11px;
+}
+</style>

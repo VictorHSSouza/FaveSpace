@@ -1,15 +1,15 @@
 @import 'tailwindcss';
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#fff, #101113);
-  --text: light-dark(#14171a, #efeff1);
-  --muted: light-dark(#5e6369, #a1a5ac);
-  --line: light-dark(#e5e8ec, #2b2d32);
-  --subtle: light-dark(#f5f6f7, #191b1f);
-  --accent: light-dark(#165ecf, #83aff8);
-  --action: #1d61d4;
-  --on-action: #fff;
-  --selected: light-dark(#edf3ff, #1a2941);
+  --paper: light-dark(#fff, #09090b);
+  --text: light-dark(#191c17, #f3f3f5);
+  --muted: light-dark(#62675d, #9898a4);
+  --line: light-dark(#e4e7df, #28282e);
+  --subtle: light-dark(#f6f8f3, #111114);
+  --accent: light-dark(#3f6212, #b7f35b);
+  --action: light-dark(#3f6212, #b7f35b);
+  --on-action: light-dark(#fff, #111114);
+  --selected: light-dark(#eef5e5, #1c2514);
   --danger: light-dark(#ad2441, #f995ad);
   font:
     400 15px/1.5 -apple-system,
@@ -149,7 +149,7 @@ small,
   gap: 8px;
   padding: 9px 16px;
   border: 1px solid var(--line);
-  border-radius: 24px;
+  border-radius: 9px;
   font-size: 13px;
   font-weight: 650;
   text-align: center;
@@ -172,8 +172,8 @@ small,
 }
 .app-shell {
   display: grid;
-  grid-template-columns: 220px minmax(0, 610px) 260px;
-  max-width: 1090px;
+  grid-template-columns: 220px minmax(0, 740px) 260px;
+  max-width: 1280px;
   margin: 0 auto;
   min-height: 100dvh;
 }
@@ -206,14 +206,17 @@ small,
   align-items: center;
   gap: 16px;
   min-height: 46px;
-  padding: 9px 6px;
+  padding: 9px 10px;
+  border-radius: 9px;
   font-size: 17px;
 }
 .sidebar nav a.router-link-active {
   font-weight: 700;
+  background: var(--subtle);
 }
 .sidebar nav a.router-link-active svg {
   stroke-width: 2.5;
+  color: var(--accent);
 }
 .sidebar-account {
   margin-top: auto;
@@ -413,7 +416,7 @@ small,
   height: 73px;
   flex-shrink: 0;
   background: var(--subtle);
-  border-radius: 4px;
+  border-radius: 7px;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -433,6 +436,7 @@ small,
   padding: 10px;
   margin-top: 13px;
   min-width: 0;
+  background: var(--subtle);
 }
 .work-reference > div {
   min-width: 0;
@@ -601,6 +605,34 @@ main:focus {
 .auth-page form {
   margin-top: 25px;
 }
+.profile-header > .person .avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 25px;
+}
+.profile-header h2 {
+  font-size: 24px;
+  letter-spacing: -0.6px;
+}
+.relationship-row {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.relationship-row .person {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+button:not(:disabled):hover,
+a.button:hover {
+  filter: brightness(0.96);
+}
+.text-button:hover,
+.support-section a:hover {
+  text-decoration: underline;
+}
+.row:hover {
+  background: var(--subtle);
+}
 .auth-links {
   display: flex;
   justify-content: space-between;
@@ -723,7 +755,7 @@ main:focus {
     color: var(--muted);
   }
   .mobile-nav a.router-link-active {
-    color: var(--text);
+    color: var(--accent);
   }
   .mobile-nav a.router-link-active svg {
     stroke-width: 2.6;
