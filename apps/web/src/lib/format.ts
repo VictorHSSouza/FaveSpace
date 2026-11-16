@@ -1,5 +1,6 @@
 export const visibilityLabels = {
   public: 'Público',
+  followers: 'Seguidores',
   friends: 'Amigos',
   close_friends: 'Amigos próximos',
   private: 'Somente eu',

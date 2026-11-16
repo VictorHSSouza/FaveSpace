@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
 import type { Review, ScoreRecord, Visibility } from '../../types/api';
 import { page, send } from '../../lib/http';
-import { date, score, visibilityLabels } from '../../lib/format';
+import { date, score } from '../../lib/format';
 import { useAction } from '../../lib/action';
 import { changed } from '../../lib/query';
 import { canWrite } from '../auth/session';
@@ -11,6 +11,8 @@ import AsyncState from '../../components/ui/AsyncState.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
+import VisibilitySelect from '../../components/ui/VisibilitySelect.vue';
+import { useOwnProfile, requireAudience } from '../profiles/privacy';
 const props = defineProps<{
   listId: number;
   seasonId?: number;
@@ -31,8 +33,10 @@ const history = useQuery({
 });
 const { busy, error, run } = useAction();
 const removing = ref<Review>();
+const ownProfile = useOwnProfile();
 async function visibility(review: Review, value: string) {
   await run(async () => {
+    await requireAudience(() => ownProfile.refetch(), [value as Visibility]);
     await send('patch', `${base}/reviews/${review.id}`, { visibility: value as Visibility });
     await changed('history', 'list', 'lists', 'feed', 'review');
   });
@@ -93,17 +97,12 @@ async function remove() {
           </div>
           <p class="body-text">{{ item.review }}</p>
           <div v-if="owner" class="actions" style="margin-top: 12px">
-            <label
-              >Audiência desta versão<select
-                :value="item.visibility"
-                :disabled="busy || !canWrite()"
-                @change="visibility(item, ($event.target as HTMLSelectElement).value)"
-              >
-                <option v-for="(text, value) in visibilityLabels" :key="value" :value="value">
-                  {{ text }}
-                </option>
-              </select></label
-            ><button
+            <VisibilitySelect
+              label="Audiência desta versão"
+              :model-value="item.visibility"
+              :disabled="busy || !canWrite()"
+              @update:model-value="visibility(item, $event)"
+            /><button
               class="text-button danger small"
               :disabled="busy || !canWrite() || (completed && !seasonId && item.is_current)"
               @click="removing = item"

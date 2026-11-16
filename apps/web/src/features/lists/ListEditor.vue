@@ -8,11 +8,13 @@ import { changed } from '../../lib/query';
 import { useAction } from '../../lib/action';
 import { canWrite } from '../auth/session';
 import { statusLabel } from '../../lib/format';
+import { useOwnProfile, requireAudience } from '../profiles/privacy';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 import VisibilitySelect from '../../components/ui/VisibilitySelect.vue';
 const props = defineProps<{ entry?: ListEntry; season?: SeasonEntry; franchiseId?: number }>();
 const emit = defineEmits<{ saved: [entry: ListEntry | SeasonEntry]; cancel: [] }>();
 const target = ref<ListEntry | SeasonEntry | undefined>(props.season ?? props.entry);
+const ownProfile = useOwnProfile();
 const initial = ref(listForm(target.value, props.entry));
 const form = reactive({ ...initial.value });
 const reviewAudienceChosen = ref(false),
@@ -39,6 +41,10 @@ const completed = computed(
 async function save() {
   if (conflict.value) return;
   const success = await run(async () => {
+    await requireAudience(
+      () => ownProfile.refetch(),
+      [form.visibility, form.review_visibility, form.history_visibility],
+    );
     const selectedCompleted =
       completed.value != null && numberOrNull(form.status_id) === completed.value;
     if (

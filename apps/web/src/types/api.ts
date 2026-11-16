@@ -1,4 +1,6 @@
-export type Visibility = 'public' | 'friends' | 'close_friends' | 'private';
+export type ProfileVisibility = 'public' | 'private';
+export type ContentVisibility = 'public' | 'followers' | 'friends' | 'close_friends' | 'private';
+export type Visibility = ContentVisibility;
 export type ReviewKind = 'franchise' | 'anime';
 export interface User {
   id: number;
@@ -13,11 +15,13 @@ export interface SessionUser extends User {
 }
 export interface Profile extends User {
   bio?: string | null;
-  visibility?: Visibility;
+  visibility?: ProfileVisibility;
   can_view_content: boolean;
   followers_count?: number;
   following_count?: number;
   viewer_follows: boolean;
+  viewer_follow_requested?: boolean;
+  follow_request_id?: number | null;
   follows_viewer: boolean;
   viewer_is_close_friend: boolean;
   viewer_close_friend_membership_id?: number | null;
@@ -146,6 +150,18 @@ export interface Membership {
   owner?: User;
   member?: User;
 }
+export interface FollowState {
+  status: 'following' | 'requested';
+  follow_request_id: number | null;
+}
+export interface FollowRequest {
+  id: number;
+  requester_id: number;
+  target_id: number;
+  requester: User;
+  target: User;
+  created_at: string;
+}
 export interface Folder {
   id: number;
   name: string;
@@ -170,6 +186,8 @@ export interface SocialNotification {
     action?: string;
     type?: string;
     actor_id?: number;
+    follow_request_id?: number;
+    follow_id?: number;
     membership_id?: number;
     review_kind?: ReviewKind;
     review_id?: number;
