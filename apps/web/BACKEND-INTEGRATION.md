@@ -23,9 +23,9 @@ can_share
 
 O frontend usa o contrato legado sem buscas adicionais por review enquanto essa adição não estiver disponível. No detalhe de review, é útil fornecer também `can_share`, mantendo a autorização final no endpoint da ação.
 
-## Saída de uma audiência aceita
+## Saída individual de amigos próximos
 
-Adicionar `viewer_close_friend_membership_id: number | null` à leitura de perfil quando o visitante for membro aceito da audiência do autor. Expor somente o identificador da associação do próprio visitante, incluindo no cartão básico necessário para permitir a saída; não expor outros membros. A interface usa o DELETE existente `/close-friends/{membership}`. A flag `viewer_is_close_friend` sozinha não fornece o ID necessário.
+Adicionar `viewer_close_friend_membership_id: number | null` à leitura de perfil quando o visitante fizer parte da audiência do autor. Expor somente o identificador da associação do próprio visitante, incluindo no cartão básico necessário para permitir a saída; não expor outros membros. A interface usa o DELETE existente `/close-friends/{membership}`. A flag `viewer_is_close_friend` sozinha não fornece o ID necessário.
 
 ## Fixtures e validação
 
@@ -33,8 +33,18 @@ Adicionar `viewer_close_friend_membership_id: number | null` à leitura de perfi
 
 Após `POST /users/{owner}/follow` retornar 200, `GET /profile/{owner}` retorna `followers_count=1` e `viewer_follows=false`. Reproduzido em duas contas do seeder isolado; o feed confirma que o follow foi persistido. Isso impede apresentar o botão de deixar de seguir de forma coerente. Revisar os aliases das relações de usuários em `withAudienceState`, incluindo `viewer_follows` e `follows_viewer`, e testar as duas direções via HTTP. O teste `contrato do perfil confirma o follow gravado` mantém essa falha visível no CI até a correção. O frontend não altera PHP nem fabrica o estado retornado.
 
-O setup web passou a reutilizar `FrontendIntegrationSeeder`, em SQLite descartável de nome `favespace_integration_browser.sqlite`, no diretório ignorado `apps/web/test-results`. Não depende mais da fixture `tests/Fixtures/browser.php`, ausente neste checkout.
+O setup web passou a reutilizar `FrontendIntegrationSeeder`, em SQLite descartável de nome `favespace_integration_browser_<porta-web>.sqlite`, no diretório ignorado `apps/web/test-results`. Não depende mais da fixture `tests/Fixtures/browser.php`, ausente neste checkout.
 
-Ampliar o contrato de fixtures ou disponibilizar seeder dedicado documentado para conta administrativa, usuário não verificado, suspenso, quatro audiências, histórico restrito, temporadas e conteúdo com spoiler. Retornar IDs estruturados; manter as proteções contra execução em banco real. Credenciais e chave dos testes não devem ser usadas na aplicação.
+Ampliar o contrato de fixtures ou disponibilizar seeder dedicado documentado para conta administrativa, usuário não verificado, suspenso, cinco audiências e perfis públicos/privados, histórico restrito, temporadas e conteúdo com spoiler. Retornar IDs estruturados; manter as proteções contra execução em banco real. Credenciais e chave dos testes não devem ser usadas na aplicação.
 
-A suíte web atual exercita cookies/CSRF reais, sessão, catálogo, PATCH/versionamento, conflito entre duas abas, revogação de leitura por audiência privada, convites direcionais, moderação negativa, temas e responsividade. Administração positiva, entrega de e-mails e a matriz completa com fixtures expandidas permanecem critérios de integração pendentes; não são declarados como aprovados por testes simulados.
+A suíte web atual exercita cookies/CSRF reais, sessão, catálogo, PATCH/versionamento, conflito entre duas abas, revogação de leitura por audiência privada, solicitações de follow e inclusão direta em amigos próximos, moderação negativa, temas e responsividade. Administração positiva, entrega de e-mails e a matriz completa com fixtures expandidas permanecem critérios de integração pendentes; não são declarados como aprovados por testes simulados.
+
+## Contratos de privacidade incorporados — 16/11/2026
+
+O frontend acompanha o OpenAPI atualizado: perfil public/private, conteúdo com followers, follow público imediato ou solicitação privada (200/202), coleções recebidas/enviadas, aceite/recusa, cancelamento, remoção de seguidores e amigos próximos incluídos diretamente entre seguidores efetivos. Os endpoints de convites aposentados com 410 foram removidos da aplicação.
+
+Alterações de privacidade usam exclusivamente PUT /profile/me com confirmação dos efeitos. A API converte audiências e aceita pedidos ao abrir o perfil; o frontend limpa o cache afetado e não replica essa conversão. Os editores revalidam o perfil antes de escrever sem descartar rascunhos. Notificações follow_requested/follow_accepted têm destinos próprios.
+
+As portas de teste podem ser escolhidas por WEB_TEST_PORT/WEB_TEST_API_PORT. Cada porta web recebe um SQLite descartável próprio, validado antes de migrate:fresh; a suíte não reutiliza servidores existentes.
+
+A regressão de viewer_follows foi reproduzida novamente por HTTP em 16/11/2026, após incorporar o novo backend: o follow é gravado e followers_count vale 1, mas viewer_follows continua false. Os novos fluxos de solicitações e privacidade passam; o teste de contrato permanece reprovando até a correção no backend.

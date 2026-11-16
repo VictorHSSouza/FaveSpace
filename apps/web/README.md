@@ -24,7 +24,7 @@ npm test
 npm run build
 ```
 
-Os testes novos verificam HTTP/CSRF, sessão e redirecionamento, PATCH parcial, concorrência de versões, privacidade de perfis, feed e destinos de notificações. O protótipo e seus testes foram substituídos.
+Os testes verificam HTTP/CSRF, sessão e redirecionamento, PATCH parcial, concorrência de versões, audiências por tipo de perfil, solicitações de follow, amigos próximos diretos, notificações encerradas e preservação de rascunhos. O protótipo e seus testes foram substituídos.
 
 Para testar com navegador, instale as dependências PHP travadas em `apps/api` e execute em `apps/web`:
 
@@ -33,9 +33,9 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-O Playwright compila a aplicação e inicia o preview do build na porta **3079** e Laravel na **8079**, sem reutilizar servidores existentes ou depender de HMR. O ambiente não precisa copiar `.env` nem gerar chave da aplicação: usa chave exclusiva de teste, provider `jikan` e e-mail em memória.
+O Playwright compila a aplicação e inicia o preview do build na porta **3079** e Laravel na **8079**, sem reutilizar servidores existentes ou depender de HMR. As variáveis opcionais `WEB_TEST_PORT` e `WEB_TEST_API_PORT` selecionam portas livres; o banco descartável é separado por porta web para preservar previews existentes. O ambiente não precisa copiar `.env` nem gerar chave da aplicação: usa chave exclusiva de teste, provider `jikan` e e-mail em memória.
 
-Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `apps/web/test-results/favespace_integration_browser.sqlite`. Ele chama o seeder existente `FrontendIntegrationSeeder` em `APP_ENV=testing`; o servidor usa `APP_ENV=local` para exercitar CSRF real. Não utilize esse arquivo como banco de desenvolvimento. Nenhuma migration é aplicada ao banco da aplicação.
+Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `apps/web/test-results/favespace_integration_browser_<porta-web>.sqlite`. Ele chama o seeder existente `FrontendIntegrationSeeder` em `APP_ENV=testing`; o servidor usa `APP_ENV=local` para exercitar CSRF real. Não utilize esse arquivo como banco de desenvolvimento. Nenhuma migration é aplicada ao banco da aplicação.
 
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` permite um Chromium já instalado. Relatórios, traces e capturas ficam nos diretórios ignorados `playwright-report` e `test-results`. A suíte usa um worker, pois recria o mesmo banco isolado entre cenários. O CI Web executa lint, tipos, testes, build e Playwright; o workflow da API permanece independente.
 
@@ -48,7 +48,10 @@ Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `app
 - Texto é renderizado por interpolação Vue; não usamos `v-html`. URLs de imagens aceitam HTTP/HTTPS e têm fallback.
 - O catálogo conserva busca/tipo/página na URL e usa debounce de 350 ms com cancelamento. O feed pagina manualmente, deduplica IDs de lista e revalida ao retornar à página.
 - O editor cria pelo POST e atualiza pelo PATCH da lista/temporada. Envia somente campos alterados, inclui `expected_review_id` quando envia texto e preserva rascunho em 409. Recarregar o conflito incorpora mudanças externas nos campos não editados e exige novo clique em Salvar.
-- Audiências usam `public`, `friends`, `close_friends` e `private`. O backend decide acesso efetivo e restringe perfil/lista/versão/histórico. A interface não interpreta `is_public` como permissão.
+- Perfis usam somente `public` e `private`. Conteúdo usa `public`, `followers`, `friends`, `close_friends` e `private`; o seletor considera a privacidade atual do proprietário. Antes de salvar, o editor revalida o perfil e preserva o rascunho se uma audiência se tornar incompatível. O backend decide o acesso efetivo.
+- Alterar a privacidade exige confirmação: tornar privado mantém seguidores e converte Público para Seguidores; tornar público aceita pedidos pendentes e converte Seguidores para Público, incluindo versões e históricos. A conversão é feita pela API.
+- Perfis privados recebem solicitações. Configurações permite aceitar, recusar e cancelar pedidos. Amigos próximos são seguidores incluídos diretamente, sem convite ou notificação. Remover um seguidor também remove sua associação de amigos próximos.
+- Tema verde, catálogo com cartões horizontais, biblioteca em linhas e detalhes com capa maior. O feed mantém pessoas e reviews em primeiro plano; apenas dados e imagens da API são apresentados.
 - Favorito de catálogo, destaque pessoal da lista e salvamento privado de texto têm controles separados. Pastas organizam somente listas favoritadas.
 
 ## Integração pendente
@@ -58,19 +61,20 @@ O código web está preparado para as adições descritas em [BACKEND-INTEGRATIO
 - Sem o endpoint de status, o seletor fica indisponível; os demais campos continuam editáveis, sem IDs fixos.
 - Sem permissões na sessão, a moderação fica oculta e a rota é negada.
 - Sem `current_review` no feed, mostramos o conteúdo já autorizado e o link para a discussão, sem contadores inventados nem consulta por item.
-- Sair de uma audiência aceita depende de o perfil fornecer o ID da associação. Convites, aceite, recusa, cancelamento e remoção da própria audiência usam os endpoints existentes.
+- Sair individualmente de amigos próximos depende de o perfil fornecer o ID da associação. A gestão da própria audiência usa inclusão direta e remoção; os endpoints legados de convites (410) não são chamados.
 - A leitura do perfil retorna `viewer_follows=false` mesmo após um follow persistido. A regressão de navegador fica vermelha até a correção no backend; não há estado de relacionamento simulado para contornar essa resposta.
 
 Os testes reais usam o seeder atual, que não fornece administrador. Verificação por e-mail/recuperação entregue via SMTP e cenário administrativo positivo continuam dependentes das fixtures e do ambiente do backend.
 
-## Validação local — 13/11/2026
+## Validação local — 16/11/2026
 
-- `npm run lint`: aprovado.
-- `npm run typecheck`: aprovado.
-- `npm test`: 30 testes aprovados.
-- Build de produção executado pelo Playwright: aprovado.
-- `npm run test:e2e`: 12 cenários aprovados e uma falha de contrato, `viewer_follows=false` após follow persistido. A suíte retorna saída 1 e o CI Web permanece bloqueado até o backend corrigir esse contrato.
-- Capturas reais em desktop e celular foram revisadas; a responsividade foi exercitada em 320, 390, 768 e 1440 px. Não houve alteração em código PHP, aplicação de migrations no banco utilizado ou publicação do produto.
+- Lint, TypeScript, build de produção e `git diff --check`: aprovados.
+- `npm test`: 35 testes unitários aprovados.
+- Playwright: 16 cenários aprovados e uma falha de contrato, `viewer_follows=false` após follow persistido. A suíte retorna saída 1; o CI Web continua bloqueado por essa regressão do backend.
+- A integração real cobre cinco audiências, solicitações/decisões/cancelamento, inclusão direta em amigos próximos, remoção de seguidores com perda de acesso, conversões public/private e rascunho preservado após alteração em outra sessão.
+- A edição de nota em franquia Completed envia somente score e mantém protegida a versão atual. O seletor de status continua dependente do endpoint pendente; a preparação desse cenário usa o ID retornado pelo seeder descartável.
+- Páginas revisadas em 320, 390, 768 e 1440 px, com nota visível no celular e foco restaurado ao fechar o editor pelo teclado. Capturas em temas claro e escuro usam somente conteúdo da API de teste, incluindo imagens ausentes.
+- Execução local nas portas isoladas 3089/8089, com `favespace_integration_browser_3089.sqlite`. O preview existente e o banco da aplicação foram preservados. Não houve alteração em PHP ou publicação do produto.
 
 ## Produção
 
