@@ -48,9 +48,16 @@ class SocialNotification extends DatabaseNotification
                     ->whereHas('reviewComment', fn ($comment) => $comment->visibleTo($viewer)))
                     ->orWhere(fn (Builder $lists) => $lists->where('social_kind', 'list_favorite')
                         ->whereHas('franchiseList', fn ($list) => $list->visibleTo($viewer)->where('visibility', '<>', 'private')))
-                    ->orWhere(fn (Builder $invites) => $invites->where('social_kind', 'close_friend_invitation')
-                        ->whereHas('closeFriendMembership', fn ($members) => $members->availableTo($viewer)->where('member_id', $viewer->id)->whereNull('accepted_at')));
+                    ->orWhere(fn (Builder $requests) => $requests->where('social_kind', 'follow_requested')
+                        ->whereHas('followRequest', fn ($pending) => $pending->availableTo($viewer)->where('target_id', $viewer->id)))
+                    ->orWhere(fn (Builder $accepted) => $accepted->where('social_kind', 'follow_accepted')
+                        ->whereExists(fn ($follows) => $follows->selectRaw('1')->from('follows')->whereColumn('follows.id', 'notifications.follow_id')->whereColumn('follows.following_id', 'notifications.actor_id')->where('follows.follower_id', $viewer->id)));
             });
+    }
+
+    public function followRequest(): BelongsTo
+    {
+        return $this->belongsTo(FollowRequest::class);
     }
 
     public function closeFriendMembership(): BelongsTo

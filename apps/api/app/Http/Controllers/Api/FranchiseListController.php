@@ -15,10 +15,12 @@ use App\Models\AnimeListReview;
 use App\Models\FranchiseList;
 use App\Models\FranchiseListReview;
 use App\Models\User;
+use App\Services\ContentVisibility;
 use App\Services\FranchiseListService;
 use App\Services\ReviewVersionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class FranchiseListController extends Controller
 {
@@ -146,7 +148,10 @@ class FranchiseListController extends Controller
     {
         $this->authorize('delete', $franchiseList);
 
-        $franchiseList->delete();
+        DB::transaction(function () use ($franchiseList): void {
+            ContentVisibility::lockOwner($franchiseList->user_id);
+            $franchiseList->delete();
+        });
 
         return response()->json([
             'message' => 'Franchise list entry deleted successfully.',
@@ -178,7 +183,7 @@ class FranchiseListController extends Controller
             abort(404);
         }
 
-        $review->update(['visibility' => ReviewVersionService::visibility($request->validated())]);
+        $review = $this->versions->setVisibility($franchiseList, $review, $request->validated());
 
         return response()->json(['data' => [
             'id' => $review->id,
@@ -212,7 +217,7 @@ class FranchiseListController extends Controller
             abort(404);
         }
 
-        $review->update(['visibility' => ReviewVersionService::visibility($request->validated())]);
+        $review = $this->versions->setVisibility($franchiseList, $review, $request->validated());
 
         return new AnimeListReviewResource($review->newQuery()->withVersionState()->findOrFail($review->id));
     }

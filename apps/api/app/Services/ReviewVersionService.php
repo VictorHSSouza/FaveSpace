@@ -26,15 +26,22 @@ class ReviewVersionService
         if (! $creating && array_key_exists('review', $data)) {
             abort_unless(array_key_exists('expected_review_id', $data) && ($data['expected_review_id'] === null ? null : (int) $data['expected_review_id']) === $publication->currentId(), 409, 'Review changed. Reload the list before saving.');
         }
+        $parent = $franchise ? $target : $target->franchiseList;
+        $owner = $parent->user;
+        ContentVisibility::validate($owner, $data['history_visibility'] ?? $publication->history_visibility, 'history_visibility');
         if (isset($data['history_visibility'])) {
             $publication->update(['history_visibility' => $data['history_visibility']]);
         }
         $visibility = self::visibility($data, 'review_visibility', 'review_is_public');
+        if ($visibility !== null) {
+            ContentVisibility::validate($owner, $visibility, 'review_visibility');
+        }
         $text = isset($data['review']) ? trim($data['review']) : '';
         if ($text !== '' && (! $current || $text !== $current->review)) {
-            $parent = $franchise ? $target : $target->franchiseList;
+            ContentVisibility::validate($owner, $visibility ?? $current?->visibility ?? $parent->visibility, 'review_visibility');
             $target->reviews()->create(['review' => $text, 'visibility' => $visibility ?? $current?->visibility ?? $parent->visibility]);
         } elseif ($current && $visibility !== null) {
+            ContentVisibility::validate($owner, $visibility, 'review_visibility');
             $current->update(['visibility' => $visibility]);
         }
     }
@@ -49,9 +56,25 @@ class ReviewVersionService
         }
     }
 
+    public function setVisibility(FranchiseList $list, FranchiseListReview|AnimeListReview $review, array $data): FranchiseListReview|AnimeListReview
+    {
+        return DB::transaction(function () use ($list, $review, $data) {
+            $owner = ContentVisibility::lockOwner($list->user_id);
+            FranchiseList::whereKey($list->id)->lockForUpdate()->firstOrFail();
+            ReviewPublication::whereKey($review->review_publication_id)->lockForUpdate()->firstOrFail();
+            $review = $review->newQuery()->whereKey($review->id)->lockForUpdate()->firstOrFail();
+            $visibility = self::visibility($data);
+            ContentVisibility::validate($owner, $visibility);
+            $review->update(['visibility' => $visibility]);
+
+            return $review->newQuery()->withVersionState()->findOrFail($review->id);
+        });
+    }
+
     public function delete(FranchiseList $list, FranchiseListReview|AnimeListReview $review): void
     {
         DB::transaction(function () use ($list, $review): void {
+            ContentVisibility::lockOwner($list->user_id);
             $locked = FranchiseList::whereKey($list->id)->lockForUpdate()->firstOrFail()->load('status');
             $publication = ReviewPublication::whereKey($review->review_publication_id)->lockForUpdate()->firstOrFail();
             if ($review instanceof FranchiseListReview && $publication->currentId() === $review->id && $locked->isCompleted()) {

@@ -5123,7 +5123,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged."
       },
       "put": {
         "operationId": "put_api_v1_profile_me",
@@ -5202,7 +5202,7 @@
             }
           }
         },
-        "description": " Verified email and active account required. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute."
+        "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged."
       }
     },
     "/api/v1/profile/{user}": {
@@ -5293,7 +5293,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged."
       }
     },
     "/api/v1/register": {
@@ -6370,9 +6370,27 @@
                 }
               }
             }
+          },
+          "202": {
+            "description": "Follow request pending approval. No profile/content access or follower counts granted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/FollowState"
+                    }
+                  }
+                }
+              }
+            }
           }
         },
-        "description": " Verified email and active account required. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute."
+        "description": "Public target: immediate follow (200). Private target: idempotent pending request (202). Response data.status is following/requested; data.follow_request_id is nullable."
       },
       "delete": {
         "operationId": "delete_api_v1_users_user_follow",
@@ -6461,7 +6479,7 @@
             }
           }
         },
-        "description": " Verified email and active account required. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute."
+        "description": "Idempotently unfollow or cancel the caller pending request. Effective follow removal also deletes its close-friend membership."
       }
     },
     "/api/v1/users/{user}/followers": {
@@ -7082,7 +7100,7 @@
           "Favorites"
         ],
         "summary": "Favorite a public catalog target",
-        "description": "List must be accessible and have visibility public, friends or close_friends. Private lists cannot be favorited. Original audience is rechecked on reads.",
+        "description": "Accessible public/followers/friends/close_friends lists may be favorited; private lists may not. Reads recheck original profile/content access.",
         "security": [
           {
             "bearerAuth": []
@@ -7199,7 +7217,7 @@
           "Favorites"
         ],
         "summary": "Remove a public catalog favorite",
-        "description": "List must be accessible and have visibility public, friends or close_friends. Private lists cannot be favorited. Original audience is rechecked on reads.",
+        "description": "Accessible public/followers/friends/close_friends lists may be favorited; private lists may not. Reads recheck original profile/content access.",
         "security": [
           {
             "bearerAuth": []
@@ -8861,7 +8879,7 @@
     },
     "/api/v1/users/{user}/close-friends": {
       "post": {
-        "summary": "Invite user to the caller's directional close-friend audience",
+        "summary": "Add an effective follower directly to the caller close-friend list",
         "tags": [
           "Close friends"
         ],
@@ -8902,7 +8920,8 @@
           "429": {
             "description": "Rate limit exceeded"
           }
-        }
+        },
+        "description": "Directional and idempotent, without invitation or notification. Returns 422 if the user does not effectively follow the caller. Unfollow/removal cascades to close membership."
       }
     },
     "/api/v1/me/close-friends": {
@@ -8971,9 +8990,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Success"
-          },
           "401": {
             "description": "Unauthenticated"
           },
@@ -8988,8 +9004,13 @@
           },
           "429": {
             "description": "Rate limit exceeded"
+          },
+          "410": {
+            "description": "Use direct close-friend membership management."
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Retired: close friends are now added directly from effective followers, without an invitation. Legacy queued invitations are suppressed."
       }
     },
     "/api/v1/close-friend-invitations/{membership}": {
@@ -9017,9 +9038,6 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Success"
-          },
           "401": {
             "description": "Unauthenticated"
           },
@@ -9034,6 +9052,9 @@
           },
           "429": {
             "description": "Rate limit exceeded"
+          },
+          "410": {
+            "description": "Use direct close-friend membership management."
           }
         },
         "requestBody": {
@@ -9057,7 +9078,9 @@
               }
             }
           }
-        }
+        },
+        "deprecated": true,
+        "description": "Retired: close friends are now added directly from effective followers, without an invitation. Legacy queued invitations are suppressed."
       }
     },
     "/api/v1/close-friends/{membership}": {
@@ -9096,6 +9119,172 @@
           },
           "404": {
             "description": "Unavailable or unauthorized reference"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        }
+      }
+    },
+    "/api/v1/me/follow-requests": {
+      "get": {
+        "summary": "List own pending follow requests",
+        "tags": [
+          "Follows"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "direction",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sent",
+                "received"
+              ],
+              "default": "received"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Email unverified or forbidden"
+          },
+          "404": {
+            "description": "Unavailable, closed or unauthorized reference"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "description": "25 items per page in creation/ID descending order. Pending requests grant no access and do not count as followers."
+      }
+    },
+    "/api/v1/follow-requests/{followRequest}": {
+      "patch": {
+        "summary": "Accept or decline a received follow request",
+        "tags": [
+          "Follows"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "followRequest",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Email unverified or forbidden"
+          },
+          "404": {
+            "description": "Unavailable, closed or unauthorized reference"
+          },
+          "422": {
+            "description": "Invalid input"
+          },
+          "429": {
+            "description": "Rate limit exceeded"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "decision"
+                ],
+                "properties": {
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "accepted",
+                      "declined"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "description": "Only the target may decide. Acceptance atomically creates the follow and closes the request. Closed references return 404."
+      }
+    },
+    "/api/v1/me/followers/{user}": {
+      "delete": {
+        "summary": "Remove a follower from the caller profile",
+        "tags": [
+          "Follows"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Unauthenticated"
+          },
+          "403": {
+            "description": "Email unverified or forbidden"
+          },
+          "404": {
+            "description": "Unavailable, closed or unauthorized reference"
           },
           "422": {
             "description": "Invalid input"
@@ -9159,6 +9348,9 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ProfileVisibility"
           }
         }
       },
@@ -9474,7 +9666,7 @@
             "description": "HTTP or HTTPS URL only."
           },
           "visibility": {
-            "$ref": "#/components/schemas/Visibility"
+            "$ref": "#/components/schemas/ProfileVisibility"
           }
         }
       },
@@ -10114,11 +10306,12 @@
         "type": "string",
         "enum": [
           "public",
+          "followers",
           "friends",
           "close_friends",
           "private"
         ],
-        "description": "Authenticated audience. Friends are mutual follows or accepted directional close-friend members. Parent profile/list audiences also apply."
+        "description": "Content audience. Public is allowed only for public profiles; followers only for private profiles. Friends requires reciprocal effective follows. Close friends must be effective followers added by the owner. Profile, parent and moderation gates also apply."
       },
       "ReviewVersion": {
         "type": "object",
@@ -10144,6 +10337,73 @@
           "is_public": {
             "type": "boolean",
             "deprecated": true
+          }
+        }
+      },
+      "ProfileVisibility": {
+        "type": "string",
+        "enum": [
+          "public",
+          "private"
+        ],
+        "default": "public",
+        "description": "Private profiles require effective approved follow relationships. Public/private transitions atomically convert public/followers audiences, including all versions and histories. Opening the profile also accepts pending follow requests."
+      },
+      "ProfileCard": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/ProfileVisibility"
+          },
+          "can_view_content": {
+            "type": "boolean"
+          },
+          "viewer_follows": {
+            "type": "boolean"
+          },
+          "follows_viewer": {
+            "type": "boolean"
+          },
+          "viewer_follow_requested": {
+            "type": "boolean"
+          },
+          "follow_request_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "viewer_is_close_friend": {
+            "type": "boolean"
+          }
+        },
+        "description": "Basic card is available outside the profile audience; bio, relationship lists and counters require profile access. Blocked/suspended profiles are unavailable."
+      },
+      "FollowState": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "following",
+              "requested"
+            ]
+          },
+          "follow_request_id": {
+            "type": "integer",
+            "nullable": true
           }
         }
       }

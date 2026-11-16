@@ -169,7 +169,7 @@ Todos os caminhos abaixo usam o prefixo `/api/v1` e exigem autenticação. Escri
 | --- | --- |
 | `POST/DELETE /anime/{anime}/favorite` | Favoritar/remover anime |
 | `POST/DELETE /anime/franchises/{franchise}/favorite` | Favoritar/remover franquia |
-| `POST/DELETE /anime/lists/{franchiseList}/favorite` | Favoritar/remover lista acessível public/friends/close_friends, inclusive para seu autor |
+| `POST/DELETE /anime/lists/{franchiseList}/favorite` | Favoritar/remover lista acessível public/followers/friends/close_friends, inclusive para seu autor |
 | `POST/DELETE /reviews/{kind}/{reviewId}/favorite` | Salvar/remover review privadamente; kind é franchise ou anime |
 | `POST/DELETE /comments/{comment}/favorite` | Salvar/remover comentário privadamente |
 | `GET /me/favorites/catalog` | Favoritos próprios, filtro type=anime, franchise ou list |
@@ -198,7 +198,7 @@ Aliases históricos e nomes completos dos três models conhecidos são convertid
 
 Exclusões diretas no banco também removem comentários, respostas, interações e favoritos dependentes. Denúncias usam SET NULL para alvo, denunciante e moderador: motivo, status e identificação histórica permanecem, sem cópia automática do texto. O contrato de moderação mantém `target_type` e `target_id` históricos, com `target=null` quando o conteúdo deixa de existir.
 
-**As migrations anteriores foram aplicadas pelo usuário. As duas migrations de 12/11/2026 continuam como etapa operacional separada.** Os testes não executam essa atualização. Para realizá-la posteriormente, faça backup verificável, suspenda escritas HTTP e workers, revise o diagnóstico dos dados antigos e execute `php artisan migrate` (com `--force` no ambiente de produção), sem reset/fresh. Reinicie os processos após confirmar o resultado. A conversão obtém locks no PostgreSQL; a pausa de escritores evita corrida com exclusões/novos registros durante a atualização.
+**As migrations até 12/11/2026 foram aplicadas pelo usuário. A migration nova de 16/11/2026 permanece como aplicação operacional separada.** Os testes não executam essa atualização. Para realizá-la posteriormente, faça backup verificável, suspenda escritas HTTP e workers, revise o diagnóstico dos dados antigos e execute `php artisan migrate` (com `--force` no ambiente de produção), sem reset/fresh. Reinicie os processos após confirmar o resultado. A conversão obtém locks no PostgreSQL; a pausa de escritores evita corrida com exclusões/novos registros durante a atualização.
 
 O rollback da conversão é recusado por segurança; use correção por nova migration ou restauração de backup verificado. O rollback de favoritos/pastas também é recusado se houver dados. Não utilize `migrate:fresh` no banco utilizado pela aplicação.
 
@@ -241,35 +241,61 @@ Decisões sobre denúncias exigem reason. Alterações de status e ocultação d
 As migrations de 10/11/2026 adicionam referências de notificações, suspended_at e moderation_events e já foram aplicadas pelo usuário. Para futuras migrations, a aplicação ao banco da aplicação exige operação separada, com backup verificado e parada coordenada dos workers. O rollback é recusado quando descartaria auditoria, referências sociais ou suspensões ativas. Os testes usam SQLite em memória e schemas PostgreSQL temporários.
 
 
-## Preparação do backend — audiências e reviews
+## Perfis e cinco audiências de conteúdo
 
-`visibility` aceita `public`, `friends`, `close_friends` e `private`. Public exige autenticação e permissões. Friends admite follows recíprocos ou integrantes aceitos da lista de amigos próximos do autor. Close friends admite somente integrantes aceitos; private admite somente o dono. Suspensão, bloqueios, moderação, provider e restrição de conteúdo adulto continuam sendo aplicados.
+O perfil aceita apenas `public` ou `private`. Perfis públicos podem ser seguidos imediatamente; perfis privados exigem solicitação e aceite. Novos perfis começam públicos. Seguir exige autenticação, e-mail verificado e os limites sociais existentes.
 
-Amigos próximos são direcionais: se A convida B e B aceita, B entra na audiência de A. Isso não inclui A na audiência de B e não cria follow. As associações e os convites são privados; uma pessoa pode sair da audiência, e seu proprietário pode removê-la. Bloqueio remove follows e associações nos dois sentidos; desbloqueio não restaura esses vínculos. Suspensão preserva as associações, mas desabilita o acesso até reativação.
+Listas, versões de reviews, históricos de reviews e vídeos usam:
 
-A audiência do perfil limita listas, reviews e vídeos. A audiência da lista limita suas reviews. Cada versão pode restringir ainda mais o acesso. A leitura de versões históricas também exige a audiência `history_visibility`; a atual não depende dessa configuração. As condições são intersectadas, sem sobrescrever as preferências dos filhos. Comentários e reações seguem a audiência da review, inclusive quando seu autor tem perfil restrito. Fora da audiência do perfil, o cartão básico mostra nome, username, avatar e estado do relacionamento, omitindo bio, contadores e conteúdo. Bloqueios e suspensão tornam o perfil indisponível.
+| visibility | Quem acessa | Perfil permitido |
+| --- | --- | --- |
+| public | Usuários autenticados com as permissões necessárias | Público |
+| followers | Seguidores efetivos aprovados | Privado |
+| friends | Follows recíprocos | Ambos |
+| close_friends | Seguidores incluídos diretamente pelo proprietário | Ambos |
+| private | Somente o proprietário | Ambos |
 
-`is_public` e `review_is_public` permanecem como aliases legados para public/private. Sua combinação conflitante com visibility/review_visibility retorna 422. As respostas derivam `is_public` da audiência armazenada; esse booleano não substitui a avaliação do acesso efetivo. Perfis antigos permanecem public; os demais registros preservam seus valores anteriores. Novas listas/vídeos começam private.
+O perfil privado é um requisito adicional de acesso: pedidos pendentes não permitem ler conteúdo, não entram nas contagens e não criam reciprocidade. Amigos próximos não substituem reciprocidade para friends. Comentários e reações herdam o acesso da review, inclusive se seu autor tiver perfil privado. Bloqueio, suspensão, moderação, provider e restrição de conteúdo adulto continuam sendo aplicados.
 
-### Convites
+Fora da audiência do perfil, o cartão básico expõe identidade, visibility, can_view_content, viewer_follows, follows_viewer, viewer_follow_requested, follow_request_id e viewer_is_close_friend. Bio, contadores e listas de relacionamentos exigem acesso ao perfil. Bloqueio e suspensão tornam o perfil indisponível.
 
-Todos os caminhos abaixo recebem o prefixo `/api/v1`. Escritas exigem e-mail verificado e o limite social compartilhado.
+### Seguir e administrar seguidores
+
+Todos os caminhos abaixo recebem `/api/v1`:
 
 | Método e caminho | Uso |
 | --- | --- |
-| POST `/users/{user}/close-friends` | Convidar para a própria audiência; repetição não duplica convite/notificação |
-| GET `/me/close-friends` | Integrantes aceitos da própria audiência |
-| GET `/me/close-friend-invitations?direction=sent\|received` | Convites pendentes; padrão received |
-| PATCH `/close-friend-invitations/{membership}` | Destinatário envia `decision=accepted` ou `declined` |
-| DELETE `/close-friends/{membership}` | Participante cancela, remove ou sai |
+| POST `/users/{user}/follow` | Follow imediato (200) ou pedido pendente (202) |
+| DELETE `/users/{user}/follow` | Deixar de seguir ou cancelar pedido próprio |
+| GET `/me/follow-requests?direction=sent\|received` | Pedidos próprios pendentes; padrão received |
+| PATCH `/follow-requests/{followRequest}` | Destinatário envia decision=accepted ou declined |
+| DELETE `/me/followers/{user}` | Remover um seguidor da própria conta |
+| POST `/users/{user}/close-friends` | Incluir um seguidor efetivo na própria lista de amigos próximos |
+| GET `/me/close-friends` | Listar integrantes da própria lista |
+| DELETE `/close-friends/{membership}` | Participante remove a associação |
 
-As coleções retornam 25 itens por página em criação e ID decrescentes. A notificação interna do convite fica acessível enquanto o convite estiver pendente e disponível. Aceitar concede acesso apenas no sentido proprietário → integrante.
+O POST de follow mantém message e acrescenta data.status=following/requested e data.follow_request_id (null para vínculo efetivo). Repetições não duplicam pedidos, vínculos ou notificações. Somente o destinatário decide um pedido, e decisões sobre pedidos já encerrados retornam 404. As novas coleções têm 25 itens por página em criação e ID decrescentes.
 
-Favoritos de listas e compartilhamentos admitem alvos acessíveis friends/close_friends e mantêm a audiência original. Listas private não recebem favorito público, e conteúdo efetivamente privado não pode ser compartilhado. Salvar textos continua privado. As referências persistem após perda de acesso, mas ficam fora dos resultados e totais; o próprio usuário ainda pode removê-las por ID.
+Solicitações e aceites geram notificações internas revalidadas na entrega e leitura. As referências usam SET NULL e preservam o JSON histórico. Ao encerrar um pedido, sua notificação pendente deixa de aparecer.
+
+Amigos próximos são direcionais e incluídos sem convite, aceite adicional ou notificação de inclusão. O vínculo exige um follow efetivo, garantido por FK com cascata: deixar de seguir ou remover o seguidor também remove a marcação. Os antigos GET `/me/close-friend-invitations` e PATCH `/close-friend-invitations/{membership}` retornam 410; mensagens legadas da fila não emitem convites. Bloqueios apagam follows, pedidos e associações nos dois sentidos. Desbloquear não os restaura. Suspensão preserva vínculos e impede acesso até reativação.
+
+### Alterar a privacidade do perfil
+
+A alteração usa o PUT existente em `/profile/me` e ocorre na mesma transação das conversões:
+
+- Public → private: manter seguidores atuais e converter public para followers em listas, vídeos, todas as versões e configurações dos históricos.
+- Private → public: aceitar pedidos pendentes e converter followers para public nesses mesmos registros.
+
+Friends, close_friends e private permanecem inalterados. As conversões preservam IDs, textos, timestamps de conteúdo, interações, versão atual e ocultações administrativas; não criam novas versões de review. As escritas de perfil, conteúdo e relacionamentos usam locks compatíveis. Uma falha reverte a transição inteira.
+
+A API rejeita com 422 public em perfil privado, followers em perfil público e audiências relacionais em vídeos legados sem proprietário. is_public e review_is_public continuam como aliases public/private, com rejeição de conflitos; as demais audiências exigem visibility/review_visibility explícitos. Novas listas e vídeos começam private.
+
+Favoritos, compartilhamentos, textos salvos, históricos e notificações reavaliam os acessos antes de paginar e contar. Conteúdo followers também pode receber as interações permitidas. Listas private não recebem favorito público, e conteúdo efetivamente private não é compartilhável. A remoção própria por ID permanece disponível quando uma referência fica inacessível.
 
 ### Formulário da lista e versões
 
-Use `PATCH /anime/lists/{franchiseList}` ou `PATCH /anime/lists/{franchiseList}/seasons/{animeList}` para gravar nota, status e review juntos. O PUT antigo da lista é um alias de compatibilidade. Não há endpoint PUT de review nem endpoint independente para escrever seu texto.
+Use `PATCH /anime/lists/{franchiseList}` ou `PATCH /anime/lists/{franchiseList}/seasons/{animeList}` para gravar nota, status e review juntos. O PUT antigo da lista é um alias de compatibilidade. Não há endpoint PUT de review nem escrita independente de seu texto.
 
 ```json
 {
@@ -281,15 +307,21 @@ Use `PATCH /anime/lists/{franchiseList}` ou `PATCH /anime/lists/{franchiseList}/
 }
 ```
 
-O exemplo de status_id deve ser substituído pelo ID real de Completed. Todos os campos são validados e gravados na mesma transação. Texto diferente cria outra versão, preservando comentários, interações e denúncias na anterior. Texto idêntico, nota, status ou audiência não criam versões. Texto omitido, null ou vazio não remove a review; a exclusão continua explícita. Sempre que enviar review em uma atualização, envie expected_review_id, com null se não houver versão atual. Conflitos retornam 409 e exigem recarregar a lista.
+Substitua status_id pelo ID real do status pretendido. A gravação é transacional. Texto diferente cria versão; texto idêntico, nota, status ou audiência não criam outra. Texto omitido/null/vazio não remove a review. Sempre que enviar review em uma atualização, envie expected_review_id, com null se não houver versão atual; conflitos retornam 409.
 
-A primeira versão herda a audiência da lista; as seguintes herdam a anterior, salvo escolha explícita. history_visibility pode ser atualizado no mesmo PATCH. Histórico novo herda a audiência inicial da lista; os históricos convertidos começam public, mantendo as restrições individuais antigas. As respostas incluem review_publication_id, version_number e is_current. Feed e resumos usam somente a versão atual acessível, sem escolher uma versão antiga quando a atual estiver privada/oculta.
+A primeira versão herda a audiência da lista; as seguintes herdam a anterior, salvo escolha explícita. history_visibility pode mudar no mesmo PATCH e usa as cinco audiências, respeitando o perfil. As respostas incluem review_publication_id, version_number e is_current. Feed e resumos usam somente a versão atual acessível, sem selecionar uma antiga quando a atual estiver restrita ou oculta.
 
-O PATCH existente em `/anime/lists/{franchiseList}/reviews/{review}` e seu equivalente de temporada altera somente a audiência da versão (`visibility`, com `is_public` como alias legado). `/reviews/{kind}/{reviewId}` continua lendo/interagindo com uma versão específica. O histórico completo é paginado nos caminhos existentes e revalida a audiência também nas leituras diretas.
+Os PATCHes existentes das versões alteram somente a audiência. `/reviews/{kind}/{reviewId}` lê/interage com uma versão específica. O histórico completo é paginado e sua audiência também é exigida nas URLs diretas das versões antigas.
 
-Criar ou selecionar explicitamente Completed em uma lista de franquia exige review preenchida após aplicar o formulário. Temporadas têm review opcional. Listas antigas concluídas sem review retornam needs_review=true e permitem editar outros campos. Excluir a atual de uma franquia Completed retorna 422; em outros casos, a exclusão deixa a publicação sem versão atual e preserva as antigas, sem promover outra silenciosamente.
+Criar ou selecionar explicitamente Completed em uma franquia exige review preenchida; temporadas têm review opcional. Legado concluído sem review retorna needs_review=true e permite editar outros campos. Excluir a versão atual de uma franquia Completed retorna 422. Outros casos deixam a publicação sem versão atual, sem promover uma antiga.
 
-As migrations `2026_11_12_175747_add_audiences_and_close_friends` e `2026_11_12_175749_create_review_publications` preservam os registros existentes e instalam FKs, unicidade e restrições em SQLite/PostgreSQL. O banco rejeita audiência inválida, autoassociação e versão vinculada à publicação/lista errada. Rollback destrutivo é recusado. A aplicação ao banco da aplicação exige backup verificado, pausa de escritores/workers, `php artisan migrate --no-interaction` e reinício coordenado; não executar reset/fresh.
+### Conversão dos dados existentes
+
+A migration de 16/11/2026 preserva public nos perfis públicos e transforma os demais em private. Follows de perfis públicos continuam efetivos. Nos perfis antigos friends, preserva os seguidores anteriormente elegíveis por reciprocidade ou associação aceita; nos antigos close_friends, apenas seguidores com associação aceita. Nos antigos private, os follows viram pedidos pendentes. Outros follows sem acesso anterior também viram pedidos, preservando participantes e data de origem. Nenhum vínculo de follow é criado a partir de uma marcação antiga.
+
+As associações antigas de amigos próximos só permanecem se aceitas e ligadas a follow efetivo preservado. As demais são encerradas, anulando referências das notificações sem apagar seu JSON. As quantidades convertidas são registradas no log da migration. Conteúdo public dos perfis convertidos para private passa a followers, incluindo todas as versões e históricos.
+
+SQLite reconstrói as tabelas de audiência preservando FKs, índices, triggers e sequências de IDs; PostgreSQL adapta as restrições em transação com locks. Ambos garantem enum, unicidade, referências e cascatas. O rollback destrutivo é recusado. Aplicação ao banco da aplicação permanece uma operação separada: backup verificável, pausa dos escritores/workers, migrate sem reset e reinício coordenado. As migrations anteriores permanecem intactas.
 
 ## Mailpit e validação de integração
 
@@ -323,7 +355,7 @@ O CI SQLite também executa a integração SMTP. O CI PostgreSQL inclui convers�
 
 ### Coleção Postman com dados descartáveis
 
-A coleção está em `tests/Fixtures/backend.postman_collection.json`. Ela testa Bearer tokens, o formulário completo, convites, perda de acesso e sessão Sanctum com cookies/CSRF. Execute em um terminal exclusivo configurado para um SQLite novo; o seeder recusa outros ambientes/caminhos:
+A coleção está em `tests/Fixtures/backend.postman_collection.json`. Ela testa Bearer tokens, o formulário completo, aprovação de follows, perda de acesso e sessão Sanctum com cookies/CSRF. Execute em um terminal exclusivo configurado para um SQLite novo; o seeder recusa outros ambientes/caminhos:
 
 ```powershell
 $env:APP_ENV='testing'
@@ -343,10 +375,10 @@ $env:APP_ENV='local'
 php artisan serve --host=127.0.0.1 --port=8099 --no-reload
 ```
 
-O seeder imprime list_id, member_id e completed_status_id. Use esses valores em outro terminal na mesma pasta:
+O seeder imprime owner_id, list_id, member_id e completed_status_id. Use esses valores em outro terminal na mesma pasta:
 
 ```powershell
-postman collection run tests/Fixtures/backend.postman_collection.json --env-var 'base_url=http://127.0.0.1:8099' --env-var 'list_id=1' --env-var 'member_id=2' --env-var 'completed_status_id=2' --bail --no-report-events --reporters cli
+postman collection run tests/Fixtures/backend.postman_collection.json --env-var 'base_url=http://127.0.0.1:8099' --env-var 'owner_id=1' --env-var 'list_id=1' --env-var 'member_id=2' --env-var 'completed_status_id=2' --bail --no-report-events --reporters cli
 ```
 
 Os IDs acima são exemplos; substitua pelos impressos. Cada execução da coleção exige fixtures novos. APP_ENV=local no servidor permite testar a proteção CSRF real, enquanto o seeder exige testing. Credenciais de teste estão limitadas a essa base descartável. Encerre o servidor ao terminar. As migrations e os seeds desse procedimento não usam o banco da aplicação.
