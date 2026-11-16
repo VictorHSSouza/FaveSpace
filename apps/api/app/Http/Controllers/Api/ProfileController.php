@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserProfileResource;
 use App\Models\User;
+use App\Services\ProfilePrivacyService;
 use Illuminate\Http\Request;
 
 class ProfileController extends Controller
@@ -25,10 +26,10 @@ class ProfileController extends Controller
         return new UserProfileResource($user);
     }
 
-    public function update(UpdateProfileRequest $request)
+    public function update(UpdateProfileRequest $request, ProfilePrivacyService $privacy)
     {
         $user = $request->user();
-        $user->update($request->validated());
+        $user = $privacy->update($user, $request->validated());
         $user = User::withAudienceState($request->user())->withCount(['followers', 'following'])->findOrFail($user->id);
 
         return new UserProfileResource($user);

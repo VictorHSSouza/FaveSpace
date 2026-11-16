@@ -35,7 +35,7 @@ trait ValidatesVisibility
                     }
                 }
             }
-            if ($this->route('animeVideo') instanceof AnimeVideo && $this->route('animeVideo')->user_id === null && in_array($this->input('visibility'), ['friends', 'close_friends'], true)) {
+            if ($this->route('animeVideo') instanceof AnimeVideo && $this->route('animeVideo')->user_id === null && in_array($this->input('visibility'), ['followers', 'friends', 'close_friends'], true)) {
                 $validator->errors()->add('visibility', 'Relationship audiences require an owner.');
             }
         }];

@@ -9,9 +9,11 @@ use App\Http\Resources\AnimeVideoResource;
 use App\Models\AnimeVideo;
 use App\Models\AnimeVideoSource;
 use App\Models\AnimeVideoType;
+use App\Services\ContentVisibility;
 use App\Services\FranchiseService;
 use App\Services\ReviewVersionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class AnimeVideoController extends Controller
 {
@@ -109,17 +111,23 @@ class AnimeVideoController extends Controller
 
     public function store(StoreAnimeVideoRequest $request)
     {
-        $video = AnimeVideo::create([
-            'user_id' => $request->user()->id,
-            'franchise_id' => (int) $request->input('franchise_id'),
-            'anime_video_type_id' => (int) $request->input('anime_video_type_id'),
-            'anime_video_source_id' => (int) $request->input('anime_video_source_id'),
-            'title' => $request->input('title'),
-            'description' => $request->input('description'),
-            'url' => $request->input('url'),
-            'thumbnail_url' => $request->input('thumbnail_url'),
-            'visibility' => ReviewVersionService::visibility($request->validated(), default: 'private'),
-        ])->load(['type', 'source', 'user']);
+        $video = DB::transaction(function () use ($request) {
+            $owner = ContentVisibility::lockOwner($request->user()->id);
+            $visibility = ReviewVersionService::visibility($request->validated(), default: 'private');
+            ContentVisibility::validate($owner, $visibility);
+
+            return AnimeVideo::create([
+                'user_id' => $request->user()->id,
+                'franchise_id' => (int) $request->input('franchise_id'),
+                'anime_video_type_id' => (int) $request->input('anime_video_type_id'),
+                'anime_video_source_id' => (int) $request->input('anime_video_source_id'),
+                'title' => $request->input('title'),
+                'description' => $request->input('description'),
+                'url' => $request->input('url'),
+                'thumbnail_url' => $request->input('thumbnail_url'),
+                'visibility' => $visibility,
+            ])->load(['type', 'source', 'user']);
+        });
 
         return (new AnimeVideoResource($video))
             ->response()
@@ -151,8 +159,14 @@ class AnimeVideoController extends Controller
             $data['visibility'] = $visibility;
         }
 
-        $animeVideo->update($data);
-        $animeVideo->load(['type', 'source', 'user']);
+        $animeVideo = DB::transaction(function () use ($animeVideo, $data) {
+            $owner = ContentVisibility::lockOwner($animeVideo->user_id);
+            $video = AnimeVideo::whereKey($animeVideo->id)->lockForUpdate()->firstOrFail();
+            ContentVisibility::validate($owner, $data['visibility'] ?? $video->visibility);
+            $video->update($data);
+
+            return $video->load(['type', 'source', 'user']);
+        });
 
         return new AnimeVideoResource($animeVideo);
     }
@@ -161,7 +175,10 @@ class AnimeVideoController extends Controller
     {
         $this->authorize('delete', $animeVideo);
 
-        $animeVideo->delete();
+        DB::transaction(function () use ($animeVideo): void {
+            ContentVisibility::lockOwner($animeVideo->user_id);
+            $animeVideo->delete();
+        });
 
         return response()->json([
             'message' => 'Video deleted successfully.',

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AnimeVideo;
 use App\Models\CloseFriendMembership;
+use App\Models\FollowRequest;
 use App\Models\FranchiseList;
 use App\Models\User;
 use App\Notifications\ReviewActivity;
@@ -33,8 +34,8 @@ class AudiencePrivacyTest extends TestCase
             'friends mutual' => ['friends', 'mutual', true],
             'close mutual is insufficient' => ['close_friends', 'mutual', false],
             'close pending' => ['close_friends', 'pending', false],
-            'close accepted without follows' => ['close_friends', 'close', true],
-            'friends includes close' => ['friends', 'close', true],
+            'close includes effective follow' => ['close_friends', 'close', true],
+            'close does not replace reciprocity' => ['friends', 'close', false],
             'private excludes close' => ['private', 'close', false],
         ];
     }
@@ -54,8 +55,11 @@ class AudiencePrivacyTest extends TestCase
         if ($relationship === 'mutual') {
             $owner->following()->attach($viewer->id);
         }
-        if (in_array($relationship, ['pending', 'close'], true)) {
-            CloseFriendMembership::create(['owner_id' => $owner->id, 'member_id' => $viewer->id, 'accepted_at' => $relationship === 'close' ? now() : null]);
+        if ($relationship === 'close') {
+            CloseFriendMembership::factory()->create(['owner_id' => $owner->id, 'member_id' => $viewer->id]);
+        }
+        if ($relationship === 'pending') {
+            FollowRequest::create(['requester_id' => $viewer->id, 'target_id' => $owner->id]);
         }
         $this->actingAs($viewer, 'sanctum');
         $this->getJson("/api/v1/anime/lists/{$list->id}")->assertStatus($allowed ? 200 : 403);
@@ -87,9 +91,9 @@ class AudiencePrivacyTest extends TestCase
         $owner->assignRole('user');
         $viewer = User::factory()->create();
         $viewer->assignRole('user');
-        $list = FranchiseList::factory()->create(['user_id' => $owner->id, 'visibility' => 'friends']);
-        $review = $list->reviews()->create(['review' => 'Friends review', 'visibility' => 'friends']);
-        $membership = CloseFriendMembership::create(['owner_id' => $owner->id, 'member_id' => $viewer->id, 'accepted_at' => now()]);
+        $list = FranchiseList::factory()->create(['user_id' => $owner->id, 'visibility' => 'close_friends']);
+        $review = $list->reviews()->create(['review' => 'Friends review', 'visibility' => 'close_friends']);
+        $membership = CloseFriendMembership::factory()->create(['owner_id' => $owner->id, 'member_id' => $viewer->id, 'accepted_at' => now()]);
         $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/anime/lists/{$list->id}/favorite")->assertOk();
         $this->postJson("/api/v1/reviews/franchise/{$review->id}/share")->assertOk();
         $favorite = $this->postJson("/api/v1/reviews/franchise/{$review->id}/favorite")->assertOk()->json('data.favorite_id');
@@ -118,15 +122,15 @@ class AudiencePrivacyTest extends TestCase
         $owner->assignRole('user');
         $viewer = User::factory()->create();
         $viewer->assignRole('user');
-        $list = FranchiseList::factory()->create(['user_id' => $owner->id, 'visibility' => 'friends']);
-        $review = $list->reviews()->create(['review' => 'Restricted', 'visibility' => 'friends']);
+        $list = FranchiseList::factory()->create(['user_id' => $owner->id, 'visibility' => 'close_friends']);
+        $review = $list->reviews()->create(['review' => 'Restricted', 'visibility' => 'close_friends']);
         $membership = CloseFriendMembership::factory()->accepted()->create(['owner_id' => $owner->id, 'member_id' => $viewer->id]);
         $viewer->notifyNow(new ReviewActivity('franchise', $review->id, $owner->id, 'like'));
         $notification = $viewer->notifications()->first();
         $this->actingAs($viewer, 'sanctum')->getJson('/api/v1/notifications')->assertOk()->assertJsonPath('total', 1);
         $owner->update(['visibility' => 'private']);
-        $this->getJson('/api/v1/notifications')->assertJsonPath('total', 0);
-        $this->patchJson('/api/v1/notifications/'.$notification->id)->assertNotFound();
+        $this->getJson('/api/v1/notifications')->assertJsonPath('total', 1);
+        $this->patchJson('/api/v1/notifications/'.$notification->id)->assertOk();
         $owner->update(['visibility' => 'public']);
         $owner->forceFill(['suspended_at' => now()])->save();
         $this->getJson('/api/v1/notifications')->assertJsonPath('total', 0);
@@ -153,8 +157,9 @@ class AudiencePrivacyTest extends TestCase
         $this->getJson("/api/v1/anime/lists/{$list->id}")->assertForbidden();
         CloseFriendMembership::factory()->accepted()->create(['owner_id' => $owner->id, 'member_id' => $viewer->id]);
         $owner->following()->detach($viewer->id);
-        $viewer->following()->detach($owner->id);
         $this->getJson("/api/v1/anime/lists/{$list->id}")->assertOk();
+        $viewer->following()->detach($owner->id);
+        $this->getJson("/api/v1/anime/lists/{$list->id}")->assertForbidden();
     }
 
     public function test_list_and_profile_collections_do_not_add_queries_per_item(): void
@@ -163,13 +168,13 @@ class AudiencePrivacyTest extends TestCase
         $viewer = User::factory()->create();
         $viewer->assignRole('user');
         CloseFriendMembership::factory()->accepted()->create(['owner_id' => $owner->id, 'member_id' => $viewer->id]);
-        FranchiseList::factory()->create(['user_id' => $owner->id, 'visibility' => 'friends']);
+        FranchiseList::factory()->create(['user_id' => $owner->id, 'visibility' => 'close_friends']);
         $this->actingAs($viewer, 'sanctum')->getJson("/api/v1/anime/users/{$owner->id}/lists")->assertOk();
         DB::enableQueryLog();
         DB::flushQueryLog();
         $this->getJson("/api/v1/anime/users/{$owner->id}/lists")->assertOk();
         $one = count(DB::getQueryLog());
-        FranchiseList::factory()->count(5)->create(['user_id' => $owner->id, 'visibility' => 'friends']);
+        FranchiseList::factory()->count(5)->create(['user_id' => $owner->id, 'visibility' => 'close_friends']);
         DB::flushQueryLog();
         $this->getJson("/api/v1/anime/users/{$owner->id}/lists")->assertOk()->assertJsonPath('meta.total', 6);
         $many = count(DB::getQueryLog());

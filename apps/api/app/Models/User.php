@@ -63,7 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function scopeAudienceVisibleTo(Builder $query, User $viewer): Builder
     {
-        return AudienceAccess::constrain($query->active()->whereNotIn($query->qualifyColumn('id'), $viewer->blockedUserIds()), $viewer, $query->qualifyColumn('visibility'), $query->qualifyColumn('id'));
+        return AudienceAccess::profile($query->active()->whereNotIn($query->qualifyColumn('id'), $viewer->blockedUserIds()), $viewer, $query->qualifyColumn('visibility'), $query->qualifyColumn('id'));
     }
 
     public function scopeWithAudienceState(Builder $query, User $viewer): Builder
@@ -71,13 +71,19 @@ class User extends Authenticatable implements MustVerifyEmail
         $access = self::query()->from('users as audience_profiles')->selectRaw('1')
             ->whereColumn('audience_profiles.id', 'users.id')->whereNull('audience_profiles.suspended_at')
             ->whereNotIn('audience_profiles.id', $viewer->blockedUserIds());
-        AudienceAccess::constrain($access, $viewer, 'audience_profiles.visibility', 'audience_profiles.id');
+        AudienceAccess::profile($access, $viewer, 'audience_profiles.visibility', 'audience_profiles.id');
 
         return $query->addSelect('users.*')->selectSub($access->limit(1), 'viewer_can_view_content')->withExists([
             'followers as viewer_follows' => fn ($users) => $users->where('users.id', $viewer->id),
             'following as follows_viewer' => fn ($users) => $users->where('users.id', $viewer->id),
-            'closeFriendMemberships as viewer_is_close_friend' => fn ($members) => $members->where('member_id', $viewer->id)->whereNotNull('accepted_at'),
-        ]);
+            'closeFriendMemberships as viewer_is_close_friend' => fn ($members) => $members->where('member_id', $viewer->id),
+        ])->withExists(['followRequests as viewer_follow_requested' => fn ($requests) => $requests->where('requester_id', $viewer->id)])
+            ->withMax(['followRequests as follow_request_id' => fn ($requests) => $requests->where('requester_id', $viewer->id)], 'id');
+    }
+
+    public function followRequests(): HasMany
+    {
+        return $this->hasMany(FollowRequest::class, 'target_id');
     }
 
     public function scopeActive(Builder $query): Builder

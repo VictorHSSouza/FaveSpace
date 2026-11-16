@@ -2,8 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Models\CloseFriendMembership;
-use App\Models\User;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Notification;
@@ -24,8 +22,7 @@ class CloseFriendInvited extends Notification implements ShouldQueue
 
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        return User::active()->whereKey($notifiable->id)->exists()
-            && CloseFriendMembership::availableTo($notifiable)->whereKey($this->membershipId)->where('member_id', $notifiable->id)->whereNull('accepted_at')->exists();
+        return false;
     }
 
     public function toArray(object $notifiable): array

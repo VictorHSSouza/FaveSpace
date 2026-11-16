@@ -109,7 +109,7 @@ class ReviewInteractionController extends Controller
         $review = $this->access->resolve($request->user(), $kind, $reviewId);
         if ($action === ReviewInteractionKind::Share) {
             $list = $this->access->ownerList($review);
-            abort_if($review->visibility === 'private' || $list->visibility === 'private' || $list->user->visibility === 'private', 403);
+            abort_if($review->visibility === 'private' || $list->visibility === 'private', 403);
         }
         $record = $review->interactions()->firstOrCreate(['user_id' => $request->user()->id, 'kind' => $interaction]);
         if ($action === ReviewInteractionKind::Favorite) {

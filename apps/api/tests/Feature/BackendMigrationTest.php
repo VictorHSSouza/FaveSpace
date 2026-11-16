@@ -75,6 +75,7 @@ class BackendMigrationTest extends TestCase
             $this->assertDatabaseHas('review_comments', ['id' => $comment, 'franchise_list_review_id' => $old]);
             $this->assertDatabaseHas('review_interactions', ['id' => $interaction, 'franchise_list_review_id' => $old]);
             $this->assertDatabaseHas('users', ['id' => $ownerId, 'visibility' => 'public']);
+            (require database_path('migrations/2026_11_16_114125_separate_profile_privacy_and_add_follower_audiences.php'))->up();
             $this->seed(RolesAndPermissionsSeeder::class);
             config(['services.anime.provider' => 'jikan']);
             $viewer = User::factory()->create();
@@ -82,8 +83,9 @@ class BackendMigrationTest extends TestCase
             $owner = User::findOrFail($ownerId);
             $owner->assignRole('user');
             $this->actingAs($viewer, 'sanctum')->getJson("/api/v1/reviews/franchise/{$old}")->assertOk();
+            $viewer->following()->attach($owner->id);
             $id = $this->actingAs($owner, 'sanctum')->postJson("/api/v1/users/{$viewer->id}/close-friends")->assertCreated()->json('data.id');
-            $this->actingAs($viewer, 'sanctum')->patchJson("/api/v1/close-friend-invitations/{$id}", ['decision' => 'accepted'])->assertOk();
+            $this->actingAs($viewer, 'sanctum')->getJson('/api/v1/me/close-friend-invitations')->assertStatus(410);
             $this->actingAs($owner, 'sanctum')->patchJson("/api/v1/anime/lists/{$listId}", ['visibility' => 'close_friends', 'review' => 'New close version', 'review_visibility' => 'close_friends', 'expected_review_id' => $current])->assertOk()->assertJsonPath('data.reviews.0.version_number', 3);
             $this->actingAs($viewer, 'sanctum')->getJson("/api/v1/anime/lists/{$listId}")->assertOk();
             if ($driver === 'pgsql') {

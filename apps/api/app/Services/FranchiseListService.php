@@ -16,6 +16,8 @@ class FranchiseListService
     public function create(array $data, int $userId): FranchiseList
     {
         return DB::transaction(function () use ($data, $userId) {
+            $owner = ContentVisibility::lockOwner($userId);
+            ContentVisibility::validate($owner, ReviewVersionService::visibility($data, default: 'private'));
             $list = FranchiseList::create([
                 ...collect($data)->only(['franchise_id', 'status_id', 'progress', 'score', 'favorite'])->all(),
                 'user_id' => $userId,
@@ -37,12 +39,14 @@ class FranchiseListService
     public function update(FranchiseList $list, array $data): FranchiseList
     {
         return DB::transaction(function () use ($list, $data) {
+            $owner = ContentVisibility::lockOwner($list->user_id);
             $list = FranchiseList::whereKey($list->id)->lockForUpdate()->firstOrFail();
             $previousScore = $list->score;
             $list->fill(collect($data)->only(['status_id', 'progress', 'score', 'favorite'])->all());
             if (($visibility = ReviewVersionService::visibility($data)) !== null) {
                 $list->visibility = $visibility;
             }
+            ContentVisibility::validate($owner, $list->visibility);
             $list->save();
             $list->load('status');
             $this->versions->apply($list, $data);
@@ -66,6 +70,7 @@ class FranchiseListService
         abort_unless($season->franchise_list_id === $list->id, 404);
 
         return DB::transaction(function () use ($list, $season, $data) {
+            ContentVisibility::lockOwner($list->user_id);
             $list = FranchiseList::whereKey($list->id)->lockForUpdate()->firstOrFail()->load('status');
             $season = AnimeList::whereKey($season->id)->lockForUpdate()->firstOrFail();
             if ($list->isCompleted() && array_key_exists('status_id', $data)) {

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CloseFriendMembership;
+use App\Models\FollowRequest;
 use App\Models\User;
 use App\Models\UserBlock;
 use Illuminate\Http\JsonResponse;
@@ -19,6 +20,8 @@ class UserBlockController extends Controller
             User::whereIn('id', [$request->user()->id, $user->id])->orderBy('id')->lockForUpdate()->get();
             CloseFriendMembership::where(fn ($q) => $q->where('owner_id', $request->user()->id)->where('member_id', $user->id))
                 ->orWhere(fn ($q) => $q->where('owner_id', $user->id)->where('member_id', $request->user()->id))->delete();
+            FollowRequest::where(fn ($q) => $q->where('requester_id', $request->user()->id)->where('target_id', $user->id))
+                ->orWhere(fn ($q) => $q->where('requester_id', $user->id)->where('target_id', $request->user()->id))->delete();
             UserBlock::firstOrCreate(['blocker_id' => $request->user()->id, 'blocked_id' => $user->id]);
             DB::table('follows')->where(fn ($query) => $query->where('follower_id', $request->user()->id)->where('following_id', $user->id))
                 ->orWhere(fn ($query) => $query->where('follower_id', $user->id)->where('following_id', $request->user()->id))->delete();
