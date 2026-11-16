@@ -35,7 +35,7 @@ npm run test:e2e
 
 O Playwright compila a aplicação e inicia o preview do build na porta **3079** e Laravel na **8079**, sem reutilizar servidores existentes ou depender de HMR. As variáveis opcionais `WEB_TEST_PORT` e `WEB_TEST_API_PORT` selecionam portas livres; o banco descartável é separado por porta web para preservar previews existentes. O ambiente não precisa copiar `.env` nem gerar chave da aplicação: usa chave exclusiva de teste, provider `jikan` e e-mail em memória.
 
-Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `apps/web/test-results/favespace_integration_browser_<porta-web>.sqlite`. Ele chama o seeder existente `FrontendIntegrationSeeder` em `APP_ENV=testing`; o servidor usa `APP_ENV=local` para exercitar CSRF real. Não utilize esse arquivo como banco de desenvolvimento. Nenhuma migration é aplicada ao banco da aplicação.
+Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `apps/web/.local/favespace_integration_browser_<porta-web>.sqlite`. Ele chama o seeder existente `FrontendIntegrationSeeder` em `APP_ENV=testing`; o servidor usa `APP_ENV=local` para exercitar CSRF real. Não utilize esse arquivo como banco de desenvolvimento. Nenhuma migration é aplicada ao banco da aplicação.
 
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` permite um Chromium já instalado. Relatórios, traces e capturas ficam nos diretórios ignorados `playwright-report` e `test-results`. A suíte usa um worker, pois recria o mesmo banco isolado entre cenários. O CI Web executa lint, tipos, testes, build e Playwright; o workflow da API permanece independente.
 
@@ -74,7 +74,13 @@ Os testes reais usam o seeder atual, que não fornece administrador. Verificaç�
 - A integração real cobre cinco audiências, solicitações/decisões/cancelamento, inclusão direta em amigos próximos, remoção de seguidores com perda de acesso, conversões public/private e rascunho preservado após alteração em outra sessão.
 - A edição de nota em franquia Completed envia somente score e mantém protegida a versão atual. O seletor de status continua dependente do endpoint pendente; a preparação desse cenário usa o ID retornado pelo seeder descartável.
 - Páginas revisadas em 320, 390, 768 e 1440 px, com nota visível no celular e foco restaurado ao fechar o editor pelo teclado. Capturas em temas claro e escuro usam somente conteúdo da API de teste, incluindo imagens ausentes.
-- Execução local nas portas isoladas 3089/8089, com `favespace_integration_browser_3089.sqlite`. O preview existente e o banco da aplicação foram preservados. Não houve alteração em PHP ou publicação do produto.
+- Execução local nas portas isoladas 3089/8089, com `favespace_integration_browser_3089.sqlite`. O banco da aplicação não foi alterado. O preview antigo compartilhava a pasta de resultados e caiu; a causa e a correção estão descritas abaixo. Não houve alteração em PHP ou publicação do produto.
+
+## Isolamento de execução e resultados
+
+O Playwright limpa sua pasta de saída ao iniciar. A saída agora é `test-results/browser`; bancos SQLite e caches de execução ficam em `.local`, fora dessa pasta e ignorados pelo Git e pelo watcher do Vite. O setup só recria o arquivo de teste correspondente à porta web, nunca o banco do preview.
+
+Em 16/11/2026, o preview antigo apontava para um SQLite em `test-results`, que foi removido pela limpeza automática da suíte. A API continuou ativa, mas sessão e CSRF passaram a retornar 500. O preview foi restabelecido com uma cópia da última base de teste disponível em `.local/favespace_integration_preview.sqlite`, separada dos testes; o estado anterior do arquivo removido não foi recuperado. O banco da aplicação não foi modificado.
 
 ## Produção
 

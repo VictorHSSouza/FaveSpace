@@ -10,7 +10,7 @@ export interface Fixtures {
 export function seedBrowser(): Fixtures {
   if (
     path.basename(database) !== `favespace_integration_browser_${browserPort}.sqlite` ||
-    path.dirname(database) !== path.resolve('test-results')
+    path.dirname(database) !== path.resolve('.local')
   )
     throw new Error('Refusing a database outside the isolated browser test directory.');
   const options = {

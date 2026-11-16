@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
       port: 3000,
       strictPort: true,
       proxy: { '/api': { target, changeOrigin: true }, '/sanctum': { target, changeOrigin: true } },
-      watch: { ignored: ['**/test-results/**', '**/playwright-report/**'] },
+      watch: { ignored: ['**/test-results/**', '**/playwright-report/**', '**/.local/**'] },
     },
     preview: {
       proxy: { '/api': { target, changeOrigin: true }, '/sanctum': { target, changeOrigin: true } },

@@ -33,7 +33,7 @@ Adicionar `viewer_close_friend_membership_id: number | null` à leitura de perfi
 
 Após `POST /users/{owner}/follow` retornar 200, `GET /profile/{owner}` retorna `followers_count=1` e `viewer_follows=false`. Reproduzido em duas contas do seeder isolado; o feed confirma que o follow foi persistido. Isso impede apresentar o botão de deixar de seguir de forma coerente. Revisar os aliases das relações de usuários em `withAudienceState`, incluindo `viewer_follows` e `follows_viewer`, e testar as duas direções via HTTP. O teste `contrato do perfil confirma o follow gravado` mantém essa falha visível no CI até a correção. O frontend não altera PHP nem fabrica o estado retornado.
 
-O setup web passou a reutilizar `FrontendIntegrationSeeder`, em SQLite descartável de nome `favespace_integration_browser_<porta-web>.sqlite`, no diretório ignorado `apps/web/test-results`. Não depende mais da fixture `tests/Fixtures/browser.php`, ausente neste checkout.
+O setup web passou a reutilizar `FrontendIntegrationSeeder`, em SQLite descartável de nome `favespace_integration_browser_<porta-web>.sqlite`, no diretório ignorado `apps/web/.local`. Não depende mais da fixture `tests/Fixtures/browser.php`, ausente neste checkout.
 
 Ampliar o contrato de fixtures ou disponibilizar seeder dedicado documentado para conta administrativa, usuário não verificado, suspenso, cinco audiências e perfis públicos/privados, histórico restrito, temporadas e conteúdo com spoiler. Retornar IDs estruturados; manter as proteções contra execução em banco real. Credenciais e chave dos testes não devem ser usadas na aplicação.
 
@@ -48,3 +48,5 @@ Alterações de privacidade usam exclusivamente PUT /profile/me com confirmaçã
 As portas de teste podem ser escolhidas por WEB_TEST_PORT/WEB_TEST_API_PORT. Cada porta web recebe um SQLite descartável próprio, validado antes de migrate:fresh; a suíte não reutiliza servidores existentes.
 
 A regressão de viewer_follows foi reproduzida novamente por HTTP em 16/11/2026, após incorporar o novo backend: o follow é gravado e followers_count vale 1, mas viewer_follows continua false. Os novos fluxos de solicitações e privacidade passam; o teste de contrato permanece reprovando até a correção no backend.
+
+O banco de preview e os bancos de teste ficam em apps/web/.local. O Playwright limpa somente test-results/browser. Isso corrige a queda de 16/11/2026 causada pela exclusão automática do antigo SQLite de preview em test-results; a recuperação usou a última fixture disponível, sem alterar o banco da aplicação.

@@ -7,16 +7,15 @@ function testPort(name: string, fallback: number) {
 export const browserPort = testPort('WEB_TEST_PORT', 3079);
 export const apiPort = testPort('WEB_TEST_API_PORT', 8079);
 export const browserOrigin = `http://localhost:${browserPort}`;
-export const database = path.resolve(
-  `test-results/favespace_integration_browser_${browserPort}.sqlite`,
-);
+export const database = path.resolve(`.local/favespace_integration_browser_${browserPort}.sqlite`);
+export const browserOutput = path.resolve('test-results/browser');
 export const testEnvironment = {
   APP_ENV: 'testing',
   APP_KEY: 'base64:' + Buffer.alloc(32, 7).toString('base64'),
   APP_DEBUG: 'false',
   PAO_DISABLE: '1',
-  APP_CONFIG_CACHE: path.resolve('test-results/config.php'),
-  APP_ROUTES_CACHE: path.resolve('test-results/routes.php'),
+  APP_CONFIG_CACHE: path.resolve(`.local/e2e-config-${browserPort}.php`),
+  APP_ROUTES_CACHE: path.resolve(`.local/e2e-routes-${browserPort}.php`),
   DB_CONNECTION: 'sqlite',
   DB_DATABASE: database,
   DB_URL: '',

@@ -1,16 +1,19 @@
 import { defineConfig, devices } from '@playwright/test';
 import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
 import {
   database,
   testEnvironment,
   browserPort,
   apiPort,
   browserOrigin,
+  browserOutput,
 } from './tests/e2e/environment';
-mkdirSync('test-results', { recursive: true });
+mkdirSync(path.dirname(database), { recursive: true });
 if (!existsSync(database)) writeFileSync(database, '');
 export default defineConfig({
   testDir: './tests/e2e',
+  outputDir: browserOutput,
   fullyParallel: false,
   workers: 1,
   timeout: 60000,
