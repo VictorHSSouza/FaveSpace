@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
+import { useReviewDiscussion } from './useReviewDiscussion';
+import FormField from '../../components/ui/FormField.vue';
+import PageHeading from '../../components/ui/PageHeading.vue';
+import StatusMessage from '../../components/ui/StatusMessage.vue';
+import { useReviewQuery, useCommentsQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+import AppTextarea from '../../components/ui/AppTextarea.vue';
+
+import { ref } from 'vue';
 import { useRoute } from 'vue-router';
-import type { Review, ReviewKind, Comment } from '../../types/api';
-import { resource, page, send } from '../../lib/http';
+import type { ReviewKind } from './types';
+
 import { date, visibilityLabels } from '../../lib/format';
 import { currentUser, canWrite } from '../auth/session';
-import { useAction } from '../../lib/action';
-import { changed } from '../../lib/query';
+
 import AsyncState from '../../components/ui/AsyncState.vue';
 import AvatarImage from '../../components/ui/AvatarImage.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
@@ -16,73 +23,30 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
 import ReviewActions from './ReviewActions.vue';
 const route = useRoute(),
   kind = String(route.params.kind) as ReviewKind,
-  id = Number(route.params.id),
-  base = `/reviews/${kind}/${id}`;
-const review = useQuery({
-  queryKey: ['review', kind, id],
-  queryFn: ({ signal }) => resource<Review>(base, signal),
-});
+  id = Number(route.params.id);
+const review = useReviewQuery(kind, id);
 const currentPage = ref(1);
-const comments = useQuery({
-  queryKey: ['comments', kind, id, currentPage],
-  queryFn: ({ signal }) => page<Comment>(base + '/comments', { page: currentPage.value }, signal),
-  enabled: computed(() => Boolean(review.data.value) && !review.error.value),
-});
-const form = reactive({ body: '', contains_spoilers: false, parent_id: null as number | null });
-const { busy, error, run } = useAction();
-const shown = ref(new Set<number>()),
-  editing = ref<Comment>(),
-  editBody = ref(''),
-  editSpoiler = ref(false),
-  deleting = ref<Comment>(),
-  reportTarget = ref<Comment | 'review'>(),
-  reason = ref('');
-async function addComment() {
-  await run(async () => {
-    await send('post', base + '/comments', { ...form });
-    form.body = '';
-    form.parent_id = null;
-    form.contains_spoilers = false;
-    await changed('comments', 'review', 'feed', 'notifications');
-  });
-}
-async function saveEdit() {
-  await run(async () => {
-    await send('patch', `/comments/${editing.value!.id}`, {
-      body: editBody.value,
-      contains_spoilers: editSpoiler.value,
-    });
-    editing.value = undefined;
-    await changed('comments', 'favorites');
-  });
-}
-async function remove() {
-  await run(async () => {
-    await send('delete', `/comments/${deleting.value!.id}`);
-    deleting.value = undefined;
-    await changed('comments', 'review', 'feed', 'favorites');
-  });
-}
-async function favorite(comment: Comment) {
-  await run(async () => {
-    await send(comment.viewer_favorited ? 'delete' : 'post', `/comments/${comment.id}/favorite`);
-    await changed('comments', 'favorites');
-  });
-}
-async function report() {
-  await run(async () => {
-    const path =
-      reportTarget.value === 'review'
-        ? base + '/reports'
-        : `/comments/${(reportTarget.value as Comment).id}/reports`;
-    await send('post', path, { reason: reason.value });
-    reportTarget.value = undefined;
-    reason.value = '';
-  });
-}
+const comments = useCommentsQuery(kind, id, currentPage, review);
+const {
+  form,
+  busy,
+  error,
+  shown,
+  editing,
+  editBody,
+  editSpoiler,
+  deleting,
+  reportTarget,
+  reason,
+  addComment,
+  saveEdit,
+  remove,
+  favorite,
+  report,
+} = useReviewDiscussion(kind, id);
 </script>
 <template>
-  <header class="page-heading"><h1>Review</h1></header>
+  <PageHeading><h1>Review</h1></PageHeading>
   <AsyncState
     :loading="review.isPending.value"
     :error="review.error.value"
@@ -105,33 +69,37 @@ async function report() {
           {{ visibilityLabels[review.data.value.visibility] }}
         </p>
         <p class="body-text">{{ review.data.value.review }}</p>
-        <ReviewActions :review="review.data.value" :kind="kind" discussion /><button
-          class="text-button small"
+        <ReviewActions :review="review.data.value" :kind="kind" discussion /><AppButton
+          class="small"
           :disabled="!canWrite()"
           @click="reportTarget = 'review'"
+          variant="ghost"
         >
-          Denunciar review</button
+          Denunciar review</AppButton
         ><FieldErrors :error="error" />
       </section>
       <h2 class="section-label">Comentários</h2>
       <form class="content-pad stack" @submit.prevent="addComment">
-        <p v-if="form.parent_id" class="notice">
+        <StatusMessage v-if="form.parent_id">
           Respondendo ao comentário #{{ form.parent_id }}
-          <button type="button" class="text-button" @click="form.parent_id = null">
+          <AppButton type="button" @click="form.parent_id = null" variant="ghost">
             Cancelar resposta
-          </button>
-        </p>
-        <label
-          >Seu comentário<textarea
+          </AppButton>
+        </StatusMessage>
+        <FormField v-slot="{ control }" label="Seu comentário">
+          <AppTextarea
+            v-bind="control"
             v-model="form.body"
             rows="3"
             required
             maxlength="2000"
             :disabled="!canWrite()"
-          /></label
+          /> </FormField
         ><label class="check"
           ><input v-model="form.contains_spoilers" type="checkbox" />Contém spoiler</label
-        ><button class="button primary" :disabled="busy || !canWrite()">Publicar comentário</button>
+        ><AppButton :disabled="busy || !canWrite()" variant="primary"
+          >Publicar comentário</AppButton
+        >
       </form>
       <AsyncState
         :loading="comments.isPending.value"
@@ -157,54 +125,60 @@ async function report() {
           <p v-if="comment.parent_id" class="muted small">
             Resposta ao comentário #{{ comment.parent_id }}
           </p>
-          <button
+          <AppButton
             v-if="comment.contains_spoilers && !shown.has(comment.id)"
-            class="text-button small"
+            class="small"
             @click="shown.add(comment.id)"
+            variant="ghost"
           >
             Mostrar comentário com spoiler
-          </button>
+          </AppButton>
           <p v-else class="body-text" style="margin-top: 9px">{{ comment.body }}</p>
           <div class="actions" style="margin-top: 9px">
-            <button
+            <AppButton
               v-if="!comment.parent_id"
-              class="text-button small"
+              class="small"
               :disabled="!canWrite()"
               @click="form.parent_id = comment.id"
+              variant="ghost"
             >
-              Responder</button
-            ><button
-              class="text-button small"
+              Responder</AppButton
+            ><AppButton
+              class="small"
               :aria-pressed="Boolean(comment.viewer_favorited)"
               :disabled="busy || !canWrite()"
               @click="favorite(comment)"
+              variant="ghost"
             >
-              {{ comment.viewer_favorited ? 'Texto salvo' : 'Salvar texto' }}</button
+              {{ comment.viewer_favorited ? 'Texto salvo' : 'Salvar texto' }}</AppButton
             ><template v-if="comment.user?.id === currentUser?.id"
-              ><button
-                class="text-button small"
+              ><AppButton
+                class="small"
                 :disabled="!canWrite()"
                 @click="
                   editing = comment;
                   editBody = comment.body;
                   editSpoiler = comment.contains_spoilers;
                 "
+                variant="ghost"
               >
-                Editar</button
-              ><button
-                class="text-button danger small"
+                Editar</AppButton
+              ><AppButton
+                class="small"
                 :disabled="!canWrite()"
                 @click="deleting = comment"
+                variant="ghost"
               >
                 Excluir
-              </button></template
-            ><button
-              class="text-button small"
+              </AppButton></template
+            ><AppButton
+              class="small"
               :disabled="!canWrite()"
               @click="reportTarget = comment"
+              variant="ghost"
             >
               Denunciar
-            </button>
+            </AppButton>
           </div>
         </article>
         <PaginationBar
@@ -212,10 +186,16 @@ async function report() {
           @change="currentPage = $event" /></AsyncState></template></AsyncState
   ><ConfirmDialog v-if="editing" title="Editar comentário" :busy="busy" @close="editing = undefined"
     ><form class="stack" @submit.prevent="saveEdit">
-      <FieldErrors :error="error" /><label
-        >Comentário<textarea v-model="editBody" required maxlength="2000" rows="4" /></label
+      <FieldErrors :error="error" /><FormField v-slot="{ control }" label="Comentário">
+        <AppTextarea
+          v-bind="control"
+          v-model="editBody"
+          required
+          maxlength="2000"
+          rows="4"
+        /> </FormField
       ><label class="check"><input v-model="editSpoiler" type="checkbox" />Contém spoiler</label
-      ><button class="button primary" :disabled="busy">Salvar</button>
+      ><AppButton :disabled="busy" variant="primary">Salvar</AppButton>
     </form></ConfirmDialog
   ><ConfirmDialog
     v-if="deleting"
@@ -223,18 +203,24 @@ async function report() {
     :busy="busy"
     @close="deleting = undefined"
     ><p>Excluir um comentário raiz também remove suas respostas.</p>
-    <FieldErrors :error="error" /><button class="danger" :disabled="busy" @click="remove">
+    <FieldErrors :error="error" /><AppButton :disabled="busy" @click="remove" variant="danger">
       Excluir comentário
-    </button></ConfirmDialog
+    </AppButton></ConfirmDialog
   ><ConfirmDialog
     v-if="reportTarget"
     title="Denunciar conteúdo"
     :busy="busy"
     @close="reportTarget = undefined"
     ><form class="stack" @submit.prevent="report">
-      <FieldErrors :error="error" /><label
-        >Motivo da denúncia<textarea v-model="reason" required maxlength="1000" rows="4" /></label
-      ><button class="button primary" :disabled="busy">Enviar denúncia</button>
+      <FieldErrors :error="error" /><FormField v-slot="{ control }" label="Motivo da denúncia">
+        <AppTextarea
+          v-bind="control"
+          v-model="reason"
+          required
+          maxlength="1000"
+          rows="4"
+        /> </FormField
+      ><AppButton :disabled="busy" variant="primary">Enviar denúncia</AppButton>
     </form></ConfirmDialog
   >
 </template>

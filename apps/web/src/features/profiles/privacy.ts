@@ -1,8 +1,7 @@
-import { computed } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import type { ContentVisibility, ProfileVisibility, Profile } from '../../types/api';
-import { resource } from '../../lib/http';
-import { currentUser } from '../auth/session';
+import { useOwnProfileQuery } from './queries';
+
+import type { ContentVisibility, ProfileVisibility } from '../../types/shared';
+import type { Profile } from './types';
 
 export const profileLabels = { public: 'Público', private: 'Privado' };
 export function allowedAudiences(profile?: ProfileVisibility): ContentVisibility[] {
@@ -10,11 +9,7 @@ export function allowedAudiences(profile?: ProfileVisibility): ContentVisibility
   return [profile === 'public' ? 'public' : 'followers', 'friends', 'close_friends', 'private'];
 }
 export function useOwnProfile() {
-  return useQuery({
-    queryKey: ['profile', 'me'],
-    queryFn: ({ signal }) => resource<Profile>('/profile/me', signal),
-    enabled: computed(() => Boolean(currentUser.value)),
-  });
+  return useOwnProfileQuery();
 }
 export async function requireAudience(
   refresh: () => Promise<{ data?: Profile; error?: unknown }>,

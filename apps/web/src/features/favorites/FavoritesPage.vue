@@ -1,10 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import type { CatalogFavorite, SavedText, Folder } from '../../types/api';
-import { page, send } from '../../lib/http';
-import { useAction } from '../../lib/action';
-import { changed } from '../../lib/query';
+import { useFavoritesActions } from './useFavoritesActions';
+import FormField from '../../components/ui/FormField.vue';
+import PageHeading from '../../components/ui/PageHeading.vue';
+import AppTabs from '../../components/ui/AppTabs.vue';
+import ButtonLink from '../../components/ui/ButtonLink.vue';
+import { useFoldersQuery, useCatalogFavoritesQuery, useSavedTextsQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+import AppInput from '../../components/ui/AppInput.vue';
+import AppSelect from '../../components/ui/AppSelect.vue';
+
+import { ref, watch } from 'vue';
+
 import { canWrite } from '../auth/session';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
@@ -21,103 +28,30 @@ const shown = ref(new Set<number>());
 watch([view, type, folderFilter, textType], () => {
   currentPage.value = 1;
 });
-const folders = useQuery({
-  queryKey: ['folders', folderPage],
-  queryFn: ({ signal }) => page<Folder>('/favorite-folders', { page: folderPage.value }, signal),
-});
-const catalog = useQuery({
-  queryKey: ['favorites', 'catalog', type, folderFilter, currentPage],
-  queryFn: ({ signal }) =>
-    page<CatalogFavorite>(
-      '/me/favorites/catalog',
-      {
-        page: currentPage.value,
-        type: folderFilter.value !== '' ? 'list' : type.value || undefined,
-        folder_id: folderFilter.value !== '' ? Number(folderFilter.value) : undefined,
-      },
-      signal,
-    ),
-  enabled: computed(() => view.value === 'catalog'),
-});
-const texts = useQuery({
-  queryKey: ['favorites', 'texts', textType, currentPage],
-  queryFn: ({ signal }) =>
-    page<SavedText>(
-      '/me/favorites/texts',
-      { page: currentPage.value, type: textType.value || undefined },
-      signal,
-    ),
-  enabled: computed(() => view.value === 'texts'),
-});
-const editing = ref<Folder | null>(),
-  deleting = ref<Folder>(),
-  name = ref('');
-const { busy, error, run } = useAction();
-const targetPath = (item: CatalogFavorite) =>
-  item.target
-    ? `/${item.type === 'list' ? 'listas' : item.type === 'anime' ? 'animes' : 'franquias'}/${item.target.id}`
-    : '/favoritos';
-async function saveFolder() {
-  await run(async () => {
-    await send(
-      editing.value ? 'patch' : 'post',
-      editing.value ? `/favorite-folders/${editing.value.id}` : '/favorite-folders',
-      { name: name.value.trim() },
-    );
-    editing.value = undefined;
-    name.value = '';
-    await changed('folders', 'favorites');
-  });
-}
-async function deleteFolder() {
-  await run(async () => {
-    const id = deleting.value!.id;
-    await send('delete', `/favorite-folders/${id}`);
-    if (folderFilter.value === String(id)) folderFilter.value = '';
-    deleting.value = undefined;
-    await changed('folders', 'favorites');
-  });
-}
-async function remove(id: number, text = false) {
-  await run(async () => {
-    await send('delete', `/me/favorites/${text ? 'texts' : 'catalog'}/${id}`);
-    await changed(
-      'favorites',
-      'folders',
-      'list',
-      'lists',
-      'catalog',
-      'catalog-detail',
-      'review',
-      'comments',
-    );
-  });
-}
-async function move(item: CatalogFavorite, value: string) {
-  await run(async () => {
-    await send('patch', `/me/favorites/catalog/${item.id}`, {
-      folder_id: value === '' ? null : Number(value),
-    });
-    await changed('favorites', 'folders');
-  });
-}
+const folders = useFoldersQuery(folderPage);
+const catalog = useCatalogFavoritesQuery(type, folderFilter, currentPage, view);
+const texts = useSavedTextsQuery(textType, currentPage, view);
+const { editing, deleting, name, busy, error, targetPath, saveFolder, deleteFolder, remove, move } =
+  useFavoritesActions(folderFilter);
 </script>
 <template>
-  <header class="page-heading">
+  <PageHeading>
     <h1>Favoritos</h1>
-    <button
-      class="text-button small"
+    <AppButton
+      class="small"
       :disabled="!canWrite()"
       @click="
         editing = null;
         name = '';
       "
+      variant="ghost"
     >
       Nova pasta
-    </button>
-  </header>
-  <div class="tabs" role="tablist" aria-label="Favoritos">
+    </AppButton>
+  </PageHeading>
+  <AppTabs label="Favoritos">
     <button
+      :tabindex="view === key ? 0 : -1"
       v-for="(label, key) in {
         catalog: 'Catálogo e listas',
         texts: 'Textos salvos',
@@ -132,20 +66,21 @@ async function move(item: CatalogFavorite, value: string) {
     >
       {{ label }}
     </button>
-  </div>
+  </AppTabs>
   <FieldErrors :error="error" />
   <div id="favorites-content" role="tabpanel" :aria-labelledby="`favorites-${view}`">
     <template v-if="view === 'catalog'"
       ><div class="content-pad form-grid">
-        <label
-          >Tipo<select v-model="type" @change="folderFilter = ''">
+        <FormField v-slot="{ control }" label="Tipo">
+          <AppSelect v-bind="control" v-model="type" @change="folderFilter = ''">
             <option value="">Todos</option>
             <option value="anime">Animes</option>
             <option value="franchise">Franquias</option>
             <option value="list">Listas</option>
-          </select></label
-        ><label
-          >Pasta de listas<select
+          </AppSelect> </FormField
+        ><FormField v-slot="{ control }" label="Pasta de listas">
+          <AppSelect
+            v-bind="control"
             v-model="folderFilter"
             :disabled="Boolean(folders.error.value)"
             @change="type = 'list'"
@@ -169,8 +104,8 @@ async function move(item: CatalogFavorite, value: string) {
             >
               {{ folder.name }}
             </option>
-          </select></label
-        >
+          </AppSelect>
+        </FormField>
       </div>
       <AsyncState
         :loading="catalog.isPending.value"
@@ -195,16 +130,18 @@ async function move(item: CatalogFavorite, value: string) {
                 </p>
               </div></RouterLink
             ><span v-else class="muted">Conteúdo indisponível</span
-            ><button
-              class="text-button small"
+            ><AppButton
+              class="small"
               :disabled="busy || !canWrite()"
               @click="remove(item.id)"
+              variant="ghost"
             >
               Remover
-            </button>
+            </AppButton>
           </div>
-          <label v-if="item.type === 'list'"
+          <label class="field-label" v-if="item.type === 'list'"
             >Organizar em pasta<select
+              class="field-control"
               :value="item.folder_id ?? ''"
               aria-label="Organizar em pasta"
               :disabled="busy || !canWrite() || Boolean(folders.error.value)"
@@ -235,14 +172,14 @@ async function move(item: CatalogFavorite, value: string) {
           @change="currentPage = $event" /></AsyncState></template
     ><template v-else-if="view === 'texts'"
       ><div class="content-pad">
-        <label
-          >Tipo de texto<select v-model="textType">
+        <FormField v-slot="{ control }" label="Tipo de texto">
+          <AppSelect v-bind="control" v-model="textType">
             <option value="">Todos</option>
             <option value="franchise_review">Reviews de franquia</option>
             <option value="anime_review">Reviews de temporada</option>
             <option value="comment">Comentários</option>
-          </select></label
-        >
+          </AppSelect>
+        </FormField>
         <p class="muted small" style="margin-top: 10px">Seu salvamento de textos é privado.</p>
       </div>
       <AsyncState
@@ -253,27 +190,30 @@ async function move(item: CatalogFavorite, value: string) {
         @retry="texts.refetch()"
         ><article v-for="item in texts.data.value?.data" :key="item.id" class="row stack">
           <template v-if="item.target"
-            ><button
+            ><AppButton
               v-if="item.target.contains_spoilers && !shown.has(item.id)"
-              class="text-button small"
+              class="small"
               @click="shown.add(item.id)"
+              variant="ghost"
             >
               Mostrar texto com spoiler
-            </button>
+            </AppButton>
             <p v-else class="body-text">{{ item.target.text }}</p>
-            <RouterLink
+            <ButtonLink
               v-if="item.type !== 'comment'"
-              class="text-button small"
+              class="small justify-start border-0 p-0"
               :to="`/reviews/${item.type === 'franchise_review' ? 'franchise' : 'anime'}/${item.target.id}`"
-              >Abrir review</RouterLink
+              variant="ghost"
+              >Abrir review</ButtonLink
             ></template
-          ><button
-            class="text-button small"
+          ><AppButton
+            class="small"
             :disabled="busy || !canWrite()"
             @click="remove(item.id, true)"
+            variant="ghost"
           >
             Remover salvamento
-          </button>
+          </AppButton>
         </article>
         <PaginationBar
           :meta="texts.data.value?.meta"
@@ -293,31 +233,34 @@ async function move(item: CatalogFavorite, value: string) {
           <h3>{{ folder.name }}</h3>
           <p class="muted small">{{ folder.favorites_count }} listas acessíveis</p>
           <div class="actions" style="margin-top: 10px">
-            <button
-              class="text-button small"
+            <AppButton
+              class="small"
               @click="
                 folderFilter = String(folder.id);
                 type = 'list';
                 view = 'catalog';
               "
+              variant="ghost"
             >
-              Ver listas</button
-            ><button
-              class="text-button small"
+              Ver listas</AppButton
+            ><AppButton
+              class="small"
               :disabled="!canWrite()"
               @click="
                 editing = folder;
                 name = folder.name;
               "
+              variant="ghost"
             >
-              Renomear</button
-            ><button
-              class="text-button danger small"
+              Renomear</AppButton
+            ><AppButton
+              class="small"
               :disabled="!canWrite()"
               @click="deleting = folder"
+              variant="ghost"
             >
               Excluir
-            </button>
+            </AppButton>
           </div>
         </article></AsyncState
       ></template
@@ -331,7 +274,7 @@ async function move(item: CatalogFavorite, value: string) {
       <PaginationBar :meta="folders.data.value?.meta" @change="folderPage = $event" />
       <p v-if="folders.error.value && view === 'catalog'" class="content-pad small muted">
         Não foi possível carregar as pastas.
-        <button class="text-button" @click="folders.refetch()">Tentar novamente</button>
+        <AppButton @click="folders.refetch()" variant="ghost">Tentar novamente</AppButton>
       </p></template
     >
   </div>
@@ -341,16 +284,16 @@ async function move(item: CatalogFavorite, value: string) {
     :busy="busy"
     @close="editing = undefined"
     ><form class="stack" @submit.prevent="saveFolder">
-      <FieldErrors :error="error" /><label
-        >Nome da pasta<input v-model="name" required maxlength="100" /></label
-      ><button class="button primary" :disabled="busy || !name.trim()">Salvar pasta</button>
+      <FieldErrors :error="error" /><FormField v-slot="{ control }" label="Nome da pasta">
+        <AppInput v-bind="control" v-model="name" required maxlength="100" /> </FormField
+      ><AppButton :disabled="busy || !name.trim()" variant="primary">Salvar pasta</AppButton>
     </form></ConfirmDialog
   ><ConfirmDialog v-if="deleting" title="Excluir pasta?" :busy="busy" @close="deleting = undefined"
     ><p>Os favoritos serão mantidos sem pasta.</p>
     <FieldErrors :error="error" />
     <div class="actions" style="margin-top: 18px">
-      <button :disabled="busy" @click="deleting = undefined">Cancelar</button
-      ><button class="danger" :disabled="busy" @click="deleteFolder">Excluir pasta</button>
+      <AppButton :disabled="busy" @click="deleting = undefined">Cancelar</AppButton
+      ><AppButton :disabled="busy" @click="deleteFolder" variant="danger">Excluir pasta</AppButton>
     </div></ConfirmDialog
   >
 </template>

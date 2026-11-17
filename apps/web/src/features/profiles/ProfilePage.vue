@@ -1,15 +1,19 @@
 <script setup lang="ts">
+import { useProfileRelationships } from './useProfileRelationships';
+import PageHeading from '../../components/ui/PageHeading.vue';
+import ButtonLink from '../../components/ui/ButtonLink.vue';
+import AppTabs from '../../components/ui/AppTabs.vue';
+import { useProfileQuery, useProfileListsQuery, useProfilePeopleQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { computed, ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import { useRoute, useRouter } from 'vue-router';
-import type { Profile, ListEntry, FollowState } from '../../types/api';
-import { resource, page, send } from '../../lib/http';
-import { useAction } from '../../lib/action';
-import { resetSocialCache } from '../../lib/query';
+import { useRoute } from 'vue-router';
+
 import { score, statusLabel } from '../../lib/format';
 import { profileLabels } from './privacy';
 import { currentUser, canWrite } from '../auth/session';
-import { notify } from '../../lib/feedback';
+
 import AvatarImage from '../../components/ui/AvatarImage.vue';
 import CoverImage from '../../components/ui/CoverImage.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
@@ -17,94 +21,36 @@ import FieldErrors from '../../components/ui/FieldErrors.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
 const route = useRoute(),
-  router = useRouter(),
   id = Number(route.params.id);
-const profile = useQuery({
-  queryKey: ['profile', id],
-  queryFn: ({ signal }) => resource<Profile>(`/profile/${id}`, signal),
-});
+const profile = useProfileQuery(id);
 const owner = computed(() => id === currentUser.value?.id);
 const section = ref<'lists' | 'followers' | 'following'>('lists'),
-  currentPage = ref(1),
-  blocking = ref(false);
-const removingFollower = ref<Profile>();
-const { busy, error, run } = useAction();
-const lists = useQuery({
-  queryKey: ['profile-lists', id, currentPage],
-  queryFn: ({ signal }) =>
-    page<ListEntry>(`/anime/users/${id}/lists`, { page: currentPage.value }, signal),
-  enabled: computed(
-    () =>
-      profile.data.value?.can_view_content === true &&
-      section.value === 'lists' &&
-      !profile.error.value,
-  ),
-});
-const people = useQuery({
-  queryKey: ['relationships', id, section, currentPage],
-  queryFn: ({ signal }) =>
-    page<Profile>(`/users/${id}/${section.value}`, { page: currentPage.value }, signal),
-  enabled: computed(
-    () =>
-      profile.data.value?.can_view_content === true &&
-      section.value !== 'lists' &&
-      !profile.error.value,
-  ),
-});
-async function follow() {
-  await run(async () => {
-    if (profile.data.value?.viewer_follows || profile.data.value?.viewer_follow_requested) {
-      await send('delete', `/users/${id}/follow`);
-    } else {
-      const result = await send<{ data: FollowState }>('post', `/users/${id}/follow`);
-      notify(
-        result.data.status === 'requested'
-          ? 'Solicitação enviada.'
-          : 'Você começou a seguir esta pessoa.',
-      );
-    }
-    await resetSocialCache();
-  });
-}
-async function addCloseFriend() {
-  await run(async () => {
-    await send('post', `/users/${id}/close-friends`);
-    notify('Pessoa adicionada aos seus amigos próximos.');
-    await resetSocialCache();
-  });
-}
-async function block() {
-  await run(async () => {
-    await send('post', `/users/${id}/block`);
-    blocking.value = false;
-    await router.replace('/inicio');
-    await resetSocialCache();
-  });
-}
-async function removeFollower() {
-  if (!removingFollower.value) return;
-  await run(async () => {
-    await send('delete', `/me/followers/${removingFollower.value!.id}`);
-    removingFollower.value = undefined;
-    await resetSocialCache();
-  });
-}
-async function leaveAudience() {
-  const membership = profile.data.value?.viewer_close_friend_membership_id;
-  if (!membership) return;
-  await run(async () => {
-    await send('delete', `/close-friends/${membership}`);
-    await resetSocialCache();
-  });
-}
+  currentPage = ref(1);
+const lists = useProfileListsQuery(id, currentPage, profile, section);
+const people = useProfilePeopleQuery(id, currentPage, profile, section);
+const {
+  busy,
+  error,
+  blocking,
+  removingFollower,
+  follow,
+  addCloseFriend,
+  block,
+  removeFollower,
+  leaveAudience,
+} = useProfileRelationships(id, profile);
 </script>
 <template>
-  <header class="page-heading">
+  <PageHeading>
     <h1>Perfil</h1>
-    <RouterLink v-if="owner" to="/configuracoes" class="text-button small"
-      >Editar perfil</RouterLink
+    <ButtonLink
+      v-if="owner"
+      to="/configuracoes"
+      class="small justify-start border-0 p-0"
+      variant="ghost"
+      >Editar perfil</ButtonLink
     >
-  </header>
+  </PageHeading>
   <AsyncState
     :loading="profile.isPending.value"
     :error="profile.error.value"
@@ -131,24 +77,25 @@ async function leaveAudience() {
         <p v-if="profile.data.value.viewer_is_close_friend" class="badge">
           Você faz parte da audiência de amigos próximos desta pessoa.
         </p>
-        <button
+        <AppButton
           v-if="
             profile.data.value.viewer_is_close_friend &&
             profile.data.value.viewer_close_friend_membership_id
           "
-          class="text-button small"
+          class="small"
           :disabled="busy || !canWrite()"
           @click="leaveAudience"
+          variant="ghost"
         >
           Sair desta audiência de amigos próximos
-        </button>
+        </AppButton>
         <div v-if="!owner" class="actions">
-          <button
-            class="button"
-            :class="{
-              primary:
-                !profile.data.value.viewer_follows && !profile.data.value.viewer_follow_requested,
-            }"
+          <AppButton
+            :variant="
+              !profile.data.value.viewer_follows && !profile.data.value.viewer_follow_requested
+                ? 'primary'
+                : 'default'
+            "
             :disabled="busy || !canWrite()"
             @click="follow"
           >
@@ -158,21 +105,23 @@ async function leaveAudience() {
                 : profile.data.value.viewer_follow_requested
                   ? 'Solicitado — cancelar'
                   : 'Seguir'
-            }}</button
-          ><button
+            }}</AppButton
+          ><AppButton
             v-if="profile.data.value.follows_viewer"
-            class="text-button small"
+            class="small"
             :disabled="busy || !canWrite()"
             @click="addCloseFriend"
+            variant="ghost"
           >
-            Adicionar aos amigos próximos</button
-          ><button
-            class="text-button danger small"
+            Adicionar aos amigos próximos</AppButton
+          ><AppButton
+            class="small"
             :disabled="busy || !canWrite()"
             @click="blocking = true"
+            variant="ghost"
           >
             Bloquear
-          </button>
+          </AppButton>
         </div>
         <template v-if="profile.data.value.can_view_content"
           ><p v-if="profile.data.value.bio" class="body-text">{{ profile.data.value.bio }}</p>
@@ -180,23 +129,23 @@ async function leaveAudience() {
             profileLabels[profile.data.value.visibility]
           }}</span>
           <div class="actions small">
-            <button
-              class="text-button"
+            <AppButton
               @click="
                 section = 'followers';
                 currentPage = 1;
               "
+              variant="ghost"
             >
-              {{ profile.data.value.followers_count ?? 0 }} seguidores</button
-            ><button
-              class="text-button"
+              {{ profile.data.value.followers_count ?? 0 }} seguidores</AppButton
+            ><AppButton
               @click="
                 section = 'following';
                 currentPage = 1;
               "
+              variant="ghost"
             >
               {{ profile.data.value.following_count ?? 0 }} seguindo
-            </button>
+            </AppButton>
           </div></template
         >
         <p v-else class="muted">
@@ -209,8 +158,9 @@ async function leaveAudience() {
         </p>
       </section>
       <template v-if="profile.data.value.can_view_content"
-        ><div class="tabs" role="tablist" aria-label="Conteúdo do perfil">
+        ><AppTabs label="Conteúdo do perfil">
           <button
+            :tabindex="section === 'lists' ? 0 : -1"
             id="profile-lists"
             role="tab"
             aria-controls="profile-content"
@@ -222,6 +172,7 @@ async function leaveAudience() {
           >
             Listas</button
           ><button
+            :tabindex="section === 'followers' ? 0 : -1"
             id="profile-followers"
             role="tab"
             aria-controls="profile-content"
@@ -233,6 +184,7 @@ async function leaveAudience() {
           >
             Seguidores</button
           ><button
+            :tabindex="section === 'following' ? 0 : -1"
             id="profile-following"
             role="tab"
             aria-controls="profile-content"
@@ -244,7 +196,7 @@ async function leaveAudience() {
           >
             Seguindo
           </button>
-        </div>
+        </AppTabs>
         <div id="profile-content" role="tabpanel" :aria-labelledby="`profile-${section}`">
           <AsyncState
             v-if="section === 'lists'"
@@ -286,14 +238,15 @@ async function leaveAudience() {
                   <h3>{{ person.name }}</h3>
                   <p v-if="person.username" class="muted small">@{{ person.username }}</p>
                 </div></RouterLink
-              ><button
+              ><AppButton
                 v-if="owner && section === 'followers'"
-                class="text-button small"
+                class="small"
                 :disabled="busy || !canWrite()"
                 @click="removingFollower = person"
+                variant="ghost"
               >
                 Remover seguidor
-              </button>
+              </AppButton>
             </div>
             <PaginationBar :meta="people.data.value?.meta" @change="currentPage = $event"
           /></AsyncState></div></template></template></AsyncState
@@ -308,8 +261,8 @@ async function leaveAudience() {
     </p>
     <FieldErrors :error="error" />
     <div class="actions" style="margin-top: 18px">
-      <button :disabled="busy" @click="blocking = false">Cancelar</button
-      ><button class="danger" :disabled="busy" @click="block">Bloquear</button>
+      <AppButton :disabled="busy" @click="blocking = false">Cancelar</AppButton
+      ><AppButton :disabled="busy" @click="block" variant="danger">Bloquear</AppButton>
     </div></ConfirmDialog
   >
   <ConfirmDialog
@@ -323,8 +276,10 @@ async function leaveAudience() {
     </p>
     <FieldErrors :error="error" />
     <div class="actions">
-      <button :disabled="busy" @click="removingFollower = undefined">Cancelar</button
-      ><button class="danger" :disabled="busy" @click="removeFollower">Remover seguidor</button>
+      <AppButton :disabled="busy" @click="removingFollower = undefined">Cancelar</AppButton
+      ><AppButton :disabled="busy" @click="removeFollower" variant="danger"
+        >Remover seguidor</AppButton
+      >
     </div></ConfirmDialog
   >
 </template>

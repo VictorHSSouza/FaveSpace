@@ -1,52 +1,31 @@
 <script setup lang="ts">
+import { useCloseFriendsActions } from './useCloseFriendsActions';
+import AppTabs from '../../components/ui/AppTabs.vue';
+import { useCloseFriendsQuery, useCloseCandidatesQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import type { Membership, Profile } from '../../types/api';
-import { page, send } from '../../lib/http';
-import { resetSocialCache } from '../../lib/query';
-import { useAction } from '../../lib/action';
-import { currentUser, canWrite } from '../auth/session';
+
+import { canWrite } from '../auth/session';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 import AvatarImage from '../../components/ui/AvatarImage.vue';
 const view = ref<'members' | 'followers'>('members');
 const currentPage = ref(1);
-const members = useQuery({
-  queryKey: ['relationships', 'close-friends', currentPage],
-  queryFn: ({ signal }) =>
-    page<Membership>('/me/close-friends', { page: currentPage.value }, signal),
-  enabled: () => view.value === 'members',
-});
-const followers = useQuery({
-  queryKey: ['relationships', 'close-candidates', currentPage],
-  queryFn: ({ signal }) =>
-    page<Profile>(`/users/${currentUser.value!.id}/followers`, { page: currentPage.value }, signal),
-  enabled: () => view.value === 'followers' && Boolean(currentUser.value),
-});
-const { busy, error, run } = useAction();
-async function add(person: Profile) {
-  await run(async () => {
-    await send('post', `/users/${person.id}/close-friends`);
-    view.value = 'members';
-    currentPage.value = 1;
-    await resetSocialCache();
-  });
-}
-async function remove(item: Membership) {
-  await run(async () => {
-    await send('delete', `/close-friends/${item.id}`);
-    await resetSocialCache();
-  });
-}
+const members = useCloseFriendsQuery(currentPage, view);
+const followers = useCloseCandidatesQuery(currentPage, view);
+const { busy, error, add, remove } = useCloseFriendsActions(view, currentPage);
 </script>
 <template>
   <p class="content-pad muted small">
     Adicione seguidores à sua audiência de amigos próximos. A inclusão é direta, sem convite ou
     notificação, e não cria acesso no sentido contrário.
   </p>
-  <div class="tabs" role="tablist" aria-label="Amigos próximos">
+  <AppTabs label="Amigos próximos">
     <button
+      :tabindex="view === key ? 0 : -1"
       v-for="(label, key) in { members: 'Minha audiência', followers: 'Adicionar seguidores' }"
       :id="`friends-${key}`"
       :key="key"
@@ -60,7 +39,7 @@ async function remove(item: Membership) {
     >
       {{ label }}
     </button>
-  </div>
+  </AppTabs>
   <FieldErrors :error="error" />
   <div id="friends-content" role="tabpanel" :aria-labelledby="`friends-${view}`">
     <AsyncState
@@ -81,13 +60,14 @@ async function remove(item: Membership) {
             :name="item.member?.name || 'Pessoa'"
             :src="item.member?.avatar"
           /><strong>{{ item.member?.name || 'Ver perfil' }}</strong></RouterLink
-        ><button
-          class="text-button danger small"
+        ><AppButton
+          class="small"
           :disabled="busy || !canWrite()"
           @click="remove(item)"
+          variant="ghost"
         >
           Remover da minha audiência
-        </button>
+        </AppButton>
       </article>
       <PaginationBar :meta="members.data.value?.meta" @change="currentPage = $event" />
     </AsyncState>
@@ -108,7 +88,7 @@ async function remove(item: Membership) {
           ><AvatarImage :name="person.name" :src="person.avatar" /><strong>{{
             person.name
           }}</strong></RouterLink
-        ><button :disabled="busy || !canWrite()" @click="add(person)">Adicionar</button>
+        ><AppButton :disabled="busy || !canWrite()" @click="add(person)">Adicionar</AppButton>
       </article>
       <PaginationBar :meta="followers.data.value?.meta" @change="currentPage = $event" />
     </AsyncState>

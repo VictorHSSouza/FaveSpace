@@ -1,13 +1,20 @@
 <script setup lang="ts">
+import { useModerationActions } from './useModerationActions';
+import FormField from '../../components/ui/FormField.vue';
+import PageHeading from '../../components/ui/PageHeading.vue';
+import AppTabs from '../../components/ui/AppTabs.vue';
+import { useReportsQuery, useModerationEventsQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+import AppInput from '../../components/ui/AppInput.vue';
+import AppSelect from '../../components/ui/AppSelect.vue';
+import AppTextarea from '../../components/ui/AppTextarea.vue';
+
 import { computed, reactive, ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import type { Report, ModerationEvent } from '../../types/api';
-import { page, send } from '../../lib/http';
+
 import { date } from '../../lib/format';
 import { currentUser, canWrite } from '../auth/session';
-import { resetSocialCache } from '../../lib/query';
-import { useAction } from '../../lib/action';
-import { notify } from '../../lib/feedback';
+
 import AsyncState from '../../components/ui/AsyncState.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
@@ -15,51 +22,11 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
 const allowed = computed(() => currentUser.value?.permissions?.includes('users.manage') === true),
   tab = ref<'reports' | 'events' | 'accounts'>('reports'),
   currentPage = ref(1);
-const { busy, error, run } = useAction();
-const reports = useQuery({
-  queryKey: ['moderation', 'reports', currentPage],
-  queryFn: ({ signal }) => page<Report>('/moderation/reports', { page: currentPage.value }, signal),
-  enabled: computed(() => allowed.value && tab.value === 'reports'),
-});
+const reports = useReportsQuery(currentPage, allowed, tab);
 const filterForm = reactive({ user_id: '', report_id: '', action: '' }),
   filters = ref<Record<string, string>>({});
-const events = useQuery({
-  queryKey: ['moderation', 'events', filters, currentPage],
-  queryFn: ({ signal }) =>
-    page<ModerationEvent>(
-      '/moderation/events',
-      { ...filters.value, page: currentPage.value },
-      signal,
-    ),
-  enabled: computed(() => allowed.value && tab.value === 'events'),
-});
-const selected = ref<Report>(),
-  decision = reactive({ status: 'resolved', action: 'none', reason: '' });
-const account = reactive({ id: '', suspended: 'true', reason: '' });
-async function resolve() {
-  await run(async () => {
-    await send('patch', `/moderation/reports/${selected.value!.id}`, {
-      ...decision,
-      action: decision.status === 'dismissed' ? 'none' : decision.action,
-      reason: decision.reason.trim(),
-    });
-    selected.value = undefined;
-    decision.reason = '';
-    await resetSocialCache();
-    notify('Decisão registrada.');
-  });
-}
-async function suspend() {
-  await run(async () => {
-    await send('patch', `/moderation/users/${Number(account.id)}/suspension`, {
-      suspended: account.suspended === 'true',
-      reason: account.reason.trim(),
-    });
-    account.reason = '';
-    await resetSocialCache();
-    notify('Estado da conta atualizado e auditado.');
-  });
-}
+const events = useModerationEventsQuery(filters, currentPage, allowed, tab);
+const { busy, error, selected, decision, account, resolve, suspend } = useModerationActions();
 function applyFilters() {
   filters.value = Object.fromEntries(
     Object.entries(filterForm).filter(([, value]) => value.trim() !== ''),
@@ -68,11 +35,12 @@ function applyFilters() {
 }
 </script>
 <template>
-  <header class="page-heading"><h1>Moderação</h1></header>
+  <PageHeading><h1>Moderação</h1></PageHeading>
   <p v-if="!allowed" class="state">Moderação indisponível para esta conta.</p>
   <template v-else
-    ><div class="tabs" role="tablist" aria-label="Moderação">
+    ><AppTabs label="Moderação">
       <button
+        :tabindex="tab === key ? 0 : -1"
         v-for="(text, key) in { reports: 'Denúncias', events: 'Auditoria', accounts: 'Contas' }"
         :id="`moderation-${key}`"
         :key="key"
@@ -86,7 +54,7 @@ function applyFilters() {
       >
         {{ text }}
       </button>
-    </div>
+    </AppTabs>
     <FieldErrors :error="error" />
     <div id="moderation-content" role="tabpanel" :aria-labelledby="`moderation-${tab}`">
       <AsyncState
@@ -104,8 +72,8 @@ function applyFilters() {
             </p>
           </div>
           <p class="body-text">{{ item.reason }}</p>
-          <button
-            class="text-button small"
+          <AppButton
+            class="small"
             :disabled="!canWrite()"
             @click="
               selected = item;
@@ -113,9 +81,10 @@ function applyFilters() {
               decision.status = 'resolved';
               decision.action = 'none';
             "
+            variant="ghost"
           >
             Analisar denúncia
-          </button>
+          </AppButton>
         </article>
         <PaginationBar
           :meta="reports.data.value?.meta"
@@ -123,13 +92,19 @@ function applyFilters() {
       ><template v-else-if="tab === 'events'"
         ><form class="content-pad stack" @submit.prevent="applyFilters">
           <div class="form-grid">
-            <label>ID da conta<input v-model="filterForm.user_id" type="number" min="1" /></label
-            ><label
-              >ID da denúncia<input v-model="filterForm.report_id" type="number" min="1"
-            /></label>
+            <FormField v-slot="{ control }" label="ID da conta">
+              <AppInput
+                v-bind="control"
+                v-model="filterForm.user_id"
+                type="number"
+                min="1"
+              /> </FormField
+            ><FormField v-slot="{ control }" label="ID da denúncia">
+              <AppInput v-bind="control" v-model="filterForm.report_id" type="number" min="1" />
+            </FormField>
           </div>
-          <label
-            >Ação<select v-model="filterForm.action">
+          <FormField v-slot="{ control }" label="Ação">
+            <AppSelect v-bind="control" v-model="filterForm.action">
               <option value="">Todas</option>
               <option
                 v-for="action in [
@@ -143,8 +118,8 @@ function applyFilters() {
               >
                 {{ action }}
               </option>
-            </select></label
-          ><button>Aplicar filtros</button>
+            </AppSelect> </FormField
+          ><AppButton>Aplicar filtros</AppButton>
         </form>
         <AsyncState
           :loading="events.isPending.value"
@@ -163,32 +138,40 @@ function applyFilters() {
       ></template>
       <form v-else class="content-pad stack" @submit.prevent="suspend">
         <h2>Suspender ou reativar conta</h2>
-        <label>ID da conta<input v-model="account.id" type="number" min="1" required /></label
-        ><label
-          >Estado<select v-model="account.suspended">
+        <FormField v-slot="{ control }" label="ID da conta">
+          <AppInput
+            v-bind="control"
+            v-model="account.id"
+            type="number"
+            min="1"
+            required
+          /> </FormField
+        ><FormField v-slot="{ control }" label="Estado">
+          <AppSelect v-bind="control" v-model="account.suspended">
             <option value="true">Suspensa</option>
             <option value="false">Ativa</option>
-          </select></label
-        ><label
-          >Motivo administrativo<textarea
+          </AppSelect> </FormField
+        ><FormField v-slot="{ control }" label="Motivo administrativo">
+          <AppTextarea
+            v-bind="control"
             v-model="account.reason"
             required
             maxlength="1000"
             rows="4"
           />
-        </label>
+        </FormField>
         <p class="muted small">
           Suspender revoga acessos e oculta contribuições. A própria conta e administradores são
           protegidos pela API.
         </p>
-        <button
-          class="button primary"
+        <AppButton
           :disabled="
             busy || !canWrite() || Number(account.id) === currentUser?.id || !account.reason.trim()
           "
+          variant="primary"
         >
           Registrar alteração
-        </button>
+        </AppButton>
       </form>
     </div>
     <ConfirmDialog
@@ -197,29 +180,31 @@ function applyFilters() {
       :busy="busy"
       @close="selected = undefined"
       ><form class="stack" @submit.prevent="resolve">
-        <FieldErrors :error="error" /><label
-          >Decisão<select v-model="decision.status">
+        <FieldErrors :error="error" /><FormField v-slot="{ control }" label="Decisão">
+          <AppSelect v-bind="control" v-model="decision.status">
             <option value="resolved">Resolver</option>
             <option value="dismissed">Descartar</option>
-          </select></label
-        ><label
-          >Ação sobre o conteúdo<select
+          </AppSelect> </FormField
+        ><FormField v-slot="{ control }" label="Ação sobre o conteúdo">
+          <AppSelect
+            v-bind="control"
             v-model="decision.action"
             :disabled="decision.status === 'dismissed'"
           >
             <option value="none">Manter</option>
             <option value="hide">Ocultar</option>
-          </select></label
-        ><label
-          >Motivo administrativo<textarea
+          </AppSelect> </FormField
+        ><FormField v-slot="{ control }" label="Motivo administrativo">
+          <AppTextarea
+            v-bind="control"
             v-model="decision.reason"
             required
             maxlength="1000"
             rows="4"
-          /></label
-        ><button class="button primary" :disabled="busy || !decision.reason.trim()">
+          /> </FormField
+        ><AppButton :disabled="busy || !decision.reason.trim()" variant="primary">
           Registrar decisão
-        </button>
+        </AppButton>
       </form></ConfirmDialog
     ></template
   >

@@ -1,4 +1,4 @@
-import type { SocialNotification } from '../../types/api';
+import type { SocialNotification } from './types';
 export function notificationPath(item: SocialNotification): string | undefined {
   const data = item.data;
   if (data.action === 'follow_requested') return '/configuracoes?aba=solicitacoes';

@@ -1,19 +1,15 @@
 <script setup lang="ts">
+import { useReviewInteractions } from './useReviewInteractions';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { Heart, MessageCircle, Repeat2, Bookmark } from 'lucide-vue-next';
-import type { Review, ReviewKind } from '../../types/api';
-import { send } from '../../lib/http';
-import { useAction } from '../../lib/action';
-import { changed } from '../../lib/query';
+import type { Review, ReviewKind } from './types';
+
 import { canWrite } from '../auth/session';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 const props = defineProps<{ review: Review; kind: ReviewKind; discussion?: boolean }>();
-const { busy, error, run } = useAction();
-async function toggle(action: 'like' | 'share' | 'favorite', active?: boolean) {
-  await run(async () => {
-    await send(active ? 'delete' : 'post', `/reviews/${props.kind}/${props.review.id}/${action}`);
-    await changed('review', 'feed', 'favorites', 'notifications');
-  });
-}
+const { busy, error, toggle } = useReviewInteractions(props);
 </script>
 <template>
   <div class="review-actions">
@@ -25,29 +21,31 @@ async function toggle(action: 'like' | 'share' | 'favorite', active?: boolean) {
         review.comments_count
       }}</span></RouterLink
     ><span v-else class="muted small"><MessageCircle />{{ review.comments_count ?? 0 }}</span
-    ><button
+    ><AppButton
       :aria-pressed="Boolean(review.viewer_liked)"
       aria-label="Curtir review"
       :disabled="busy || !canWrite()"
       @click="toggle('like', review.viewer_liked)"
     >
-      <Heart /><span v-if="review.likes_count != null">{{ review.likes_count }}</span></button
-    ><button
+      <Heart /><span v-if="review.likes_count != null">{{ review.likes_count }}</span></AppButton
+    ><AppButton
       v-if="review.viewer_shared || (review.visibility !== 'private' && review.can_share !== false)"
       :aria-pressed="Boolean(review.viewer_shared)"
       aria-label="Compartilhar referência da review"
       :disabled="busy || !canWrite()"
       @click="toggle('share', review.viewer_shared)"
     >
-      <Repeat2 /><span v-if="review.shares_count != null">{{ review.shares_count }}</span></button
-    ><button
+      <Repeat2 /><span v-if="review.shares_count != null">{{
+        review.shares_count
+      }}</span></AppButton
+    ><AppButton
       :aria-pressed="Boolean(review.viewer_favorited)"
       aria-label="Salvar review privadamente"
       :disabled="busy || !canWrite()"
       @click="toggle('favorite', review.viewer_favorited)"
     >
       <Bookmark />
-    </button>
+    </AppButton>
   </div>
   <FieldErrors :error="error" />
 </template>

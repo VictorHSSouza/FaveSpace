@@ -1,11 +1,12 @@
 <script setup lang="ts">
+import { useFollowRequestActions } from './useFollowRequestActions';
+import AppTabs from '../../components/ui/AppTabs.vue';
+import { useFollowRequestsQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import type { FollowRequest } from '../../types/api';
-import { page, send, statusOf } from '../../lib/http';
-import { resetSocialCache } from '../../lib/query';
-import { useAction } from '../../lib/action';
-import { notify } from '../../lib/feedback';
+
 import { canWrite } from '../auth/session';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
@@ -13,35 +14,16 @@ import FieldErrors from '../../components/ui/FieldErrors.vue';
 import AvatarImage from '../../components/ui/AvatarImage.vue';
 const direction = ref<'received' | 'sent'>('received');
 const currentPage = ref(1);
-const requests = useQuery({
-  queryKey: ['relationships', 'follow-requests', direction, currentPage],
-  queryFn: ({ signal }) =>
-    page<FollowRequest>(
-      '/me/follow-requests',
-      { direction: direction.value, page: currentPage.value },
-      signal,
-    ),
-});
-const { busy, error, run } = useAction();
-async function act(item: FollowRequest, decision?: 'accepted' | 'declined') {
-  await run(async () => {
-    try {
-      if (decision) await send('patch', `/follow-requests/${item.id}`, { decision });
-      else await send('delete', `/users/${item.target_id}/follow`);
-    } catch (failure) {
-      if (statusOf(failure) !== 404) throw failure;
-      notify('Esta solicitação já foi encerrada.');
-    }
-    await resetSocialCache();
-  });
-}
+const requests = useFollowRequestsQuery(direction, currentPage);
+const { busy, error, act } = useFollowRequestActions();
 </script>
 <template>
   <p class="content-pad muted small">
     Pedidos pendentes não dão acesso ao perfil privado. Você decide quem pode seguir você.
   </p>
-  <div class="tabs" role="tablist" aria-label="Solicitações de follow">
+  <AppTabs label="Solicitações de follow">
     <button
+      :tabindex="direction === key ? 0 : -1"
       v-for="(label, key) in { received: 'Recebidas', sent: 'Enviadas' }"
       :id="`requests-${key}`"
       :key="key"
@@ -55,7 +37,7 @@ async function act(item: FollowRequest, decision?: 'accepted' | 'declined') {
     >
       {{ label }}
     </button>
-  </div>
+  </AppTabs>
   <FieldErrors :error="error" />
   <div id="requests-content" role="tabpanel" :aria-labelledby="`requests-${direction}`">
     <AsyncState
@@ -82,18 +64,18 @@ async function act(item: FollowRequest, decision?: 'accepted' | 'declined') {
         >
         <div class="actions">
           <template v-if="direction === 'received'"
-            ><button
-              class="button primary"
+            ><AppButton
               :disabled="busy || !canWrite()"
               @click="act(item, 'accepted')"
+              variant="primary"
             >
-              Aceitar</button
-            ><button :disabled="busy || !canWrite()" @click="act(item, 'declined')">
+              Aceitar</AppButton
+            ><AppButton :disabled="busy || !canWrite()" @click="act(item, 'declined')">
               Recusar
-            </button></template
-          ><button v-else :disabled="busy || !canWrite()" @click="act(item)">
+            </AppButton></template
+          ><AppButton v-else :disabled="busy || !canWrite()" @click="act(item)">
             Cancelar solicitação
-          </button>
+          </AppButton>
         </div>
       </article>
       <PaginationBar :meta="requests.data.value?.meta" @change="currentPage = $event" />

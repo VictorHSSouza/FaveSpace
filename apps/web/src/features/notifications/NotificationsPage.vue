@@ -1,38 +1,24 @@
 <script setup lang="ts">
+import { useNotificationActions } from './useNotificationActions';
+import PageHeading from '../../components/ui/PageHeading.vue';
+import { useNotificationsQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import { useRouter } from 'vue-router';
-import type { SocialNotification } from '../../types/api';
-import { page, send } from '../../lib/http';
+
 import { date } from '../../lib/format';
-import { changed } from '../../lib/query';
-import { useAction } from '../../lib/action';
-import { canWrite } from '../auth/session';
-import { notificationPath, notificationLabel } from './notification';
+
+import { notificationLabel } from './notification';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
-const router = useRouter(),
-  currentPage = ref(1),
-  notifications = useQuery({
-    queryKey: ['notifications', currentPage],
-    queryFn: ({ signal }) =>
-      page<SocialNotification>('/notifications', { page: currentPage.value }, signal),
-  });
-const { busy, error, run } = useAction();
-async function open(item: SocialNotification) {
-  await run(async () => {
-    if (!item.read_at && canWrite()) {
-      await send('patch', `/notifications/${item.id}`);
-      await changed('notifications');
-    }
-    const path = notificationPath(item);
-    if (path) await router.push(path);
-  });
-}
+const currentPage = ref(1),
+  notifications = useNotificationsQuery(currentPage);
+const { busy, error, open } = useNotificationActions();
 </script>
 <template>
-  <header class="page-heading"><h1>Notificações</h1></header>
+  <PageHeading><h1>Notificações</h1></PageHeading>
   <FieldErrors :error="error" /><AsyncState
     :loading="notifications.isPending.value"
     :error="notifications.error.value"
@@ -40,12 +26,12 @@ async function open(item: SocialNotification) {
     empty-title="Nenhuma notificação acessível"
     @retry="notifications.refetch()"
     ><article v-for="item in notifications.data.value?.data" :key="item.id" class="row">
-      <button class="notification-button" :disabled="busy" @click="open(item)">
+      <AppButton class="notification-button" :disabled="busy" @click="open(item)">
         <strong>{{ notificationLabel(item) }}</strong
         ><span class="muted small"
           >{{ date(item.created_at) }} · {{ item.read_at ? 'Lida' : 'Não lida' }}</span
         >
-      </button>
+      </AppButton>
     </article>
     <PaginationBar :meta="notifications.data.value?.meta" @change="currentPage = $event"
   /></AsyncState>
