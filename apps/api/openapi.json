@@ -35,246 +35,14 @@
               "minimum": 1,
               "default": 1
             }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient permission or email not verified.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit reached.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
-      }
-    },
-    "/api/v1/anime/all": {
-      "get": {
-        "operationId": "get_api_v1_anime_all",
-        "tags": [
-          "Anime"
-        ],
-        "summary": "AnimeController@all",
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Successful response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient permission or email not verified.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit reached.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
-      }
-    },
-    "/api/v1/anime/franchises": {
-      "get": {
-        "operationId": "get_api_v1_anime_franchises",
-        "tags": [
-          "Franchises"
-        ],
-        "summary": "FranchiseController@index",
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful response.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Envelope"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Authentication required.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Insufficient permission or email not verified.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation failed.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          },
-          "429": {
-            "description": "Rate limit reached.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            }
-          }
-        },
-        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
-      }
-    },
-    "/api/v1/anime/franchises/search": {
-      "get": {
-        "operationId": "get_api_v1_anime_franchises_search",
-        "tags": [
-          "Franchises"
-        ],
-        "summary": "FranchiseController@search",
-        "security": [
-          {
-            "bearerAuth": []
-          },
-          {
-            "sessionCookie": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "page",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "default": 1
-            }
           },
           {
             "name": "q",
             "in": "query",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Trimmed case-insensitive literal substring. Characters %, _ and ! are literal. Does not search review text."
           },
           {
             "name": "title",
@@ -338,6 +106,51 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "genre_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "tag_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "studio_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
           }
         ],
         "responses": {
@@ -392,7 +205,636 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
+      }
+    },
+    "/api/v1/anime/all": {
+      "get": {
+        "operationId": "get_api_v1_anime_all",
+        "tags": [
+          "Anime"
+        ],
+        "summary": "AnimeController@all",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Trimmed case-insensitive literal substring. Characters %, _ and ! are literal. Does not search review text."
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genres",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "tag_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "studio_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
+      }
+    },
+    "/api/v1/anime/franchises": {
+      "get": {
+        "operationId": "get_api_v1_anime_franchises",
+        "tags": [
+          "Franchises"
+        ],
+        "summary": "FranchiseController@index",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Trimmed case-insensitive literal substring. Characters %, _ and ! are literal. Does not search review text."
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genres",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "score",
+                "popularity",
+                "start_date",
+                "season_year",
+                "episodes",
+                "seasons_count"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "tag_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "studio_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "episodes_max",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise."
+      }
+    },
+    "/api/v1/anime/franchises/search": {
+      "get": {
+        "operationId": "get_api_v1_anime_franchises_search",
+        "tags": [
+          "Franchises"
+        ],
+        "summary": "FranchiseController@search",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Trimmed case-insensitive literal substring. Characters %, _ and ! are literal. Does not search review text."
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genres",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "score",
+                "popularity",
+                "start_date",
+                "season_year",
+                "episodes",
+                "seasons_count"
+              ]
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genre_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "tag_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "studio_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "episodes_max",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise."
       }
     },
     "/api/v1/anime/franchises/{franchise}": {
@@ -682,10 +1124,122 @@
           {
             "name": "page",
             "in": "query",
+            "required": false,
+            "description": "",
             "schema": {
               "type": "integer",
               "minimum": 1,
               "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Literal case-insensitive title search; never searches review text.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "status_id",
+            "in": "query",
+            "required": false,
+            "description": "List status ID; none selects entries without status. Not the provider airing status.",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "none"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "score_min",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "score_max",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "franchise_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "$ref": "#/components/schemas/Visibility"
+            }
+          },
+          {
+            "name": "favorite",
+            "in": "query",
+            "required": false,
+            "description": "Legacy personal list marker, independent of public favorites. Send 1 or 0 in query strings.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "status",
+                "score",
+                "created_at",
+                "updated_at"
+              ],
+              "default": "updated_at"
             }
           }
         ],
@@ -741,7 +1295,7 @@
             }
           }
         },
-        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied."
       },
       "post": {
         "operationId": "post_api_v1_anime_lists",
@@ -2007,7 +2561,8 @@
             "in": "query",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Trimmed case-insensitive literal substring. Characters %, _ and ! are literal. Does not search review text."
           },
           {
             "name": "title",
@@ -2071,6 +2626,51 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "genre_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "tag_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          {
+            "name": "studio_ids",
+            "in": "query",
+            "required": false,
+            "description": "All selected IDs must match; use repeated array query keys such as genre_ids[]=1. Unavailable IDs yield no results.",
+            "schema": {
+              "type": "array",
+              "maxItems": 20,
+              "uniqueItems": true,
+              "items": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
           }
         ],
         "responses": {
@@ -2125,7 +2725,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
       }
     },
     "/api/v1/anime/users/{user}/lists": {
@@ -2156,10 +2756,122 @@
           {
             "name": "page",
             "in": "query",
+            "required": false,
+            "description": "",
             "schema": {
               "type": "integer",
               "minimum": 1,
               "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Literal case-insensitive title search; never searches review text.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "status_id",
+            "in": "query",
+            "required": false,
+            "description": "List status ID; none selects entries without status. Not the provider airing status.",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "none"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "score_min",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "score_max",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "franchise_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "$ref": "#/components/schemas/Visibility"
+            }
+          },
+          {
+            "name": "favorite",
+            "in": "query",
+            "required": false,
+            "description": "Legacy personal list marker, independent of public favorites. Send 1 or 0 in query strings.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "status",
+                "score",
+                "created_at",
+                "updated_at"
+              ],
+              "default": "updated_at"
             }
           }
         ],
@@ -2225,7 +2937,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied."
       }
     },
     "/api/v1/anime/videos": {
@@ -3209,6 +3921,87 @@
               "minimum": 1,
               "default": 1
             }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Trimmed case-insensitive literal substring. Characters %, _ and ! are literal. Does not search review text."
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "genres",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "gender",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "franchise_id",
+            "in": "query",
+            "required": false,
+            "description": "Restrict to an accessible anime belonging to this franchise.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         ],
         "responses": {
@@ -3263,7 +4056,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
       }
     },
     "/api/v1/character/import": {
@@ -3382,7 +4175,8 @@
             "in": "query",
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Trimmed case-insensitive literal substring. Characters %, _ and ! are literal. Does not search review text."
           },
           {
             "name": "title",
@@ -3446,6 +4240,16 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "franchise_id",
+            "in": "query",
+            "required": false,
+            "description": "Restrict to an accessible anime belonging to this franchise.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
           }
         ],
         "responses": {
@@ -3500,7 +4304,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
       }
     },
     "/api/v1/character/{character}": {
@@ -9294,6 +10098,1001 @@
           }
         }
       }
+    },
+    "/api/v1/anime/lists/statuses": {
+      "get": {
+        "operationId": "get_api_v1_anime_lists_statuses",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "List available list statuses",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All available statuses. An unseeded database returns an empty data array.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AnimeListStatus"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient list read permission or suspended account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns all persisted list statuses, ordered by ID, without pagination. Use the returned ID as status_id when creating or updating a franchise list or a season. Requires an active account and anime.view. Email verification is not required for this read. Shares the configured authenticated read rate limit (default 120/minute)."
+      }
+    },
+    "/api/v1/anime/lists/seasons": {
+      "get": {
+        "operationId": "get_api_v1_anime_lists_seasons",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Filter the complete season library",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Literal case-insensitive title search; never searches review text.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "status_id",
+            "in": "query",
+            "required": false,
+            "description": "List status ID; none selects entries without status. Not the provider airing status.",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "none"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "score_min",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "score_max",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "franchise_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "franchise_list_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "anime_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "status",
+                "score",
+                "progress",
+                "created_at",
+                "updated_at"
+              ],
+              "default": "updated_at"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior."
+      }
+    },
+    "/api/v1/anime/users/{user}/lists/seasons": {
+      "get": {
+        "operationId": "get_api_v1_anime_users_user_lists_seasons",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Filter the complete season library",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Literal case-insensitive title search; never searches review text.",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          },
+          {
+            "name": "status_id",
+            "in": "query",
+            "required": false,
+            "description": "List status ID; none selects entries without status. Not the provider airing status.",
+            "schema": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "none"
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "name": "score_min",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "score_max",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 10
+            }
+          },
+          {
+            "name": "franchise_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "asc",
+                "desc"
+              ]
+            }
+          },
+          {
+            "name": "franchise_list_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "anime_id",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "title",
+                "status",
+                "score",
+                "progress",
+                "created_at",
+                "updated_at"
+              ],
+              "default": "updated_at"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior."
+      }
+    },
+    "/api/v1/anime/filters": {
+      "get": {
+        "operationId": "get_api_v1_anime_filters",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Read available filter options",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogFilterOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Small non-paginated data object. Options are local, provider-specific, distinct and restricted to eligible catalog data; null/blank values are omitted. Scalar choices are {value,label}. No provider network calls or per-option counts. Library visibilities enumerate all five audiences. Does not dynamically recalculate facets for other filters."
+      }
+    },
+    "/api/v1/anime/franchises/filters": {
+      "get": {
+        "operationId": "get_api_v1_anime_franchises_filters",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Read available filter options",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogFilterOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Small non-paginated data object. Options are local, provider-specific, distinct and restricted to eligible catalog data; null/blank values are omitted. Scalar choices are {value,label}. No provider network calls or per-option counts. Library visibilities enumerate all five audiences. Does not dynamically recalculate facets for other filters."
+      }
+    },
+    "/api/v1/character/filters": {
+      "get": {
+        "operationId": "get_api_v1_character_filters",
+        "tags": [
+          "Characters"
+        ],
+        "summary": "Read available filter options",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CharacterFilterOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Small non-paginated data object. Options are local, provider-specific, distinct and restricted to eligible catalog data; null/blank values are omitted. Scalar choices are {value,label}. No provider network calls or per-option counts. Library visibilities enumerate all five audiences. Does not dynamically recalculate facets for other filters."
+      }
+    },
+    "/api/v1/anime/lists/filters": {
+      "get": {
+        "operationId": "get_api_v1_anime_lists_filters",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Read available filter options",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryFilterOptions"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Small non-paginated data object. Options are local, provider-specific, distinct and restricted to eligible catalog data; null/blank values are omitted. Scalar choices are {value,label}. No provider network calls or per-option counts. Library visibilities enumerate all five audiences. Does not dynamically recalculate facets for other filters."
+      }
+    },
+    "/api/v1/anime/genres": {
+      "get": {
+        "operationId": "get_api_v1_anime_genres",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Find available genres",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogFilterOptionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Paginated local options linked to non-adult anime from the active provider. Adult tags and unlinked options are omitted. Ordered by name and ID ascending. q consumes the shared search limit. Return IDs to use in the corresponding array filters."
+      }
+    },
+    "/api/v1/anime/tags": {
+      "get": {
+        "operationId": "get_api_v1_anime_tags",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Find available tags",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogFilterOptionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Paginated local options linked to non-adult anime from the active provider. Adult tags and unlinked options are omitted. Ordered by name and ID ascending. q consumes the shared search limit. Return IDs to use in the corresponding array filters."
+      }
+    },
+    "/api/v1/anime/studios": {
+      "get": {
+        "operationId": "get_api_v1_anime_studios",
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Find available studios",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogFilterOptionPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Paginated local options linked to non-adult anime from the active provider. Adult tags and unlinked options are omitted. Ordered by name and ID ascending. q consumes the shared search limit. Return IDs to use in the corresponding array filters."
+      }
     }
   },
   "components": {
@@ -9678,7 +11477,8 @@
           },
           "status_id": {
             "type": "integer",
-            "nullable": true
+            "nullable": true,
+            "description": "ID returned by GET /api/v1/anime/lists/statuses; shared by franchise lists and season entries. Completed requires a franchise review."
           },
           "progress": {
             "type": "integer",
@@ -10404,6 +12204,240 @@
           "follow_request_id": {
             "type": "integer",
             "nullable": true
+          }
+        }
+      },
+      "AnimeListStatus": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "example": 1
+          },
+          "status": {
+            "type": "string",
+            "example": "Watching"
+          }
+        }
+      },
+      "FilterChoice": {
+        "type": "object",
+        "required": [
+          "value",
+          "label"
+        ],
+        "properties": {
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              }
+            ]
+          },
+          "label": {
+            "type": "string"
+          }
+        }
+      },
+      "CatalogFilterOptions": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "types",
+              "statuses",
+              "seasons",
+              "years",
+              "sorts"
+            ],
+            "properties": {
+              "types": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "seasons": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "years": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "sorts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CharacterFilterOptions": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "genders",
+              "ages",
+              "blood_types",
+              "roles",
+              "sorts"
+            ],
+            "properties": {
+              "genders": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "ages": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "blood_types": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "roles": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "sorts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "LibraryFilterOptions": {
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": [
+              "statuses",
+              "visibilities",
+              "list_sorts",
+              "season_sorts"
+            ],
+            "properties": {
+              "statuses": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "visibilities": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "list_sorts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              },
+              "season_sorts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
+              }
+            }
+          }
+        }
+      },
+      "CatalogFilterOptionPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "links",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string",
+                  "description": "Only genres include slug."
+                }
+              }
+            }
+          },
+          "links": {
+            "type": "object"
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "current_page": {
+                "type": "integer"
+              },
+              "per_page": {
+                "type": "integer",
+                "enum": [
+                  25
+                ]
+              },
+              "total": {
+                "type": "integer"
+              }
+            }
           }
         }
       }

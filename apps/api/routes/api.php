@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AccountSuspensionController;
 use App\Http\Controllers\Api\AnimeController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CatalogFilterController;
 use App\Http\Controllers\Api\CharacterController;
 use App\Http\Controllers\Api\CloseFriendController;
 use App\Http\Controllers\Api\FavoriteController;
@@ -112,6 +113,9 @@ Route::group(['prefix' => 'v1'], function () {
 
         Route::group(['prefix' => 'anime'], function () {
             Route::group(['prefix' => 'lists'], function () {
+                Route::get('/filters', [CatalogFilterController::class, 'lists']);
+                Route::get('/seasons', [FranchiseListController::class, 'seasons']);
+                Route::get('/statuses', [FranchiseListController::class, 'statuses']);
                 Route::get('/', [FranchiseListController::class, 'index']);
                 Route::post('/', [FranchiseListController::class, 'store']);
                 Route::get('/{franchiseList}', [FranchiseListController::class, 'show']);
@@ -127,6 +131,11 @@ Route::group(['prefix' => 'v1'], function () {
                 Route::delete('/{franchiseList}/seasons/{animeList}/reviews/{review}', [FranchiseListController::class, 'destroySeasonReview']);
             });
 
+            Route::get('/users/{user}/lists/seasons', [FranchiseListController::class, 'publicSeasons']);
+            Route::get('/filters', [CatalogFilterController::class, 'anime']);
+            Route::get('/genres', [CatalogFilterController::class, 'related'])->defaults('kind', 'genres');
+            Route::get('/tags', [CatalogFilterController::class, 'related'])->defaults('kind', 'tags');
+            Route::get('/studios', [CatalogFilterController::class, 'related'])->defaults('kind', 'studios');
             Route::get('/users/{user}/lists', [FranchiseListController::class, 'publicIndex']);
 
             Route::get('/', [AnimeController::class, 'index']);
@@ -148,6 +157,7 @@ Route::group(['prefix' => 'v1'], function () {
             });
 
             Route::group(['prefix' => 'franchises'], function () {
+                Route::get('/filters', [CatalogFilterController::class, 'franchises']);
                 Route::get('/search', [FranchiseController::class, 'search']);
                 Route::get('/', [FranchiseController::class, 'index']);
                 Route::get('/{franchise}/videos', [AnimeVideoController::class, 'byFranchise']);
@@ -158,6 +168,7 @@ Route::group(['prefix' => 'v1'], function () {
         })->middleware('permission:anime.view|anime.import');
 
         Route::group(['prefix' => 'character'], function () {
+            Route::get('/filters', [CatalogFilterController::class, 'characters']);
             Route::get('/', [CharacterController::class, 'index']);
             Route::get('/search', [CharacterController::class, 'search']);
             Route::get('/{character}', [CharacterController::class, 'show']);
