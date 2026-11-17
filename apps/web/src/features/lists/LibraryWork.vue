@@ -1,10 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { MessageSquare, Star } from 'lucide-vue-next';
 import type { ListEntry } from './types';
 import type { Review } from '../reviews/types';
 import { visibilityLabels } from '../../lib/format';
 import CoverImage from '../../components/ui/CoverImage.vue';
-defineProps<{ entry: ListEntry; currentReview?: Review; mobile?: boolean }>();
+const props = defineProps<{ entry: ListEntry; currentReview?: Review; mobile?: boolean }>();
+const englishTitle = computed(() => {
+  const title = props.entry.franchise.title_english?.trim();
+  return title && title.toLowerCase() !== props.entry.franchise.title.trim().toLowerCase()
+    ? title
+    : undefined;
+});
 </script>
 <template>
   <div class="relative flex min-w-0 items-center gap-2.5 @[661px]/library:gap-3.5">
@@ -24,13 +31,20 @@ defineProps<{ entry: ListEntry; currentReview?: Review; mobile?: boolean }>();
         :is="mobile ? 'h2' : 'span'"
         class="block text-sm font-semibold leading-[1.45] wrap-anywhere group-hover:underline group-hover:underline-offset-4 @[661px]/library:text-[15px]"
       >
-        {{ entry.franchise.title
-        }}<Star
+        {{ entry.franchise.title }}
+        <Star
           v-if="entry.favorite"
           class="ml-1.5 inline size-3 fill-current text-accent"
           aria-label="Destaque pessoal"
         />
       </component>
+      <p
+        v-if="englishTitle"
+        class="mt-0.5 text-xs font-normal leading-normal text-muted wrap-anywhere"
+        lang="en"
+      >
+        {{ englishTitle }}
+      </p>
       <p
         class="mt-[5px] text-[10px] leading-normal text-muted wrap-anywhere @[661px]/library:text-[11px]"
       >

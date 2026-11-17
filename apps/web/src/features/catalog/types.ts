@@ -18,6 +18,7 @@ export interface Anime extends FavoriteState {
 export interface Franchise extends FavoriteState {
   id: number;
   title: string;
+  title_english?: string | null;
   image?: string | null;
   synopsis?: string | null;
   score_average?: number | null;
