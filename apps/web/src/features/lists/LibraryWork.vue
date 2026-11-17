@@ -5,11 +5,13 @@ import type { ListEntry } from './types';
 import type { Review } from '../reviews/types';
 import { visibilityLabels } from '../../lib/format';
 import CoverImage from '../../components/ui/CoverImage.vue';
+import { libraryTitle } from './library';
 const props = defineProps<{ entry: ListEntry; currentReview?: Review; mobile?: boolean }>();
-const englishTitle = computed(() => {
-  const title = props.entry.franchise.title_english?.trim();
-  return title && title.toLowerCase() !== props.entry.franchise.title.trim().toLowerCase()
-    ? title
+const title = computed(() => libraryTitle(props.entry.franchise));
+const originalTitle = computed(() => {
+  const original = props.entry.franchise.title.trim();
+  return original && original.toLowerCase() !== title.value.trim().toLowerCase()
+    ? original
     : undefined;
 });
 </script>
@@ -19,19 +21,19 @@ const englishTitle = computed(() => {
       v-if="!mobile"
       class="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       :to="`/listas/${entry.id}`"
-      :aria-label="`Ver lista de ${entry.franchise.title}`"
+      :aria-label="`Ver lista de ${title}`"
     />
     <CoverImage
       class="h-[68px] w-12 shrink-0 rounded-lg @[661px]/library:h-[78px] @[661px]/library:w-14"
       :src="entry.franchise.image"
-      :title="entry.franchise.title"
+      :title="title"
     />
     <div class="min-w-0">
       <component
         :is="mobile ? 'h2' : 'span'"
         class="block text-sm font-semibold leading-[1.45] wrap-anywhere group-hover:underline group-hover:underline-offset-4 @[661px]/library:text-[15px]"
       >
-        {{ entry.franchise.title }}
+        {{ title }}
         <Star
           v-if="entry.favorite"
           class="ml-1.5 inline size-3 fill-current text-accent"
@@ -39,11 +41,10 @@ const englishTitle = computed(() => {
         />
       </component>
       <p
-        v-if="englishTitle"
+        v-if="originalTitle"
         class="mt-0.5 text-xs font-normal leading-normal text-muted wrap-anywhere"
-        lang="en"
       >
-        {{ englishTitle }}
+        {{ originalTitle }}
       </p>
       <p
         class="mt-[5px] text-[10px] leading-normal text-muted wrap-anywhere @[661px]/library:text-[11px]"

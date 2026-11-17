@@ -1,6 +1,10 @@
 import type { ListEntry } from './types';
 import type { Page } from '../../types/shared';
 
+export function libraryTitle(franchise: ListEntry['franchise']) {
+  return franchise.title_english?.trim() || franchise.title;
+}
+
 export function libraryRows(entries: ListEntry[], meta?: Page<ListEntry>['meta']) {
   return entries.map((entry, index) => {
     const seasons = entry.seasons ?? [];

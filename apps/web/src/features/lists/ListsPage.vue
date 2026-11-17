@@ -2,7 +2,7 @@
 import ButtonLink from '../../components/ui/ButtonLink.vue';
 import PageHeading from '../../components/ui/PageHeading.vue';
 import StatusMessage from '../../components/ui/StatusMessage.vue';
-import { libraryRows } from './library';
+import { libraryRows, libraryTitle } from './library';
 import { useListsQuery } from './queries';
 
 import IconButton from '../../components/ui/IconButton.vue';
@@ -142,7 +142,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             </td>
             <td class="px-2.5 py-[17px] align-middle">
               <LibraryProgress
-                :title="entry.franchise.title"
+                :title="libraryTitle(entry.franchise)"
                 :progress="entry.progress"
                 :total="total"
                 :percent="percent"
@@ -152,9 +152,9 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             <td class="px-2.5 py-[17px] align-middle">
               <IconButton
                 class="rounded-lg text-muted hover:border-line hover:bg-paper hover:text-ink"
-                :label="`Editar ${entry.franchise.title}`"
+                :label="`Editar ${libraryTitle(entry.franchise)}`"
                 :data-edit-list="entry.id"
-                :title="`Editar ${entry.franchise.title}`"
+                :title="`Editar ${libraryTitle(entry.franchise)}`"
                 @click="selected = entry"
               >
                 <Pencil class="size-4" />
@@ -176,7 +176,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
           <RouterLink
             class="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             :to="`/listas/${entry.id}`"
-            :aria-label="`Ver lista de ${entry.franchise.title}`"
+            :aria-label="`Ver lista de ${libraryTitle(entry.franchise)}`"
           />
           <LibraryWork
             class="col-start-1 row-start-1"
@@ -187,7 +187,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
           <LibraryStatus class="col-start-1 row-start-2 ml-[58px]" :status="entry.status?.status" />
           <LibraryProgress
             class="col-span-2 col-start-2 row-start-2 items-end"
-            :title="entry.franchise.title"
+            :title="libraryTitle(entry.franchise)"
             :progress="entry.progress"
             :total="total"
             :percent="percent"
@@ -195,9 +195,9 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
           <LibraryScore class="col-start-2 row-start-1" :value="entry.score" />
           <IconButton
             class="relative z-20 col-start-3 row-start-1 rounded-lg text-muted hover:border-line hover:bg-paper hover:text-ink"
-            :label="`Editar ${entry.franchise.title}`"
+            :label="`Editar ${libraryTitle(entry.franchise)}`"
             :data-edit-list="entry.id"
-            :title="`Editar ${entry.franchise.title}`"
+            :title="`Editar ${libraryTitle(entry.franchise)}`"
             @click="selected = entry"
           >
             <Pencil class="size-4" />
