@@ -1,5 +1,5 @@
 .ui-button {
-  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-control border font-semibold text-center transition-colors disabled:cursor-default disabled:opacity-55 pointer-coarse:min-h-11;
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-control border font-semibold text-center transition-colors disabled:cursor-default disabled:opacity-55 pointer-coarse:min-h-touch pointer-coarse:min-w-touch;
 }
 .ui-button-default {
   @apply border-line bg-paper text-ink hover:bg-subtle;
@@ -21,5 +21,5 @@
 }
 .ui-field-control,
 .field-control {
-  @apply w-full min-w-0 rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-ink placeholder:text-muted disabled:cursor-default disabled:opacity-55 aria-invalid:border-danger;
+  @apply w-full min-w-0 rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-ink placeholder:text-muted disabled:cursor-default disabled:opacity-55 aria-invalid:border-danger pointer-coarse:text-touch;
 }
