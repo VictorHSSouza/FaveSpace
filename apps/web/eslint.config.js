@@ -11,4 +11,26 @@ export default ts.config(
   ...vue.configs['flat/essential'],
   { languageOptions: { globals: { ...globals.browser, ...globals.node } } },
   { files: ['**/*.vue'], languageOptions: { parserOptions: { parser: ts.parser } } },
+  {
+    files: ['src/**/*.vue'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: '@tanstack/vue-query', message: 'Use the owning feature query hooks.' }],
+          patterns: [
+            {
+              group: ['**/lib/http'],
+              importNames: ['http', 'get', 'page', 'resource', 'send', 'csrf'],
+              message: 'Transport belongs in feature API modules.',
+            },
+            {
+              group: ['./api', '../*/api'],
+              message: 'Use a feature action composable in the view.',
+            },
+          ],
+        },
+      ],
+    },
+  },
 );

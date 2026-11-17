@@ -63,10 +63,12 @@ Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `app
 
 ## Arquitetura e comportamento
 
-- `src/features`: páginas e operações de autenticação, catálogo, listas, reviews, feed, perfis, favoritos, notificações e moderação.
-- `src/lib`: transporte HTTP, cache, aparência, formatação, mensagens e execução de ações com cooldown de 429.
-- `src/components/ui` e `src/layouts`: componentes acessíveis e estrutura responsiva. Rotas carregam páginas sob demanda.
-- `src/styles/app.css`: entrada do Tailwind e cores semânticas ligadas aos temas. O CSS compartilhado de `main.css` fica na camada `components`, permitindo que utilitários o sobrescrevam. Minha lista usa tabela semântica em colunas largas e lista com Grid nas estreitas, alternadas por consultas de contêiner. Ambas compartilham dados, apresentação dos campos, paginação e editor; somente a apresentação visível participa da navegação por teclado. O clique na linha da tabela é um atalho para o link real da obra, preservando edição e review.
+As responsabilidades, convenções e exemplos de componentes estão em [ARCHITECTURE.md](ARCHITECTURE.md).
+
+- `src/features`: páginas, contratos e funções de API por área. `queries.ts` reúne consultas e chaves; composables `use*.ts` coordenam formulários e operações. Páginas não acessam transporte HTTP ou definem consultas TanStack diretamente; o lint verifica essa separação.
+- `src/lib`: transporte HTTP, cache, aparência, formatação, mensagens e execução de ações com cooldown de 429. `invalidateAfter` centraliza os grupos de consultas afetados por cada operação.
+- `src/components/ui` e `src/layouts`: controles, campos com erros associados, botões/links, abas, diálogo, estados e estrutura responsiva. O seletor de audiência fica em perfis por depender das regras de privacidade. Rotas carregam páginas sob demanda; alterações apenas na query preservam o foco do controle.
+- `src/styles/app.css`: entrada do Tailwind e cores semânticas ligadas aos temas. `tokens.css` define os temas; `controls.css` e `components.css` concentram os padrões reutilizáveis. Estilos de componentes e de `main.css` usam a camada `components`, permitindo que utilitários das telas prevaleçam. Minha lista usa tabela semântica em colunas largas e lista com Grid nas estreitas, alternadas por consultas de contêiner. Ambas compartilham dados, apresentação dos campos, paginação e editor; somente a apresentação visível participa da navegação por teclado. O clique na linha da tabela é um atalho para o link real da obra, preservando edição e review.
 - O cache remoto não é persistido. Logout e expiração cancelam requisições e apagam cache e sessão; mudanças de relacionamento resetam dados sociais. Aparência é a única preferência persistida no navegador.
 - Texto é renderizado por interpolação Vue; não usamos `v-html`. URLs de imagens aceitam HTTP/HTTPS e têm fallback.
 - O catálogo conserva busca/tipo/página na URL e usa debounce de 350 ms com cancelamento. O feed pagina manualmente, deduplica IDs de lista e revalida ao retornar à página.
@@ -98,6 +100,15 @@ Os testes reais usam o seeder atual, que não fornece administrador. Verificaç�
 - A edição de nota em franquia Completed envia somente score e mantém protegida a versão atual. A preparação desse cenário usa o ID retornado pelo seeder descartável; o seletor foi posteriormente alinhado ao endpoint `/api/v1/anime/lists/statuses`.
 - Páginas revisadas em 320, 390, 768 e 1440 px, com nota visível no celular e foco restaurado ao fechar o editor pelo teclado. Capturas em temas claro e escuro usam somente conteúdo da API de teste, incluindo imagens ausentes.
 - Execução local nas portas isoladas 3089/8089, com `favespace_integration_browser_3089.sqlite`. O banco da aplicação não foi alterado. O preview antigo compartilhava a pasta de resultados e caiu; a causa e a correção estão descritas abaixo. Não houve alteração em PHP ou publicação do produto.
+
+## Validação da organização — 17/11/2026
+
+- Lint, TypeScript, build de produção e 48 testes unitários aprovados. A base anterior tinha 40 testes unitários aprovados.
+- Suíte completa após a migração: 20 cenários de navegador aprovados e a mesma falha de contrato `viewer_follows=false` já presente na base (18 aprovados e essa falha). O teste permanece ativo; a execução completa retorna saída 1 e não deve ser apresentada como totalmente aprovada.
+- Verificação final dos controles: três cenários aprovados, cobrindo erros 422 associados aos campos sem perder o formulário, abas por teclado preservando foco/URL/tema e aparelho com toque com fonte mínima de 16 px nos campos e alvos de botão de pelo menos 44 px.
+- Minha lista conserva tabela/Grid, edição e review independentes, nova aba, seleção de texto e foco após redimensionar. Capturas em temas claro/escuro e larguras entre 320 px e desktop foram revisadas.
+- Testes realizados em 3089/8089 com SQLite descartável. Preview em localhost:3000 e proxy da API conferidos; dados de desenvolvimento não foram recriados. A alteração local do usuário para 1440 px permanece fora dos commits.
+- Nenhuma mudança em endpoints públicos, PHP, migrations, fixtures ou dependências. A organização e os padrões de manutenção estão em [ARCHITECTURE.md](ARCHITECTURE.md). As pendências de integração do backend permanecem documentadas.
 
 ## Isolamento de execução e resultados
 
