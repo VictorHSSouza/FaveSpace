@@ -15,6 +15,28 @@ O Vite usa a porta 3000 e encaminha `/api` e `/sanctum` para `http://127.0.0.1:8
 
 Site e API usam Sanctum stateful com cookies e CSRF. Use sempre o mesmo hostname no navegador: cookies de `localhost` e `127.0.0.1` são diferentes. Em acesso entre subdomínios, configure CORS com credenciais, domínios stateful e domínio/segurança dos cookies no backend.
 
+### Iniciar o preview local já preparado
+
+Na pasta `apps/web`, execute **somente**:
+
+```sh
+npm run dev:preview
+```
+
+Esse comando inicia a API na **8079** e o site em **http://localhost:3000**, com a chave, os cookies/CSRF e o SQLite dedicado do preview. Mantenha o terminal aberto; `Ctrl+C` encerra ambos. Não execute `artisan serve` ou `npm run dev` em paralelo para esse preview. Se as portas estiverem ocupadas, o comando avisa e não encerra processos de outros projetos.
+
+O navegador mostra requisições para `localhost:3000/api/...` e `localhost:3000/sanctum/...`: o Vite as encaminha internamente à API na 8079. Isso mantém os cookies na mesma origem. A porta 8000 não é usada por este comando.
+
+O banco `.local/favespace_integration_preview.sqlite` precisa existir; o comando nunca aplica migrations, importa dados ou recria o arquivo. O checkout da API pode ser configurado em `.local/preview.json` (arquivo local ignorado pelo Git):
+
+```json
+{ "apiDirectory": "caminho/absoluto/para/apps/api", "provider": "anilist" }
+```
+
+Sem esse arquivo, usa `../api`. Neste ambiente, a configuração local aponta para o checkout do chat de backend e mantém o catálogo AniList já importado. A chave fixa de fixture e esse banco são exclusivos de preview local; não usar para publicação.
+
+Para iniciar apenas o frontend com `npm run dev`, configure `VITE_DEV_API_TARGET=http://127.0.0.1:8079` em `.env.local` e inicie a API com o ambiente correto. `dev:preview` configura os dois processos automaticamente, sem depender de variáveis de outro terminal.
+
 ## Verificação
 
 ```sh
