@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+@import './main.css' layer(components);
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-subtle: var(--subtle);
+  --color-accent: var(--accent);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-selected: var(--selected);
+  --color-danger: var(--danger);
+}

@@ -66,6 +66,7 @@ Antes de cada teste, o setup valida o caminho absoluto e recria **somente** `app
 - `src/features`: páginas e operações de autenticação, catálogo, listas, reviews, feed, perfis, favoritos, notificações e moderação.
 - `src/lib`: transporte HTTP, cache, aparência, formatação, mensagens e execução de ações com cooldown de 429.
 - `src/components/ui` e `src/layouts`: componentes acessíveis e estrutura responsiva. Rotas carregam páginas sob demanda.
+- `src/styles/app.css`: entrada do Tailwind e cores semânticas ligadas aos temas. O CSS compartilhado de `main.css` fica na camada `components`, permitindo que utilitários o sobrescrevam. Minha lista usa utilitários, incluindo consultas de contêiner para adaptar as colunas à largura disponível.
 - O cache remoto não é persistido. Logout e expiração cancelam requisições e apagam cache e sessão; mudanças de relacionamento resetam dados sociais. Aparência é a única preferência persistida no navegador.
 - Texto é renderizado por interpolação Vue; não usamos `v-html`. URLs de imagens aceitam HTTP/HTTPS e têm fallback.
 - O catálogo conserva busca/tipo/página na URL e usa debounce de 350 ms com cancelamento. O feed pagina manualmente, deduplica IDs de lista e revalida ao retornar à página.
