@@ -87,14 +87,14 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
       @submit="submit"
       @clear="clear"
     />
-    <p class="pb-2 text-xs text-muted">Busca e filtro aplicados aos itens desta p·gina.</p>
+    <p class="pb-2 text-xs text-muted">Busca e filtro aplicados aos itens desta p√°gina.</p>
     <div
       class="flex min-h-[70px] flex-wrap items-center justify-between gap-2 border-b border-line pt-3 min-[491px]:gap-4"
     >
       <h2
         class="-mb-px inline-flex self-stretch items-center gap-2 border-b-2 border-accent py-4 text-caption"
       >
-        {{ active ? 'Resultados nesta p·gina' : 'Todas as obras'
+        {{ active ? 'Resultados nesta p√°gina' : 'Todas as obras'
         }}<span
           v-if="lists.data.value"
           class="rounded bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-muted"
@@ -108,20 +108,20 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
     </div>
     <p v-if="active && lists.data.value" class="sr-only" role="status">
       {{ filtered.length }}
-      {{ filtered.length === 1 ? 'obra encontrada' : 'obras encontradas' }} nesta p·gina.
+      {{ filtered.length === 1 ? 'obra encontrada' : 'obras encontradas' }} nesta p√°gina.
     </p>
     <AsyncState
       :loading="lists.isPending.value"
       :error="lists.error.value"
       :empty="!filtered.length"
-      :empty-title="active ? 'Nenhuma obra encontrada nesta p·gina' : 'Sua lista est· vazia'"
+      :empty-title="active ? 'Nenhuma obra encontrada nesta p√°gina' : 'Sua lista est√° vazia'"
       @retry="lists.refetch()"
     >
       <template #empty>
         <p v-if="active" class="text-sm text-muted">
-          Experimente outro tÌtulo ou limpe os filtros.
+          Experimente outro t√≠tulo ou limpe os filtros.
         </p>
-        <RouterLink v-else to="/explorar">Explorar cat·logo</RouterLink>
+        <RouterLink v-else to="/explorar">Explorar cat√°logo</RouterLink>
       </template>
       <table class="hidden w-full table-fixed border-collapse text-left @[661px]/library:table">
         <caption class="sr-only">
@@ -139,7 +139,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
         <thead>
           <tr class="border-b border-line text-[11px] text-muted">
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
-              <span aria-hidden="true">#</span><span class="sr-only">PosiÁ„o</span>
+              <span aria-hidden="true">#</span><span class="sr-only">Posi√ß√£o</span>
             </th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
               <span class="sr-only">Capa</span>
@@ -149,7 +149,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Nota</th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Tier</th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
-              <span class="sr-only">AÁıes</span>
+              <span class="sr-only">A√ß√µes</span>
             </th>
           </tr>
         </thead>
@@ -184,8 +184,8 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             </td>
             <td class="px-2.5 py-[17px] align-middle"><LibraryScore :value="entry.score" /></td>
             <td class="px-2.5 py-[17px] align-middle text-sm text-muted">
-              <span title="ClassificaÁ„o por tier ainda n„o disponÌvel"
-                >ó<span class="sr-only"> N„o disponÌvel</span></span
+              <span title="Classifica√ß√£o por tier ainda n√£o dispon√≠vel"
+                >‚Äî<span class="sr-only"> N√£o dispon√≠vel</span></span
               >
             </td>
             <td class="py-[17px] pr-2.5 align-middle">
@@ -237,9 +237,9 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             <LibraryScore :value="entry.score" />
             <span
               class="text-[10px] text-muted"
-              title="ClassificaÁ„o por tier ainda n„o disponÌvel"
+              title="Classifica√ß√£o por tier ainda n√£o dispon√≠vel"
             >
-              Tier <span aria-hidden="true">ó</span><span class="sr-only">n„o disponÌvel</span>
+              Tier <span aria-hidden="true">‚Äî</span><span class="sr-only">n√£o dispon√≠vel</span>
             </span>
           </div>
           <IconButton
