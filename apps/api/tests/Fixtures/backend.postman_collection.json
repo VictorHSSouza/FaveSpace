@@ -45,6 +45,327 @@
       ]
     },
     {
+      "name": "List available list statuses",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/lists/statuses"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const statuses = pm.response.json().data;",
+              "pm.test(\"Seeded statuses available\", () => pm.expect(statuses.map(item => item.status)).to.eql([\"Watching\", \"Completed\", \"Plan to Watch\", \"Dropped\", \"On Hold\"]));",
+              "pm.collectionVariables.set(\"completed_status_id\", statuses.find(item => item.status === \"Completed\").id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Anime filter options",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/filters"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Franchise filter options",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/franchises/filters"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Character filter options",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/character/filters"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Library filter options",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/lists/filters"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Genre options",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/genres"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tag options",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/tags"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Studio options",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/studios"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter own library",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/lists?score_min=0&sort=updated_at&order=desc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter complete season library",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/lists/seasons?status_id=none"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Filter catalog by aggregate metrics",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          },
+          {
+            "key": "Authorization",
+            "value": "Bearer {{owner_token}}"
+          }
+        ],
+        "url": "{{base_url}}/api/v1/anime/franchises?score_min=0&seasons_min=1&sort=score&order=desc"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Data envelope\", () => pm.expect(pm.response.json()).to.have.property(\"data\"));"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "Read current version",
       "request": {
         "method": "GET",

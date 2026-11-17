@@ -6,11 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchAnimeRequest;
 use App\Http\Resources\AnimeResource;
 use App\Models\Anime;
+use App\Services\CatalogSearch;
 use Illuminate\Http\Request;
 
 class AnimeController extends Controller
 {
-    public function index(Request $request)
+    public function index(SearchAnimeRequest $request)
     {
         if (! $request->user()->can('anime.view')) {
             return response()->json([
@@ -18,30 +19,18 @@ class AnimeController extends Controller
             ], 403);
         }
 
-        $animes = Anime::forActiveProvider()
+        $animes = CatalogSearch::anime($request->filters())
             ->withPublicFavoriteState($request->user())
             ->withoutHentai()
             ->with(['images', 'genres', 'studios', 'tags', 'staff'])
-            ->paginate(25);
+            ->paginate(25)->withQueryString();
 
         return AnimeResource::collection($animes);
     }
 
-    public function all(Request $request)
+    public function all(SearchAnimeRequest $request)
     {
-        if (! $request->user()->can('anime.view')) {
-            return response()->json([
-                'message' => 'You are not authorized to view animes.',
-            ], 403);
-        }
-
-        $animes = Anime::forActiveProvider()
-            ->withPublicFavoriteState($request->user())
-            ->withoutHentai()
-            ->with(['images', 'genres', 'studios', 'tags', 'staff'])
-            ->paginate(25);
-
-        return AnimeResource::collection($animes);
+        return $this->index($request);
     }
 
     public function show(Request $request, Anime $anime)
@@ -72,19 +61,6 @@ class AnimeController extends Controller
 
     public function search(SearchAnimeRequest $request)
     {
-        if (! $request->user()->can('anime.view')) {
-            return response()->json([
-                'message' => 'You are not authorized to view animes.',
-            ], 403);
-        }
-
-        $animes = Anime::forActiveProvider()
-            ->withPublicFavoriteState($request->user())
-            ->withoutHentai()
-            ->search($request->filters())
-            ->with(['images', 'genres', 'studios', 'tags', 'staff'])
-            ->paginate(25);
-
-        return AnimeResource::collection($animes);
+        return $this->index($request);
     }
 }

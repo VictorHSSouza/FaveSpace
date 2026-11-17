@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCatalogFavorites;
+use App\Services\CatalogSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -88,124 +89,9 @@ class Anime extends Model
         return $this->belongsTo(Franchise::class);
     }
 
-    /**
-     * @param  array<string, mixed>  $filters
-     */
     public function scopeSearch(Builder $query, array $filters): Builder
     {
-        if (! empty($filters['q'])) {
-            $q = $filters['q'];
-            $query->where(function (Builder $builder) use ($q) {
-                $builder->where('title', 'like', "%{$q}%")
-                    ->orWhere('title_english', 'like', "%{$q}%")
-                    ->orWhere('title_japanese', 'like', "%{$q}%");
-            });
-        }
-
-        if (! empty($filters['title'])) {
-            $title = $filters['title'];
-            $query->where(function (Builder $builder) use ($title) {
-                $builder->where('title', 'like', "%{$title}%")
-                    ->orWhere('title_english', 'like', "%{$title}%")
-                    ->orWhere('title_japanese', 'like', "%{$title}%");
-            });
-        }
-
-        foreach (['type', 'status', 'season'] as $exact) {
-            if (! empty($filters[$exact])) {
-                $query->where($exact, $filters[$exact]);
-            }
-        }
-
-        if (! empty($filters['season_year'])) {
-            $query->where('season_year', (int) $filters['season_year']);
-        }
-
-        if (! empty($filters['year'])) {
-            $year = (int) $filters['year'];
-            $query->where(function (Builder $builder) use ($year) {
-                $builder->where('season_year', $year)
-                    ->orWhereYear('start_date', $year);
-            });
-        }
-
-        if (! empty($filters['year_from'])) {
-            $yearFrom = (int) $filters['year_from'];
-            $query->where(function (Builder $builder) use ($yearFrom) {
-                $builder->where('season_year', '>=', $yearFrom)
-                    ->orWhereYear('start_date', '>=', $yearFrom);
-            });
-        }
-
-        if (! empty($filters['year_to'])) {
-            $yearTo = (int) $filters['year_to'];
-            $query->where(function (Builder $builder) use ($yearTo) {
-                $builder->where('season_year', '<=', $yearTo)
-                    ->orWhereYear('start_date', '<=', $yearTo);
-            });
-        }
-
-        if (isset($filters['score_min']) && $filters['score_min'] !== null && $filters['score_min'] !== '') {
-            $query->where('score', '>=', (float) $filters['score_min']);
-        }
-
-        if (isset($filters['score_max']) && $filters['score_max'] !== null && $filters['score_max'] !== '') {
-            $query->where('score', '<=', (float) $filters['score_max']);
-        }
-
-        if (isset($filters['episodes_min']) && $filters['episodes_min'] !== null && $filters['episodes_min'] !== '') {
-            $query->where('episodes', '>=', (int) $filters['episodes_min']);
-        }
-
-        if (isset($filters['episodes_max']) && $filters['episodes_max'] !== null && $filters['episodes_max'] !== '') {
-            $query->where('episodes', '<=', (int) $filters['episodes_max']);
-        }
-
-        $genres = $this->splitList($filters['genres'] ?? $filters['genre'] ?? null);
-        foreach ($genres as $genre) {
-            $query->whereHas('genres', function (Builder $builder) use ($genre) {
-                $builder->where('name', 'like', "%{$genre}%")
-                    ->orWhere('slug', 'like', "%{$genre}%");
-            });
-        }
-
-        $tags = $this->splitList($filters['tags'] ?? $filters['tag'] ?? null);
-        foreach ($tags as $tag) {
-            $query->whereHas('tags', function (Builder $builder) use ($tag) {
-                $builder->where('name', 'like', "%{$tag}%");
-            });
-        }
-
-        $studios = $this->splitList($filters['studios'] ?? $filters['studio'] ?? null);
-        foreach ($studios as $studio) {
-            $query->whereHas('studios', function (Builder $builder) use ($studio) {
-                $builder->where('name', 'like', "%{$studio}%");
-            });
-        }
-
-        $sort = $filters['sort'] ?? 'title';
-        $order = strtolower((string) ($filters['order'] ?? 'asc')) === 'desc' ? 'desc' : 'asc';
-        $allowedSorts = ['title', 'score', 'popularity', 'start_date', 'season_year', 'episodes'];
-        if (in_array($sort, $allowedSorts, true)) {
-            $query->orderBy($sort, $order);
-        }
-
-        return $query;
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function splitList(mixed $value): array
-    {
-        if ($value === null || $value === '') {
-            return [];
-        }
-
-        return array_values(array_filter(array_map(
-            'trim',
-            explode(',', (string) $value)
-        )));
+        return CatalogSearch::anime($filters, $query);
     }
 
     public function genres(): BelongsToMany

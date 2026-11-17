@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchLibraryRequest;
 use App\Http\Requests\StoreFranchiseListRequest;
 use App\Http\Requests\UpdateAnimeListReviewVisibilityRequest;
 use App\Http\Requests\UpdateFranchiseListRequest;
@@ -12,11 +13,13 @@ use App\Http\Resources\AnimeListReviewResource;
 use App\Http\Resources\FranchiseListResource;
 use App\Models\AnimeList;
 use App\Models\AnimeListReview;
+use App\Models\AnimeListStatus;
 use App\Models\FranchiseList;
 use App\Models\FranchiseListReview;
 use App\Models\User;
 use App\Services\ContentVisibility;
 use App\Services\FranchiseListService;
+use App\Services\LibrarySearch;
 use App\Services\ReviewVersionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,11 +32,20 @@ class FranchiseListController extends Controller
         private ReviewVersionService $versions,
     ) {}
 
-    public function index(Request $request)
+    public function statuses(): JsonResponse
     {
         $this->authorize('viewAny', FranchiseList::class);
 
-        $lists = FranchiseList::query()
+        return response()->json([
+            'data' => AnimeListStatus::query()->orderBy('id')->get(['id', 'status']),
+        ]);
+    }
+
+    public function index(SearchLibraryRequest $request)
+    {
+        $this->authorize('viewAny', FranchiseList::class);
+
+        $lists = LibrarySearch::lists($request->user(), $request->user()->id, $request->filters())
             ->withPublicFavoriteState($request->user())
             ->available()
             ->with([
@@ -47,17 +59,16 @@ class FranchiseListController extends Controller
                 'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             ])
             ->where('user_id', $request->user()->id)
-            ->latest()->orderByDesc('id')
-            ->paginate(25);
+            ->paginate(25)->withQueryString();
 
         return FranchiseListResource::collection($lists);
     }
 
-    public function publicIndex(Request $request, User $user)
+    public function publicIndex(SearchLibraryRequest $request, User $user)
     {
         $this->authorize('viewAny', FranchiseList::class);
 
-        $lists = FranchiseList::query()
+        $lists = LibrarySearch::lists($request->user(), $user->id, $request->filters())
             ->withPublicFavoriteState($request->user())
             ->available()
             ->with([
@@ -73,10 +84,32 @@ class FranchiseListController extends Controller
             ->where('user_id', $user->id)
             ->whereNotIn('user_id', $request->user()->blockedUserIds())
             ->visibleTo($request->user())
-            ->latest()->orderByDesc('id')
-            ->paginate(25);
+            ->paginate(25)->withQueryString();
 
         return FranchiseListResource::collection($lists);
+    }
+
+    public function seasons(SearchLibraryRequest $request)
+    {
+        return $this->seasonCollection($request, $request->user()->id);
+    }
+
+    public function publicSeasons(SearchLibraryRequest $request, User $user)
+    {
+        return $this->seasonCollection($request, $user->id);
+    }
+
+    private function seasonCollection(SearchLibraryRequest $request, int $ownerId)
+    {
+        $viewer = $request->user();
+        $seasons = LibrarySearch::seasons($viewer, $ownerId, $request->filters())->with([
+            'anime.images', 'anime.genres', 'anime.studios', 'anime.tags', 'anime.staff',
+            'status', 'reviewPublication',
+            'reviews' => fn ($query) => $query->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
+            'scores' => fn ($query) => $query->latest('id')->limit(10),
+        ])->paginate(25)->withQueryString();
+
+        return AnimeListResource::collection($seasons);
     }
 
     public function store(StoreFranchiseListRequest $request)

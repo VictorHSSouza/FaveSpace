@@ -20,7 +20,7 @@ class EnforceApiLimits
         $route = $request->route();
         if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
             $additionalLimit = match (true) {
-                $route->getActionMethod() === 'search' => 'search',
+                $route->getActionMethod() === 'search' || $request->filled('q') || $request->filled('title') || $request->filled('name') => 'search',
                 $request->is('api/v1/moderation/*') => 'moderation',
                 default => null,
             };

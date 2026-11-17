@@ -422,3 +422,24 @@ Validação local: PAO_DISABLE=1, FAVESPACE_TEST_POSTGRES=1 e FAVESPACE_TEST_MAI
 **Pendência operacional:** aplicar a migration nova ao banco da aplicação em operação separada, com backup verificado e coordenação dos escritores/workers. O banco da aplicação não foi resetado. O ajuste das telas do frontend acompanha o contrato publicado nesta entrega.
 
 Consulta somente de leitura a migrate:status confirmou as migrations de 12/11/2026 aplicadas no batch 5 e apenas a migration nova de 16/11/2026 pendente.
+
+### Complemento — Consulta de status para o formulário de listas
+
+Adicionado `GET /api/v1/anime/lists/statuses`, antes da rota parametrizada de detalhes. Retorna os IDs e nomes persistidos, em ordem de ID e sem paginação, com autenticação, conta ativa, permissão de leitura de listas e limite de leituras existente. Não exige verificação de e-mail para consultar. O mesmo `status_id` atende listas de franquia e temporadas. OpenAPI, README e coleção Postman atualizados; a coleção obtém o ID de Completed pela consulta. Nenhuma migration ou alteração do banco da aplicação é necessária para a rota; uma instalação sem status depende do AnimeListStatusSeeder já existente.
+
+Validação: AnimeListStatusTest, FranchiseListCrudTest e ApiContractTest passaram com **15 testes e 360 asserções**, em SQLite em memória. Pint aprovado e rota confirmada por route:list. Cobertura inclui autenticação, autorização, suspensão, consulta sem e-mail verificado, coleção vazia e uso de um ID retornado no cadastro. Alterações locais na backend, sem commit ou publicação neste complemento.
+
+
+## Pesquisa e filtros para catálogo e bibliotecas — execução de 17/11/2026
+
+**Objetivo:** fornecer busca, filtros e opções dos seletores para o frontend, incluindo a biblioteca completa de temporadas e consultas de listas acessíveis de outros usuários.
+
+**Implementado:** listagens de animes, franquias e personagens compartilham suas consultas com as rotas /search. Correção dos filtros de franquias antes ignorados; métricas agregadas em SQL compatíveis com o resumo exibido, incluindo média arredondada, episódios totais e ano inicial. IDs relacionais, aliases/CSV legados, validação de intervalos, texto literal, ordenações permitidas, nulos ao final e desempate por ID. Pesquisa textual consome o limitador compartilhado nas coleções e opções.
+
+Bibliotecas filtram antes dos totais/paginação, usando a nota efetiva da lista. Novas rotas /anime/lists/seasons e /anime/users/{user}/lists/seasons percorrem toda a biblioteca, preservando franchise_list_id. Escopos de acesso do perfil/lista, bloqueio, suspensão, provider e restrição adulta são reavaliados. O perfil alvo bloqueado mantém o 404 existente. Filtros da lista não truncam temporadas embutidas.
+
+Opções adicionadas em /anime/filters, /anime/franchises/filters, /character/filters e /anime/lists/filters; gêneros/tags/estúdios em coleções locais paginadas e pesquisáveis. Opções adultas, desvinculadas e de outros providers são omitidas. A consulta de status implementada anteriormente está incluída nesta entrega e permanece compatível. OpenAPI, README e coleção Postman atualizados; CI PostgreSQL executa a mesma cobertura funcional de filtros em schemas descartáveis.
+
+**Validação:** 50 testes específicos em SQLite/PostgreSQL passaram com 397 asserções. Suíte completa com PAO_DISABLE=1, FAVESPACE_TEST_POSTGRES=1 e FAVESPACE_TEST_MAILPIT=1: **307 testes, 2.494 asserções, nenhum aviso, saída 0**. Pint aprovado. Postman contra servidor HTTP e SQLite descartáveis: **42 requisições e 57 verificações, nenhuma falha**, incluindo opções, filtros, formulário, cookies/CSRF e Bearer. O servidor temporário foi encerrado. Nenhum relatório foi enviado ao Postman cloud.
+
+**Operação e limites:** sem nova migration ou alteração dos dados da aplicação; schemas PostgreSQL temporários foram removidos. As telas do frontend não foram alteradas. A busca usa o suporte de caixa do banco e não implementa remoção de acentos, busca aproximada ou serviço externo. Os seletores não oferecem contagem por opção ou facets dinâmicas. A integração segue PR backend → main com checks, preservando e sincronizando as branches permanentes.

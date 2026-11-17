@@ -76,7 +76,7 @@ jobs:
           DB_PASSWORD=testing
           ENV
           php artisan key:generate --no-interaction
-      - run: php vendor/bin/phpunit --no-coverage --display-warnings tests/Feature/MigrationSafetyTest.php tests/Feature/SocialReferenceMigrationTest.php tests/Feature/PriorityPostgresTest.php tests/Feature/BackendMigrationTest.php tests/Feature/FollowerPrivacyMigrationTest.php
+      - run: php vendor/bin/phpunit --no-coverage --display-warnings tests/Feature/MigrationSafetyTest.php tests/Feature/SocialReferenceMigrationTest.php tests/Feature/PriorityPostgresTest.php tests/Feature/BackendMigrationTest.php tests/Feature/FollowerPrivacyMigrationTest.php tests/Feature/SearchFilterPostgresTest.php
         env:
           PAO_DISABLE: '1'
           FAVESPACE_TEST_POSTGRES: '1'
