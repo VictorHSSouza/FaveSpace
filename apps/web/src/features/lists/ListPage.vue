@@ -1,14 +1,20 @@
 <script setup lang="ts">
+import { useListActions } from './useListActions';
+import PageHeading from '../../components/ui/PageHeading.vue';
+import ButtonLink from '../../components/ui/ButtonLink.vue';
+import StatusMessage from '../../components/ui/StatusMessage.vue';
+import { useListQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { computed, ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { Bookmark, Star } from 'lucide-vue-next';
-import type { ListEntry, SeasonEntry } from '../../types/api';
-import { resource, send } from '../../lib/http';
+import type { SeasonEntry } from './types';
+
 import { score, statusLabel, visibilityLabels } from '../../lib/format';
 import { currentUser, canWrite } from '../auth/session';
-import { useAction } from '../../lib/action';
-import { changed } from '../../lib/query';
+
 import CoverImage from '../../components/ui/CoverImage.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
@@ -16,43 +22,29 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
 import ListEditor from './ListEditor.vue';
 import HistoryPanel from './HistoryPanel.vue';
 const route = useRoute(),
-  router = useRouter(),
   id = Number(route.params.id);
-const list = useQuery({
-  queryKey: ['list', id],
-  queryFn: ({ signal }) => resource<ListEntry>(`/anime/lists/${id}`, signal),
-});
+const list = useListQuery(id);
 const owner = computed(() => list.data.value?.user_id === currentUser.value?.id);
 const edit = ref(false),
   season = ref<SeasonEntry>(),
   historySeason = ref<SeasonEntry>(),
   historyOpen = ref(false),
   deleting = ref(false);
-const { busy, error, run } = useAction();
-async function favorite() {
-  await run(async () => {
-    await send(
-      list.data.value?.viewer_favorited ? 'delete' : 'post',
-      `/anime/lists/${id}/favorite`,
-    );
-    await changed('list', 'lists', 'favorites', 'folders', 'notifications');
-  });
-}
-async function remove() {
-  await run(async () => {
-    await send('delete', `/anime/lists/${id}`);
-    await changed('lists', 'feed', 'favorites');
-    await router.replace('/minha-lista');
-  });
-}
+const { busy, error, favorite, remove } = useListActions(id, list);
 </script>
 <template>
-  <header class="page-heading">
+  <PageHeading>
     <h1>Lista</h1>
-    <button v-if="owner" class="text-button small" :disabled="!canWrite()" @click="edit = true">
+    <AppButton
+      v-if="owner"
+      class="small"
+      :disabled="!canWrite()"
+      @click="edit = true"
+      variant="ghost"
+    >
       Atualizar lista
-    </button>
-  </header>
+    </AppButton>
+  </PageHeading>
   <AsyncState :loading="list.isPending.value" :error="list.error.value" @retry="list.refetch()"
     ><template v-if="list.data.value"
       ><section class="content-pad stack">
@@ -69,46 +61,52 @@ async function remove() {
             </p>
             <span class="badge">{{ visibilityLabels[list.data.value.visibility] }}</span>
           </div></RouterLink
-        ><RouterLink
+        ><ButtonLink
           v-if="!owner"
-          class="text-button small"
+          class="small justify-start border-0 p-0"
           :to="`/perfil/${list.data.value.user_id}`"
-          >{{ list.data.value.user?.name || 'Ver perfil do autor' }}</RouterLink
+          variant="ghost"
+          >{{ list.data.value.user?.name || 'Ver perfil do autor' }}</ButtonLink
         ><FieldErrors :error="error" />
         <div class="actions">
-          <button
+          <AppButton
             v-if="list.data.value.visibility !== 'private'"
-            class="text-button small"
+            class="small"
             :disabled="busy || !canWrite()"
             @click="favorite"
+            variant="ghost"
           >
             <Bookmark />{{
               list.data.value.viewer_favorited ? 'Lista favoritada' : 'Favoritar lista'
             }}<span v-if="list.data.value.favorites_count != null">
               · {{ list.data.value.favorites_count }}</span
-            ></button
+            ></AppButton
           ><span v-if="list.data.value.favorite && owner" class="badge"
             ><Star />Destaque pessoal</span
           >
         </div>
-        <p v-if="list.data.value.needs_review && owner" class="notice">
+        <StatusMessage v-if="list.data.value.needs_review && owner">
           Esta franquia concluída ainda precisa de uma review.
-        </p>
+        </StatusMessage>
         <div v-for="review in list.data.value.reviews" :key="review.id">
           <p class="body-text">{{ review.review }}</p>
-          <RouterLink class="text-button small" :to="`/reviews/franchise/${review.id}`"
-            >Ver review · versão {{ review.version_number }}</RouterLink
+          <ButtonLink
+            class="small justify-start border-0 p-0"
+            :to="`/reviews/franchise/${review.id}`"
+            variant="ghost"
+            >Ver review · versão {{ review.version_number }}</ButtonLink
           >
         </div>
-        <button
-          class="text-button small"
+        <AppButton
+          class="small"
           @click="
             historyOpen = !historyOpen;
             historySeason = undefined;
           "
+          variant="ghost"
         >
           {{ historyOpen && !historySeason ? 'Fechar histórico' : 'Histórico da franquia' }}
-        </button>
+        </AppButton>
       </section>
       <h2 class="section-label">Temporadas</h2>
       <article v-for="entry in list.data.value.seasons" :key="entry.id" class="row">
@@ -125,30 +123,35 @@ async function remove() {
                 {{ score(entry.score) }} / 10
               </p>
             </div></RouterLink
-          ><button
+          ><AppButton
             v-if="owner"
-            class="text-button small"
+            class="small"
             :disabled="!canWrite()"
             @click="season = entry"
+            variant="ghost"
           >
             Editar
-          </button>
+          </AppButton>
         </div>
         <div v-for="review in entry.reviews" :key="review.id" style="margin-top: 12px">
           <p class="body-text small">{{ review.review }}</p>
-          <RouterLink class="text-button small" :to="`/reviews/anime/${review.id}`"
-            >Ver review</RouterLink
+          <ButtonLink
+            class="small justify-start border-0 p-0"
+            :to="`/reviews/anime/${review.id}`"
+            variant="ghost"
+            >Ver review</ButtonLink
           >
         </div>
-        <button
-          class="text-button small"
+        <AppButton
+          class="small"
           @click="
             historySeason = entry;
             historyOpen = true;
           "
+          variant="ghost"
         >
           Histórico da temporada
-        </button>
+        </AppButton>
       </article>
       <HistoryPanel
         v-if="historyOpen"
@@ -159,13 +162,14 @@ async function remove() {
         :completed="list.data.value.status?.status === 'Completed'"
       />
       <div v-if="owner" class="content-pad">
-        <button
-          class="text-button danger small"
+        <AppButton
+          class="small"
           :disabled="busy || !canWrite()"
           @click="deleting = true"
+          variant="ghost"
         >
           Remover franquia da minha lista
-        </button>
+        </AppButton>
       </div>
       <ConfirmDialog
         v-if="edit || season"
@@ -193,8 +197,8 @@ async function remove() {
         ><p>Isso remove a entrada, temporadas e conteúdo vinculado.</p>
         <FieldErrors :error="error" />
         <div class="actions" style="margin-top: 18px">
-          <button @click="deleting = false">Cancelar</button
-          ><button class="danger" :disabled="busy" @click="remove">Remover</button>
+          <AppButton @click="deleting = false">Cancelar</AppButton
+          ><AppButton :disabled="busy" @click="remove" variant="danger">Remover</AppButton>
         </div></ConfirmDialog
       ></template
     ></AsyncState

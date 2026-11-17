@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import type { Visibility } from '../../types/api';
+import AppButton from '../../components/ui/AppButton.vue';
+import AppSelect from '../../components/ui/AppSelect.vue';
+
+import type { Visibility } from '../../types/shared';
 import { visibilityLabels } from '../../lib/format';
 import { computed } from 'vue';
-import { useOwnProfile, allowedAudiences } from '../../features/profiles/privacy';
+import { useOwnProfile, allowedAudiences } from './privacy';
 defineProps<{ label?: string; disabled?: boolean }>();
 const model = defineModel<Visibility>({ required: true });
 const profile = useOwnProfile();
@@ -10,9 +13,9 @@ const options = computed(() => allowedAudiences(profile.data.value?.visibility))
 const invalid = computed(() => options.value.length > 0 && !options.value.includes(model.value));
 </script>
 <template>
-  <label
+  <label class="field-label"
     >{{ label || 'Audiência'
-    }}<select
+    }}<AppSelect
       v-model="model"
       :disabled="disabled || !options.length"
       :aria-invalid="invalid || undefined"
@@ -23,13 +26,13 @@ const invalid = computed(() => options.value.length > 0 && !options.value.includ
       </option>
       <option v-for="value in options" :key="value" :value="value">
         {{ visibilityLabels[value] }}
-      </option></select
+      </option></AppSelect
     ><small v-if="invalid" class="danger">Escolha uma audiência permitida pelo perfil atual.</small
     ><small v-if="profile.error.value" role="status"
       >Não foi possível carregar a privacidade.
-      <button type="button" class="text-button" @click="profile.refetch()">
+      <AppButton type="button" @click="profile.refetch()" variant="ghost">
         Tentar novamente
-      </button></small
+      </AppButton></small
     ></label
   >
 </template>

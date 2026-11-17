@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { MessageSquare, Star } from 'lucide-vue-next';
-import type { ListEntry, Review } from '../../types/api';
+import type { ListEntry } from './types';
+import type { Review } from '../reviews/types';
 import { visibilityLabels } from '../../lib/format';
 import CoverImage from '../../components/ui/CoverImage.vue';
 defineProps<{ entry: ListEntry; currentReview?: Review; mobile?: boolean }>();

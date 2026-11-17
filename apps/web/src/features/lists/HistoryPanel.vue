@@ -1,18 +1,22 @@
 <script setup lang="ts">
+import { useHistoryActions } from './useHistoryActions';
+import AppTabs from '../../components/ui/AppTabs.vue';
+import ButtonLink from '../../components/ui/ButtonLink.vue';
+import { useHistoryQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
-import type { Review, ScoreRecord, Visibility } from '../../types/api';
-import { page, send } from '../../lib/http';
+
 import { date, score } from '../../lib/format';
-import { useAction } from '../../lib/action';
-import { changed } from '../../lib/query';
+
 import { canWrite } from '../auth/session';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
-import VisibilitySelect from '../../components/ui/VisibilitySelect.vue';
-import { useOwnProfile, requireAudience } from '../profiles/privacy';
+import VisibilitySelect from '../profiles/VisibilitySelect.vue';
+
 const props = defineProps<{
   listId: number;
   seasonId?: number;
@@ -21,37 +25,13 @@ const props = defineProps<{
 }>();
 const kind = ref<'reviews' | 'scores'>('reviews'),
   currentPage = ref(1);
-const base = `/anime/lists/${props.listId}${props.seasonId ? '/seasons/' + props.seasonId : ''}`;
-const history = useQuery({
-  queryKey: ['history', props.listId, props.seasonId, kind, currentPage],
-  queryFn: ({ signal }) =>
-    page<Review | ScoreRecord>(
-      `${base}/history/${kind.value}`,
-      { page: currentPage.value },
-      signal,
-    ),
-});
-const { busy, error, run } = useAction();
-const removing = ref<Review>();
-const ownProfile = useOwnProfile();
-async function visibility(review: Review, value: string) {
-  await run(async () => {
-    await requireAudience(() => ownProfile.refetch(), [value as Visibility]);
-    await send('patch', `${base}/reviews/${review.id}`, { visibility: value as Visibility });
-    await changed('history', 'list', 'lists', 'feed', 'review');
-  });
-}
-async function remove() {
-  await run(async () => {
-    await send('delete', `${base}/reviews/${removing.value!.id}`);
-    removing.value = undefined;
-    await changed('history', 'list', 'lists', 'feed', 'review');
-  });
-}
+const history = useHistoryQuery(props, kind, currentPage);
+const { busy, error, removing, visibility, remove } = useHistoryActions(props);
 </script>
 <template>
-  <div class="tabs" role="tablist" aria-label="Histórico">
+  <AppTabs label="Histórico">
     <button
+      :tabindex="kind === 'reviews' ? 0 : -1"
       id="history-reviews-tab"
       role="tab"
       aria-controls="history-content"
@@ -63,6 +43,7 @@ async function remove() {
     >
       Reviews</button
     ><button
+      :tabindex="kind === 'scores' ? 0 : -1"
       id="history-scores-tab"
       role="tab"
       aria-controls="history-content"
@@ -74,7 +55,7 @@ async function remove() {
     >
       Notas
     </button>
-  </div>
+  </AppTabs>
   <section
     id="history-content"
     role="tabpanel"
@@ -89,10 +70,11 @@ async function remove() {
       ><article v-for="item in history.data.value?.data" :key="item.id" class="row">
         <template v-if="'review' in item"
           ><div class="row-top">
-            <RouterLink
-              class="text-button small"
+            <ButtonLink
+              class="small justify-start border-0 p-0"
               :to="`/reviews/${seasonId ? 'anime' : 'franchise'}/${item.id}`"
-              >Versão {{ item.version_number }} {{ item.is_current ? '· Atual' : '' }}</RouterLink
+              variant="ghost"
+              >Versão {{ item.version_number }} {{ item.is_current ? '· Atual' : '' }}</ButtonLink
             ><span class="muted small">{{ date(item.created_at) }}</span>
           </div>
           <p class="body-text">{{ item.review }}</p>
@@ -102,13 +84,14 @@ async function remove() {
               :model-value="item.visibility"
               :disabled="busy || !canWrite()"
               @update:model-value="visibility(item, $event)"
-            /><button
-              class="text-button danger small"
+            /><AppButton
+              class="small"
               :disabled="busy || !canWrite() || (completed && !seasonId && item.is_current)"
               @click="removing = item"
+              variant="ghost"
             >
               Excluir versão
-            </button>
+            </AppButton>
           </div></template
         ><template v-else
           ><strong>{{ score(item.score) }} / 10</strong>
@@ -121,8 +104,8 @@ async function remove() {
   <ConfirmDialog v-if="removing" title="Excluir versão?" :busy="busy" @close="removing = undefined"
     ><p>Excluir remove esta versão e suas interações. Nenhuma versão antiga será promovida.</p>
     <div class="actions" style="margin-top: 18px">
-      <button :disabled="busy" @click="removing = undefined">Cancelar</button
-      ><button class="danger" :disabled="busy" @click="remove">Excluir versão</button>
+      <AppButton :disabled="busy" @click="removing = undefined">Cancelar</AppButton
+      ><AppButton :disabled="busy" @click="remove" variant="danger">Excluir versão</AppButton>
     </div></ConfirmDialog
   >
 </template>

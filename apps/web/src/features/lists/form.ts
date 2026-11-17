@@ -1,4 +1,5 @@
-import type { ListEntry, SeasonEntry, Visibility } from '../../types/api';
+import type { ListEntry, SeasonEntry } from './types';
+import type { Visibility } from '../../types/shared';
 export interface ListForm {
   status_id: number | null;
   progress: number | null;
