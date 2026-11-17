@@ -5,7 +5,7 @@ import AppInput from '../../components/ui/AppInput.vue';
 import AppSelect from '../../components/ui/AppSelect.vue';
 import FormField from '../../components/ui/FormField.vue';
 
-defineProps<{ options: { value: string; label: string }[]; active: boolean }>();
+defineProps<{ options: { value: string; label: string }[]; active: boolean; error?: unknown }>();
 const search = defineModel<string>('search', { required: true });
 const status = defineModel<string>('status', { required: true });
 defineEmits<{ clear: []; submit: [] }>();
@@ -21,6 +21,8 @@ defineEmits<{ clear: []; submit: [] }>();
     <FormField
       v-slot="{ control }"
       label="Pesquisar"
+      name="q"
+      :error="error"
       class="col-span-2 [&>label]:text-[11px] @[540px]/library:col-span-1"
     >
       <div class="relative">
@@ -32,6 +34,7 @@ defineEmits<{ clear: []; submit: [] }>();
           v-bind="control"
           v-model="search"
           type="search"
+          maxlength="255"
           placeholder="Buscar por título"
           class="h-8 py-1 pl-8 text-xs pointer-coarse:min-h-touch pointer-coarse:text-touch"
         />
@@ -40,6 +43,8 @@ defineEmits<{ clear: []; submit: [] }>();
     <FormField
       v-slot="{ control }"
       label="Filtrar por status"
+      name="status_id"
+      :error="error"
       class="[&>label]:text-[11px]"
       :class="{ 'col-span-2 @[540px]/library:col-span-1': !active }"
     >

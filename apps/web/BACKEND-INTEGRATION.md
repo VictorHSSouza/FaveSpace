@@ -51,8 +51,10 @@ A regressão de viewer_follows foi reproduzida novamente por HTTP em 16/11/2026,
 
 O banco de preview e os bancos de teste ficam em apps/web/.local. O Playwright limpa somente test-results/browser. Isso corrige a queda de 16/11/2026 causada pela exclusão automática do antigo SQLite de preview em test-results; a recuperação usou a última fixture disponível, sem alterar o banco da aplicação.
 
-## Busca e filtros de Minha lista
+## Busca, filtros e ordenação de Minha lista — 17/11/2026
 
-`GET /api/v1/anime/lists` aceita somente `page` no contrato e no controlador atuais. Por isso, busca e filtro de status do frontend atuam explicitamente nos itens da página atual, sem enviar parâmetros que a API ignoraria nem carregar toda a coleção.
+O frontend consome `GET /api/v1/anime/lists` com `page`, `q`, `status_id`, `sort` e `order`. O backend aplica busca e filtros antes de paginar e retorna os totais filtrados. A busca é literal, sem normalização de acentos ou reordenação de palavras, e inclui títulos de temporadas; a interface preserva todos os resultados retornados mesmo quando o título da franquia não contém o termo.
 
-Para oferecer busca em toda a lista, o backend precisará filtrar por título original/inglês e status antes de paginar, retornando os metadados do resultado filtrado. Deve contemplar listas sem status e documentar os parâmetros no OpenAPI. A integração web poderá então usar esses parâmetros nas funções de API e nas chaves das consultas. Isso permanece separado desta entrega de frontend.
+`GET /api/v1/anime/lists/filters` fornece os status reais e os campos ordenáveis. O seletor apresenta somente os campos reconhecidos anunciados pela API: `title`, `status`, `score`, `created_at` e `updated_at`, com `asc`/`desc`. O padrão é `updated_at desc`. A opção de título informa que a API usa o título original; a exibição continua preferindo inglês. Status segue os nomes da API. Nota usa o valor efetivo manual ou calculado; valores nulos ficam ao final nos dois sentidos. Desempate e ordenação são exclusivos do backend.
+
+Busca, status e ordenação compõem a chave de cache e a URL. Alterações cancelam a consulta substituída e retornam à primeira página; limpar busca/status preserva a ordenação e outros parâmetros. `429` respeita `Retry-After` mesmo se o usuário mudar a seleção durante a espera. Os erros `422` de busca e status são associados aos campos. O editor mantém `/anime/lists/statuses` e o PATCH transacional existentes.

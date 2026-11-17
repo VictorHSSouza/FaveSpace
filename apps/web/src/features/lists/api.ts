@@ -1,12 +1,21 @@
 import { page, resource, send } from '../../lib/http';
-import type { ListEntry, SeasonEntry, Status, ScoreRecord } from './types';
+import type {
+  ListEntry,
+  SeasonEntry,
+  Status,
+  ScoreRecord,
+  LibraryQuery,
+  LibraryFilterOptions,
+} from './types';
 import type { Review } from '../reviews/types';
 import type { ContentVisibility } from '../../types/shared';
 
 export const listPath = (id: number, seasonId?: number) =>
   `/anime/lists/${id}${seasonId == null ? '' : `/seasons/${seasonId}`}`;
-export const getLists = (currentPage: number, signal?: AbortSignal) =>
-  page<ListEntry>('/anime/lists', { page: currentPage }, signal);
+export const getLists = (currentPage: number, filters: LibraryQuery, signal?: AbortSignal) =>
+  page<ListEntry>('/anime/lists', { page: currentPage, ...filters }, signal);
+export const getLibraryOptions = (signal?: AbortSignal) =>
+  resource<LibraryFilterOptions>('/anime/lists/filters', signal);
 export const getList = (id: number, signal?: AbortSignal) =>
   resource<ListEntry>(listPath(id), signal);
 export const getStatuses = (signal?: AbortSignal) =>

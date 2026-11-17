@@ -1,38 +1,35 @@
 import { statusLabel } from '../../lib/format';
-import type { ListEntry, Status } from './types';
+import type { LibraryChoice, ListSortField, SortOrder } from './types';
 
-export interface LibraryFilters {
-  search: string;
-  status: string;
+const sortLabels: Record<ListSortField, Record<SortOrder, string>> = {
+  title: { asc: 'Título original (A–Z)', desc: 'Título original (Z–A)' },
+  status: { asc: 'Status crescente', desc: 'Status decrescente' },
+  score: { asc: 'Menor nota', desc: 'Maior nota' },
+  created_at: { asc: 'Adicionadas há mais tempo', desc: 'Adicionadas recentemente' },
+  updated_at: { asc: 'Atualizadas há mais tempo', desc: 'Atualizadas recentemente' },
+};
+
+export function listSortField(value: string): ListSortField {
+  return Object.hasOwn(sortLabels, value) ? (value as ListSortField) : 'updated_at';
 }
-
-function searchText(value: string) {
-  return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR').trim();
+export function librarySortLabel(field: ListSortField, order: SortOrder) {
+  return sortLabels[field][order];
 }
-
-export function filterLibrary(entries: ListEntry[], filters: LibraryFilters) {
-  const terms = searchText(filters.search).split(/\s+/).filter(Boolean);
-  return entries.filter((entry) => {
-    const matchesStatus =
-      !filters.status ||
-      (filters.status === 'none'
-        ? entry.status_id == null
-        : String(entry.status_id) === filters.status);
-    if (!matchesStatus) return false;
-    const title = searchText(`${entry.franchise.title} ${entry.franchise.title_english ?? ''}`);
-    return terms.every((term) => title.includes(term));
-  });
+export function librarySortOptions(available: LibraryChoice<ListSortField>[] = []) {
+  return available.flatMap(({ value }) =>
+    Object.hasOwn(sortLabels, value)
+      ? (['desc', 'asc'] as const).map((order) => ({
+          value: `${value}:${order}`,
+          label: librarySortLabel(value, order),
+        }))
+      : [],
+  );
 }
-
-export function libraryStatusOptions(entries: ListEntry[], statuses?: Status[]) {
-  const available = statuses?.length
-    ? statuses
-    : entries.flatMap((entry) => (entry.status ? [entry.status] : []));
-  const unique = new Map(available.map((status) => [status.id, status]));
+export function libraryStatusOptions(statuses: LibraryChoice<number>[] = []) {
   return [
-    ...Array.from(unique.values(), (status) => ({
-      value: String(status.id),
-      label: statusLabel(status.status),
+    ...statuses.map((status) => ({
+      value: String(status.value),
+      label: statusLabel(status.label),
     })),
     { value: 'none', label: 'Sem status' },
   ];

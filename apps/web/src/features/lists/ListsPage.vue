@@ -3,15 +3,18 @@ import ButtonLink from '../../components/ui/ButtonLink.vue';
 import PageHeading from '../../components/ui/PageHeading.vue';
 import StatusMessage from '../../components/ui/StatusMessage.vue';
 import { libraryRows, libraryTitle } from './library';
-import { useListsQuery, useStatusesQuery } from './queries';
+import { useListsQuery, useLibraryOptionsQuery } from './queries';
 import { useLibraryFilters } from './useLibraryFilters';
 import LibraryToolbar from './LibraryToolbar.vue';
+import LibrarySort from './LibrarySort.vue';
+import { librarySortOptions, libraryStatusOptions } from './filters';
+import AppButton from '../../components/ui/AppButton.vue';
 
 import IconButton from '../../components/ui/IconButton.vue';
 
 import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Plus, Pencil, ChevronRight, ArrowDownWideNarrow } from 'lucide-vue-next';
+import { Plus, Pencil, ChevronRight } from 'lucide-vue-next';
 import type { ListEntry } from './types';
 
 import AsyncState from '../../components/ui/AsyncState.vue';
@@ -26,13 +29,19 @@ const route = useRoute(),
   router = useRouter(),
   selected = ref<ListEntry>();
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
-const lists = useListsQuery(currentPage);
-const statuses = useStatusesQuery();
-const { search, status, active, canClear, filtered, options, submit, clear } = useLibraryFilters(
-  () => lists.data.value?.data ?? [],
-  () => statuses.data.value,
-);
-const rows = computed(() => libraryRows(filtered.value, lists.data.value?.meta));
+const { search, status, sorting, sortLabel, params, active, canClear, submit, clear } =
+  useLibraryFilters();
+const lists = useListsQuery(currentPage, params);
+const libraryOptions = useLibraryOptionsQuery();
+const options = computed(() => {
+  const choices = libraryStatusOptions(libraryOptions.data.value?.statuses);
+  if (status.value && !choices.some((choice) => choice.value === status.value)) {
+    choices.unshift({ value: status.value, label: 'Status selecionado indisponível' });
+  }
+  return choices;
+});
+const sortOptions = computed(() => librarySortOptions(libraryOptions.data.value?.list_sorts));
+const rows = computed(() => libraryRows(lists.data.value?.data ?? [], lists.data.value?.meta));
 async function closeEditor() {
   const id = selected.value?.id;
   selected.value = undefined;
@@ -84,37 +93,44 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
       v-model:status="status"
       :options="options"
       :active="canClear"
+      :error="lists.error.value"
       @submit="submit"
       @clear="clear"
     />
-    <p class="pb-2 text-xs text-muted">Busca e filtro aplicados aos itens desta página.</p>
+    <p v-if="libraryOptions.error.value" class="pb-2 text-xs text-muted" role="status">
+      Não foi possível carregar as opções de filtro e ordenação.
+      <AppButton type="button" variant="ghost" size="sm" @click="libraryOptions.refetch()"
+        >Tentar novamente</AppButton
+      >
+    </p>
     <div
       class="flex min-h-[70px] flex-wrap items-center justify-between gap-2 border-b border-line pt-3 min-[491px]:gap-4"
     >
       <h2
         class="-mb-px inline-flex self-stretch items-center gap-2 border-b-2 border-accent py-4 text-caption"
       >
-        {{ active ? 'Resultados nesta página' : 'Todas as obras'
+        {{ active ? 'Resultados' : 'Todas as obras'
         }}<span
           v-if="lists.data.value"
           class="rounded bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-muted"
-          >{{ active ? filtered.length : lists.data.value.meta.total }}</span
+          >{{ lists.data.value.meta.total }}</span
         >
       </h2>
-      <span
-        class="inline-flex items-center gap-[7px] text-[10px] text-muted min-[491px]:text-[11px]"
-        ><ArrowDownWideNarrow class="size-3.5" />Adicionadas recentemente</span
-      >
+      <LibrarySort v-model="sorting" :options="sortOptions" :label="sortLabel" />
     </div>
     <p v-if="active && lists.data.value" class="sr-only" role="status">
-      {{ filtered.length }}
-      {{ filtered.length === 1 ? 'obra encontrada' : 'obras encontradas' }} nesta página.
+      {{ lists.data.value.meta.total }}
+      {{ lists.data.value.meta.total === 1 ? 'obra encontrada' : 'obras encontradas' }}.
     </p>
+    <StatusMessage v-if="lists.remaining.value">
+      Muitas solicitações. Aguarde {{ lists.remaining.value }} segundos para atualizar a lista.
+    </StatusMessage>
     <AsyncState
+      v-else
       :loading="lists.isPending.value"
       :error="lists.error.value"
-      :empty="!filtered.length"
-      :empty-title="active ? 'Nenhuma obra encontrada nesta página' : 'Sua lista está vazia'"
+      :empty="!lists.data.value?.data.length"
+      :empty-title="active ? 'Nenhuma obra encontrada' : 'Sua lista está vazia'"
       @retry="lists.refetch()"
     >
       <template #empty>

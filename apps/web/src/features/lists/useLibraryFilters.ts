@@ -1,53 +1,56 @@
 import { computed, onUnmounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
-import { filterLibrary, libraryStatusOptions } from './filters';
-import type { ListEntry, Status } from './types';
+import { useRoute, useRouter, type LocationQueryRaw } from 'vue-router';
+import { listSortField, librarySortLabel } from './filters';
+import type { LibraryQuery } from './types';
 
-const queryText = (value: unknown) => (typeof value === 'string' ? value : '');
+const queryText = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 
-export function useLibraryFilters(
-  entries: () => ListEntry[],
-  statuses: () => Status[] | undefined,
-) {
+export function useLibraryFilters() {
   const route = useRoute();
   const router = useRouter();
   const search = ref(queryText(route.query.q));
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const applied = computed(() => ({
-    search: queryText(route.query.q).trim(),
-    status: queryText(route.query.status_id),
+  const params = computed<LibraryQuery>(() => ({
+    q: queryText(route.query.q) || undefined,
+    status_id: queryText(route.query.status_id) || undefined,
+    sort: listSortField(queryText(route.query.sort)),
+    order: queryText(route.query.order) === 'asc' ? 'asc' : 'desc',
   }));
+  function update(patch: LocationQueryRaw) {
+    clearTimeout(timer);
+    void router.replace({
+      query: { ...route.query, q: search.value.trim() || undefined, ...patch, page: undefined },
+    });
+  }
   const status = computed({
-    get: () => applied.value.status,
+    get: () => params.value.status_id ?? '',
     set: (value: string) => {
-      void router.replace({ query: { ...route.query, status_id: value || undefined } });
+      if (value !== status.value) update({ status_id: value || undefined });
     },
   });
-  const active = computed(() => Boolean(applied.value.search || applied.value.status));
-  const canClear = computed(() => Boolean(search.value.trim() || active.value));
-  const filtered = computed(() => filterLibrary(entries(), applied.value));
-  const options = computed(() => {
-    const choices = libraryStatusOptions(entries(), statuses());
-    if (status.value && !choices.some((choice) => choice.value === status.value)) {
-      choices.unshift({ value: status.value, label: 'Status selecionado indisponível' });
-    }
-    return choices;
+  const sorting = computed({
+    get: () => `${params.value.sort}:${params.value.order}`,
+    set: (value: string) => {
+      if (value === sorting.value) return;
+      const [field, direction] = value.split(':');
+      update({ sort: listSortField(field ?? ''), order: direction === 'asc' ? 'asc' : 'desc' });
+    },
   });
+  const sortLabel = computed(() => librarySortLabel(params.value.sort, params.value.order));
+  const active = computed(() => Boolean(params.value.q || params.value.status_id));
+  const canClear = computed(() => Boolean(search.value.trim() || active.value));
 
   function submit() {
     clearTimeout(timer);
-    const value = search.value.trim();
-    if (value === applied.value.search) return;
-    void router.replace({ query: { ...route.query, q: value || undefined } });
+    if (search.value.trim() !== (params.value.q ?? '')) update({});
   }
   function clear() {
-    clearTimeout(timer);
     search.value = '';
-    void router.replace({ query: { ...route.query, q: undefined, status_id: undefined } });
+    update({ q: undefined, status_id: undefined });
   }
   watch(search, () => {
     clearTimeout(timer);
-    if (search.value.trim() !== applied.value.search) timer = setTimeout(submit, 350);
+    if (search.value.trim() !== (params.value.q ?? '')) timer = setTimeout(submit, 350);
   });
   watch(
     () => route.query.q,
@@ -57,5 +60,5 @@ export function useLibraryFilters(
   );
   onUnmounted(() => clearTimeout(timer));
 
-  return { search, status, active, canClear, filtered, options, submit, clear };
+  return { search, status, sorting, sortLabel, params, active, canClear, submit, clear };
 }

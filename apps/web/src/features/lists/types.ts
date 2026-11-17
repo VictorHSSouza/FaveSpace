@@ -7,6 +7,25 @@ export interface Status {
   status: string;
 }
 
+export type ListSortField = 'title' | 'status' | 'score' | 'created_at' | 'updated_at';
+export type SortOrder = 'asc' | 'desc';
+export interface LibraryQuery {
+  q?: string;
+  status_id?: string;
+  sort: ListSortField;
+  order: SortOrder;
+}
+export interface LibraryChoice<T extends string | number = string> {
+  value: T;
+  label: string;
+}
+export interface LibraryFilterOptions {
+  statuses: LibraryChoice<number>[];
+  visibilities: LibraryChoice<Visibility>[];
+  list_sorts: LibraryChoice<ListSortField>[];
+  season_sorts: LibraryChoice<ListSortField | 'progress'>[];
+}
+
 export interface ScoreRecord {
   id: number;
   score: number;
