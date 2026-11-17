@@ -13,7 +13,7 @@ defineEmits<{ clear: []; submit: [] }>();
 
 <template>
   <form
-    class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3 py-4 @[540px]/library:grid-cols-[minmax(0,1fr)_180px_auto]"
+    class="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 py-3 @[540px]/library:grid-cols-[minmax(0,1fr)_180px_auto]"
     role="search"
     aria-label="Pesquisar na minha lista"
     @submit.prevent="$emit('submit')"
@@ -21,11 +21,11 @@ defineEmits<{ clear: []; submit: [] }>();
     <FormField
       v-slot="{ control }"
       label="Pesquisar"
-      class="col-span-2 @[540px]/library:col-span-1"
+      class="col-span-2 [&>label]:text-[11px] @[540px]/library:col-span-1"
     >
       <div class="relative">
         <Search
-          class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+          class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted"
           aria-hidden="true"
         />
         <AppInput
@@ -33,16 +33,21 @@ defineEmits<{ clear: []; submit: [] }>();
           v-model="search"
           type="search"
           placeholder="Buscar por título"
-          class="pl-10"
+          class="h-8 py-1 pl-8 text-xs pointer-coarse:min-h-touch pointer-coarse:text-touch"
         />
       </div>
     </FormField>
     <FormField
       v-slot="{ control }"
       label="Filtrar por status"
+      class="[&>label]:text-[11px]"
       :class="{ 'col-span-2 @[540px]/library:col-span-1': !active }"
     >
-      <AppSelect v-bind="control" v-model="status">
+      <AppSelect
+        v-bind="control"
+        v-model="status"
+        class="h-8 py-1 text-xs pointer-coarse:min-h-touch pointer-coarse:text-touch"
+      >
         <option value="">Todos os status</option>
         <option v-for="option in options" :key="option.value" :value="option.value">
           {{ option.label }}
@@ -54,7 +59,7 @@ defineEmits<{ clear: []; submit: [] }>();
       type="button"
       variant="ghost"
       size="sm"
-      class="min-h-10"
+      class="h-8 min-h-0 px-2.5 py-1 text-[11px] pointer-coarse:min-h-touch"
       @click="$emit('clear')"
     >
       Limpar filtros
