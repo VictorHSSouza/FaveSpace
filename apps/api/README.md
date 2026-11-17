@@ -71,6 +71,8 @@ A API usa `/api/v1`. Somente autenticação/recuperação e o link assinado de v
 
 Uma `FranchiseList` pertence a um usuário e agrupa entradas `AnimeList` por anime/temporada. Reviews e histórico de notas existem nos dois níveis. Somente o proprietário autorizado recebe reviews privadas. Conteúdo ocultado pela moderação não aparece nas consultas normais.
 
+Antes de montar o formulário da lista, consulte `GET /api/v1/anime/lists/statuses`. A resposta contém `data: [{ "id": 1, "status": "Watching" }, ...]`, ordenada por ID e sem paginação. Os IDs são os registros reais do banco: use o ID escolhido em `status_id` no cadastro/edição da lista ou da temporada, sem fixar números no frontend. A consulta exige autenticação, conta ativa e `anime.view`, mas não exige e-mail verificado. Os status padrão são Watching, Completed, Plan to Watch, Dropped e On Hold. Se a coleção vier vazia em uma instalação nova, execute `php artisan db:seed --class=AnimeListStatusSeeder`; migrations não populam essa tabela. O status Completed em uma lista de franquia continua exigindo review.
+
 Conteúdo adulto identificado pelo catálogo é restringido por flag e gênero: listagens, busca, acesso direto, relações, listas, vídeos e interações não devem contornar a regra. Franquias com membros adultos são ocultadas como um todo. Personagens vinculados exclusivamente a animes restritos também são ocultados. Isso não substitui denúncia e moderação de conteúdo criado por usuários.
 
 Coleções usam páginas de 25 itens, com `?page=2`. As leituras de listas retornam somente a versão atual acessível da review e até 10 notas recentes por relação. Para consultar o histórico completo, use:
@@ -79,6 +81,48 @@ Coleções usam páginas de 25 itens, com `?page=2`. As leituras de listas retor
 - `GET /anime/lists/{franchiseList}/seasons/{animeList}/history/reviews` ou `/history/scores`.
 
 As mesmas regras de proprietário, visibilidade e vínculo entre lista e temporada são aplicadas nesses endpoints. Atualizar uma temporada atualiza a data da lista para o feed. O feed representa o estado recente das listas seguidas acessíveis ao visitante; não é um histórico imutável de eventos.
+
+## Pesquisa e filtros para o frontend
+
+Use os próprios endpoints de coleção com query strings. As rotas `/search` continuam disponíveis e executam os mesmos filtros:
+
+| Coleção | Exemplos de filtros |
+| --- | --- |
+| `/anime` e `/anime/all` | `q`, `title`, `type`, `status`, `season`, `year`, `season_year`, `year_from/to`, `score_min/max`, `episodes_min/max` |
+| `/anime/franchises` | Os anteriores, além de `seasons_min/max`; nota média, episódios totais e ano inicial usam o resumo de todas as temporadas |
+| `/character` | `q`, `name`, `gender`, `age`, `blood_type`, `favourites_min/max`, `anime_id`, `franchise_id`, `role` |
+| `/anime/lists` e `/anime/users/{user}/lists` | `q`, `status_id`, `visibility`, `favorite`, `score_min/max`, `franchise_id` |
+| `/anime/lists/seasons` e `/anime/users/{user}/lists/seasons` | `q`, `status_id`, `score_min/max`, `franchise_list_id`, `franchise_id`, `anime_id` |
+
+`/seasons` retorna todas as entradas de animes da biblioteca solicitada, paginadas, preservando `franchise_list_id`. Nas listas de franquias, os filtros selecionam as listas e não truncam as temporadas embutidas. `status_id=none` seleciona entradas sem status. `favorite=1` ou `favorite=0` consulta a marcação pessoal antiga, independente dos favoritos públicos. Nota de lista considera a nota manual, senão a média arredondada das temporadas; nota de temporada considera sua própria entrada.
+
+Animes e franquias também aceitam `genre_ids[]`, `tag_ids[]` e `studio_ids[]`, até 20 IDs distintos por campo. Todos os IDs selecionados devem corresponder; filtros de campos diferentes se somam. Em franquias, gêneros/tags/estúdios podem existir em temporadas diferentes, mas formato, status e estação precisam coincidir em uma mesma temporada. Nomes legados e CSV (`genre/genres`, `tag/tags`, `studio/studios`) continuam aceitos. IDs inexistentes ou indisponíveis retornam resultado vazio, sem acesso adicional.
+
+A busca textual é parcial, ignora caixa conforme o suporte do banco e trata `%`, `_` e `!` literalmente; não pesquisa textos de reviews. `q` pode encontrar títulos de temporadas de uma franquia e apelidos de personagens. Se enviar também `title` ou `name`, ambas as condições serão aplicadas. Intervalos invertidos, IDs malformados, arrays inválidos e ordenações desconhecidas retornam 422.
+
+Consulte as opções antes de montar os seletores:
+
+- `GET /anime/filters`: `types`, `statuses` de exibição, `seasons`, `years`, `sorts`.
+- `GET /anime/franchises/filters`: os mesmos campos; anos iniciais das franquias.
+- `GET /character/filters`: `genders`, `ages`, `blood_types`, `roles`, `sorts`.
+- `GET /anime/lists/filters`: `statuses` pessoais, `visibilities`, `list_sorts`, `season_sorts`.
+- `GET /anime/genres`, `/anime/tags`, `/anime/studios`: opções relacionais paginadas e pesquisáveis com `q`, contendo `id/name` e `slug` para gêneros.
+
+As quatro respostas pequenas usam `data` com opções `{value,label}`. As opções vêm apenas do banco local/provider ativo, sem importar ou consultar o provider durante a pesquisa. Conteúdo adulto, tags adultas e opções relacionais não vinculadas a animes acessíveis são omitidos. Não há contagem por opção nem recálculo dinâmico conforme os demais filtros. `/anime/lists/statuses` permanece compatível.
+
+Coleções usam `data/links/meta`, 25 itens por página e links que preservam os filtros. Catálogo ordena por título/nome crescente; bibliotecas, por atualização decrescente. `sort` aceita os valores anunciados nas opções e `order` aceita `asc/desc`. Valores nulos ficam no final, com desempate pelo ID na mesma direção. As regras de privacidade são aplicadas antes de contar e paginar; o perfil alvo bloqueado conserva a resposta 404 existente. As leituras exigem autenticação, conta ativa e permissão, mas não e-mail verificado. `q`, `title` e `name` também consomem o limite compartilhado de buscas, inclusive nos endpoints de coleção e opções.
+
+Exemplos sob `/api/v1`:
+
+```text
+GET /anime?q=hero&type=TV&year_from=2020&genre_ids[]=1&sort=score&order=desc
+GET /anime/franchises?score_min=8&seasons_min=2&episodes_max=100
+GET /character?franchise_id=12&role=MAIN&sort=favourites&order=desc
+GET /anime/lists?q=hero&status_id=none&favorite=1
+GET /anime/lists/seasons?franchise_list_id=34&score_min=7
+```
+
+O frontend deve enviar filtros para a API e usar os totais retornados; filtrar somente a página já carregada não cobre a biblioteca completa. O contrato detalhado e os valores permitidos estão no OpenAPI. Nenhuma migration adicional é necessária para esta entrega.
 
 ## Interações sociais
 
