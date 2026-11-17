@@ -9,7 +9,7 @@ withDefaults(defineProps<{ label: string; loading?: boolean; disabled?: boolean 
   <AppButton
     type="button"
     variant="ghost"
-    class="size-9 shrink-0 rounded-full p-2"
+    class="icon-button size-9 shrink-0 rounded-full p-2"
     :aria-label="label"
     :loading="loading"
     :disabled="disabled"

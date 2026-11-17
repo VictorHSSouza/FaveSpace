@@ -1,7 +1,15 @@
 @import 'tailwindcss';
+@import './tokens.css' layer(base);
+@import './controls.css' layer(components);
+@import './components.css' layer(components);
 @import './main.css' layer(components);
 
 @theme inline {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  --spacing-page: 26px;
+  --radius-control: 8px;
+  --text-caption: 13px;
+  --text-caption--line-height: 1.5;
   --color-paper: var(--paper);
   --color-ink: var(--text);
   --color-muted: var(--muted);

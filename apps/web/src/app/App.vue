@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AppButton from '../components/ui/AppButton.vue';
 import { onMounted, onUnmounted } from 'vue';
 import { router } from './router';
 import { currentUser, clearSession } from '../features/auth/session';
@@ -24,7 +25,8 @@ onUnmounted(() => window.removeEventListener('favespace:session-expired', expire
       :class="['toast', { error: notice.error }]"
       :role="notice.error ? 'alert' : 'status'"
     >
-      {{ notice.text }}<button aria-label="Fechar mensagem" @click="dismiss(notice.id)">×</button>
+      {{ notice.text
+      }}<AppButton aria-label="Fechar mensagem" @click="dismiss(notice.id)">×</AppButton>
     </div>
   </div>
 </template>

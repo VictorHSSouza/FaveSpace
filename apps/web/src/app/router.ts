@@ -120,7 +120,9 @@ router.beforeEach(async (to) => {
   if (to.meta.permission && !currentUser.value?.permissions?.includes(String(to.meta.permission)))
     return '/inicio';
 });
-router.afterEach((to) => {
+router.afterEach((to, from) => {
   document.title = `${to.meta.title || 'FaveSpace'} · FaveSpace`;
+  // Query changes update the current view; retain focus in its tabs, search or pagination.
+  if (to.path === from.path) return;
   requestAnimationFrame(() => document.getElementById('main')?.focus({ preventScroll: true }));
 });

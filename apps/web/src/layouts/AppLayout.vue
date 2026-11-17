@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import ButtonLink from '../components/ui/ButtonLink.vue';
+import IconButton from '../components/ui/IconButton.vue';
+import AppButton from '../components/ui/AppButton.vue';
 import { computed } from 'vue';
 import {
   House,
@@ -54,8 +57,8 @@ async function leave() {
           ><component :is="link.icon" /><span>{{ link.text }}</span></RouterLink
         >
       </nav>
-      <RouterLink class="button primary update-list" to="/minha-lista?editar=1"
-        ><ListVideo /><span>Atualizar lista</span></RouterLink
+      <ButtonLink class="update-list" to="/minha-lista?editar=1" variant="primary"
+        ><ListVideo /><span>Atualizar lista</span></ButtonLink
       >
       <div class="sidebar-account">
         <RouterLink v-if="currentUser" class="person" :to="`/perfil/${currentUser.id}`"
@@ -66,7 +69,7 @@ async function leave() {
               currentUser.username ? '@' + currentUser.username : 'Seu perfil'
             }}</small></span
           ></RouterLink
-        ><button class="icon-button" aria-label="Sair da conta" @click="leave"><LogOut /></button>
+        ><IconButton label="Sair da conta" @click="leave"><LogOut /></IconButton>
       </div>
     </aside>
     <div class="page-column">
@@ -77,11 +80,11 @@ async function leave() {
       <main id="main" tabindex="-1"><RouterView :key="$route.path" /></main>
     </div>
     <aside class="support-column">
-      <button class="theme-toggle" @click="cycleTheme">
+      <AppButton class="theme-toggle" @click="cycleTheme">
         <SunMoon />{{
           theme === 'auto' ? 'Tema do sistema' : theme === 'dark' ? 'Tema escuro' : 'Tema claro'
         }}
-      </button>
+      </AppButton>
       <div class="support-section">
         <h2>Seu espaço</h2>
         <RouterLink to="/minha-lista">Minha lista <ListVideo /></RouterLink

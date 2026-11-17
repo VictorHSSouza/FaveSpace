@@ -1,0 +1,25 @@
+.ui-button {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-control border font-semibold text-center transition-colors disabled:cursor-default disabled:opacity-55 pointer-coarse:min-h-11;
+}
+.ui-button-default {
+  @apply border-line bg-paper text-ink hover:bg-subtle;
+}
+.ui-button-primary {
+  @apply border-action bg-action text-on-action hover:brightness-95;
+}
+.ui-button-ghost {
+  @apply border-transparent bg-transparent text-accent hover:bg-selected;
+}
+.ui-button-danger {
+  @apply border-line bg-paper text-danger hover:bg-subtle;
+}
+.ui-button-sm {
+  @apply px-3 py-1.5 text-xs;
+}
+.ui-button-md {
+  @apply px-4 py-2 text-sm;
+}
+.ui-field-control,
+.field-control {
+  @apply w-full min-w-0 rounded-md border border-line bg-paper px-3 py-2.5 text-sm text-ink placeholder:text-muted disabled:cursor-default disabled:opacity-55 aria-invalid:border-danger;
+}

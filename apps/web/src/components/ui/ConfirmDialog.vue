@@ -1,8 +1,11 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref } from 'vue';
+import IconButton from './IconButton.vue';
+
+import { onMounted, onBeforeUnmount, ref, useId } from 'vue';
 defineProps<{ title: string; busy?: boolean }>();
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLDialogElement>();
+const titleId = useId();
 let previous: HTMLElement | null = null;
 onMounted(() => {
   previous = document.activeElement as HTMLElement | null;
@@ -10,16 +13,14 @@ onMounted(() => {
 });
 onBeforeUnmount(() => {
   dialog.value?.close();
-  previous?.focus();
+  if (previous?.isConnected) previous.focus();
 });
 </script>
 <template>
-  <dialog ref="dialog" aria-labelledby="dialog-title" @cancel.prevent="!busy && emit('close')">
+  <dialog ref="dialog" :aria-labelledby="titleId" @cancel.prevent="!busy && emit('close')">
     <header class="dialog-heading">
-      <h2 id="dialog-title">{{ title }}</h2>
-      <button class="icon-button" :disabled="busy" aria-label="Fechar" @click="emit('close')">
-        ×
-      </button>
+      <h2 :id="titleId">{{ title }}</h2>
+      <IconButton :disabled="busy" label="Fechar" @click="emit('close')"> × </IconButton>
     </header>
     <slot />
   </dialog>
