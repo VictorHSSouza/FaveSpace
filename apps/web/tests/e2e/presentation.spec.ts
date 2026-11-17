@@ -26,12 +26,15 @@ test('páginas revisadas preservam conteúdo e foco de 320 px ao desktop', async
     for (const [path, title] of routes) {
       await page.goto(path!);
       await expect(page.getByRole('heading', { name: title!, exact: true })).toBeVisible();
-      await expect(page.getByText('Integration anime', { exact: true }).first()).toBeVisible();
+      await expect(
+        page.getByText('Integration anime', { exact: true }).filter({ visible: true }).first(),
+      ).toBeVisible();
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         path,
       ).toBe(true);
-      if (path === '/minha-lista') await expect(page.locator('.library-score')).toBeVisible();
+      if (path === '/minha-lista')
+        await expect(page.locator('.library-score:visible')).toBeVisible();
       if (width === 1440 || width === 390)
         await page.screenshot({
           path: `test-results/revision-${title!.toLowerCase().replaceAll(' ', '-')}-${width}-light.png`,
@@ -44,7 +47,9 @@ test('páginas revisadas preservam conteúdo e foco de 320 px ao desktop', async
   for (const [path, title] of routes) {
     await page.goto(path!);
     await expect(page.getByRole('heading', { name: title!, exact: true })).toBeVisible();
-    await expect(page.getByText('Integration anime', { exact: true }).first()).toBeVisible();
+    await expect(
+      page.getByText('Integration anime', { exact: true }).filter({ visible: true }).first(),
+    ).toBeVisible();
     await page.screenshot({
       path: `test-results/revision-${title!.toLowerCase().replaceAll(' ', '-')}-dark.png`,
       fullPage: true,

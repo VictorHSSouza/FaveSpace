@@ -1,16 +1,18 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, nextTick, ref } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
 import { useRoute, useRouter } from 'vue-router';
-import { Plus, Pencil, Star, ArrowDownWideNarrow, MessageSquare } from 'lucide-vue-next';
+import { Plus, Pencil, ArrowDownWideNarrow } from 'lucide-vue-next';
 import type { ListEntry } from '../../types/api';
 import { page } from '../../lib/http';
-import { visibilityLabels, statusLabel, score } from '../../lib/format';
 import AsyncState from '../../components/ui/AsyncState.vue';
-import CoverImage from '../../components/ui/CoverImage.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
 import ListEditor from './ListEditor.vue';
+import LibraryWork from './LibraryWork.vue';
+import LibraryStatus from './LibraryStatus.vue';
+import LibraryProgress from './LibraryProgress.vue';
+import LibraryScore from './LibraryScore.vue';
 const route = useRoute(),
   router = useRouter(),
   selected = ref<ListEntry>();
@@ -42,6 +44,34 @@ const rows = computed(() =>
     };
   }),
 );
+async function closeEditor() {
+  const id = selected.value?.id;
+  selected.value = undefined;
+  await nextTick();
+  if (id == null) return;
+  const buttons = document.querySelectorAll<HTMLButtonElement>(`[data-edit-list="${id}"]`);
+  Array.from(buttons)
+    .find((button) => button.getClientRects().length > 0)
+    ?.focus();
+}
+function openDetails(event: MouseEvent, entry: ListEntry) {
+  if (event.defaultPrevented || ![0, 1].includes(event.button) || event.altKey || event.shiftKey)
+    return;
+  const target = event.target;
+  if (
+    target instanceof Element &&
+    target.closest('a, button, input, select, textarea, label, [contenteditable], [role="button"]')
+  )
+    return;
+  if (window.getSelection()?.isCollapsed === false) return;
+  const to = `/listas/${entry.id}`;
+  if (event.button === 1 || event.ctrlKey || event.metaKey) {
+    event.preventDefault();
+    window.open(router.resolve(to).href, '_blank', 'noopener');
+  } else {
+    void router.push(to);
+  }
+}
 </script>
 <template>
   <header
@@ -89,106 +119,106 @@ const rows = computed(() =>
       @retry="lists.refetch()"
     >
       <template #empty><RouterLink to="/explorar">Explorar catálogo</RouterLink></template>
-      <div
-        class="hidden grid-cols-[24px_minmax(180px,1fr)_124px_94px_70px_34px] items-center gap-4 border-b border-line px-2.5 pt-4 pb-3 text-[11px] text-muted @[661px]/library:grid"
-        aria-hidden="true"
+      <table class="hidden w-full table-fixed border-collapse text-left @[661px]/library:table">
+        <caption class="sr-only">
+          Franquias da minha lista
+        </caption>
+        <colgroup>
+          <col class="w-10" />
+          <col />
+          <col class="w-32" />
+          <col class="w-28" />
+          <col class="w-24" />
+          <col class="w-12" />
+        </colgroup>
+        <thead>
+          <tr class="border-b border-line text-[11px] text-muted">
+            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
+              <span aria-hidden="true">#</span><span class="sr-only">Posição</span>
+            </th>
+            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Obra</th>
+            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Status</th>
+            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Progresso</th>
+            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Nota</th>
+            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
+              <span class="sr-only">Ações</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr
+            v-for="{ entry, position, currentReview, total, percent } in rows"
+            :key="entry.id"
+            class="library-row group cursor-pointer border-b border-line hover:bg-subtle focus-within:bg-subtle"
+            @click="openDetails($event, entry)"
+            @auxclick="openDetails($event, entry)"
+          >
+            <td class="px-2.5 py-[17px] align-middle text-[11px] text-muted tabular-nums">
+              {{ String(position).padStart(2, '0') }}
+            </td>
+            <th scope="row" class="px-2.5 py-[17px] align-middle font-normal">
+              <LibraryWork :entry="entry" :current-review="currentReview" />
+            </th>
+            <td class="px-2.5 py-[17px] align-middle">
+              <LibraryStatus :status="entry.status?.status" />
+            </td>
+            <td class="px-2.5 py-[17px] align-middle">
+              <LibraryProgress
+                :title="entry.franchise.title"
+                :progress="entry.progress"
+                :total="total"
+                :percent="percent"
+              />
+            </td>
+            <td class="px-2.5 py-[17px] align-middle"><LibraryScore :value="entry.score" /></td>
+            <td class="px-2.5 py-[17px] align-middle">
+              <button
+                class="inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-transparent bg-transparent p-[7px] text-muted hover:border-line hover:bg-paper hover:text-ink"
+                :aria-label="`Editar ${entry.franchise.title}`"
+                :data-edit-list="entry.id"
+                :title="`Editar ${entry.franchise.title}`"
+                @click="selected = entry"
+              >
+                <Pencil class="size-4" />
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <ol
+        class="m-0 list-none p-0 @[661px]/library:hidden"
+        :start="rows[0]?.position"
+        aria-label="Franquias da minha lista"
       >
-        <span>#</span><span>Obra</span><span>Status</span><span>Progresso</span><span>Nota</span
-        ><span></span>
-      </div>
-      <ol class="m-0 list-none p-0" :start="rows[0]?.position">
         <li
-          v-for="{ entry, position, currentReview, total, percent } in rows"
+          v-for="{ entry, currentReview, total, percent } in rows"
           :key="entry.id"
-          class="library-row group relative isolate grid min-h-28 grid-cols-[minmax(0,1fr)_66px_34px] items-center gap-x-2.5 gap-y-2 rounded-lg border-b border-line py-[18px] hover:bg-subtle @[661px]/library:grid-cols-[24px_minmax(180px,1fr)_124px_94px_70px_34px] @[661px]/library:gap-4 @[661px]/library:px-2.5 @[661px]/library:py-[17px]"
+          class="library-row group relative isolate grid min-h-28 grid-cols-[minmax(0,1fr)_66px_34px] items-center gap-x-2.5 gap-y-2 rounded-lg border-b border-line py-[18px] hover:bg-subtle"
         >
           <RouterLink
             class="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             :to="`/listas/${entry.id}`"
             :aria-label="`Ver lista de ${entry.franchise.title}`"
           />
-          <span
-            class="hidden text-[11px] text-muted tabular-nums @[661px]/library:block"
-            aria-hidden="true"
-            >{{ String(position).padStart(2, '0') }}</span
-          >
-          <div
-            class="col-start-1 row-start-1 flex min-w-0 items-center gap-2.5 @[661px]/library:col-start-auto @[661px]/library:row-start-auto @[661px]/library:gap-3.5"
-          >
-            <CoverImage
-              class="h-[68px] w-12 shrink-0 rounded-lg @[661px]/library:h-[78px] @[661px]/library:w-14"
-              :src="entry.franchise.image"
-              :title="entry.franchise.title"
-            />
-            <div class="min-w-0">
-              <h2
-                class="text-sm leading-[1.45] wrap-anywhere group-hover:underline group-hover:underline-offset-4 @[661px]/library:text-[15px]"
-              >
-                {{ entry.franchise.title
-                }}<Star
-                  v-if="entry.favorite"
-                  class="ml-1.5 inline size-3 fill-current text-accent"
-                  aria-label="Destaque pessoal"
-                />
-              </h2>
-              <p
-                class="mt-[5px] text-[10px] leading-normal text-muted wrap-anywhere @[661px]/library:text-[11px]"
-              >
-                <span v-if="entry.seasons?.length"
-                  >{{ entry.seasons.length }}
-                  {{ entry.seasons.length === 1 ? 'temporada' : 'temporadas'
-                  }}<span aria-hidden="true"> · </span></span
-                >{{ visibilityLabels[entry.visibility] }}
-              </p>
-              <RouterLink
-                v-if="currentReview"
-                class="relative z-20 mt-[5px] inline-flex items-center gap-1 text-[11px] text-muted hover:text-accent"
-                :to="`/reviews/franchise/${currentReview.id}`"
-                ><MessageSquare class="size-3" />Ver review</RouterLink
-              >
-            </div>
-          </div>
-          <span
-            class="library-status col-start-1 row-start-2 ml-[58px] w-fit max-w-full rounded-md border px-2 py-[5px] text-[10px] leading-normal @[661px]/library:col-start-auto @[661px]/library:row-start-auto @[661px]/library:ml-0 @[661px]/library:text-[11px]"
-            :class="
-              ['Watching', 'Completed'].includes(entry.status?.status ?? '')
-                ? 'border-accent/25 bg-selected text-accent'
-                : 'border-line text-muted'
-            "
-            >{{ statusLabel(entry.status?.status) }}</span
-          >
-          <div
-            class="col-span-2 col-start-2 row-start-2 flex flex-col items-end gap-[5px] text-[11px] tabular-nums @[661px]/library:col-span-1 @[661px]/library:col-start-auto @[661px]/library:row-start-auto @[661px]/library:items-start @[661px]/library:text-xs"
-            :aria-label="`Progresso de ${entry.franchise.title}`"
-          >
-            <span v-if="entry.progress != null"
-              >{{ entry.progress }}<template v-if="total != null"> / {{ total }}</template
-              ><small v-else class="text-[10px]"> episódios</small></span
-            >
-            <span v-else class="text-muted">—<span class="sr-only"> Não informado</span></span>
-            <div
-              v-if="percent != null"
-              class="h-[3px] w-16 overflow-hidden rounded bg-line"
-              aria-hidden="true"
-            >
-              <span class="block h-full bg-accent" :style="{ width: `${percent}%` }" />
-            </div>
-            <small v-else-if="total != null" class="text-[10px] text-muted"
-              >{{ total }} {{ total === 1 ? 'episódio' : 'episódios' }}</small
-            >
-          </div>
-          <div
-            class="library-score col-start-2 row-start-1 flex items-center gap-1 whitespace-nowrap text-accent tabular-nums @[661px]/library:col-start-auto @[661px]/library:row-start-auto"
-            :aria-label="`Nota pessoal: ${score(entry.score)} de 10`"
-          >
-            <Star class="size-[13px]" aria-hidden="true" /><strong class="text-sm font-semibold">{{
-              score(entry.score)
-            }}</strong
-            ><small class="text-[10px] text-muted">/ 10</small>
-          </div>
+          <LibraryWork
+            class="col-start-1 row-start-1"
+            :entry="entry"
+            :current-review="currentReview"
+            mobile
+          />
+          <LibraryStatus class="col-start-1 row-start-2 ml-[58px]" :status="entry.status?.status" />
+          <LibraryProgress
+            class="col-span-2 col-start-2 row-start-2 items-end"
+            :title="entry.franchise.title"
+            :progress="entry.progress"
+            :total="total"
+            :percent="percent"
+          />
+          <LibraryScore class="col-start-2 row-start-1" :value="entry.score" />
           <button
-            class="relative z-20 col-start-3 row-start-1 inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-transparent bg-transparent p-[7px] text-muted hover:border-line hover:bg-paper hover:text-ink @[661px]/library:col-start-auto @[661px]/library:row-start-auto"
+            class="relative z-20 col-start-3 row-start-1 inline-flex min-h-[34px] min-w-[34px] items-center justify-center rounded-lg border border-transparent bg-transparent p-[7px] text-muted hover:border-line hover:bg-paper hover:text-ink"
             :aria-label="`Editar ${entry.franchise.title}`"
+            :data-edit-list="entry.id"
             :title="`Editar ${entry.franchise.title}`"
             @click="selected = entry"
           >
@@ -202,7 +232,7 @@ const rows = computed(() =>
       />
     </AsyncState>
   </section>
-  <ConfirmDialog v-if="selected" title="Atualizar lista" @close="selected = undefined"
-    ><ListEditor :entry="selected" @cancel="selected = undefined" @saved="selected = undefined"
+  <ConfirmDialog v-if="selected" title="Atualizar lista" @close="closeEditor"
+    ><ListEditor :entry="selected" @cancel="closeEditor" @saved="closeEditor"
   /></ConfirmDialog>
 </template>
