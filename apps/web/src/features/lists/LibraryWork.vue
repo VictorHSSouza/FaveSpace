@@ -5,8 +5,18 @@ import type { ListEntry } from './types';
 import type { Review } from '../reviews/types';
 import { visibilityLabels } from '../../lib/format';
 import CoverImage from '../../components/ui/CoverImage.vue';
+import LibraryProgress from './LibraryProgress.vue';
 import { libraryTitle } from './library';
-const props = defineProps<{ entry: ListEntry; currentReview?: Review; mobile?: boolean }>();
+const props = withDefaults(
+  defineProps<{
+    entry: ListEntry;
+    currentReview?: Review;
+    mobile?: boolean;
+    showCover?: boolean;
+    total?: number;
+  }>(),
+  { showCover: true },
+);
 const title = computed(() => libraryTitle(props.entry.franchise));
 const originalTitle = computed(() => {
   const original = props.entry.franchise.title.trim();
@@ -24,6 +34,7 @@ const originalTitle = computed(() => {
       :aria-label="`Ver lista de ${title}`"
     />
     <CoverImage
+      v-if="showCover"
       class="h-[68px] w-12 shrink-0 rounded-lg @[661px]/library:h-[78px] @[661px]/library:w-14"
       :src="entry.franchise.image"
       :title="title"
@@ -46,6 +57,12 @@ const originalTitle = computed(() => {
       >
         {{ originalTitle }}
       </p>
+      <LibraryProgress
+        class="mt-[5px] block text-[10px] leading-normal text-muted @[661px]/library:text-[11px]"
+        :title="title"
+        :progress="entry.progress"
+        :total="total"
+      />
       <p
         class="mt-[5px] text-[10px] leading-normal text-muted wrap-anywhere @[661px]/library:text-[11px]"
       >

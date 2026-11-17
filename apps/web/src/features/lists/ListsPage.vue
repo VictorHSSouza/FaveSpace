@@ -9,7 +9,7 @@ import IconButton from '../../components/ui/IconButton.vue';
 
 import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Plus, Pencil, ArrowDownWideNarrow } from 'lucide-vue-next';
+import { Plus, Pencil, ChevronRight, ArrowDownWideNarrow } from 'lucide-vue-next';
 import type { ListEntry } from './types';
 
 import AsyncState from '../../components/ui/AsyncState.vue';
@@ -18,8 +18,8 @@ import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
 import ListEditor from './ListEditor.vue';
 import LibraryWork from './LibraryWork.vue';
 import LibraryStatus from './LibraryStatus.vue';
-import LibraryProgress from './LibraryProgress.vue';
 import LibraryScore from './LibraryScore.vue';
+import CoverImage from '../../components/ui/CoverImage.vue';
 const route = useRoute(),
   router = useRouter(),
   selected = ref<ListEntry>();
@@ -103,21 +103,25 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
         </caption>
         <colgroup>
           <col class="w-10" />
+          <col class="w-[76px]" />
           <col />
           <col class="w-32" />
-          <col class="w-28" />
-          <col class="w-24" />
-          <col class="w-12" />
+          <col class="w-[88px]" />
+          <col class="w-[52px]" />
+          <col class="w-20" />
         </colgroup>
         <thead>
           <tr class="border-b border-line text-[11px] text-muted">
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
               <span aria-hidden="true">#</span><span class="sr-only">Posição</span>
             </th>
+            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
+              <span class="sr-only">Capa</span>
+            </th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Obra</th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Status</th>
-            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Progresso</th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Nota</th>
+            <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Tier</th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
               <span class="sr-only">Ações</span>
             </th>
@@ -125,7 +129,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
         </thead>
         <tbody>
           <tr
-            v-for="{ entry, position, currentReview, total, percent } in rows"
+            v-for="{ entry, position, currentReview, total } in rows"
             :key="entry.id"
             class="library-row group cursor-pointer border-b border-line hover:bg-subtle focus-within:bg-subtle"
             @click="openDetails($event, entry)"
@@ -134,31 +138,43 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             <td class="px-2.5 py-[17px] align-middle text-[11px] text-muted tabular-nums">
               {{ String(position).padStart(2, '0') }}
             </td>
+            <td class="px-2.5 py-[17px] align-middle">
+              <CoverImage
+                class="h-[78px] w-14 rounded-lg"
+                :src="entry.franchise.image"
+                :title="libraryTitle(entry.franchise)"
+              />
+            </td>
             <th scope="row" class="px-2.5 py-[17px] align-middle font-normal">
-              <LibraryWork :entry="entry" :current-review="currentReview" />
+              <LibraryWork
+                :entry="entry"
+                :current-review="currentReview"
+                :total="total"
+                :show-cover="false"
+              />
             </th>
             <td class="px-2.5 py-[17px] align-middle">
               <LibraryStatus :status="entry.status?.status" />
             </td>
-            <td class="px-2.5 py-[17px] align-middle">
-              <LibraryProgress
-                :title="libraryTitle(entry.franchise)"
-                :progress="entry.progress"
-                :total="total"
-                :percent="percent"
-              />
-            </td>
             <td class="px-2.5 py-[17px] align-middle"><LibraryScore :value="entry.score" /></td>
-            <td class="px-2.5 py-[17px] align-middle">
-              <IconButton
-                class="rounded-lg text-muted hover:border-line hover:bg-paper hover:text-ink"
-                :label="`Editar ${libraryTitle(entry.franchise)}`"
-                :data-edit-list="entry.id"
-                :title="`Editar ${libraryTitle(entry.franchise)}`"
-                @click="selected = entry"
+            <td class="px-2.5 py-[17px] align-middle text-sm text-muted">
+              <span title="Classificação por tier ainda não disponível"
+                >—<span class="sr-only"> Não disponível</span></span
               >
-                <Pencil class="size-4" />
-              </IconButton>
+            </td>
+            <td class="py-[17px] pr-2.5 align-middle">
+              <div class="flex items-center justify-end gap-1">
+                <IconButton
+                  class="rounded-lg text-muted hover:border-line hover:bg-paper hover:text-ink"
+                  :label="`Editar ${libraryTitle(entry.franchise)}`"
+                  :data-edit-list="entry.id"
+                  :title="`Editar ${libraryTitle(entry.franchise)}`"
+                  @click="selected = entry"
+                >
+                  <Pencil class="size-4" />
+                </IconButton>
+                <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
+              </div>
             </td>
           </tr>
         </tbody>
@@ -169,32 +185,39 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
         aria-label="Franquias da minha lista"
       >
         <li
-          v-for="{ entry, currentReview, total, percent } in rows"
+          v-for="{ entry, position, currentReview, total } in rows"
           :key="entry.id"
-          class="library-row group relative isolate grid min-h-28 grid-cols-[minmax(0,1fr)_66px_34px] items-center gap-x-2.5 gap-y-2 rounded-lg border-b border-line py-[18px] hover:bg-subtle"
+          class="library-row group relative isolate grid min-h-28 grid-cols-[20px_minmax(0,1fr)_64px_44px] items-center gap-x-2 gap-y-3 rounded-lg border-b border-line py-[18px] hover:bg-subtle"
         >
           <RouterLink
             class="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
             :to="`/listas/${entry.id}`"
             :aria-label="`Ver lista de ${libraryTitle(entry.franchise)}`"
           />
+          <span class="col-start-1 row-start-1 text-[10px] text-muted tabular-nums">
+            {{ String(position).padStart(2, '0') }}
+          </span>
           <LibraryWork
-            class="col-start-1 row-start-1"
+            class="col-span-2 col-start-2 row-start-1"
             :entry="entry"
             :current-review="currentReview"
+            :total="total"
             mobile
           />
-          <LibraryStatus class="col-start-1 row-start-2 ml-[58px]" :status="entry.status?.status" />
-          <LibraryProgress
-            class="col-span-2 col-start-2 row-start-2 items-end"
-            :title="libraryTitle(entry.franchise)"
-            :progress="entry.progress"
-            :total="total"
-            :percent="percent"
-          />
-          <LibraryScore class="col-start-2 row-start-1" :value="entry.score" />
+          <div
+            class="col-span-3 col-start-2 row-start-2 flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2"
+          >
+            <LibraryStatus :status="entry.status?.status" />
+            <LibraryScore :value="entry.score" />
+            <span
+              class="text-[10px] text-muted"
+              title="Classificação por tier ainda não disponível"
+            >
+              Tier <span aria-hidden="true">—</span><span class="sr-only">não disponível</span>
+            </span>
+          </div>
           <IconButton
-            class="relative z-20 col-start-3 row-start-1 rounded-lg text-muted hover:border-line hover:bg-paper hover:text-ink"
+            class="relative z-20 col-start-4 row-start-1 rounded-lg text-muted hover:border-line hover:bg-paper hover:text-ink"
             :label="`Editar ${libraryTitle(entry.franchise)}`"
             :data-edit-list="entry.id"
             :title="`Editar ${libraryTitle(entry.franchise)}`"

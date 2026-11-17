@@ -21,9 +21,16 @@ for (const viewport of [
     const table = page.getByRole('table', { name: 'Franquias da minha lista', exact: true });
     if (viewport.width === 1600) {
       await expect(table).toBeVisible();
-      await expect(table.getByRole('columnheader')).toHaveCount(6);
-      for (const name of ['Posição', 'Obra', 'Status', 'Progresso', 'Nota', 'Ações'])
+      await expect(table.getByRole('columnheader')).toHaveCount(7);
+      for (const name of ['Posição', 'Capa', 'Obra', 'Status', 'Nota', 'Tier', 'Ações'])
         await expect(table.getByRole('columnheader', { name, exact: true })).toBeVisible();
+      await expect(table.getByRole('columnheader', { name: 'Progresso', exact: true })).toHaveCount(
+        0,
+      );
+      await expect(row.locator('td').nth(0)).toHaveText('01');
+      await expect(row.locator('td').nth(1).locator('.cover')).toHaveCount(1);
+      await expect(row.getByRole('rowheader').locator('.cover')).toHaveCount(0);
+      await expect(row.locator('td').nth(4)).toContainText('Não disponível');
       await expect(table.getByRole('rowheader')).toHaveCount(1);
       await expect(
         page.getByRole('list', { name: 'Franquias da minha lista', exact: true }),
@@ -34,6 +41,9 @@ for (const viewport of [
         page.getByRole('list', { name: 'Franquias da minha lista', exact: true }),
       ).toBeVisible();
     }
+    await expect(row.locator('.library-status')).toBeVisible();
+    await expect(row.locator('.library-score')).toBeVisible();
+    await expect(row.getByTitle('Classificação por tier ainda não disponível')).toBeVisible();
     const details = page.getByRole('link', { name: 'Ver lista de Integration anime', exact: true });
     await expect(details).toHaveCount(1);
     await expect(details).toBeVisible();
