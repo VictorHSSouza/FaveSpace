@@ -1,10 +1,14 @@
 <script setup lang="ts">
+import PageHeading from '../../components/ui/PageHeading.vue';
+import AppTabs from '../../components/ui/AppTabs.vue';
+import { useCatalogQuery } from './queries';
+
+import AppInput from '../../components/ui/AppInput.vue';
+
 import { computed, ref, watch, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useQuery } from '@tanstack/vue-query';
 import { Search } from 'lucide-vue-next';
-import type { Anime, Franchise } from '../../types/api';
-import { page } from '../../lib/http';
+
 import AsyncState from '../../components/ui/AsyncState.vue';
 import CoverImage from '../../components/ui/CoverImage.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
@@ -28,34 +32,27 @@ watch(
 );
 const kind = computed(() => (route.query.tipo === 'anime' ? 'anime' : 'franchise'));
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
-const catalog = useQuery({
-  queryKey: ['catalog', kind, () => route.query.q, currentPage],
-  queryFn: ({ signal }) =>
-    page<Anime | Franchise>(
-      `/anime${kind.value === 'franchise' ? '/franchises' : ''}${route.query.q ? '/search' : ''}`,
-      { q: route.query.q, page: currentPage.value },
-      signal,
-    ),
-});
+const catalog = useCatalogQuery(kind, route, currentPage);
 </script>
 <template>
-  <header class="page-heading">
+  <PageHeading>
     <div>
       <h1>Explorar</h1>
       <p>Encontre sua próxima obra</p>
     </div>
-  </header>
+  </PageHeading>
   <div class="content-pad">
-    <label class="search-field"
-      ><Search /><input
+    <label class="field-label search-field"
+      ><Search /><AppInput
         v-model="search"
         type="search"
         aria-label="Buscar no catálogo"
         placeholder="Buscar no catálogo"
     /></label>
   </div>
-  <div class="tabs" role="tablist" aria-label="Tipo de catálogo">
+  <AppTabs label="Tipo de catálogo">
     <button
+      :tabindex="kind === 'franchise' ? 0 : -1"
       id="catalog-franchises"
       role="tab"
       aria-controls="catalog-results"
@@ -64,6 +61,7 @@ const catalog = useQuery({
     >
       Franquias</button
     ><button
+      :tabindex="kind === 'anime' ? 0 : -1"
       id="catalog-anime"
       role="tab"
       aria-controls="catalog-results"
@@ -72,7 +70,7 @@ const catalog = useQuery({
     >
       Animes
     </button>
-  </div>
+  </AppTabs>
   <section
     id="catalog-results"
     role="tabpanel"

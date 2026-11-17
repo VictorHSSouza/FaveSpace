@@ -1,9 +1,13 @@
 <script setup lang="ts">
+import PageHeading from '../../components/ui/PageHeading.vue';
+import ButtonLink from '../../components/ui/ButtonLink.vue';
+import { useFeedQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { computed } from 'vue';
-import { useInfiniteQuery } from '@tanstack/vue-query';
 import { ListVideo } from 'lucide-vue-next';
-import type { FeedItem } from '../../types/api';
-import { page } from '../../lib/http';
+
 import { uniqueFeed, feedReviewText, legacyReviewId } from './feed';
 import { currentUser, canWrite } from '../auth/session';
 import { date, score, statusLabel } from '../../lib/format';
@@ -11,25 +15,24 @@ import AvatarImage from '../../components/ui/AvatarImage.vue';
 import CoverImage from '../../components/ui/CoverImage.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import ReviewActions from '../reviews/ReviewActions.vue';
-const feed = useInfiniteQuery({
-  queryKey: ['feed'],
-  initialPageParam: 1,
-  queryFn: ({ pageParam, signal }) => page<FeedItem>('/feed', { page: pageParam }, signal),
-  getNextPageParam: (last) =>
-    last.meta.current_page < last.meta.last_page ? last.meta.current_page + 1 : undefined,
-});
+const feed = useFeedQuery();
 const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
 </script>
 <template>
-  <header class="page-heading">
+  <PageHeading>
     <div>
       <h1>Início</h1>
       <p>Pessoas que você segue</p>
     </div>
-    <button class="text-button small" :disabled="feed.isFetching.value" @click="feed.refetch()">
+    <AppButton
+      class="small"
+      :disabled="feed.isFetching.value"
+      @click="feed.refetch()"
+      variant="ghost"
+    >
       Atualizar
-    </button>
-  </header>
+    </AppButton>
+  </PageHeading>
   <div class="feed-composer">
     <AvatarImage :name="currentUser?.name || 'Seu perfil'" :src="currentUser?.avatar" />
     <div>
@@ -38,9 +41,9 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
       >
       <div class="composer-bottom">
         <span class="badge"><ListVideo />Da sua lista</span
-        ><RouterLink class="button primary" to="/minha-lista?editar=1">{{
+        ><ButtonLink to="/minha-lista?editar=1" variant="primary">{{
           canWrite() ? 'Atualizar' : 'Ver lista'
-        }}</RouterLink>
+        }}</ButtonLink>
       </div>
     </div>
   </div>
@@ -88,22 +91,23 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
           v-if="item.current_review"
           :review="item.current_review"
           :kind="item.current_review.kind || 'franchise'"
-        /><RouterLink
+        /><ButtonLink
           v-else-if="legacyReviewId(item)"
-          class="text-button small"
+          class="small justify-start border-0 p-0"
           :to="`/reviews/franchise/${legacyReviewId(item)}`"
-          >Abrir review e comentários</RouterLink
+          variant="ghost"
+          >Abrir review e comentários</ButtonLink
         >
       </div>
     </article>
-    <button
+    <AppButton
       v-if="feed.hasNextPage.value"
       class="load-more"
       :disabled="feed.isFetchingNextPage.value"
       @click="feed.fetchNextPage()"
     >
       {{ feed.isFetchingNextPage.value ? 'Carregando…' : 'Carregar mais' }}
-    </button></AsyncState
+    </AppButton></AsyncState
   >
 </template>
 <style scoped>

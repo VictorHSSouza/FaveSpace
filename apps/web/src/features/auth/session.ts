@@ -1,6 +1,7 @@
+import * as api from './api';
 import { ref } from 'vue';
-import type { SessionUser } from '../../types/api';
-import { csrf, get, send, statusOf } from '../../lib/http';
+import type { SessionUser } from './types';
+import { statusOf } from '../../lib/http';
 import { queryClient } from '../../lib/query';
 export const currentUser = ref<SessionUser | null>(null);
 let pending: Promise<void> | undefined;
@@ -19,7 +20,8 @@ export async function restoreSession(force = false): Promise<void> {
   if (restored && !force) return;
   if (pending) return pending;
   const epoch = generation;
-  pending = get<SessionUser>('/user')
+  pending = api
+    .getSession()
     .then((user) => {
       if (epoch === generation) {
         currentUser.value = user;
@@ -39,14 +41,13 @@ export async function restoreSession(force = false): Promise<void> {
   return pending;
 }
 export async function authenticate(path: '/login' | '/register', body: Record<string, string>) {
-  await csrf();
-  const result = await send<{ user: SessionUser }>('post', path, body);
+  const result = await api.loginOrRegister(path, body);
   clearSession();
   currentUser.value = result.user;
   restored = true;
 }
 export async function logout(all = false) {
-  await send('post', all ? '/logout-all' : '/logout');
+  await api.endSession(all);
   clearSession();
 }
 export const canWrite = () => Boolean(currentUser.value?.email_verified_at);

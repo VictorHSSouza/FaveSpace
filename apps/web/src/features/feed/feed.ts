@@ -1,4 +1,5 @@
-import type { FeedItem, Page } from '../../types/api';
+import type { FeedItem } from './types';
+import type { Page } from '../../types/shared';
 export function feedReviewText(item: FeedItem) {
   return 'current_review' in item ? (item.current_review?.review ?? null) : item.review;
 }

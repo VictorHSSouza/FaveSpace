@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import { useCatalogFavorite } from './useCatalogFavorite';
+import PageHeading from '../../components/ui/PageHeading.vue';
+import ButtonLink from '../../components/ui/ButtonLink.vue';
+import { useCatalogDetailQuery } from './queries';
+
+import AppButton from '../../components/ui/AppButton.vue';
+
 import { computed, ref } from 'vue';
-import { useQuery } from '@tanstack/vue-query';
 import { useRoute, useRouter } from 'vue-router';
-import type { Anime, Franchise } from '../../types/api';
-import { resource, send } from '../../lib/http';
-import { useAction } from '../../lib/action';
-import { changed } from '../../lib/query';
+
 import { canWrite } from '../auth/session';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import CoverImage from '../../components/ui/CoverImage.vue';
@@ -17,27 +20,17 @@ const route = useRoute(),
   router = useRouter(),
   id = Number(route.params.id),
   isAnime = route.path.startsWith('/animes/');
-const endpoint = `/anime/${isAnime ? '' : 'franchises/'}${id}`;
-const detail = useQuery({
-  queryKey: ['catalog-detail', isAnime, id],
-  queryFn: ({ signal }) => resource<Anime | Franchise>(endpoint, signal),
-});
+const detail = useCatalogDetailQuery(isAnime, id);
 const franchiseId = computed(() =>
   detail.data.value && 'franchise_id' in detail.data.value ? detail.data.value.franchise_id : id,
 );
 const editing = ref(false);
-const { busy, error, run } = useAction();
-async function favorite() {
-  await run(async () => {
-    await send(detail.data.value?.viewer_favorited ? 'delete' : 'post', endpoint + '/favorite');
-    await changed('catalog-detail', 'catalog', 'favorites');
-  });
-}
+const { busy, error, favorite } = useCatalogFavorite(isAnime, id, detail);
 </script>
 <template>
-  <header class="page-heading">
+  <PageHeading>
     <h1>{{ isAnime ? 'Anime' : 'Franquia' }}</h1>
-  </header>
+  </PageHeading>
   <AsyncState
     :loading="detail.isPending.value"
     :error="detail.error.value"
@@ -100,25 +93,29 @@ async function favorite() {
             }}</span>
           </div>
           <div class="actions detail-actions">
-            <button class="button primary" :disabled="!canWrite()" @click="editing = true">
-              Adicionar à minha lista</button
-            ><button :disabled="busy || !canWrite()" @click="favorite">
+            <AppButton :disabled="!canWrite()" @click="editing = true" variant="primary">
+              Adicionar à minha lista</AppButton
+            ><AppButton :disabled="busy || !canWrite()" @click="favorite">
               {{ detail.data.value.viewer_favorited ? 'Remover favorito' : 'Favoritar'
               }}<span v-if="detail.data.value.favorites_count != null">
                 · {{ detail.data.value.favorites_count }}</span
               >
-            </button>
+            </AppButton>
           </div>
-          <RouterLink class="text-button small" to="/minha-lista"
-            >Editar uma entrada da minha lista</RouterLink
+          <ButtonLink class="small justify-start border-0 p-0" to="/minha-lista" variant="ghost"
+            >Editar uma entrada da minha lista</ButtonLink
           >
         </div>
       </div>
       <FieldErrors :error="error" />
       <h3 class="detail-section">Sinopse</h3>
       <p class="body-text">{{ detail.data.value.synopsis || 'Sinopse não disponível.' }}</p>
-      <RouterLink v-if="isAnime" class="text-button" :to="`/franquias/${franchiseId}`"
-        >Ver franquia e temporadas</RouterLink
+      <ButtonLink
+        v-if="isAnime"
+        class="justify-start border-0 p-0"
+        :to="`/franquias/${franchiseId}`"
+        variant="ghost"
+        >Ver franquia e temporadas</ButtonLink
       ><template v-if="'seasons' in detail.data.value && detail.data.value.seasons?.length"
         ><h3 class="detail-section">Temporadas</h3>
         <RouterLink
