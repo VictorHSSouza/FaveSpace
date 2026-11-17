@@ -3,7 +3,9 @@ import ButtonLink from '../../components/ui/ButtonLink.vue';
 import PageHeading from '../../components/ui/PageHeading.vue';
 import StatusMessage from '../../components/ui/StatusMessage.vue';
 import { libraryRows, libraryTitle } from './library';
-import { useListsQuery } from './queries';
+import { useListsQuery, useStatusesQuery } from './queries';
+import { useLibraryFilters } from './useLibraryFilters';
+import LibraryToolbar from './LibraryToolbar.vue';
 
 import IconButton from '../../components/ui/IconButton.vue';
 
@@ -25,7 +27,12 @@ const route = useRoute(),
   selected = ref<ListEntry>();
 const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
 const lists = useListsQuery(currentPage);
-const rows = computed(() => libraryRows(lists.data.value?.data ?? [], lists.data.value?.meta));
+const statuses = useStatusesQuery();
+const { search, status, active, canClear, filtered, options, submit, clear } = useLibraryFilters(
+  () => lists.data.value?.data ?? [],
+  () => statuses.data.value,
+);
+const rows = computed(() => libraryRows(filtered.value, lists.data.value?.meta));
 async function closeEditor() {
   const id = selected.value?.id;
   selected.value = undefined;
@@ -72,16 +79,26 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
     class="@container/library px-4 pb-[22px] min-[491px]:px-page"
     aria-label="Obras da minha lista"
   >
+    <LibraryToolbar
+      v-model:search="search"
+      v-model:status="status"
+      :options="options"
+      :active="canClear"
+      @submit="submit"
+      @clear="clear"
+    />
+    <p class="pb-2 text-xs text-muted">Busca e filtro aplicados aos itens desta página.</p>
     <div
       class="flex min-h-[70px] flex-wrap items-center justify-between gap-2 border-b border-line pt-3 min-[491px]:gap-4"
     >
       <h2
         class="-mb-px inline-flex self-stretch items-center gap-2 border-b-2 border-accent py-4 text-caption"
       >
-        Todas as obras<span
+        {{ active ? 'Resultados nesta página' : 'Todas as obras'
+        }}<span
           v-if="lists.data.value"
           class="rounded bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-muted"
-          >{{ lists.data.value.meta.total }}</span
+          >{{ active ? filtered.length : lists.data.value.meta.total }}</span
         >
       </h2>
       <span
@@ -89,14 +106,23 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
         ><ArrowDownWideNarrow class="size-3.5" />Adicionadas recentemente</span
       >
     </div>
+    <p v-if="active && lists.data.value" class="sr-only" role="status">
+      {{ filtered.length }}
+      {{ filtered.length === 1 ? 'obra encontrada' : 'obras encontradas' }} nesta página.
+    </p>
     <AsyncState
       :loading="lists.isPending.value"
       :error="lists.error.value"
-      :empty="!lists.data.value?.data.length"
-      empty-title="Sua lista estÃ¡ vazia"
+      :empty="!filtered.length"
+      :empty-title="active ? 'Nenhuma obra encontrada nesta página' : 'Sua lista está vazia'"
       @retry="lists.refetch()"
     >
-      <template #empty><RouterLink to="/explorar">Explorar catÃ¡logo</RouterLink></template>
+      <template #empty>
+        <p v-if="active" class="text-sm text-muted">
+          Experimente outro título ou limpe os filtros.
+        </p>
+        <RouterLink v-else to="/explorar">Explorar catálogo</RouterLink>
+      </template>
       <table class="hidden w-full table-fixed border-collapse text-left @[661px]/library:table">
         <caption class="sr-only">
           Franquias da minha lista
@@ -113,7 +139,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
         <thead>
           <tr class="border-b border-line text-[11px] text-muted">
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
-              <span aria-hidden="true">#</span><span class="sr-only">PosiÃ§Ã£o</span>
+              <span aria-hidden="true">#</span><span class="sr-only">Posição</span>
             </th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
               <span class="sr-only">Capa</span>
@@ -123,7 +149,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Nota</th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">Tier</th>
             <th scope="col" class="px-2.5 pt-4 pb-3 font-medium">
-              <span class="sr-only">AÃ§Ãµes</span>
+              <span class="sr-only">Ações</span>
             </th>
           </tr>
         </thead>
@@ -158,8 +184,8 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             </td>
             <td class="px-2.5 py-[17px] align-middle"><LibraryScore :value="entry.score" /></td>
             <td class="px-2.5 py-[17px] align-middle text-sm text-muted">
-              <span title="ClassificaÃ§Ã£o por tier ainda nÃ£o disponÃ­vel"
-                >â€”<span class="sr-only"> NÃ£o disponÃ­vel</span></span
+              <span title="Classificação por tier ainda não disponível"
+                >—<span class="sr-only"> Não disponível</span></span
               >
             </td>
             <td class="py-[17px] pr-2.5 align-middle">
@@ -211,9 +237,9 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
             <LibraryScore :value="entry.score" />
             <span
               class="text-[10px] text-muted"
-              title="ClassificaÃ§Ã£o por tier ainda nÃ£o disponÃ­vel"
+              title="Classificação por tier ainda não disponível"
             >
-              Tier <span aria-hidden="true">â€”</span><span class="sr-only">nÃ£o disponÃ­vel</span>
+              Tier <span aria-hidden="true">—</span><span class="sr-only">não disponível</span>
             </span>
           </div>
           <IconButton
@@ -227,11 +253,11 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
           </IconButton>
         </li>
       </ol>
-      <PaginationBar
-        :meta="lists.data.value?.meta"
-        @change="router.replace({ query: { ...route.query, page: $event } })"
-      />
     </AsyncState>
+    <PaginationBar
+      :meta="lists.data.value?.meta"
+      @change="router.replace({ query: { ...route.query, page: $event } })"
+    />
   </section>
   <ConfirmDialog v-if="selected" title="Atualizar lista" @close="closeEditor"
     ><ListEditor :entry="selected" @cancel="closeEditor" @saved="closeEditor"

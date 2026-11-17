@@ -50,3 +50,9 @@ As portas de teste podem ser escolhidas por WEB_TEST_PORT/WEB_TEST_API_PORT. Cad
 A regressão de viewer_follows foi reproduzida novamente por HTTP em 16/11/2026, após incorporar o novo backend: o follow é gravado e followers_count vale 1, mas viewer_follows continua false. Os novos fluxos de solicitações e privacidade passam; o teste de contrato permanece reprovando até a correção no backend.
 
 O banco de preview e os bancos de teste ficam em apps/web/.local. O Playwright limpa somente test-results/browser. Isso corrige a queda de 16/11/2026 causada pela exclusão automática do antigo SQLite de preview em test-results; a recuperação usou a última fixture disponível, sem alterar o banco da aplicação.
+
+## Busca e filtros de Minha lista
+
+`GET /api/v1/anime/lists` aceita somente `page` no contrato e no controlador atuais. Por isso, busca e filtro de status do frontend atuam explicitamente nos itens da página atual, sem enviar parâmetros que a API ignoraria nem carregar toda a coleção.
+
+Para oferecer busca em toda a lista, o backend precisará filtrar por título original/inglês e status antes de paginar, retornando os metadados do resultado filtrado. Deve contemplar listas sem status e documentar os parâmetros no OpenAPI. A integração web poderá então usar esses parâmetros nas funções de API e nas chaves das consultas. Isso permanece separado desta entrega de frontend.
