@@ -1,5 +1,5 @@
 import axios from 'axios';
-import type { Page } from '../types/api';
+import type { Page } from '../types/shared';
 
 export const http = axios.create({
   baseURL: (import.meta.env.VITE_API_ORIGIN || '').replace(/\/$/, ''),
