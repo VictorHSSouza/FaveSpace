@@ -128,6 +128,8 @@ Em 16/11/2026, o preview antigo apontava para um SQLite em `test-results`, que f
 
 ## Produção
 
+Para a VM de homologação com Docker Engine e Compose, consulte [DEPLOYMENT.md](DEPLOYMENT.md). A configuração em `compose.yaml` inicia somente o frontend, na porta local 8080, e documenta o contrato HTTP da API, o túnel SSH e os comandos de atualização. O backend e o banco precisam de uma entrega própria.
+
 Execute `npm ci` e `npm run build`; o resultado fica em `dist`. Configure fallback de rotas para `index.html`. Quando a origem for compartilhada, encaminhe `/api` e `/sanctum` para o Laravel antes do fallback. O proxy do Vite existe apenas em desenvolvimento.
 
 Publicação, aplicação de migrations no banco utilizado e decisões de provider/e-mail são operações separadas. Vídeos, importações administrativas, posts independentes, recomendações algorítmicas, mensagens privadas e tempo real não fazem parte desta versão.
