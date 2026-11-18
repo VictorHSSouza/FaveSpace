@@ -426,3 +426,83 @@ postman collection run tests/Fixtures/backend.postman_collection.json --env-var 
 ```
 
 Os IDs acima são exemplos; substitua pelos impressos. Cada execução da coleção exige fixtures novos. APP_ENV=local no servidor permite testar a proteção CSRF real, enquanto o seeder exige testing. Credenciais de teste estão limitadas a essa base descartável. Encerre o servidor ao terminar. As migrations e os seeds desse procedimento não usam o banco da aplicação.
+
+
+## Homologação da API com Docker
+
+O contrato do frontend é atendido pelo projeto Compose `favespace-api-test`, independente do `favespace-web`. O serviço `api` oferece HTTP em `api:8080` na rede externa `favespace-test`; PHP-FPM fica em um serviço privado separado. Não há porta da API ou do PostgreSQL publicada no host. O worker e o scheduler usam a mesma imagem PHP 8.5 e o mesmo PostgreSQL da aplicação. Apenas a API participa da rede do frontend; os processos PHP possuem uma rede de saída própria para acessar providers, sem expor serviços.
+
+### Preparação inicial na VM
+
+Requer Docker Engine Linux, Compose e Git; não requer PHP, Composer ou Node no host. Use um checkout atualizado da `backend` (ou uma branch já sincronizada com esta entrega). O frontend pode permanecer em outra pasta e outro projeto Compose. Execute na raiz do checkout da API:
+
+```bash
+docker build --target runtime -t favespace-api:test apps/api
+umask 077
+cp -n apps/api/.env.staging.example apps/api/.env.staging
+chmod 600 apps/api/.env.staging
+```
+
+Gere as três credenciais uma única vez e copie os valores para as linhas correspondentes de `apps/api/.env.staging`. O comando abaixo apenas imprime os valores; não substitui nenhum arquivo existente:
+
+```bash
+docker run --rm --entrypoint php favespace-api:test -r 'echo "APP_KEY=base64:".base64_encode(random_bytes(32)).PHP_EOL; echo "FAVESPACE_DB_PASSWORD=".bin2hex(random_bytes(32)).PHP_EOL; echo "FAVESPACE_DB_ADMIN_PASSWORD=".bin2hex(random_bytes(32)).PHP_EOL;'
+```
+
+Mantenha a APP_KEY entre reinicializações e atualizações e inclua o arquivo de ambiente no backup protegido. Não use a chave, senhas ou banco do ambiente local/preview. O arquivo é ignorado pelo Git e pelo build Docker. As credenciais são injetadas na execução, não incluídas na imagem. O Compose recusa credenciais ausentes e o entrypoint recusa APP_KEY inválida. Não use `docker compose config` sem `--quiet` em logs compartilhados, pois a saída completa contém variáveis resolvidas.
+
+O padrão atende ao acesso por túnel SSH em `http://localhost:8080`: `APP_ENV=staging`, debug desativado, URLs e origem CORS iguais à origem externa, domínio de cookie host-only, cookies HTTP e SameSite=lax. Se mudar a porta externa, ajuste `FAVESPACE_PUBLIC_URL` e `FAVESPACE_STATEFUL_DOMAINS` no arquivo. A rede pode ser selecionada por `FAVESPACE_TEST_NETWORK`; mantenha `favespace-test` para o frontend padrão.
+
+```bash
+docker network inspect favespace-test >/dev/null 2>&1 || docker network create favespace-test
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml config --quiet
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml build php api db
+
+# Inicializar somente os serviços de persistência, ainda sem escritores da aplicação
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml up -d --wait db mailpit
+
+# Execução deliberada, uma vez por release; não ocorre no entrypoint
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml run --rm artisan php artisan migrate --force --no-interaction
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml run --rm artisan php artisan db:seed --class=DatabaseSeeder --force --no-interaction
+
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml up -d --wait php api worker scheduler
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml ps
+```
+
+O PostgreSQL 17 usa volume exclusivo deste projeto. Sua inicialização cria uma role de aplicação sem superusuário, sem criação de bancos/roles, proprietária apenas do banco de homologação; a senha administrativa fica somente no container do banco. A inicialização só ocorre em volume novo: alterar senhas no arquivo não altera as senhas de um PostgreSQL já inicializado. Não aponte para volumes de outro ambiente nem use `down -v` durante atualizações. O serviço Artisan pertence ao profile tools e não fica em execução permanente.
+
+Os seeders normais criam apenas permissões, status e tipos/fontes de vídeos; não criam contas padrão, animes de demonstração ou credenciais de fixture. Cadastre uma conta pelo frontend e valide o e-mail no Mailpit. Importações em massa continuam desativadas. A configuração do provider não concede autorização de uso público; esta entrega é homologação privada pelo túnel, sem publicação pública ou infraestrutura TLS.
+
+### Verificação e e-mail
+
+Após iniciar o frontend conforme seu DEPLOYMENT.md:
+
+```bash
+curl -i -H 'Accept: application/json' http://localhost:8080/api/v1/user
+curl -i http://localhost:8080/sanctum/csrf-cookie
+
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml exec api wget -qO- http://127.0.0.1:8080/up
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml logs --tail=100 worker
+```
+
+Sem sessão, `/api/v1/user` deve retornar 401 JSON; `/sanctum/csrf-cookie` deve retornar 204 com XSRF-TOKEN e cookie da sessão. O healthcheck HTTP passa pelo Laravel, e o PHP tem ping próprio do FPM. O worker usa a fila database com timeout de 60 segundos, inferior à reserva de 90 segundos; a parada aguarda até 90 segundos. Sessões, cache, locks e jobs ficam no PostgreSQL. `storage` tem volume compartilhado para arquivos da aplicação e manutenção. Cada processo gera seu próprio cache de configuração ao iniciar; não há geração de chave ou migration automática.
+
+O SMTP de homologação é o Mailpit deste Compose, acessível internamente como `mailpit:1025`. Não entrega e-mails pela internet. A caixa web está limitada a `127.0.0.1:8026` da VM, configurável por `FAVESPACE_MAILPIT_PORT`; mensagens são persistidas em volume separado. Acrescente `-L 8026:127.0.0.1:8026` ao túnel SSH para abrir `http://localhost:8026`. Confirme cadastro, entrega da verificação pelo worker, abertura do link, login por cookies, PATCH da lista e restauração da sessão no navegador.
+
+O proxy preserva Host com a porta, Origin, cookies e CSRF sem reescrever `/api` ou `/sanctum`. No cenário HTTP inicial, as URLs usam Host e a configuração externa, sem confiar em headers X-Forwarded de origens arbitrárias. O endereço percebido pela API é o proxy do frontend; autenticação/conta usa os limitadores existentes. TLS público, recuperação do IP real e proxies confiáveis precisam ser configurados conforme a infraestrutura real antes de mudar esse cenário.
+
+### Atualizações e backup
+
+Antes de atualizar, faça backup do banco, do ambiente com APP_KEY e dos arquivos no volume application_storage. Exemplo de dump do banco, na raiz do repositório:
+
+```bash
+umask 077
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "favespace-staging-$(date +%Y%m%d-%H%M%S).dump"
+```
+
+Pare os escritores antes de migrations: pause o frontend/acesso de testes e execute `stop api php worker scheduler` neste Compose. Atualize o checkout com fast-forward e reconstrua `php api db`, sem remover volumes. Execute as migrations e os seeders controlados pelo serviço Artisan, então recrie `php api worker scheduler` com `up -d --wait --force-recreate`. Reiniciar os processos recarrega código e configurações. Confirme os healthchecks, jobs falhos e os fluxos de autenticação. Um rollback de imagem não desfaz migrations; preserve o dump e siga a compatibilidade das migrations.
+
+O projeto não usa bind mounts de código e pode coexistir com outros projetos Docker na VM RHEL. As imagens PHP e HTTP executam sem root; o servidor HTTP tem filesystem somente leitura e capabilities removidas. O banco e o Mailpit usam seus volumes próprios. A validação local em Docker Linux não substitui a instalação na VM e o teste pelo túnel SSH.
+
+
+Validação desta entrega (18/11/2026): imagens Linux e Compose aprovados, instalação completa em PostgreSQL exclusivo, role sem privilégios administrativos, worker entregando mensagens no Mailpit e 19 verificações HTTP reais. Login e formulário de lista também passaram no navegador através do Nginx do frontend, incluindo persistência de nota/review/versão e sessão após recriar o PHP. O CI possui o job Docker staging com instalação e teste HTTP em containers descartáveis. Não foi efetuada instalação na VM RHEL nem configuração de acesso público HTTPS.

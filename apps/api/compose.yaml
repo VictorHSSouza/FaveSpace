@@ -1,0 +1,178 @@
+name: favespace-api-test
+
+x-application: &application
+  image: ${FAVESPACE_API_IMAGE:-favespace-api:test}
+  build:
+    context: .
+    target: runtime
+  init: true
+  restart: unless-stopped
+  user: www-data
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  environment: &application-environment
+    APP_NAME: FaveSpace
+    APP_ENV: staging
+    APP_DEBUG: 'false'
+    APP_KEY: ${APP_KEY:?Set APP_KEY in apps/api/.env.staging}
+    APP_URL: ${FAVESPACE_PUBLIC_URL:-http://localhost:8080}
+    FRONTEND_URL: ${FAVESPACE_PUBLIC_URL:-http://localhost:8080}
+    CORS_ALLOWED_ORIGINS: ${FAVESPACE_PUBLIC_URL:-http://localhost:8080}
+    SANCTUM_STATEFUL_DOMAINS: ${FAVESPACE_STATEFUL_DOMAINS:-localhost:8080}
+    SANCTUM_EXPIRATION: '43200'
+    DB_CONNECTION: pgsql
+    DB_HOST: db
+    DB_PORT: '5432'
+    DB_DATABASE: ${FAVESPACE_DB_NAME:-favespace_staging}
+    DB_USERNAME: ${FAVESPACE_DB_USER:-favespace_staging}
+    DB_PASSWORD: ${FAVESPACE_DB_PASSWORD:?Set an exclusive staging database password}
+    DB_URL: ''
+    SESSION_DRIVER: database
+    SESSION_CONNECTION: pgsql
+    SESSION_DOMAIN: 'null'
+    SESSION_PATH: /
+    SESSION_SECURE_COOKIE: ${FAVESPACE_SESSION_SECURE_COOKIE:-false}
+    SESSION_SAME_SITE: lax
+    SESSION_COOKIE: favespace_staging_session
+    CACHE_STORE: database
+    DB_CACHE_CONNECTION: pgsql
+    DB_CACHE_LOCK_CONNECTION: pgsql
+    CACHE_PREFIX: favespace_staging
+    QUEUE_CONNECTION: database
+    DB_QUEUE_CONNECTION: pgsql
+    DB_QUEUE_RETRY_AFTER: '90'
+    MAIL_MAILER: smtp
+    MAIL_HOST: mailpit
+    MAIL_PORT: '1025'
+    MAIL_SCHEME: 'null'
+    MAIL_FROM_ADDRESS: no-reply@favespace.test
+    MAIL_FROM_NAME: FaveSpace
+    LOG_CHANNEL: stderr
+    LOG_LEVEL: info
+    FILESYSTEM_DISK: local
+    ANIME_PROVIDER: ${ANIME_PROVIDER:-anilist}
+    ANIME_IMPORT_LIMIT: '10'
+    ANIME_BULK_IMPORT_ENABLED: 'false'
+    ANILIST_REQUESTS_PER_MINUTE: '30'
+    ANILIST_PUBLIC_USE_APPROVED: ${ANILIST_PUBLIC_USE_APPROVED:-false}
+    PAO_DISABLE: '1'
+  volumes:
+    - application_storage:/var/www/html/storage
+  networks:
+    - private
+    - outbound
+  depends_on:
+    db:
+      condition: service_healthy
+  logging: &logging
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '3'
+
+services:
+  api:
+    image: ${FAVESPACE_HTTP_IMAGE:-favespace-api-http:test}
+    build:
+      context: .
+      target: http
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs: [/tmp]
+    expose: ['8080']
+    networks:
+      private:
+      favespace:
+        aliases: [api]
+    depends_on:
+      php:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/up']
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 4
+    logging: *logging
+
+  php:
+    <<: *application
+    healthcheck:
+      test: [CMD-SHELL, 'SCRIPT_NAME=/fpm-ping SCRIPT_FILENAME=/fpm-ping REQUEST_METHOD=GET cgi-fcgi -bind -connect 127.0.0.1:9000 | grep -q pong']
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 4
+
+  worker:
+    <<: *application
+    command: [php, artisan, 'queue:work', database, '--queue=default', '--sleep=2', '--tries=3', '--timeout=60', '--memory=192', '--max-time=3600', '--no-interaction']
+    stop_grace_period: 90s
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+
+  scheduler:
+    <<: *application
+    command: [php, artisan, 'schedule:work', '--no-interaction']
+    stop_grace_period: 90s
+
+  artisan:
+    <<: *application
+    profiles: [tools]
+    restart: 'no'
+    command: [php, artisan, '--help']
+
+  db:
+    image: ${FAVESPACE_DATABASE_IMAGE:-favespace-db:test}
+    build:
+      context: .
+      target: database
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${FAVESPACE_DB_NAME:-favespace_staging}
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${FAVESPACE_DB_ADMIN_PASSWORD:?Set an exclusive staging database admin password}
+      FAVESPACE_DB_USER: ${FAVESPACE_DB_USER:-favespace_staging}
+      FAVESPACE_DB_PASSWORD: ${FAVESPACE_DB_PASSWORD:?Set an exclusive staging database password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    logging: *logging
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      MP_DATABASE: /data/mailpit.db
+      MP_MAX_MESSAGES: '500'
+    volumes:
+      - mailpit_data:/data
+    ports:
+      - '127.0.0.1:${FAVESPACE_MAILPIT_PORT:-8026}:8025'
+    networks: [private, outbound]
+    logging: *logging
+
+networks:
+  favespace:
+    external: true
+    name: ${FAVESPACE_TEST_NETWORK:-favespace-test}
+  private:
+    internal: true
+  outbound:
+
+volumes:
+  postgres_data:
+  application_storage:
+  mailpit_data:
