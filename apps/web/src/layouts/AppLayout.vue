@@ -2,7 +2,7 @@
 import ButtonLink from '../components/ui/ButtonLink.vue';
 import IconButton from '../components/ui/IconButton.vue';
 import AppButton from '../components/ui/AppButton.vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import {
   House,
   Search,
@@ -14,6 +14,8 @@ import {
   Shield,
   LogOut,
   SunMoon,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import AvatarImage from '../components/ui/AvatarImage.vue';
@@ -22,6 +24,7 @@ import { theme, setTheme } from '../lib/theme';
 import { notify } from '../lib/feedback';
 import { message } from '../lib/http';
 const router = useRouter();
+const sidebarCollapsed = ref(false);
 const links = computed(() => [
   { to: '/inicio', text: 'Início', icon: House },
   { to: '/explorar', text: 'Explorar', icon: Search },
@@ -47,21 +50,47 @@ async function leave() {
 }
 </script>
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
     <aside class="sidebar">
-      <RouterLink class="wordmark" to="/inicio" aria-label="FaveSpace, início"
-        >favespace<span>.</span></RouterLink
-      >
-      <nav aria-label="Principal">
-        <RouterLink v-for="link in links" :key="link.to" :to="link.to" :aria-label="link.text"
+      <div class="sidebar-header">
+        <RouterLink class="wordmark" to="/inicio" aria-label="FaveSpace, início"
+          >favespace<span>.</span></RouterLink
+        >
+        <IconButton
+          class="sidebar-toggle size-8 p-1.5"
+          :label="sidebarCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'"
+          :title="sidebarCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'"
+          :aria-expanded="!sidebarCollapsed"
+          aria-controls="desktop-navigation"
+          @click="sidebarCollapsed = !sidebarCollapsed"
+          ><component :is="sidebarCollapsed ? PanelLeftOpen : PanelLeftClose"
+        /></IconButton>
+      </div>
+      <nav id="desktop-navigation" aria-label="Principal">
+        <RouterLink
+          v-for="link in links"
+          :key="link.to"
+          :to="link.to"
+          :aria-label="link.text"
+          :title="sidebarCollapsed ? link.text : undefined"
           ><component :is="link.icon" /><span>{{ link.text }}</span></RouterLink
         >
       </nav>
-      <ButtonLink class="update-list" to="/minha-lista?editar=1" variant="primary"
+      <ButtonLink
+        class="update-list"
+        to="/minha-lista?editar=1"
+        variant="primary"
+        aria-label="Atualizar lista"
+        :title="sidebarCollapsed ? 'Atualizar lista' : undefined"
         ><ListVideo /><span>Atualizar lista</span></ButtonLink
       >
       <div class="sidebar-account">
-        <RouterLink v-if="currentUser" class="person" :to="`/perfil/${currentUser.id}`"
+        <RouterLink
+          v-if="currentUser"
+          class="person"
+          :to="`/perfil/${currentUser.id}`"
+          :aria-label="`Perfil de ${currentUser.name}`"
+          :title="sidebarCollapsed ? currentUser.name : undefined"
           ><AvatarImage :name="currentUser.name" :src="currentUser.avatar" /><span
             class="account-name"
             ><strong>{{ currentUser.name }}</strong
