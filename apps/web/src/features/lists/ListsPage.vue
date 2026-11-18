@@ -14,7 +14,7 @@ import IconButton from '../../components/ui/IconButton.vue';
 
 import { computed, nextTick, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { Plus, Pencil, ChevronRight } from 'lucide-vue-next';
+import { Plus, Pencil } from 'lucide-vue-next';
 import type { ListEntry } from './types';
 
 import AsyncState from '../../components/ui/AsyncState.vue';
@@ -215,7 +215,6 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
                 >
                   <Pencil class="size-4" />
                 </IconButton>
-                <ChevronRight class="size-4 shrink-0 text-muted" aria-hidden="true" />
               </div>
             </td>
           </tr>

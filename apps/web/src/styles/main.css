@@ -78,8 +78,10 @@ small,
 
 .app-shell {
   display: grid;
-  grid-template-columns: var(--sidebar-width, 220px) var(--page-width, minmax(0, 740px)) 260px;
-  max-width: 1280px;
+  grid-template-columns: var(--sidebar-width, minmax(220px, 13%)) var(--page-width, auto) minmax(
+      220px,
+      10%
+    );
   margin: 0 auto;
   min-height: 100dvh;
 }
@@ -415,8 +417,7 @@ main:focus {
 }
 @media (max-width: 1050px) {
   .app-shell {
-    grid-template-columns: var(--sidebar-width, 205px) var(--page-width, minmax(0, 640px));
-    max-width: 845px;
+    grid-template-columns: var(--sidebar-width, minmax(210px, 10%)) var(--page-width, auto);
   }
   .support-column {
     display: none;
