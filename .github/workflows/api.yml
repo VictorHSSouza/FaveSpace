@@ -110,3 +110,56 @@ jobs:
           fi
       - run: git diff --exit-code
 
+
+  containers:
+    name: Docker staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create isolated Docker test environment
+        run: |
+          python3 - <<'PY'
+          import base64, os, pathlib, secrets
+          target = pathlib.Path(os.environ['RUNNER_TEMP'])
+          network = 'favespace-ci-' + os.environ['GITHUB_RUN_ID'] + '-' + os.environ['GITHUB_RUN_ATTEMPT']
+          values = {
+              'APP_KEY': 'base64:' + base64.b64encode(secrets.token_bytes(32)).decode(),
+              'FAVESPACE_DB_PASSWORD': secrets.token_hex(32),
+              'FAVESPACE_DB_ADMIN_PASSWORD': secrets.token_hex(32),
+              'FAVESPACE_PUBLIC_URL': 'http://localhost:18080',
+              'FAVESPACE_STATEFUL_DOMAINS': 'localhost:18080',
+              'FAVESPACE_MAILPIT_PORT': '38026',
+              'FAVESPACE_TEST_NETWORK': network,
+              'ANIME_PROVIDER': 'jikan',
+          }
+          env_file = target / 'favespace-api.env'
+          env_file.write_text(''.join(key + '=' + value + '\n' for key, value in values.items()))
+          env_file.chmod(0o600)
+          (target / 'favespace-network').write_text(network)
+          (target / 'favespace-smoke.yaml').write_text('services:\n  api:\n    ports:\n      - "127.0.0.1:18080:8080"\n')
+          PY
+          docker network create "$(cat "$RUNNER_TEMP/favespace-network")"
+      - name: Build and exercise production containers
+        run: |
+          compose_args=(--env-file "$RUNNER_TEMP/favespace-api.env" -f compose.yaml -f "$RUNNER_TEMP/favespace-smoke.yaml" -p favespace-api-ci)
+          docker compose "${compose_args[@]}" config --quiet
+          docker compose "${compose_args[@]}" build php api db
+          docker compose "${compose_args[@]}" up -d --no-build --wait db mailpit
+          docker compose "${compose_args[@]}" run --rm artisan php artisan migrate --force --no-interaction
+          docker compose "${compose_args[@]}" run --rm artisan php artisan db:seed --class=DatabaseSeeder --force --no-interaction
+          docker compose "${compose_args[@]}" up -d --no-build --wait php api worker scheduler
+          docker compose "${compose_args[@]}" exec -T php sh -c 'test ! -f .env && test ! -d tests && test ! -d vendor/fakerphp && test ! -f database/seeders/FrontendIntegrationSeeder.php && test ! -w app'
+          docker compose "${compose_args[@]}" exec -T db psql -U postgres -d favespace_staging -Atc "SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = 'favespace_staging'" | grep -qx 'f|f|f'
+          python3 tests/docker/smoke.py --base-url http://localhost:18080 --mailpit-url http://localhost:38026
+      - name: Diagnose and remove isolated containers
+        if: always()
+        run: |
+          if [[ -f "$RUNNER_TEMP/favespace-api.env" ]]; then
+            compose_args=(--env-file "$RUNNER_TEMP/favespace-api.env" -f compose.yaml -f "$RUNNER_TEMP/favespace-smoke.yaml" -p favespace-api-ci)
+            docker compose "${compose_args[@]}" logs --tail=80 api php worker scheduler
+            docker compose "${compose_args[@]}" down --volumes --remove-orphans
+          fi
+          if [[ -f "$RUNNER_TEMP/favespace-network" ]]; then
+            docker network rm "$(cat "$RUNNER_TEMP/favespace-network")"
+          fi

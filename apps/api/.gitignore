@@ -28,3 +28,10 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+.env.staging
+.env.staging.*
+!.env.staging.example
+
+__pycache__/
+*.pyc
