@@ -8,6 +8,7 @@ export function useFeaturedQuote(loader: FeaturedQuoteLoader | undefined = featu
   const key = ['quotes', 'featured', 'pt-BR'];
   const excludeId = ref<number>();
   const noAlternative = ref(false);
+  const requesting = ref(false);
   const { remaining, apply } = useCooldown();
   const query = useQuery<FeaturedQuote | null>({
     queryKey: key,
@@ -30,16 +31,19 @@ export function useFeaturedQuote(loader: FeaturedQuoteLoader | undefined = featu
   });
   watch(query.error, apply);
   function another() {
-    if (!loader || query.isFetching.value || remaining.value) return;
+    if (!loader || requesting.value || query.isFetching.value || remaining.value) return;
+    requesting.value = true;
     excludeId.value = query.data.value?.id;
     noAlternative.value = false;
-    return query.refetch();
+    return query.refetch().finally(() => {
+      requesting.value = false;
+    });
   }
   return {
     quote: query.data,
     error: query.error,
     loading: computed(() => !!loader && query.isPending.value),
-    busy: computed(() => query.isFetching.value || remaining.value > 0),
+    busy: computed(() => requesting.value || query.isFetching.value || remaining.value > 0),
     available: !!loader,
     noAlternative,
     remaining,

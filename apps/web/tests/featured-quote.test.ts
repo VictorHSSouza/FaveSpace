@@ -39,7 +39,9 @@ it('selects once, excludes the current ID and preserves it through errors or an 
   window.dispatchEvent(new Event('focus'));
   await flushPromises();
   expect(load).toHaveBeenCalledTimes(1);
-  await state.another();
+  const request = state.another();
+  expect(state.another()).toBeUndefined();
+  await request;
   expect(state.quote.value?.id).toBe(4);
   expect(state.error.value).toBeTruthy();
   await state.another();
