@@ -42,7 +42,7 @@ const originalTitle = computed(() => {
     <div class="min-w-0">
       <component
         :is="mobile ? 'h2' : 'span'"
-        class="block text-sm font-semibold leading-[1.45] wrap-anywhere group-hover:underline group-hover:underline-offset-4 @[661px]/library:text-[15px]"
+        class="block text-sm leading-[1.45] font-semibold wrap-anywhere group-hover:underline group-hover:underline-offset-4 @[661px]/library:text-[15px]"
       >
         {{ title }}
         <Star
@@ -53,7 +53,7 @@ const originalTitle = computed(() => {
       </component>
       <p
         v-if="originalTitle"
-        class="mt-0.5 text-xs font-normal leading-normal text-muted wrap-anywhere"
+        class="mt-0.5 text-xs leading-normal font-normal wrap-anywhere text-muted"
       >
         {{ originalTitle }}
       </p>
@@ -64,7 +64,7 @@ const originalTitle = computed(() => {
         :total="total"
       />
       <p
-        class="mt-[5px] text-[10px] leading-normal text-muted wrap-anywhere @[661px]/library:text-[11px]"
+        class="mt-[5px] text-[10px] leading-normal wrap-anywhere text-muted @[661px]/library:text-[11px]"
       >
         <span v-if="entry.seasons?.length"
           >{{ entry.seasons.length }} {{ entry.seasons.length === 1 ? 'temporada' : 'temporadas'

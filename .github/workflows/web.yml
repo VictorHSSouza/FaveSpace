@@ -30,6 +30,7 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
         working-directory: apps/api
       - run: npm ci
+      - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test

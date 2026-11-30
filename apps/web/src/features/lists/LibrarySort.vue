@@ -8,7 +8,7 @@ const model = defineModel<string>({ required: true });
 </script>
 
 <template>
-  <label class="inline-flex min-w-0 max-w-full items-center gap-1.5 text-muted">
+  <label class="inline-flex max-w-full min-w-0 items-center gap-1.5 text-muted">
     <ArrowDownWideNarrow class="size-3.5 shrink-0" aria-hidden="true" />
     <span class="sr-only">Ordenar por</span>
     <AppSelect

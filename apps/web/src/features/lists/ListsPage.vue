@@ -107,7 +107,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
       class="flex min-h-[70px] flex-wrap items-center justify-between gap-2 border-b border-line pt-3 min-[491px]:gap-4"
     >
       <h2
-        class="-mb-px inline-flex self-stretch items-center gap-2 border-b-2 border-accent py-4 text-caption"
+        class="-mb-px inline-flex items-center gap-2 self-stretch border-b-2 border-accent py-4 text-caption"
       >
         {{ active ? 'Resultados' : 'Todas as obras'
         }}<span
@@ -173,7 +173,7 @@ function openDetails(event: MouseEvent, entry: ListEntry) {
           <tr
             v-for="{ entry, position, currentReview, total } in rows"
             :key="entry.id"
-            class="library-row group cursor-pointer border-b border-line hover:bg-subtle focus-within:bg-subtle"
+            class="library-row group cursor-pointer border-b border-line focus-within:bg-subtle hover:bg-subtle"
             @click="openDetails($event, entry)"
             @auxclick="openDetails($event, entry)"
           >

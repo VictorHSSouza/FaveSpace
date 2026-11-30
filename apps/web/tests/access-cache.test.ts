@@ -44,17 +44,15 @@ it('não consulta moderação sem capacidades explícitas e reage à revogação
     email: 'a@example.test',
     email_verified_at: '2026-11-13',
   };
-  const request = vi
-    .spyOn(http, 'get')
-    .mockResolvedValue({
-      data: {
-        data: [{ id: 1, status: 'open', reason: 'Conteúdo de teste' }],
-        current_page: 1,
-        last_page: 1,
-        total: 1,
-        per_page: 25,
-      },
-    });
+  const request = vi.spyOn(http, 'get').mockResolvedValue({
+    data: {
+      data: [{ id: 1, status: 'open', reason: 'Conteúdo de teste' }],
+      current_page: 1,
+      last_page: 1,
+      total: 1,
+      per_page: 25,
+    },
+  });
   const wrapper = mount(ModerationPage, {
     global: { plugins: [[VueQueryPlugin, { queryClient }]] },
   });

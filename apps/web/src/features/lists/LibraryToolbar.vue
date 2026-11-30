@@ -23,7 +23,7 @@ defineEmits<{ clear: []; submit: [] }>();
       label="Pesquisar"
       name="q"
       :error="error"
-      class="col-span-2 [&>label]:text-[11px] @[540px]/library:col-span-1"
+      class="col-span-2 @[540px]/library:col-span-1 [&>label]:text-[11px]"
     >
       <div class="relative">
         <Search
