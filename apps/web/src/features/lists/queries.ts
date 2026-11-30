@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/vue-query';
-import { computed, onUnmounted, ref, watch, type Ref } from 'vue';
-import { retryDelay, statusOf } from '../../lib/http';
+import { computed, watch, type Ref } from 'vue';
+import { useCooldown } from '../../lib/cooldown';
 import type { LibraryQuery } from './types';
 
 import * as api from './api';
@@ -19,24 +19,13 @@ export const queryKeys = {
 };
 
 export function useListsQuery(currentPage: Ref<number>, filters: Ref<LibraryQuery>) {
-  const remaining = ref(0);
-  let timer: ReturnType<typeof setInterval> | undefined;
+  const { remaining, apply } = useCooldown();
   const query = useQuery({
     queryKey: queryKeys.lists(currentPage, filters),
     queryFn: ({ signal }) => api.getLists(currentPage.value, filters.value, signal),
     enabled: computed(() => remaining.value === 0),
   });
-  watch(query.error, (error) => {
-    if (statusOf(error) !== 429) return;
-    const deadline = Date.now() + (retryDelay(error) || 60) * 1000;
-    clearInterval(timer);
-    remaining.value = Math.ceil((deadline - Date.now()) / 1000);
-    timer = setInterval(() => {
-      remaining.value = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
-      if (!remaining.value) clearInterval(timer);
-    }, 1000);
-  });
-  onUnmounted(() => clearInterval(timer));
+  watch(query.error, apply);
   return { ...query, remaining };
 }
 

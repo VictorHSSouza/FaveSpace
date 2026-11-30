@@ -2,7 +2,7 @@
 import { ref, watch } from 'vue';
 import { Image } from 'lucide-vue-next';
 import { safeUrl } from '../../lib/format';
-const props = defineProps<{ src?: string | null; title: string }>();
+const props = defineProps<{ src?: string | null; title: string; priority?: boolean }>();
 const failed = ref(false);
 watch(
   () => props.src,
@@ -17,7 +17,9 @@ watch(
       v-if="safeUrl(src) && !failed"
       :src="safeUrl(src)"
       :alt="`Capa de ${title}`"
-      loading="lazy"
+      :loading="priority ? 'eager' : 'lazy'"
+      :fetchpriority="priority ? 'high' : undefined"
+      decoding="async"
       @error="failed = true" /><Image v-else :aria-label="`Capa indisponível: ${title}`"
   /></span>
 </template>

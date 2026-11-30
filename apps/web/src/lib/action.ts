@@ -1,12 +1,11 @@
-import { computed, onUnmounted, ref } from 'vue';
-import { retryDelay, statusOf } from './http';
+import { computed, ref } from 'vue';
+import { useCooldown } from './cooldown';
+import { statusOf } from './http';
 import { queryClient } from './query';
 export function useAction() {
   const pending = ref(false),
-    error = ref<unknown>(),
-    remaining = ref(0);
-  let timer: ReturnType<typeof setInterval> | undefined;
-  onUnmounted(() => clearInterval(timer));
+    error = ref<unknown>();
+  const { remaining, apply } = useCooldown();
   const busy = computed(() => pending.value || remaining.value > 0);
   async function run(task: () => Promise<unknown>) {
     if (busy.value) return false;
@@ -21,15 +20,7 @@ export function useAction() {
         await queryClient.cancelQueries();
         await queryClient.resetQueries();
       }
-      if (statusOf(caught) === 429) {
-        clearInterval(timer);
-        const end = Date.now() + (retryDelay(caught) || 60) * 1000;
-        remaining.value = Math.ceil((end - Date.now()) / 1000);
-        timer = setInterval(() => {
-          remaining.value = Math.max(0, Math.ceil((end - Date.now()) / 1000));
-          if (!remaining.value) clearInterval(timer);
-        }, 1000);
-      }
+      apply(caught);
       return false;
     } finally {
       pending.value = false;
