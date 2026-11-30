@@ -12,6 +12,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:container": "node scripts/smoke-container.ts",
     "format": "prettier --write . --ignore-unknown",
     "format:check": "prettier --check . --ignore-unknown"
   },
@@ -39,7 +40,7 @@
     "typescript": "~5.9.0",
     "typescript-eslint": "^8.0.0",
     "vite": "^7.2.0",
-    "vitest": "^3.2.0",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.1.0"
   }
 }

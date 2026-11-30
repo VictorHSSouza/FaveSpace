@@ -34,6 +34,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      - name: Linux container and Nginx smoke test
+        run: npm run test:container
       - run: npx playwright install --with-deps chromium
       - name: Browser tests with isolated SQLite and real CSRF
         run: npm run test:e2e
