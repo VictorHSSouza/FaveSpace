@@ -13,6 +13,6 @@ export interface CatalogFavorite {
 
 export interface SavedText {
   id: number;
-  type: 'franchise_review' | 'anime_review' | 'comment';
+  type: 'franchise_review' | 'anime_review' | 'character_review' | 'comment';
   target: { id: number; text: string; contains_spoilers: boolean } | null;
 }

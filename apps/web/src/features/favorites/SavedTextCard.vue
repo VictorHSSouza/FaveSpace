@@ -23,7 +23,7 @@ const shown = ref(false);
       <ButtonLink
         v-if="item.type !== 'comment'"
         class="justify-start border-0 p-0 text-xs"
-        :to="`/reviews/${item.type === 'franchise_review' ? 'franchise' : 'anime'}/${item.target.id}`"
+        :to="`/reviews/${item.type === 'franchise_review' ? 'franchise' : item.type === 'character_review' ? 'character' : 'anime'}/${item.target.id}`"
         variant="ghost"
         >Abrir review</ButtonLink
       ></template

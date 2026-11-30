@@ -99,9 +99,24 @@ export const router = createRouter({
           meta: { title: 'Franquia' },
         },
         {
-          path: 'reviews/:kind(franchise|anime)/:id(\\d+)',
+          path: 'reviews/:kind(franchise|anime|character)/:id(\\d+)',
           component: () => import('../features/reviews/ReviewPage.vue'),
           meta: { title: 'Review' },
+        },
+        {
+          path: 'personagens',
+          component: () => import('../features/characters/CharactersPage.vue'),
+          meta: { title: 'Personagens' },
+        },
+        {
+          path: 'personagens/:id(\\d+)',
+          component: () => import('../features/characters/CharacterPage.vue'),
+          meta: { title: 'Personagem' },
+        },
+        {
+          path: 'tierlist',
+          component: () => import('../features/tiers/TierListPage.vue'),
+          meta: { title: 'Minha TierList' },
         },
         {
           path: 'moderacao',

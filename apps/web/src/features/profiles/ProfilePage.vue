@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useProfileRelationships } from './useProfileRelationships';
+import ProfileCharacters from '../characters/ProfileCharacters.vue';
 import PageHeading from '../../components/ui/PageHeading.vue';
 import ButtonLink from '../../components/ui/ButtonLink.vue';
 import AppTabs from '../../components/ui/AppTabs.vue';
@@ -25,7 +26,7 @@ const route = useRoute(),
   id = Number(route.params.id);
 const profile = useProfileQuery(id);
 const owner = computed(() => id === currentUser.value?.id);
-const section = ref<'lists' | 'followers' | 'following'>('lists'),
+const section = ref<'lists' | 'followers' | 'following' | 'characters'>('lists'),
   currentPage = ref(1);
 const lists = useProfileListsQuery(id, currentPage, profile, section);
 const people = useProfilePeopleQuery(id, currentPage, profile, section);
@@ -187,6 +188,19 @@ const {
           >
             Listas</button
           ><button
+            id="profile-characters"
+            role="tab"
+            aria-controls="profile-content"
+            :aria-selected="section === 'characters'"
+            :tabindex="section === 'characters' ? 0 : -1"
+            @click="
+              section = 'characters';
+              currentPage = 1;
+            "
+          >
+            Personagens
+          </button>
+          <button
             :tabindex="section === 'followers' ? 0 : -1"
             id="profile-followers"
             role="tab"
@@ -213,8 +227,9 @@ const {
           </button>
         </AppTabs>
         <div id="profile-content" role="tabpanel" :aria-labelledby="`profile-${section}`">
+          <ProfileCharacters v-if="section === 'characters'" :user-id="id" />
           <AsyncState
-            v-if="section === 'lists'"
+            v-else-if="section === 'lists'"
             :loading="lists.isPending.value"
             :error="lists.error.value"
             :empty="!lists.data.value?.data.length"

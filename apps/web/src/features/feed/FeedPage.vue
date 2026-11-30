@@ -59,7 +59,7 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
       ><p>As atualizações de listas das pessoas que você segue aparecem aqui.</p>
       <RouterLink to="/explorar">Explorar catálogo</RouterLink></template
     >
-    <ActivityCard v-for="item in items" :key="item.id" :item="item" />
+    <ActivityCard v-for="item in items" :key="`${item.type}:${item.id}`" :item="item" />
     <AppButton
       v-if="feed.hasNextPage.value"
       class="my-5 w-full"

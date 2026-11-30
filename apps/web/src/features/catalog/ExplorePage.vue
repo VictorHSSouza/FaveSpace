@@ -5,6 +5,7 @@ import { Search } from 'lucide-vue-next';
 import { useSearchQuery, pageNumber } from '../../lib/routeState';
 import { useCatalogQuery } from './queries';
 import { workView } from './presentation';
+import ButtonLink from '../../components/ui/ButtonLink.vue';
 import PageHeading from '../../components/ui/PageHeading.vue';
 import AppTabs from '../../components/ui/AppTabs.vue';
 import AppInput from '../../components/ui/AppInput.vue';
@@ -27,6 +28,7 @@ const works = computed(
       <h1>Explorar</h1>
       <p>Encontre sua próxima obra</p>
     </div>
+    <ButtonLink to="/personagens">Explorar personagens</ButtonLink>
   </PageHeading>
   <form class="my-6 max-w-xl" role="search" @submit.prevent="submit">
     <label class="flex items-center gap-3 rounded-lg border border-line bg-subtle px-3"

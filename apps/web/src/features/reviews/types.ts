@@ -1,6 +1,6 @@
 import type { Visibility, User } from '../../types/shared';
 
-export type ReviewKind = 'franchise' | 'anime';
+export type ReviewKind = 'franchise' | 'anime' | 'character';
 
 export interface Review extends UserReviewState {
   id: number;

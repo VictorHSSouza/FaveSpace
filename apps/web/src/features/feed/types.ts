@@ -3,7 +3,7 @@ import type { Franchise } from '../catalog/types';
 import type { Status } from '../lists/types';
 import type { Review } from '../reviews/types';
 
-export interface FeedItem extends FavoriteState {
+export interface FranchiseFeedItem extends FavoriteState {
   id: number;
   type: 'franchise_list_update';
   user: User;
@@ -16,3 +16,16 @@ export interface FeedItem extends FavoriteState {
   current_review?: Review | null;
   updated_at: string;
 }
+
+export interface CharacterFeedItem {
+  id: number;
+  type: 'character_review_update';
+  user: User;
+  character: import('../catalog/types').Character;
+  score: number | null;
+  review: string | null;
+  review_id: number | null;
+  current_review?: Review | null;
+  updated_at: string;
+}
+export type FeedItem = FranchiseFeedItem | CharacterFeedItem;

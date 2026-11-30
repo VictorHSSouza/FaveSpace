@@ -21,6 +21,7 @@ export const navigationLinks = computed(() => [
   { to: '/atividades', text: 'Atividades', icon: Activity },
   { to: '/explorar', text: 'Explorar', icon: Search },
   { to: '/minha-lista', text: 'Minha lista', icon: ListVideo },
+  { to: '/personagens', text: 'Personagens', icon: UserRound },
   { to: '/notificacoes', text: 'Notificações', icon: Bell },
   { to: '/favoritos', text: 'Favoritos', icon: Bookmark },
   { to: `/perfil/${currentUser.value?.id}`, text: 'Perfil', icon: UserRound },

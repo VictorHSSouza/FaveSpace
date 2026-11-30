@@ -7,12 +7,13 @@ export function legacyReviewId(item: FeedItem) {
   return 'current_review' in item ? null : item.review_id;
 }
 export function uniqueFeed(pages: Page<FeedItem>[]): FeedItem[] {
-  const seen = new Set<number>();
+  const seen = new Set<string>();
   return pages
     .flatMap((page) => page.data)
     .filter((item) => {
-      if (seen.has(item.id)) return false;
-      seen.add(item.id);
+      const identity = `${item.type}:${item.id}`;
+      if (seen.has(identity)) return false;
+      seen.add(identity);
       return true;
     });
 }

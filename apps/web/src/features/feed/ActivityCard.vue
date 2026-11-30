@@ -4,6 +4,7 @@ import { feedReviewText, legacyReviewId } from './feed';
 import { date, score, statusLabel } from '../../lib/format';
 import { workTitle } from '../catalog/presentation';
 import AvatarImage from '../../components/ui/AvatarImage.vue';
+import CharacterCard from '../characters/CharacterCard.vue';
 import CoverImage from '../../components/ui/CoverImage.vue';
 import ButtonLink from '../../components/ui/ButtonLink.vue';
 import ReviewActions from '../reviews/ReviewActions.vue';
@@ -25,14 +26,28 @@ defineProps<{ item: FeedItem }>();
           }}{{ date(item.updated_at) }}</span
         >
       </div>
-      <p class="text-xs text-muted">Atualizou sua lista</p>
+      <p class="text-xs text-muted">
+        {{
+          item.type === 'character_review_update'
+            ? 'Publicou uma resenha de personagem'
+            : 'Atualizou sua lista'
+        }}
+      </p>
       <p
         v-if="feedReviewText(item)"
         class="mt-3 text-base leading-relaxed wrap-anywhere whitespace-pre-wrap"
       >
         {{ feedReviewText(item) }}
       </p>
+      <CharacterCard
+        v-if="item.type === 'character_review_update'"
+        class="mt-4"
+        :character="item.character"
+        :score="item.score"
+        compact
+      />
       <RouterLink
+        v-else
         class="mt-4 flex min-w-0 items-center gap-3 rounded-lg border border-line bg-subtle p-3 [&_small]:mt-1 [&_small]:block [&_small]:text-xs [&_small]:text-muted [&_strong]:block [&_strong]:text-sm [&_strong]:wrap-anywhere [&>div]:min-w-0"
         :to="`/listas/${item.id}`"
         ><CoverImage :src="item.franchise.image" :title="workTitle(item.franchise)" />
@@ -49,11 +64,14 @@ defineProps<{ item: FeedItem }>();
       ><ReviewActions
         v-if="item.current_review"
         :review="item.current_review"
-        :kind="item.current_review.kind || 'franchise'"
+        :kind="
+          item.current_review.kind ||
+          (item.type === 'character_review_update' ? 'character' : 'franchise')
+        "
       /><ButtonLink
         v-else-if="legacyReviewId(item)"
         class="justify-start border-0 p-0 text-xs"
-        :to="`/reviews/franchise/${legacyReviewId(item)}`"
+        :to="`/reviews/${item.type === 'character_review_update' ? 'character' : 'franchise'}/${legacyReviewId(item)}`"
         variant="ghost"
         >Abrir review e comentários</ButtonLink
       >

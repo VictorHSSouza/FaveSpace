@@ -12,7 +12,7 @@ export const queryKeys = {
   profilePeople: (
     id: number,
     currentPage: Ref<number>,
-    section: Ref<'lists' | 'followers' | 'following'>,
+    section: Ref<'lists' | 'followers' | 'following' | 'characters'>,
   ) => ['relationships', id, section, currentPage] as const,
   blocks: (currentPage: Ref<number>) => ['relationships', 'blocks', currentPage] as const,
   closeFriends: (currentPage: Ref<number>) =>
@@ -42,7 +42,7 @@ export function useProfileListsQuery(
   id: number,
   currentPage: Ref<number>,
   profile: ReturnType<typeof useProfileQuery>,
-  section: Ref<'lists' | 'followers' | 'following'>,
+  section: Ref<'lists' | 'followers' | 'following' | 'characters'>,
 ) {
   return useQuery({
     queryKey: queryKeys.profileLists(id, currentPage),
@@ -60,15 +60,21 @@ export function useProfilePeopleQuery(
   id: number,
   currentPage: Ref<number>,
   profile: ReturnType<typeof useProfileQuery>,
-  section: Ref<'lists' | 'followers' | 'following'>,
+  section: Ref<'lists' | 'followers' | 'following' | 'characters'>,
 ) {
   return useQuery({
     queryKey: queryKeys.profilePeople(id, currentPage, section),
-    queryFn: ({ signal }) => api.getRelationships(id, section.value, currentPage.value, signal),
+    queryFn: ({ signal }) =>
+      api.getRelationships(
+        id,
+        section.value === 'following' ? 'following' : 'followers',
+        currentPage.value,
+        signal,
+      ),
     enabled: computed(
       () =>
         profile.data.value?.can_view_content === true &&
-        section.value !== 'lists' &&
+        ['followers', 'following'].includes(section.value) &&
         !profile.error.value,
     ),
   });

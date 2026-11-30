@@ -131,6 +131,7 @@ const { editing, deleting, name, busy, error, saveFolder, deleteFolder, remove, 
             <option value="">Todos</option>
             <option value="franchise_review">Reviews de franquia</option>
             <option value="anime_review">Reviews de temporada</option>
+            <option value="character_review">Reviews de personagens</option>
             <option value="comment">Comentários</option>
           </AppSelect>
         </FormField>

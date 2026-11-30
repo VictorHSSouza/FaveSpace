@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { database, testEnvironment, browserPort } from './environment';
 export interface Fixtures {
+  character_id: number;
   owner_id: number;
   member_id: number;
   list_id: number;
