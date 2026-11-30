@@ -10,17 +10,8 @@ import BrandMark from '../components/ui/BrandMark.vue';
       </p>
     </div>
     <nav aria-label="Plataforma" class="flex flex-col items-start gap-3">
-      <h2 class="font-semibold">Plataforma</h2>
-      <RouterLink class="text-muted hover:text-accent" to="/explorar">Explorar</RouterLink
-      ><RouterLink class="text-muted hover:text-accent" to="/minha-lista">Minha lista</RouterLink
-      ><RouterLink class="text-muted hover:text-accent" to="/atividades">Atividades</RouterLink>
-    </nav>
-    <nav aria-label="Sua conta" class="flex flex-col items-start gap-3">
-      <h2 class="font-semibold">Sua conta</h2>
-      <RouterLink class="text-muted hover:text-accent" to="/favoritos">Favoritos</RouterLink
-      ><RouterLink class="text-muted hover:text-accent" to="/configuracoes"
-        >Configurações</RouterLink
-      >
+      <RouterLink class="text-muted hover:text-accent" to="/inicio">Início</RouterLink>
+      <RouterLink class="text-muted hover:text-accent" to="/minha-lista">Minha lista</RouterLink>
     </nav>
   </footer>
 </template>

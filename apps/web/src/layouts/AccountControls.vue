@@ -8,9 +8,8 @@ defineEmits<{ logout: [] }>();
 </script>
 <template>
   <div class="flex min-w-0 items-center gap-2" :class="compact ? 'flex-col' : 'justify-between'">
-    <RouterLink
+    <div
       v-if="currentUser"
-      :to="`/perfil/${currentUser.id}`"
       :aria-label="`Perfil de ${currentUser.name}`"
       :title="compact ? currentUser.name : undefined"
       class="flex min-w-0 items-center gap-3"
@@ -26,7 +25,7 @@ defineEmits<{ logout: [] }>();
           currentUser.username ? '@' + currentUser.username : 'Seu perfil'
         }}</span></span
       >
-    </RouterLink>
+    </div>
     <IconButton label="Sair da conta" :disabled="busy" @click="$emit('logout')"
       ><LogOut class="size-5"
     /></IconButton>

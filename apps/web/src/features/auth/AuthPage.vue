@@ -45,7 +45,7 @@ const {
         <AppButton :disabled="busy" @click="checkEmail" variant="primary">
           Já verifiquei meu e-mail</AppButton
         ><AppButton :disabled="busy" @click="resend">Reenviar link</AppButton
-        ><ButtonLink class="justify-start border-0 p-0" to="/explorar" variant="ghost"
+        ><ButtonLink class="justify-start border-0 p-0" to="/inicio" variant="ghost"
           >Explorar enquanto isso</ButtonLink
         ><AppButton :disabled="busy" @click="leave" variant="ghost">Sair da conta</AppButton>
       </div>

@@ -6,6 +6,7 @@ import {
   Bookmark,
   House,
   ListVideo,
+  Layers,
   Search,
   Settings,
   Shield,
@@ -25,6 +26,7 @@ export const navigationLinks = computed(() => [
   { to: '/notificacoes', text: 'Notificações', icon: Bell },
   { to: '/favoritos', text: 'Favoritos', icon: Bookmark },
   { to: `/perfil/${currentUser.value?.id}`, text: 'Perfil', icon: UserRound },
+  { to: '/tierlist', text: 'TierList', icon: Layers },
   { to: '/configuracoes', text: 'Configurações', icon: Settings },
   ...(currentUser.value?.permissions?.includes('users.manage')
     ? [{ to: '/moderacao', text: 'Moderação', icon: Shield }]

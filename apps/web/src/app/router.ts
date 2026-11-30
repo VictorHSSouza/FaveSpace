@@ -45,7 +45,7 @@ export const router = createRouter({
         { path: '', redirect: '/inicio' },
         {
           path: 'explorar',
-          component: () => import('../features/catalog/ExplorePage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Explorar' },
         },
         {
@@ -60,37 +60,37 @@ export const router = createRouter({
         },
         {
           path: 'atividades',
-          component: () => import('../features/feed/FeedPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Atividades' },
         },
         {
           path: 'configuracoes',
-          component: () => import('../features/profiles/SettingsPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Configurações' },
         },
         {
           path: 'notificacoes',
-          component: () => import('../features/notifications/NotificationsPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Notificações' },
         },
         {
           path: 'favoritos',
-          component: () => import('../features/favorites/FavoritesPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Favoritos' },
         },
         {
           path: 'perfil/:id(\\d+)',
-          component: () => import('../features/profiles/ProfilePage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Perfil' },
         },
         {
           path: 'listas/:id(\\d+)',
-          component: () => import('../features/lists/ListPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Lista' },
         },
         {
           path: 'animes/:id(\\d+)',
-          component: () => import('../features/catalog/DetailPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Anime' },
         },
         {
@@ -100,28 +100,28 @@ export const router = createRouter({
         },
         {
           path: 'reviews/:kind(franchise|anime|character)/:id(\\d+)',
-          component: () => import('../features/reviews/ReviewPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Review' },
         },
         {
           path: 'personagens',
-          component: () => import('../features/characters/CharactersPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Personagens' },
         },
         {
           path: 'personagens/:id(\\d+)',
-          component: () => import('../features/characters/CharacterPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Personagem' },
         },
         {
           path: 'tierlist',
-          component: () => import('../features/tiers/TierListPage.vue'),
+          component: () => import('../components/ui/UnavailablePage.vue'),
           meta: { title: 'Minha TierList' },
         },
         {
           path: 'moderacao',
-          component: () => import('../features/moderation/ModerationPage.vue'),
-          meta: { permission: 'users.manage', title: 'Moderação' },
+          component: () => import('../components/ui/UnavailablePage.vue'),
+          meta: { title: 'Moderação' },
         },
         { path: ':pathMatch(.*)*', component: () => import('../components/ui/NotFoundPage.vue') },
       ],
