@@ -159,3 +159,15 @@ Validação desta entrega:
 - `npm audit --omit=dev`: nenhum alerta nas dependências de produção. Restam alertas moderados na cadeia de desenvolvimento; esta entrega não atualiza todas as ferramentas para novas versões principais.
 
 A matriz de fixtures administrativas positivas e entrega de e-mail continua pendente no backend. O PR permanece como rascunho enquanto a regressão do contrato estiver aberta.
+
+## Conteúdo e movimentos do HTML — 30/11/2026
+
+A home mantém os blocos Animes favoritos, Personagens favoritos e citações, além de “O que seus amigos estão assistindo?”. Personagens favoritos representam a biblioteca pessoal. Os movimentos incluem transição da lateral, capa inclinada com hover, zoom/overlays de capas por mouse e teclado e realce dos cartões. Os três modos da biblioteca têm composições distintas, com rodapé no diário e tier nas avaliações.
+
+Rotas adicionadas: `/personagens`, `/personagens?aba=biblioteca`, `/personagens/{id}` e `/tierlist?categoria=franchise|anime|character`. Os recursos do PR #12 usam a API real, incluindo review/histórico de personagem, cinco audiências, tiers configuráveis, escolha automática/manual, conflitos e PNG. A exportação percorre todas as páginas; não exporta somente o filtro/página visível da biblioteca.
+
+Citações por personagem estão integradas. **A citação aleatória da home ainda depende do endpoint global do backend.** O bloco informa indisponibilidade; não contém texto fixo nem seleção simulada. Imagens de personagens também dependem do enriquecimento do recurso da API. Ver o contrato solicitado em [BACKEND-INTEGRATION.md](BACKEND-INTEGRATION.md).
+
+O banco utilizado pelo ambiente precisa ter as migrations do PR #12. Esta entrega não aplica migrations no banco da aplicação nem publica na VM.
+
+Validação da integração de 30/11: formatação, lint, tipos, build e 73 testes unitários aprovados. Playwright completo: **30 aprovados e uma falha conhecida de `viewer_follows` no backend**; a suíte permanece com saída 1. Os oito cenários direcionados de personagens/tiers, apresentação e navegação também passaram após corrigir o payload de criação. O teste de overlays por mouse/teclado e movimento reduzido passou. O build Linux e o smoke test do Nginx foram aprovados. Não houve mudança no banco da aplicação ou nos HTMLs de referência.

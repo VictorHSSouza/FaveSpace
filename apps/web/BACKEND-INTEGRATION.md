@@ -84,3 +84,40 @@ A home não apresenta personagens favoritos enquanto esse contrato estiver ausen
 Revalidado em 29/11/2026 contra o backend deste checkout: a suíte completa teve 27 aprovações e uma falha. O cenário `contrato do perfil confirma o follow gravado` continua recebendo `followers_count=1` e `viewer_follows=false`. Solicitação/aceite/recusa/cancelamento, remoção de seguidor, amigos próximos e revogação de leitura passaram nos cenários existentes. A asserção do contrato continua ativa; o frontend não fabrica esse estado.
 
 A suíte mantém API real e banco SQLite descartável nas portas 3099/8099. Esses resultados não cobrem a matriz administrativa positiva nem entrega SMTP, ainda dependentes das fixtures descritas acima.
+
+## Integração do PR #12 e fidelidade ao HTML — 30/11/2026
+
+Esta seção substitui as propostas anteriores de tiers e biblioteca de personagens: os contratos do PR #12 já estão integrados no frontend. Categorias de tiers usam IDs, nomes, faixas e revisões retornados pelo backend, incluindo modo automático/manual, PATCH transacional e ordenação interna com `expected_revision`. A biblioteca pessoal de personagens alimenta o bloco Personagens favoritos, conforme decisão do produto; não há uma marcação de favorito separada nem uso de `favourites` do provider como preferência pessoal.
+
+As leituras e escritas de personagens, review atual, histórico, audiências, interações e notificações usam os endpoints existentes. Ao criar uma entrada com review, o backend também exige `expected_review_id: null`; o frontend o envia junto das audiências explícitas apresentadas no editor. Exclusão não promove versões antigas. O feed distingue `character_review_update` e `franchise_list_update`, inclusive ao deduplicar IDs.
+
+### Dependência prioritária: seleção global de citações
+
+A coleção `GET /character/{character}/quotes` já está integrada na página do personagem, com paginação, idioma e revelação explícita de spoiler. O componente não monta o texto do spoiler antes do consentimento. Não há frase de Subaru fixa na aplicação.
+
+A home contém o bloco visual de citações ao lado dos personagens, mas a seleção aleatória global ainda não existe no OpenAPI/rotas. Solicitar no chat de backend:
+
+```text
+GET /api/v1/character-quotes/random?language=pt-BR&exclude_id={id}
+{ data: null | {
+  id, character_id, text, language, is_spoiler,
+  character: { id, name, image? },
+  work: null | { id, title, title_english? }
+} }
+```
+
+Selecionar somente citações sem spoiler e personagens disponíveis ao visitante, respeitando provider, conteúdo adulto e autorização. A atribuição de obra deve vir do backend quando existente, sem inferência por nome no navegador. `data: null` significa ausência de candidato, inclusive ao excluir a citação atual. O frontend não chama essa rota proposta antes de sua implementação e confirmação; não consulta uma coleção por personagem para simular seleção global e não oferece um botão de troca que ainda não funciona.
+
+Depois do contrato: seleção inicial em pt-BR, troca somente pelo usuário, sem polling/refetch ao focar, cancelamento de requisições, cooldown e preservação da citação atual em erro. O componente e o controlador desses estados já estão preparados e testados com fontes injetadas exclusivamente nos testes. A ligação à API e sua validação real permanecem pendentes; o estado atual informa a indisponibilidade.
+
+### Imagens e resumos
+
+`CharacterResource` ainda não retorna `image` nem resumo da obra. O frontend usa fallback e os dados presentes, sem retratos fixos da referência. Solicitar imagem e atribuição/resumo de obra no catálogo e nas coleções, resolvidos em lote. A coleção de favoritos de catálogo também precisa de metadados resumidos para preencher gênero/sinopse/nota nos overlays sem N+1.
+
+### Operação e testes
+
+As migrations do PR #12 precisam existir no banco do ambiente para os recursos funcionarem. A execução em banco da aplicação e a publicação na VM continuam sendo operações separadas. Testes web aplicam migrations apenas no SQLite descartável protegido. A fixture atual permite testar personagens e tiers, mas não oferece personagem com citações preenchidas nem conta administrativa: leitura vazia é verificada com API real e spoiler/texto seguro com testes de componente. A matriz de citações reais preenchidas depende da ampliação das fixtures pelo backend.
+
+### Validação web desta integração
+
+Formatação, lint, tipos, build e 73 testes unitários aprovados. A suíte completa de navegador terminou com 30 aprovações e uma falha do contrato já registrado de `viewer_follows`, mantida ativa. Os novos fluxos passaram: cadastro e edição de personagem, tier automático/manual, publicação/leitura de review, conflito preservando rascunho, configuração de escala e download PNG. Citações por personagem foram verificadas com coleção vazia real; spoiler e troca global foram verificados como comportamento de componentes/controlador, sem declarar o endpoint global disponível. O teste de hover/foco/movimento reduzido e as revisões entre 320 e desktop passaram.
