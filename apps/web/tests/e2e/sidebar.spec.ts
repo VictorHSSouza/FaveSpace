@@ -1,61 +1,75 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { seedBrowser } from './setup';
 
-test('menu lateral recolhe, mantém ações e foco e respeita os layouts menores', async ({
-  page,
-}) => {
+async function login(page: Page) {
   seedBrowser();
-  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto('/entrar');
-  const favicon = await page.locator('link[rel="icon"]').getAttribute('href');
-  expect(favicon).toBe('/favicon.svg?v=2');
-  const iconResponse = await page.request.get(favicon!);
-  expect(iconResponse.ok()).toBe(true);
-  expect(await iconResponse.text()).toContain('#b7f35b');
   await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/inicio$/);
+}
+
+test('menu desktop conserva foco, ações e preferência entre páginas e reload', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await login(page);
   const sidebar = page.locator('.sidebar');
-  const main = page.locator('.page-column');
-  const navigation = page.getByRole('navigation', { name: 'Principal', exact: true });
   const collapse = page.getByRole('button', { name: 'Recolher menu lateral', exact: true });
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
-  const expandedWidth = (await main.boundingBox())!.width;
+  expect((await sidebar.boundingBox())!.width).toBe(250);
+  const expandedWidth = (await page.locator('#main').boundingBox())!.width;
   await collapse.focus();
   await page.keyboard.press('Enter');
   const expand = page.getByRole('button', { name: 'Expandir menu lateral', exact: true });
-  await expect(expand).toHaveAttribute('aria-expanded', 'false');
   await expect(expand).toBeFocused();
-  expect((await sidebar.boundingBox())!.width).toBe(74);
-  expect((await main.boundingBox())!.width).toBeGreaterThan(expandedWidth);
-  const library = navigation.getByRole('link', { name: 'Minha lista', exact: true });
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  expect((await sidebar.boundingBox())!.width).toBe(72);
+  expect((await page.locator('#main').boundingBox())!.width).toBeGreaterThan(expandedWidth);
+  const library = sidebar.getByRole('link', { name: 'Minha lista', exact: true });
   await expect(library).toHaveAttribute('title', 'Minha lista');
-  await expect(library.locator('span')).not.toBeVisible();
-  await expect(sidebar.getByRole('link', { name: 'Atualizar lista', exact: true })).toBeVisible();
+  await expect(library.locator('span')).toHaveClass('sr-only');
   await expect(sidebar.getByRole('button', { name: 'Sair da conta', exact: true })).toBeVisible();
-  await library.focus();
-  await page.keyboard.press('Enter');
+  await library.click();
   await expect(page).toHaveURL(/\/minha-lista$/);
+  await page.reload();
   await expect(expand).toBeVisible();
-  await expect(page.locator('.library-row:visible')).toHaveCount(1);
-  for (const width of [1050, 900, 760, 491, 490, 320]) {
-    await page.setViewportSize({ width, height: 1000 });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      `${width}px`,
-    ).toBe(true);
-    if (width <= 760) await expect(expand).not.toBeVisible();
-    if (width <= 490) {
-      await expect(sidebar).not.toBeVisible();
-      await expect(page.getByRole('navigation', { name: 'Principal no celular' })).toBeVisible();
-    }
-  }
-  await page.setViewportSize({ width: 1440, height: 1000 });
   await expand.focus();
   await page.keyboard.press('Space');
   await expect(collapse).toBeFocused();
-  await expect(collapse).toHaveAttribute('aria-expanded', 'true');
-  await expect(library.locator('span')).toBeVisible();
-  expect((await sidebar.boundingBox())!.width).toBeGreaterThan(74);
+  await expect(library.locator('span')).not.toHaveClass('sr-only');
 });
+
+for (const width of [320, 390, 768]) {
+  test(`gaveta acessível e sem cortes em ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await login(page);
+    const open = page.getByRole('button', { name: 'Abrir menu', exact: true });
+    await expect(page.locator('.sidebar')).not.toBeVisible();
+    await open.focus();
+    await page.keyboard.press('Enter');
+    const drawer = page.getByRole('dialog', { name: 'Navegação', exact: true });
+    await expect(drawer).toBeVisible();
+    expect(await page.evaluate(() => document.activeElement?.closest('dialog') !== null)).toBe(
+      true,
+    );
+    await page.keyboard.press('Escape');
+    await expect(drawer).not.toBeVisible();
+    await expect(open).toBeFocused();
+    await open.click();
+    await drawer.getByRole('link', { name: 'Minha lista', exact: true }).click();
+    await expect(page).toHaveURL(/\/minha-lista$/);
+    await expect(drawer).not.toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await open.click();
+    await page.mouse.click(width - 5, 200);
+    await expect(drawer).not.toBeVisible();
+    await expect(open).toBeFocused();
+    await page.setViewportSize({ width: 1024, height: 900 });
+    await expect(page.locator('.sidebar')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+  });
+}

@@ -24,7 +24,7 @@ export function internalRedirect(value: unknown) {
 }
 export const router = createRouter({
   history: createWebHistory(),
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior: (to, from, saved) => saved ?? (to.path === from.path ? false : { top: 0 }),
   routes: [
     ...[
       'entrar',
@@ -57,6 +57,11 @@ export const router = createRouter({
           path: 'inicio',
           component: () => import('../features/feed/FeedPage.vue'),
           meta: { title: 'Início' },
+        },
+        {
+          path: 'atividades',
+          component: () => import('../features/feed/FeedPage.vue'),
+          meta: { title: 'Atividades' },
         },
         {
           path: 'configuracoes',

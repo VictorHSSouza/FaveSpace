@@ -1,136 +1,99 @@
 <script setup lang="ts">
-import ButtonLink from '../components/ui/ButtonLink.vue';
+import { computed } from 'vue';
+import { Menu, PanelLeftClose, PanelLeftOpen, SunMoon } from 'lucide-vue-next';
+import BrandMark from '../components/ui/BrandMark.vue';
 import IconButton from '../components/ui/IconButton.vue';
-import AppButton from '../components/ui/AppButton.vue';
-import { computed, ref } from 'vue';
-import {
-  House,
-  Search,
-  ListVideo,
-  Bell,
-  Bookmark,
-  UserRound,
-  Settings,
-  Shield,
-  LogOut,
-  SunMoon,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from 'lucide-vue-next';
-import { useRouter } from 'vue-router';
-import AvatarImage from '../components/ui/AvatarImage.vue';
-import { currentUser, logout } from '../features/auth/session';
+import AppDialog from '../components/ui/AppDialog.vue';
+import AccountControls from './AccountControls.vue';
+import SiteNavigation from './SiteNavigation.vue';
+import SiteFooter from './SiteFooter.vue';
+import { useNavigation } from './navigation';
+import { currentUser } from '../features/auth/session';
+import { sidebarCollapsed } from '../lib/preferences';
 import { theme, setTheme } from '../lib/theme';
-import { notify } from '../lib/feedback';
-import { message } from '../lib/http';
-const router = useRouter();
-const sidebarCollapsed = ref(false);
-const links = computed(() => [
-  { to: '/inicio', text: 'Início', icon: House },
-  { to: '/explorar', text: 'Explorar', icon: Search },
-  { to: '/minha-lista', text: 'Minha lista', icon: ListVideo },
-  { to: '/notificacoes', text: 'Notificações', icon: Bell },
-  { to: '/favoritos', text: 'Favoritos', icon: Bookmark },
-  { to: `/perfil/${currentUser.value?.id}`, text: 'Perfil', icon: UserRound },
-  { to: '/configuracoes', text: 'Configurações', icon: Settings },
-  ...(currentUser.value?.permissions?.includes('users.manage')
-    ? [{ to: '/moderacao', text: 'Moderação', icon: Shield }]
-    : []),
-]);
+const { desktop, drawerOpen, trigger, busy, leave } = useNavigation();
+const toggleLabel = computed(() =>
+  desktop.value
+    ? sidebarCollapsed.value
+      ? 'Expandir menu lateral'
+      : 'Recolher menu lateral'
+    : 'Abrir menu',
+);
+const themeLabel = computed(() =>
+  theme.value === 'auto'
+    ? 'Tema do sistema'
+    : theme.value === 'dark'
+      ? 'Tema escuro'
+      : 'Tema claro',
+);
+function toggle(event: MouseEvent) {
+  trigger.value = event.currentTarget as HTMLElement;
+  if (desktop.value) sidebarCollapsed.value = !sidebarCollapsed.value;
+  else drawerOpen.value = true;
+}
 function cycleTheme() {
   setTheme(theme.value === 'auto' ? 'light' : theme.value === 'light' ? 'dark' : 'auto');
 }
-async function leave() {
-  try {
-    await logout();
-    await router.replace('/entrar');
-  } catch (error) {
-    notify(message(error), true);
-  }
-}
 </script>
 <template>
-  <div class="app-shell" :class="{ 'sidebar-collapsed': sidebarCollapsed }">
-    <aside class="sidebar">
-      <div class="sidebar-header">
-        <RouterLink class="wordmark" to="/inicio" aria-label="FaveSpace, início"
-          >favespace<span>.</span></RouterLink
-        >
-        <IconButton
-          class="sidebar-toggle size-8 p-1.5"
-          :label="sidebarCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'"
-          :title="sidebarCollapsed ? 'Expandir menu lateral' : 'Recolher menu lateral'"
-          :aria-expanded="!sidebarCollapsed"
-          aria-controls="desktop-navigation"
-          @click="sidebarCollapsed = !sidebarCollapsed"
-          ><component :is="sidebarCollapsed ? PanelLeftOpen : PanelLeftClose"
-        /></IconButton>
+  <div
+    class="site-shell grid min-h-dvh lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]"
+    :style="{ '--sidebar-width': sidebarCollapsed ? '72px' : '250px' }"
+  >
+    <aside
+      class="sidebar sticky top-0 hidden h-dvh flex-col gap-10 overflow-y-auto border-r border-line bg-paper py-8 lg:flex"
+      :class="sidebarCollapsed ? 'items-center px-2' : 'px-4'"
+    >
+      <BrandMark class="mx-auto" :compact="sidebarCollapsed" />
+      <SiteNavigation id="desktop-navigation" :compact="sidebarCollapsed" />
+      <div class="mt-auto w-full">
+        <AccountControls :compact="sidebarCollapsed" :busy="busy" @logout="leave" />
       </div>
-      <nav id="desktop-navigation" aria-label="Principal">
-        <RouterLink
-          v-for="link in links"
-          :key="link.to"
-          :to="link.to"
-          :aria-label="link.text"
-          :title="sidebarCollapsed ? link.text : undefined"
-          ><component :is="link.icon" /><span>{{ link.text }}</span></RouterLink
-        >
-      </nav>
-      <ButtonLink
-        class="update-list"
-        to="/minha-lista?editar=1"
-        variant="primary"
-        aria-label="Atualizar lista"
-        :title="sidebarCollapsed ? 'Atualizar lista' : undefined"
-        ><ListVideo /><span>Atualizar lista</span></ButtonLink
+    </aside>
+    <div class="min-w-0">
+      <header
+        class="sticky top-0 z-30 flex h-18 items-center justify-between gap-4 border-b border-line bg-paper px-4 sm:px-6"
       >
-      <div class="sidebar-account">
-        <RouterLink
-          v-if="currentUser"
-          class="person"
-          :to="`/perfil/${currentUser.id}`"
-          :aria-label="`Perfil de ${currentUser.name}`"
-          :title="sidebarCollapsed ? currentUser.name : undefined"
-          ><AvatarImage :name="currentUser.name" :src="currentUser.avatar" /><span
-            class="account-name"
-            ><strong>{{ currentUser.name }}</strong
-            ><small>{{
-              currentUser.username ? '@' + currentUser.username : 'Seu perfil'
-            }}</small></span
-          ></RouterLink
-        ><IconButton label="Sair da conta" @click="leave"><LogOut /></IconButton>
+        <IconButton
+          :label="toggleLabel"
+          :title="toggleLabel"
+          :aria-expanded="desktop ? !sidebarCollapsed : drawerOpen"
+          :aria-controls="desktop ? 'desktop-navigation' : 'mobile-navigation'"
+          @click="toggle"
+          ><Menu v-if="!desktop" class="size-6" /><PanelLeftOpen
+            v-else-if="sidebarCollapsed"
+            class="size-5" /><PanelLeftClose v-else class="size-5"
+        /></IconButton>
+        <BrandMark class="lg:hidden" />
+        <IconButton :label="themeLabel" :title="themeLabel" @click="cycleTheme"
+          ><SunMoon class="size-5"
+        /></IconButton>
+      </header>
+      <div class="mx-auto w-full max-w-[1600px] px-4 pt-8 sm:px-6 lg:px-12 lg:pt-12 xl:px-16">
+        <p
+          v-if="currentUser && !currentUser.email_verified_at"
+          class="mb-6 rounded-lg border border-line bg-selected px-4 py-3 text-sm"
+        >
+          Verifique seu e-mail para publicar e interagir.
+          <RouterLink class="font-semibold text-accent" to="/verificar-email"
+            >Verificar e-mail</RouterLink
+          >
+        </p>
+        <main id="main" tabindex="-1"><RouterView :key="$route.path" /></main>
+        <SiteFooter />
       </div>
-    </aside>
-    <div class="page-column">
-      <div v-if="currentUser && !currentUser.email_verified_at" class="verification-banner">
-        Verifique seu e-mail para publicar e interagir.
-        <RouterLink to="/verificar-email">Verificar e-mail</RouterLink>
-      </div>
-      <main id="main" tabindex="-1"><RouterView :key="$route.path" /></main>
     </div>
-    <aside class="support-column">
-      <AppButton class="theme-toggle" @click="cycleTheme">
-        <SunMoon />{{
-          theme === 'auto' ? 'Tema do sistema' : theme === 'dark' ? 'Tema escuro' : 'Tema claro'
-        }}
-      </AppButton>
-      <div class="support-section">
-        <h2>Seu espaço</h2>
-        <RouterLink to="/minha-lista">Minha lista <ListVideo /></RouterLink
-        ><RouterLink to="/favoritos">Textos salvos <Bookmark /></RouterLink
-        ><RouterLink to="/configuracoes?aba=amigos">Amigos próximos <UserRound /></RouterLink>
-        <RouterLink to="/configuracoes?aba=solicitacoes">Solicitações <UserRound /></RouterLink>
+    <AppDialog
+      v-if="drawerOpen && !desktop"
+      title="Navegação"
+      placement="left"
+      :return-focus="trigger"
+      @close="drawerOpen = false"
+    >
+      <div id="mobile-navigation" class="flex min-h-[calc(100dvh-9rem)] flex-col gap-8">
+        <BrandMark /><SiteNavigation @navigate="drawerOpen = false" />
+        <div class="mt-auto"><AccountControls :busy="busy" @logout="leave" /></div>
       </div>
-      <p class="muted small">FaveSpace</p>
-    </aside>
-    <nav class="mobile-nav" aria-label="Principal no celular">
-      <RouterLink
-        v-for="link in links.slice(0, 4)"
-        :key="link.to"
-        :to="link.to"
-        :aria-label="link.text"
-        ><component :is="link.icon" /></RouterLink
-      ><RouterLink to="/configuracoes" aria-label="Configurações"><Settings /></RouterLink>
-    </nav>
+    </AppDialog>
   </div>
 </template>
