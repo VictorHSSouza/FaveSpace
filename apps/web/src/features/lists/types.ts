@@ -12,6 +12,9 @@ export type SortOrder = 'asc' | 'desc';
 export interface LibraryQuery {
   q?: string;
   status_id?: string;
+  franchise_id?: number;
+  score_min?: number;
+  score_max?: number;
   sort: ListSortField;
   order: SortOrder;
 }
@@ -66,4 +69,5 @@ export interface ListEntry extends FavoriteState {
   scores?: ScoreRecord[];
   user?: User;
   updated_at?: string;
+  created_at?: string;
 }

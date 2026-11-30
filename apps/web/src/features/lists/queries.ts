@@ -46,6 +46,23 @@ export function useListQuery(id: number) {
   });
 }
 
+export function useOwnListQuery(franchiseId: Ref<number | undefined>) {
+  return useQuery({
+    queryKey: ['lists', 'own-franchise', franchiseId],
+    queryFn: async ({ signal }) => {
+      const result = await api.getLists(
+        1,
+        { franchise_id: franchiseId.value, sort: 'updated_at', order: 'desc' },
+        signal,
+      );
+      return result.data.find((entry) => entry.franchise_id === franchiseId.value) ?? null;
+    },
+    enabled: computed(
+      () => Number.isSafeInteger(franchiseId.value) && Number(franchiseId.value) > 0,
+    ),
+  });
+}
+
 export function useStatusesQuery() {
   return useQuery({
     queryKey: queryKeys.statuses(),

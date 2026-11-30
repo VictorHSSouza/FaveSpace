@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { useListActions } from './useListActions';
-import PageHeading from '../../components/ui/PageHeading.vue';
+import WorkHeader from '../../components/work/WorkHeader.vue';
+import PersonalExperience from '../../components/work/PersonalExperience.vue';
+import ReviewExcerpt from '../../components/work/ReviewExcerpt.vue';
+import WorkContent from '../catalog/WorkContent.vue';
+import { workView, workTitle } from '../catalog/presentation';
+import { useCatalogDetailQuery } from '../catalog/queries';
+import { libraryRows } from './library';
 import ButtonLink from '../../components/ui/ButtonLink.vue';
 import StatusMessage from '../../components/ui/StatusMessage.vue';
 import { useListQuery } from './queries';
@@ -24,6 +30,16 @@ import HistoryPanel from './HistoryPanel.vue';
 const route = useRoute(),
   id = Number(route.params.id);
 const list = useListQuery(id);
+const catalog = useCatalogDetailQuery(
+  false,
+  computed(() => list.data.value?.franchise_id),
+);
+const work = computed(() =>
+  list.data.value
+    ? workView(catalog.data.value || list.data.value.franchise, 'franchise')
+    : undefined,
+);
+const row = computed(() => (list.data.value ? libraryRows([list.data.value])[0] : undefined));
 const owner = computed(() => list.data.value?.user_id === currentUser.value?.id);
 const edit = ref(false),
   season = ref<SeasonEntry>(),
@@ -33,70 +49,50 @@ const edit = ref(false),
 const { busy, error, favorite, remove } = useListActions(id, list);
 </script>
 <template>
-  <PageHeading>
-    <h1>Lista</h1>
-    <AppButton
-      v-if="owner"
-      class="small"
-      :disabled="!canWrite()"
-      @click="edit = true"
-      variant="ghost"
-    >
-      Atualizar lista
-    </AppButton>
-  </PageHeading>
   <AsyncState :loading="list.isPending.value" :error="list.error.value" @retry="list.refetch()"
     ><template v-if="list.data.value"
-      ><section class="content-pad stack">
-        <RouterLink class="person" :to="`/franquias/${list.data.value.franchise_id}`"
-          ><CoverImage
-            :src="list.data.value.franchise.image"
-            :title="list.data.value.franchise.title"
-          />
-          <div>
-            <h2>{{ list.data.value.franchise.title }}</h2>
-            <p class="muted small">
-              {{ statusLabel(list.data.value.status?.status) }} ·
-              {{ score(list.data.value.score) }} / 10
-            </p>
-            <span class="badge">{{ visibilityLabels[list.data.value.visibility] }}</span>
-          </div></RouterLink
-        ><ButtonLink
-          v-if="!owner"
-          class="small justify-start border-0 p-0"
-          :to="`/perfil/${list.data.value.user_id}`"
-          variant="ghost"
-          >{{ list.data.value.user?.name || 'Ver perfil do autor' }}</ButtonLink
-        ><FieldErrors :error="error" />
-        <div class="actions">
-          <AppButton
+      ><section v-if="work" class="flex flex-col gap-8">
+        <WorkHeader :work="work"
+          ><ButtonLink :to="`/franquias/${list.data.value.franchise_id}`" variant="ghost"
+            >Ver no catálogo</ButtonLink
+          ><AppButton
             v-if="list.data.value.visibility !== 'private'"
-            class="small"
             :disabled="busy || !canWrite()"
             @click="favorite"
             variant="ghost"
-          >
-            <Bookmark />{{
+            ><Bookmark />{{
               list.data.value.viewer_favorited ? 'Lista favoritada' : 'Favoritar lista'
             }}<span v-if="list.data.value.favorites_count != null">
               · {{ list.data.value.favorites_count }}</span
             ></AppButton
+          ></WorkHeader
+        >
+        <PersonalExperience
+          :title="
+            owner
+              ? 'Minha experiência'
+              : `Avaliação de ${list.data.value.user?.name || 'outro usuário'}`
+          "
+          :score="list.data.value.score"
+          :status="list.data.value.status?.status"
+          :progress="list.data.value.progress"
+          :total="row?.total"
+          ><span class="badge">{{ visibilityLabels[list.data.value.visibility] }}</span
           ><span v-if="list.data.value.favorite && owner" class="badge"
             ><Star />Destaque pessoal</span
-          >
-        </div>
+          ><AppButton v-if="owner" :disabled="!canWrite()" @click="edit = true" variant="primary"
+            >Atualizar lista</AppButton
+          ><ButtonLink v-else :to="`/perfil/${list.data.value.user_id}`" variant="ghost"
+            >Ver perfil do autor</ButtonLink
+          ></PersonalExperience
+        >
+        <FieldErrors :error="error" />
         <StatusMessage v-if="list.data.value.needs_review && owner">
           Esta franquia concluída ainda precisa de uma review.
         </StatusMessage>
-        <div v-for="review in list.data.value.reviews" :key="review.id">
-          <p class="body-text">{{ review.review }}</p>
-          <ButtonLink
-            class="small justify-start border-0 p-0"
-            :to="`/reviews/franchise/${review.id}`"
-            variant="ghost"
-            >Ver review · versão {{ review.version_number }}</ButtonLink
-          >
-        </div>
+        <WorkContent :work="work" :review-label="owner ? 'Minha avaliação' : 'Avaliação'"
+          ><template #review><ReviewExcerpt :review="row?.currentReview" /></template
+        ></WorkContent>
         <AppButton
           class="small"
           @click="
@@ -108,16 +104,16 @@ const { busy, error, favorite, remove } = useListActions(id, list);
           {{ historyOpen && !historySeason ? 'Fechar histórico' : 'Histórico da franquia' }}
         </AppButton>
       </section>
-      <h2 class="section-label">Temporadas</h2>
+      <h2 class="mt-8 mb-5 text-xl font-semibold">Temporadas</h2>
       <article v-for="entry in list.data.value.seasons" :key="entry.id" class="row">
         <div class="row-top">
           <RouterLink class="person" :to="`/animes/${entry.anime_id}`"
             ><CoverImage
               :src="entry.anime.image || entry.anime.images?.[0]?.url"
-              :title="entry.anime.title"
+              :title="workTitle(entry.anime)"
             />
             <div>
-              <h3>{{ entry.anime.title }}</h3>
+              <h3>{{ workTitle(entry.anime) }}</h3>
               <p class="muted small">
                 {{ statusLabel(entry.status?.status) }} · {{ entry.progress ?? 0 }} episódios ·
                 {{ score(entry.score) }} / 10
@@ -133,7 +129,11 @@ const { busy, error, favorite, remove } = useListActions(id, list);
             Editar
           </AppButton>
         </div>
-        <div v-for="review in entry.reviews" :key="review.id" style="margin-top: 12px">
+        <div
+          v-for="review in entry.reviews?.filter((item) => item.is_current)"
+          :key="review.id"
+          style="margin-top: 12px"
+        >
           <p class="body-text small">{{ review.review }}</p>
           <ButtonLink
             class="small justify-start border-0 p-0"

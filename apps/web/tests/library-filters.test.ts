@@ -174,10 +174,10 @@ describe('library filters and sorting', () => {
       order: 'desc',
     });
     expect(
-      wrapper.findAll('tbody .library-row').map((row) => row.find('th a').attributes('href')),
+      wrapper.findAll('.library-row').map((row) => row.find('a[aria-label]').attributes('href')),
     ).toEqual(['/listas/2', '/listas/1']);
     expect(wrapper.text()).not.toContain('Nenhuma obra encontrada');
-    expect(wrapper.find('h2').text()).toContain('60');
+    expect(wrapper.text()).toContain('60 obras');
     expect(wrapper.find('nav[aria-label="Paginação"]').text()).toContain('2 de 3');
     wrapper.unmount();
   });

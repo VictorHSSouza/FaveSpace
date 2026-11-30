@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { mount } from '@vue/test-utils';
+import LibraryEntryCard from '../src/features/lists/LibraryEntryCard.vue';
+import { workView } from '../src/features/catalog/presentation';
 import { libraryRows } from '../src/features/lists/library';
 import type { ListEntry } from '../src/features/lists/types';
 
@@ -58,4 +61,41 @@ describe('library presentation', () => {
       ])[0]?.percent,
     ).toBeUndefined();
   });
+});
+
+describe('shared work presentation', () => {
+  it('prefers English, preserves a distinct original title and does not fabricate metadata', () => {
+    expect(
+      workView({ id: 1, title: 'Original', title_english: ' English ', image: null }, 'franchise'),
+    ).toMatchObject({
+      title: 'English',
+      originalTitle: 'Original',
+      metadata: [],
+      genres: [],
+      globalScore: undefined,
+    });
+    expect(workView({ id: 1, title: 'Original', title_english: '  ' }, 'franchise').title).toBe(
+      'Original',
+    );
+  });
+  it.each(['compact', 'diary', 'rating'] as const)(
+    '%s preserves identity, status, missing score and inaccessible review',
+    (mode) => {
+      const row = libraryRows([
+        entry({
+          status: { id: 4, status: 'Watching' },
+          reviews: [{ id: 2, review: 'Historical private text', is_current: false } as never],
+        }),
+      ])[0]!;
+      const wrapper = mount(LibraryEntryCard, {
+        props: { row, mode },
+        global: { stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot/></a>' } } },
+      });
+      expect(wrapper.find('a').attributes('href')).toBe('/listas/12');
+      expect(wrapper.text()).toContain('Sem nota');
+      expect(wrapper.text()).toContain('Assistindo');
+      expect(wrapper.text()).not.toContain('Historical private text');
+      wrapper.unmount();
+    },
+  );
 });

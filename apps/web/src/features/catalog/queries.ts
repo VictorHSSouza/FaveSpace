@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/vue-query';
-import { type Ref } from 'vue';
+import { computed, toValue, type Ref, type MaybeRef } from 'vue';
 import type { RouteLocationNormalizedLoaded } from 'vue-router';
 
 import * as api from './api';
@@ -25,9 +25,24 @@ export function useCatalogQuery(
   });
 }
 
-export function useCatalogDetailQuery(isAnime: boolean, id: number) {
+export function useCatalogDetailQuery(isAnime: boolean, id: MaybeRef<number | undefined>) {
   return useQuery({
-    queryKey: queryKeys.catalogDetail(isAnime, id),
-    queryFn: ({ signal }) => api.getCatalogDetail(isAnime ? 'anime' : 'franchise', id, signal),
+    queryKey: ['catalog-detail', isAnime, id],
+    enabled: computed(() => Number.isSafeInteger(toValue(id)) && Number(toValue(id)) > 0),
+    queryFn: ({ signal }) =>
+      api.getCatalogDetail(isAnime ? 'anime' : 'franchise', toValue(id)!, signal),
+  });
+}
+
+export function useCharactersQuery(
+  kind: 'anime' | 'franchise',
+  id: number,
+  active: Ref<boolean>,
+  currentPage: Ref<number>,
+) {
+  return useQuery({
+    queryKey: ['characters', kind, id, currentPage],
+    enabled: active,
+    queryFn: ({ signal }) => api.getCharacters(kind, id, currentPage.value, signal),
   });
 }
