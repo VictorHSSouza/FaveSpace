@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogFilterController;
 use App\Http\Controllers\Api\CharacterController;
+use App\Http\Controllers\Api\CharacterListController;
+use App\Http\Controllers\Api\CharacterQuoteController;
 use App\Http\Controllers\Api\CloseFriendController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewInteractionController;
+use App\Http\Controllers\Api\TierController;
 use App\Http\Controllers\Api\UserBlockController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
@@ -69,6 +72,13 @@ Route::group(['prefix' => 'v1'], function () {
             Route::delete('/close-friends/{membership}', [CloseFriendController::class, 'destroy'])->whereNumber('membership');
         });
 
+        Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
+        Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
+        Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');
+        Route::get('/moderation/character-quotes', [CharacterQuoteController::class, 'adminIndex']);
+        Route::post('/moderation/character-quotes', [CharacterQuoteController::class, 'store']);
+        Route::patch('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'update'])->whereNumber('quote');
+        Route::delete('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'destroy'])->whereNumber('quote');
         Route::get('/feed', [FeedController::class, 'index']);
         Route::get('/me/favorites/texts', [FavoriteController::class, 'texts']);
         Route::get('/me/favorites/catalog', [FavoriteController::class, 'catalog']);
@@ -95,7 +105,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/moderation/events', [ModerationController::class, 'events'])->middleware('verified');
         Route::patch('/moderation/users/{user}/suspension', [AccountSuspensionController::class, 'update'])->whereNumber('user');
         Route::patch('/moderation/reports/{report}', [ModerationController::class, 'update']);
-        Route::group(['prefix' => 'reviews/{kind}/{reviewId}', 'where' => ['kind' => 'franchise|anime', 'reviewId' => '[0-9]+']], function () {
+        Route::group(['prefix' => 'reviews/{kind}/{reviewId}', 'where' => ['kind' => 'franchise|anime|character', 'reviewId' => '[0-9]+']], function () {
             Route::get('/', [ReviewInteractionController::class, 'show']);
             Route::get('/comments', [ReviewInteractionController::class, 'index']);
             Route::middleware(['verified', 'throttle:social'])->group(function () {
@@ -168,6 +178,15 @@ Route::group(['prefix' => 'v1'], function () {
         })->middleware('permission:anime.view|anime.import');
 
         Route::group(['prefix' => 'character'], function () {
+            Route::get('/lists', [CharacterListController::class, 'index']);
+            Route::post('/lists', [CharacterListController::class, 'store']);
+            Route::get('/users/{user}/lists', [CharacterListController::class, 'publicIndex']);
+            Route::patch('/lists/{characterList}', [CharacterListController::class, 'update'])->whereNumber('characterList');
+            Route::delete('/lists/{characterList}', [CharacterListController::class, 'destroy'])->whereNumber('characterList');
+            Route::get('/lists/{characterList}/history/reviews', [CharacterListController::class, 'history'])->whereNumber('characterList');
+            Route::patch('/lists/{characterList}/reviews/{review}', [CharacterListController::class, 'visibility'])->whereNumber('characterList')->whereNumber('review');
+            Route::delete('/lists/{characterList}/reviews/{review}', [CharacterListController::class, 'deleteReview'])->whereNumber('characterList')->whereNumber('review');
+            Route::get('/{character}/quotes', [CharacterQuoteController::class, 'index'])->whereNumber('character');
             Route::get('/filters', [CatalogFilterController::class, 'characters']);
             Route::get('/', [CharacterController::class, 'index']);
             Route::get('/search', [CharacterController::class, 'search']);

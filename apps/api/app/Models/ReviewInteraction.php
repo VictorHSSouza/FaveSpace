@@ -26,6 +26,11 @@ class ReviewInteraction extends Model
         return $this->belongsTo(FranchiseListReview::class);
     }
 
+    public function characterListReview(): BelongsTo
+    {
+        return $this->belongsTo(CharacterListReview::class);
+    }
+
     public function animeListReview(): BelongsTo
     {
         return $this->belongsTo(AnimeListReview::class);
@@ -36,11 +41,12 @@ class ReviewInteraction extends Model
         return $this->belongsTo(ReviewComment::class);
     }
 
-    public function target(): FranchiseListReview|AnimeListReview|ReviewComment|null
+    public function target(): FranchiseListReview|AnimeListReview|CharacterListReview|ReviewComment|null
     {
         return match (true) {
             $this->franchise_list_review_id !== null => $this->franchiseListReview,
             $this->anime_list_review_id !== null => $this->animeListReview,
+            $this->character_list_review_id !== null => $this->characterListReview,
             default => $this->reviewComment,
         };
     }
@@ -49,6 +55,7 @@ class ReviewInteraction extends Model
     {
         return $query->where(fn (Builder $targets) => $targets
             ->whereHas('franchiseListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer))
+            ->orWhereHas('characterListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer))
             ->orWhereHas('animeListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer))
             ->orWhereHas('reviewComment', fn (Builder $comments) => $comments->visibleTo($viewer)));
     }

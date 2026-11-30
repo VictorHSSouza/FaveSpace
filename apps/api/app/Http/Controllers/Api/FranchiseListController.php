@@ -49,7 +49,7 @@ class FranchiseListController extends Controller
             ->withPublicFavoriteState($request->user())
             ->available()
             ->with([
-                'franchise.representative.images',
+                'tier', 'seasons.tier', 'franchise.representative.images',
                 'status', 'reviewPublication', 'seasons.reviewPublication',
                 'reviews' => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
                 'scores' => fn ($query) => $query->latest('id')->limit(10),
@@ -72,7 +72,7 @@ class FranchiseListController extends Controller
             ->withPublicFavoriteState($request->user())
             ->available()
             ->with([
-                'franchise.representative.images',
+                'tier', 'seasons.tier', 'franchise.representative.images',
                 'status', 'reviewPublication', 'seasons.reviewPublication',
                 'reviews' => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
                 'scores' => fn ($query) => $query->latest('id')->limit(10),
@@ -103,7 +103,7 @@ class FranchiseListController extends Controller
     {
         $viewer = $request->user();
         $seasons = LibrarySearch::seasons($viewer, $ownerId, $request->filters())->with([
-            'anime.images', 'anime.genres', 'anime.studios', 'anime.tags', 'anime.staff',
+            'tier', 'anime.images', 'anime.genres', 'anime.studios', 'anime.tags', 'anime.staff',
             'status', 'reviewPublication',
             'reviews' => fn ($query) => $query->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'scores' => fn ($query) => $query->latest('id')->limit(10),
@@ -130,7 +130,7 @@ class FranchiseListController extends Controller
         $franchiseList->loadPublicFavoriteState($request->user());
 
         $franchiseList->load([
-            'franchise.representative.images',
+            'tier', 'seasons.tier', 'franchise.representative.images',
             'status', 'reviewPublication', 'seasons.reviewPublication',
             $reviews => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
             'scores' => fn ($query) => $query->latest('id')->limit(10),

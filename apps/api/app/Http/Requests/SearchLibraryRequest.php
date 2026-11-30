@@ -20,6 +20,7 @@ class SearchLibraryRequest extends FilterRequest
 
         return [
             ...$this->paginationRules(),
+            'tier_id' => ['sometimes', 'integer', 'min:1'],
             'q' => ['sometimes', 'nullable', 'string', 'max:255'],
             'status_id' => ['sometimes', 'nullable', ...($this->input('status_id') === 'none' ? [Rule::in(['none'])] : ['integer', 'min:1'])],
             'score_min' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10'],

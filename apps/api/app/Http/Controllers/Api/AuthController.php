@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\TierService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -25,6 +26,9 @@ class AuthController extends Controller
         return DB::transaction(function () use ($request, $data): JsonResponse {
             $user = User::create(collect($data)->only(['name', 'email', 'password'])->all());
             $user->assignRole('user');
+            foreach (['franchise', 'anime', 'character'] as $category) {
+                TierService::ensure($user->id, $category);
+            }
             event(new Registered($user));
 
             return $this->authenticatedResponse($request, $user, 201);

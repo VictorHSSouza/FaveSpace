@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ReviewCommentResource;
 use App\Models\AnimeListReview;
+use App\Models\CharacterListReview;
 use App\Models\ContentReport;
 use App\Models\FranchiseListReview;
 use App\Models\ReviewComment;
@@ -152,6 +153,7 @@ class ReviewInteractionController extends Controller
         [$type, $column] = match (true) {
             $target instanceof FranchiseListReview => ['franchise_review', 'franchise_list_review_id'],
             $target instanceof AnimeListReview => ['anime_review', 'anime_list_review_id'],
+            $target instanceof CharacterListReview => ['character_review', 'character_list_review_id'],
             default => ['review_comment', 'review_comment_id'],
         };
         $report = ContentReport::firstOrCreate([

@@ -14,6 +14,7 @@ class SavedTextResource extends JsonResource
         $type = match (true) {
             $this->franchise_list_review_id !== null => 'franchise_review',
             $this->anime_list_review_id !== null => 'anime_review',
+            $this->character_list_review_id !== null => 'character_review',
             default => 'comment',
         };
 

@@ -13,6 +13,7 @@ class AnimeListResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'tier_id' => $this->tier_id, 'tier_mode' => $this->tier_mode, 'tier_position' => (int) $this->tier_position, 'tier' => $this->whenLoaded('tier'),
             'id' => $this->id,
             'franchise_list_id' => $this->franchise_list_id,
             'anime_id' => $this->anime_id,

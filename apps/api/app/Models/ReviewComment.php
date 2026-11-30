@@ -22,14 +22,19 @@ class ReviewComment extends Model
         return $this->belongsTo(FranchiseListReview::class);
     }
 
+    public function characterListReview(): BelongsTo
+    {
+        return $this->belongsTo(CharacterListReview::class);
+    }
+
     public function animeListReview(): BelongsTo
     {
         return $this->belongsTo(AnimeListReview::class);
     }
 
-    public function reviewTarget(): FranchiseListReview|AnimeListReview|null
+    public function reviewTarget(): FranchiseListReview|AnimeListReview|CharacterListReview|null
     {
-        return $this->franchise_list_review_id !== null ? $this->franchiseListReview : $this->animeListReview;
+        return $this->character_list_review_id !== null ? $this->characterListReview : ($this->franchise_list_review_id !== null ? $this->franchiseListReview : $this->animeListReview);
     }
 
     public function user(): BelongsTo
@@ -69,6 +74,7 @@ class ReviewComment extends Model
         return $query->whereNull('hidden_at')->whereHas('user', fn ($users) => $users->active())->whereNotIn('user_id', $viewer->blockedUserIds())
             ->where(fn (Builder $targets) => $targets
                 ->whereHas('franchiseListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer))
+                ->orWhereHas('characterListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer))
                 ->orWhereHas('animeListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer)))
             ->where(fn (Builder $parents) => $parents->whereNull('parent_id')->orWhereHas('parent', fn (Builder $parent) => $parent->whereNull('hidden_at')->whereHas('user', fn ($users) => $users->active())->whereNotIn('user_id', $viewer->blockedUserIds())));
     }

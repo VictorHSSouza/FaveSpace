@@ -471,7 +471,7 @@ docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml ps
 
 O PostgreSQL 17 usa volume exclusivo deste projeto. Sua inicialização cria uma role de aplicação sem superusuário, sem criação de bancos/roles, proprietária apenas do banco de homologação; a senha administrativa fica somente no container do banco. A inicialização só ocorre em volume novo: alterar senhas no arquivo não altera as senhas de um PostgreSQL já inicializado. Não aponte para volumes de outro ambiente nem use `down -v` durante atualizações. O serviço Artisan pertence ao profile tools e não fica em execução permanente.
 
-Os seeders normais criam apenas permissões, status e tipos/fontes de vídeos; não criam contas padrão, animes de demonstração ou credenciais de fixture. Cadastre uma conta pelo frontend e valide o e-mail no Mailpit. Importações em massa continuam desativadas. A configuração do provider não concede autorização de uso público; esta entrega é homologação privada pelo túnel, sem publicação pública ou infraestrutura TLS.
+Os seeders normais criam permissões, status, tipos/fontes de vídeos e a citação operacional descrita abaixo, quando o personagem correspondente já existe; não criam contas padrão, personagens/animes incompletos ou credenciais de fixture. Cadastre uma conta pelo frontend e valide o e-mail no Mailpit. Importações em massa continuam desativadas. A configuração do provider não concede autorização de uso público; esta entrega é homologação privada pelo túnel, sem publicação pública ou infraestrutura TLS.
 
 ### Verificação e e-mail
 
@@ -506,3 +506,47 @@ O projeto não usa bind mounts de código e pode coexistir com outros projetos D
 
 
 Validação desta entrega (18/11/2026): imagens Linux e Compose aprovados, instalação completa em PostgreSQL exclusivo, role sem privilégios administrativos, worker entregando mensagens no Mailpit e 19 verificações HTTP reais. Login e formulário de lista também passaram no navegador através do Nginx do frontend, incluindo persistência de nota/review/versão e sessão após recriar o PHP. O CI possui o job Docker staging com instalação e teste HTTP em containers descartáveis. Não foi efetuada instalação na VM RHEL nem configuração de acesso público HTTPS.
+
+
+## Tiers pessoais, biblioteca e reviews de personagens
+
+Cada usuário possui escalas independentes para `franchise`, `anime` e `character`. Os padrões são S ≥ 9, A ≥ 8, B ≥ 7, C ≥ 6, D ≥ 5, E ≥ 4 e F ≥ 0, com nota máxima 10 e uma casa decimal. Assim, 4 pertence a E e 5 a D. A nota do provider permanece separada da classificação pessoal.
+
+Consulte `GET /api/v1/me/tier-settings/{category}` antes de configurar ou ordenar. A resposta contém `revision` e `tiers` (ID, nome, `minimum_score` e `rank`). `PUT` no mesmo endereço substitui a escala inteira: envie `expected_revision` e `tiers`, na ordem da maior para a menor faixa, mantendo o ID das definições existentes e omitindo o ID de novas definições. Os limites inferiores precisam ser distintos e incluir zero. Configuração ou ordenação desatualizada retorna 409. Não é permitido excluir uma definição usada manualmente: transfira essas entradas antes (422).
+
+Os formulários das listas de franquias, temporadas e personagens aceitam `tier_mode` e `tier_id`. No modo `automatic`, a nota determina o tier; sem nota não há classificação. Franquias usam a nota efetiva (manual ou média arredondada das temporadas). Alterar uma temporada também recalcula o tier automático da franquia. No modo `manual`, escolha um tier da própria categoria; mudanças de nota ou faixas preservam a escolha até retornar explicitamente a `automatic`. Neste retorno, omita `tier_id` ou envie null. Enviar somente um `tier_id` válido seleciona o modo manual.
+
+As respostas incluem `tier`, `tier_id`, `tier_mode` e `tier_position`. As bibliotecas aceitam `tier_id` e `sort=tier&order=asc`: melhores tiers primeiro, depois posição e ID. `desc` inverte somente a ordem das faixas. Entradas sem tier ficam ao final nas duas direções. Novas entradas e transferências entram no final do destino. Para mover uma entrada, use `PATCH /api/v1/me/tier-settings/{category}/items/{entry}/position` com `expected_revision` e `before_id` (outro item do mesmo tier) ou null (final). Não é necessário enviar a biblioteca inteira.
+
+### Biblioteca de personagens
+
+- `GET/POST /api/v1/character/lists`: consultar ou adicionar à própria biblioteca.
+- `GET /api/v1/character/users/{user}/lists`: entradas acessíveis de outro usuário.
+- `PATCH/DELETE /api/v1/character/lists/{characterList}`: editar ou remover entrada própria.
+- `GET /api/v1/character/lists/{characterList}/history/reviews`: histórico acessível.
+- `PATCH/DELETE /api/v1/character/lists/{characterList}/reviews/{review}`: alterar somente a audiência de uma versão ou excluí-la explicitamente.
+
+Para adicionar, somente `character_id` é obrigatório. `score`, tier e review são opcionais em todas as operações. A audiência inicial é `private`; as cinco audiências existentes respeitam o perfil, os follows efetivos, bloqueios, suspensão e disponibilidade do catálogo. Abrir/fechar o perfil também converte as audiências das entradas e versões de personagens. Consultas têm 25 itens por página; aceitam `q` (nome/apelido), `score_min`, `score_max`, `visibility`, `franchise_id`, `tier_id`, `sort` (`name`, `score`, `tier`, `created_at`, `updated_at`) e `order`. Filtros e regras de acesso são aplicados antes de contar e paginar. As opções de ordenação estão em `library_sorts` de `/character/filters`.
+
+Nota, tier, review, `review_visibility` e `history_visibility` são gravados na mesma transação. Ao enviar `review` em uma atualização, envie `expected_review_id` com o ID atual ou null quando não existir; conflito retorna 409 e não altera os demais campos. Texto diferente cria versão; texto idêntico, omitido, null ou vazio não apaga nem duplica a review. Alterar somente nota, tier ou audiência também não cria versão. A exclusão da versão atual deixa a entrada sem review, sem promover versão antiga. Publicação estável, versão e `is_current` seguem o contrato das listas existentes.
+
+O tipo `character` passa a ser aceito em `/reviews/{kind}/{reviewId}` e nos endpoints associados de comentários, curtidas, compartilhamentos, denúncias e salvamentos privados. Interações ficam vinculadas à versão; salvamentos não geram contador público nem notificação. `/me/favorites/texts?type=character_review` lista os textos acessíveis. Notificações e denúncias conservam o contrato histórico; excluir conteúdo não apaga a identificação histórica da denúncia. O feed dos follows inclui `type=character_review_update`, com `id` da entrada, `character`, nota e identificação da versão no item, quando a review atual é publicada/atualizada e está acessível. Mudanças isoladas de nota ou tier não produzem essa atividade. As atividades de franquias existentes são preservadas.
+
+Todas as rotas exigem autenticação; escritas exigem e-mail verificado e os limitadores existentes. Configuração e reordenação pertencem exclusivamente ao proprietário.
+
+### Citações operacionais
+
+`GET /api/v1/character/{character}/quotes` retorna citações paginadas do personagem disponível, com `text`, `language` e `is_spoiler`. O frontend pode esconder visualmente spoilers até a revelação. Administração: `GET/POST /api/v1/moderation/character-quotes` e `PATCH/DELETE /api/v1/moderation/character-quotes/{quote}`, com a permissão `character.quotes.manage`, inicialmente exclusiva de administradores. Não há curtidas ou ranking de citações.
+
+`CharacterQuoteSeeder`, incluído no `DatabaseSeeder` e na imagem de produção, vincula o texto abaixo a `source=anilist`, `external_id=88573`, sem depender do ID interno ou de busca por nome. Idioma `pt-BR`, spoiler **desativado**:
+
+> Então eu morro, se for para você viver.\
+> Eu sofro, se for para você não sofrer.
+
+A quebra de linha é preservada. Se Subaru não estiver importado, o seeder emite aviso e não cria personagem nem chama o provider. Após importar por um fluxo autorizado, execute `php artisan db:seed --class=CharacterQuoteSeeder --force`. Reexecuções não duplicam o registro nem sobrescrevem edições administrativas. Seeders de integração continuam fora da imagem Docker.
+
+### Atualização operacional desta entrega
+
+As duas migrations de 30/11/2026 criam as escalas/biblioteca/citações e ampliam as referências sociais explícitas. Notas existentes começam automáticas, preservando IDs, timestamps, textos e referências. SQLite e PostgreSQL são suportados, com reconstrução de CHECKs/índices/triggers quando necessária. O rollback é recusado para impedir descarte dos novos dados.
+
+As migrations **não foram aplicadas ao banco da aplicação** durante o desenvolvimento. Antes de aplicá-las, faça backup verificado e coordene a parada dos escritores/workers conforme o procedimento de homologação acima. Execute migrations e seeders deliberadamente e reinicie os processos. A coleção Postman foi ampliada com escalas, biblioteca opcional e versionamento/interações de personagens. As telas do frontend não fazem parte desta entrega.

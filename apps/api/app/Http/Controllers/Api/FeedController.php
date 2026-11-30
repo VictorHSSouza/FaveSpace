@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\FeedItemResource;
+use App\Models\CharacterList;
 use App\Models\FranchiseList;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class FeedController extends Controller
 {
@@ -13,21 +15,23 @@ class FeedController extends Controller
     {
         $followingIds = $request->user()->following()->select('users.id');
 
-        $items = FranchiseList::with([
-            'user',
-            'franchise.representative.images',
-            'status',
-            'currentReview' => fn ($reviews) => $reviews->visibleTo($request->user())->withVersionState(),
-        ])
-            ->available()
-            ->withPublicFavoriteState($request->user())
-            ->withAvg('seasons', 'score')
-            ->whereIn('user_id', $followingIds)
-            ->whereNotIn('user_id', $request->user()->blockedUserIds())
-            ->visibleTo($request->user())
-            ->latest('updated_at')
-            ->orderByDesc('id')
-            ->paginate(25);
+        $viewer = $request->user();
+        $franchises = FranchiseList::visibleTo($viewer)->whereIn('user_id', $followingIds)
+            ->selectRaw("franchise_lists.id AS id, 'franchise' AS feed_kind, franchise_lists.updated_at AS activity_at");
+        $characters = CharacterList::visibleTo($viewer)->whereIn('user_id', $followingIds)
+            ->whereNotNull('review_updated_at')->whereHas('currentReview', fn ($reviews) => $reviews->visibleTo($viewer))
+            ->selectRaw("character_lists.id AS id, 'character' AS feed_kind, character_lists.review_updated_at AS activity_at");
+        $items = DB::query()->fromSub($franchises->unionAll($characters), 'feed_items')
+            ->orderByDesc('activity_at')->orderByDesc('feed_kind')->orderByDesc('id')->paginate(25);
+        $ids = $items->getCollection()->groupBy('feed_kind');
+        $franchiseModels = FranchiseList::whereIn('id', ($ids->get('franchise') ?? collect())->pluck('id'))->with([
+            'user', 'franchise.representative.images', 'status',
+            'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
+        ])->withPublicFavoriteState($viewer)->withAvg('seasons', 'score')->get()->keyBy('id');
+        $characterModels = CharacterList::whereIn('id', ($ids->get('character') ?? collect())->pluck('id'))->with([
+            'user', 'character', 'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
+        ])->get()->keyBy('id');
+        $items->setCollection($items->getCollection()->map(fn ($row) => $row->feed_kind === 'character' ? $characterModels->get($row->id) : $franchiseModels->get($row->id)));
 
         return FeedItemResource::collection($items);
     }

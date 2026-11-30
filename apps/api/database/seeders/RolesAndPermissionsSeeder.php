@@ -19,6 +19,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'users.view',
             'users.manage',
+            'character.quotes.manage',
         ];
 
         foreach ($permissions as $permission) {

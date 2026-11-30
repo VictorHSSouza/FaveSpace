@@ -30,6 +30,8 @@ class StoreFranchiseListRequest extends FormRequest
                     fn ($query) => $query->where('user_id', $this->user()->id)
                 ),
             ],
+            'tier_mode' => ['sometimes', 'in:automatic,manual'],
+            'tier_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'status_id' => ['nullable', 'exists:anime_list_status,id'],
             'progress' => ['nullable', 'integer', 'min:0'],
             'score' => ['nullable', 'numeric', 'min:0', 'max:10', 'decimal:0,1'],

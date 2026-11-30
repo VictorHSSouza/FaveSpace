@@ -13,6 +13,7 @@ class FranchiseListResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'tier_id' => $this->tier_id, 'tier_mode' => $this->tier_mode, 'tier_position' => (int) $this->tier_position, 'tier' => $this->whenLoaded('tier'),
             'id' => $this->id,
             'favorites_count' => $this->when(isset($this->favorites_count), fn () => (int) $this->favorites_count),
             'viewer_favorited' => $this->when(isset($this->viewer_favorited), fn () => (bool) $this->viewer_favorited),
