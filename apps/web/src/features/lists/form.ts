@@ -4,6 +4,8 @@ export interface ListForm {
   status_id: number | null;
   progress: number | null;
   score: number | null;
+  tier_mode?: 'automatic' | 'manual';
+  tier_id?: number | null;
   favorite: boolean;
   visibility: Visibility;
   review: string;
@@ -14,6 +16,8 @@ export function listForm(entry?: ListEntry | SeasonEntry, parent?: ListEntry): L
   const list = entry && 'visibility' in entry ? entry : parent;
   const review = entry?.reviews?.find((item) => item.is_current);
   return {
+    tier_mode: entry?.tier_mode ?? 'automatic',
+    tier_id: entry?.tier_id ?? null,
     status_id: entry?.status_id ?? null,
     progress: entry?.progress ?? null,
     score: entry && 'score_manual' in entry && !entry.score_manual ? null : (entry?.score ?? null),
@@ -45,6 +49,8 @@ export function listPatch(
     before = normalized(initial),
     patch: Record<string, unknown> = {};
   const keys: (keyof ListForm)[] = [
+    'tier_mode',
+    'tier_id',
     'status_id',
     'progress',
     'score',
@@ -54,6 +60,7 @@ export function listPatch(
     ...(!season ? (['favorite', 'visibility'] as const) : []),
   ];
   for (const key of keys) if (next[key] !== before[key]) patch[key] = next[key];
+  if (patch.tier_mode === 'automatic') patch.tier_id = null;
   if ('review' in patch) patch.expected_review_id = currentReviewId;
   return patch;
 }

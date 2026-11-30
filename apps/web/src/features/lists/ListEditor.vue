@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import TierSelect from '../tiers/TierSelect.vue';
 import FormField from '../../components/ui/FormField.vue';
 import StatusMessage from '../../components/ui/StatusMessage.vue';
 import AppButton from '../../components/ui/AppButton.vue';
@@ -103,6 +104,12 @@ const {
         />
       </FormField>
     </div>
+    <TierSelect
+      v-model:mode="form.tier_mode"
+      v-model:tier="form.tier_id"
+      :category="season ? 'anime' : 'franchise'"
+      :error="error"
+    />
     <FormField
       v-slot="{ control }"
       label="Review"

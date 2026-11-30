@@ -2,6 +2,7 @@ import { statusLabel } from '../../lib/format';
 import type { LibraryChoice, ListSortField, SortOrder } from './types';
 
 const sortLabels: Record<ListSortField, Record<SortOrder, string>> = {
+  tier: { asc: 'Melhores tiers primeiro', desc: 'Tiers em ordem inversa' },
   title: { asc: 'Título original (A–Z)', desc: 'Título original (Z–A)' },
   status: { asc: 'Status crescente', desc: 'Status decrescente' },
   score: { asc: 'Menor nota', desc: 'Maior nota' },

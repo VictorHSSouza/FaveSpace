@@ -41,6 +41,8 @@ export function message(error: unknown): string {
       : 'Sua sessão expirou. Entre novamente.';
   if (status === 403) return 'Você não tem acesso a esta ação ou conteúdo.';
   if (status === 404) return 'Este conteúdo não está disponível.';
+  if (status === 409 && error.config?.url?.includes('/tier-settings/'))
+    return 'A classificação mudou em outra sessão. Recarregue os dados para revisar.';
   if (status === 409)
     return 'A review mudou em outra sessão. Recarregue os dados para revisar seu rascunho.';
   if (status === 419) return 'Não foi possível renovar sua sessão. Recarregue a página.';

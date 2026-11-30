@@ -41,10 +41,15 @@ export type QueryGroup =
   | 'notifications'
   | 'catalog-detail'
   | 'catalog'
-  | 'comments';
+  | 'comments'
+  | 'characters'
+  | 'character-lists'
+  | 'tiers'
+  | 'tier-items'
+  | 'quotes';
 
 const cacheEffects = {
-  listUpdated: ['list', 'lists', 'feed', 'history', 'review', 'profile'],
+  listUpdated: ['list', 'lists', 'feed', 'history', 'review', 'profile', 'tiers', 'tier-items'],
   historyUpdated: ['history', 'list', 'lists', 'feed', 'review'],
   listFavorited: ['list', 'lists', 'favorites', 'folders', 'notifications'],
   listRemoved: ['lists', 'feed', 'favorites'],
@@ -68,5 +73,11 @@ const cacheEffects = {
 } satisfies Record<string, QueryGroup[]>;
 
 export function invalidateAfter(effect: keyof typeof cacheEffects) {
-  return changed(...cacheEffects[effect]);
+  const keys = cacheEffects[effect];
+  return changed(
+    ...keys,
+    ...(keys.includes('review' as never) || keys.includes('lists' as never)
+      ? (['character-lists', 'tiers', 'tier-items'] as const)
+      : []),
+  );
 }

@@ -1,3 +1,4 @@
+import type { TierState } from '../tiers/types';
 import type { Visibility, User, FavoriteState } from '../../types/shared';
 import type { Anime, Franchise } from '../catalog/types';
 import type { Review } from '../reviews/types';
@@ -7,7 +8,7 @@ export interface Status {
   status: string;
 }
 
-export type ListSortField = 'title' | 'status' | 'score' | 'created_at' | 'updated_at';
+export type ListSortField = 'title' | 'status' | 'score' | 'created_at' | 'updated_at' | 'tier';
 export type SortOrder = 'asc' | 'desc';
 export interface LibraryQuery {
   q?: string;
@@ -35,7 +36,7 @@ export interface ScoreRecord {
   created_at: string;
 }
 
-export interface SeasonEntry {
+export interface SeasonEntry extends TierState {
   id: number;
   anime_id: number;
   anime: Anime;
@@ -49,7 +50,7 @@ export interface SeasonEntry {
   review_publication_id?: number;
 }
 
-export interface ListEntry extends FavoriteState {
+export interface ListEntry extends FavoriteState, TierState {
   id: number;
   user_id: number;
   franchise_id: number;
