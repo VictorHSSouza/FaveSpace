@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Anime;
 use App\Models\AnimeListStatus;
+use App\Models\Character;
 use App\Models\FranchiseList;
 use App\Models\User;
 use Illuminate\Database\Seeder;
@@ -23,9 +24,10 @@ class FrontendIntegrationSeeder extends Seeder
         $member = User::factory()->create(['email' => 'member@integration.example.test', 'password' => 'integration-password123']);
         $owner->assignRole('user');
         $member->assignRole('user');
+        $character = Character::factory()->create(['source' => 'jikan', 'name' => 'Integration character']);
         $anime = Anime::factory()->create(['source' => 'jikan', 'title' => 'Integration anime']);
         $list = FranchiseList::factory()->public()->create(['user_id' => $owner->id, 'franchise_id' => $anime->franchise_id]);
         $list->reviews()->create(['review' => 'Initial opinion', 'visibility' => 'public']);
-        $this->command?->line(json_encode(['owner_id' => $owner->id, 'member_id' => $member->id, 'list_id' => $list->id, 'completed_status_id' => AnimeListStatus::where('status', 'Completed')->value('id')], JSON_THROW_ON_ERROR));
+        $this->command?->line(json_encode(['character_id' => $character->id, 'owner_id' => $owner->id, 'member_id' => $member->id, 'list_id' => $list->id, 'completed_status_id' => AnimeListStatus::where('status', 'Completed')->value('id')], JSON_THROW_ON_ERROR));
     }
 }

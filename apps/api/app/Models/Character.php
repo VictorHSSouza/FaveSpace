@@ -6,6 +6,7 @@ use App\Services\CatalogSearch;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Character extends Model
 {
@@ -49,6 +50,11 @@ class Character extends Model
     public function scopeSearch(Builder $query, array $filters): Builder
     {
         return CatalogSearch::character($filters, $query);
+    }
+
+    public function quotes(): HasMany
+    {
+        return $this->hasMany(CharacterQuote::class);
     }
 
     public function animes()

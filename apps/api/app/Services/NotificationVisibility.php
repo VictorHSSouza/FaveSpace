@@ -47,10 +47,11 @@ class NotificationVisibility
         $column = match ($data['review_kind'] ?? null) {
             'franchise' => 'franchise_list_review_id',
             'anime' => 'anime_list_review_id',
+            'character' => 'character_list_review_id',
             default => null,
         };
         $id = $this->positiveId($data['review_id'] ?? null);
-        $table = $column === 'franchise_list_review_id' ? 'franchise_list_reviews' : 'anime_list_reviews';
+        $table = $column === 'character_list_review_id' ? 'character_list_reviews' : ($column === 'franchise_list_review_id' ? 'franchise_list_reviews' : 'anime_list_reviews');
         if (! $column || ! $id || ! DB::table($table)->where('id', $id)->exists()) {
             return $references;
         }

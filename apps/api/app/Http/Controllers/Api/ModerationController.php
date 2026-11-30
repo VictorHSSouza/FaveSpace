@@ -18,7 +18,7 @@ class ModerationController extends Controller
     {
         abort_unless($request->user()->can('users.manage'), 403);
 
-        return response()->json(ContentReport::with(['franchiseListReview', 'animeListReview', 'reviewComment'])->orderByDesc('id')->paginate(25));
+        return response()->json(ContentReport::with(['characterListReview', 'franchiseListReview', 'animeListReview', 'reviewComment'])->orderByDesc('id')->paginate(25));
     }
 
     public function events(Request $request): JsonResponse

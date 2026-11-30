@@ -90,14 +90,15 @@ class FavoriteController extends Controller
 
     public function texts(Request $request): AnonymousResourceCollection
     {
-        $data = $request->validate(['type' => ['sometimes', 'string', Rule::in(['franchise_review', 'anime_review', 'comment'])]]);
+        $data = $request->validate(['type' => ['sometimes', 'string', Rule::in(['franchise_review', 'anime_review', 'character_review', 'comment'])]]);
         $viewer = $request->user();
         $query = ReviewInteraction::where('user_id', $viewer->id)->where('kind', ReviewInteractionKind::Favorite)->visibleTo($viewer);
         if (isset($data['type'])) {
-            $column = ['franchise_review' => 'franchise_list_review_id', 'anime_review' => 'anime_list_review_id', 'comment' => 'review_comment_id'][$data['type']];
+            $column = ['franchise_review' => 'franchise_list_review_id', 'anime_review' => 'anime_list_review_id', 'character_review' => 'character_list_review_id', 'comment' => 'review_comment_id'][$data['type']];
             $query->whereNotNull($column);
         }
         $items = $query->with([
+            'characterListReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
             'franchiseListReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
             'animeListReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
             'reviewComment' => fn ($comments) => $comments->visibleTo($viewer),

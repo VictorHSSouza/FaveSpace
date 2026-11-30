@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\CharacterList;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -13,6 +14,16 @@ class FeedItemResource extends JsonResource
     public function toArray(Request $request): array
     {
         $latestReview = $this->relationLoaded('currentReview') ? $this->currentReview : null;
+
+        if ($this->resource instanceof CharacterList) {
+            return [
+                'id' => $this->id, 'type' => 'character_review_update',
+                'user' => ['id' => $this->user->id, 'name' => $this->user->name, 'username' => $this->user->username],
+                'character' => new CharacterResource($this->character), 'score' => $this->score,
+                'review' => $latestReview?->review, 'review_id' => $latestReview?->id, 'review_publication_id' => $latestReview?->review_publication_id,
+                'version_number' => $latestReview?->version_number, 'updated_at' => $this->review_updated_at,
+            ];
+        }
 
         return [
             'id' => $this->id,

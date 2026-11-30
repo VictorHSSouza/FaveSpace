@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             RolesAndPermissionsSeeder::class,
             AnimeListStatusSeeder::class,
             AnimeVideoLookupsSeeder::class,
+            CharacterQuoteSeeder::class,
         ]);
     }
 }

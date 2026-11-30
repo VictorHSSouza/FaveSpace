@@ -20,6 +20,8 @@ class UpdateFranchiseListRequest extends FormRequest
     public function rules(): array
     {
         return $this->visibilityRules(true) + [
+            'tier_mode' => ['sometimes', 'in:automatic,manual'],
+            'tier_id' => ['sometimes', 'nullable', 'integer', 'min:1'],
             'status_id' => ['sometimes', 'nullable', 'exists:anime_list_status,id'],
             'progress' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'score' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:10', 'decimal:0,1'],
