@@ -166,7 +166,7 @@ A home mantém os blocos Animes favoritos, Personagens favoritos e citações, a
 
 Rotas adicionadas: `/personagens`, `/personagens?aba=biblioteca`, `/personagens/{id}` e `/tierlist?categoria=franchise|anime|character`. Os recursos do PR #12 usam a API real, incluindo review/histórico de personagem, cinco audiências, tiers configuráveis, escolha automática/manual, conflitos e PNG. A exportação percorre todas as páginas; não exporta somente o filtro/página visível da biblioteca.
 
-Citações por personagem estão integradas. **A citação aleatória da home ainda depende do endpoint global do backend.** O bloco informa indisponibilidade; não contém texto fixo nem seleção simulada. Imagens de personagens também dependem do enriquecimento do recurso da API. Ver o contrato solicitado em [BACKEND-INTEGRATION.md](BACKEND-INTEGRATION.md).
+A home sorteia citações do banco em português do Brasil e sem spoilers. O detalhe do personagem oferece um sorteio restrito a ele e uma coleção paginada com revelação de spoilers. Os sorteios exigem uma versão da API com `GET /api/v1/character/quotes/random`. Consulte o [contrato de integração](BACKEND-INTEGRATION.md).
 
 O banco utilizado pelo ambiente precisa ter as migrations do PR #12. Esta entrega não aplica migrations no banco da aplicação nem publica na VM.
 

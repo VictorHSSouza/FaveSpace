@@ -2,7 +2,7 @@
 import { ArrowRight, Library } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import CharacterCard from '../characters/CharacterCard.vue';
-import HomeQuote from '../quotes/HomeQuote.vue';
+import RandomQuote from '../quotes/RandomQuote.vue';
 import { useCharacterLibrary } from '../characters/queries';
 import { usePersonalHome } from './usePersonalHome';
 import { score } from '../../lib/format';
@@ -149,7 +149,7 @@ const characterCards = computed(() => characters.data.value?.data.slice(0, 4) ??
             compact
           /></div
       ></AsyncState>
-      <HomeQuote />
+      <RandomQuote />
     </div>
   </section>
   <section class="flex flex-wrap items-center justify-between gap-5 border-t border-line py-8">

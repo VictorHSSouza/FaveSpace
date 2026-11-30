@@ -81,7 +81,7 @@ Commits permanecem na `frontend`, limitados ao frontend/CI web. PHP, migrations,
 
 `features/characters` contém catálogo/biblioteca, detalhe, formulários e histórico. O bloco da home usa a coleção pessoal ordenada por nota; o perfil consulta apenas conteúdo permitido pela API. A leitura de entrada própria busca por nome e confirma o ID, percorrendo páginas quando necessário, pois a coleção atual não aceita `character_id`.
 
-`features/quotes` concentra o contrato por personagem, consultas paginadas e `QuoteCard`. Spoilers são revelados em memória por citação, com consentimento reiniciado quando a identidade muda. O bloco global da home fica em estado de indisponibilidade até existir o endpoint documentado em BACKEND-INTEGRATION; não possui fallback estático ou consultas por personagem.
+`features/quotes` concentra a coleção por personagem, o sorteio e o `QuoteCard`. Spoilers da coleção são revelados em memória por citação, com consentimento reiniciado quando a identidade muda. O mesmo componente sorteia na home ao abrir e no detalhe mediante ação, com chaves de cache separadas. Ambos pedem `pt-BR` sem spoiler em uma única requisição por sorteio.
 
 `features/tiers` concentra escalas, entradas de todas as páginas, formulário de configuração e ações com revisão. `TierSelect` participa do PATCH dos editores existentes, preservando campos omitidos e modo automático/manual. Alterações de tier não enviam `review` quando o texto não muda. A visualização oferece controles de posição por teclado e exportação PNG da coleção completa autorizada, com fallback de capas, timeout e cancelamento ao sair da página. Exportações acima do limite de 16000 px de altura falham explicitamente, sem gerar uma imagem parcial.
 

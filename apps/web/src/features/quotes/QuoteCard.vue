@@ -6,8 +6,7 @@ const props = defineProps<{
   quote?: CharacterQuote;
   character?: string;
   characterId?: number;
-  work?: string;
-  unavailable?: boolean;
+  emptyMessage?: string;
 }>();
 const revealed = ref(false);
 watch(
@@ -28,12 +27,13 @@ watch(
           ><AppButton v-if="quote.is_spoiler && !revealed" type="button" @click="revealed = true"
             >Revelar citação com spoiler</AppButton
           >
-          <blockquote
-            v-else
-            class="mb-4 font-serif text-xl leading-snug wrap-anywhere whitespace-pre-wrap sm:text-2xl"
-          >
-            {{ quote.text }}
-          </blockquote>
+          <div v-else aria-live="polite">
+            <blockquote
+              class="mb-4 font-serif text-xl leading-snug wrap-anywhere whitespace-pre-wrap sm:text-2xl"
+            >
+              {{ quote.text }}
+            </blockquote>
+          </div>
           <figcaption class="mt-4 text-sm text-muted">
             <RouterLink
               v-if="characterId"
@@ -41,19 +41,13 @@ watch(
               class="hover:text-accent"
               >{{ character }}</RouterLink
             ><span v-else>{{ character }}</span
-            ><template v-if="work"
-              >, em <cite>{{ work }}</cite></template
             ><span class="mt-2 block text-xs">{{ quote.language }}</span>
           </figcaption></template
         ><template v-else
-          ><h3 class="font-serif text-2xl">Citações</h3>
-          <figcaption class="mt-4 text-sm text-muted">
-            {{
-              unavailable
-                ? 'A seleção global de citações ainda não está disponível.'
-                : 'Nenhuma citação disponível.'
-            }}
-          </figcaption></template
+          ><h3 class="font-serif text-2xl">Citação aleatória</h3>
+          <p v-if="emptyMessage" role="status" class="mt-4 text-sm text-muted">
+            {{ emptyMessage }}
+          </p></template
         ><slot />
       </div>
     </div>

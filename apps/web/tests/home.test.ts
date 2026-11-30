@@ -10,6 +10,20 @@ afterEach(() => {
 });
 it('uses global totals and highest personal score, excludes inaccessible favorites without per-item requests', async () => {
   const get = vi.spyOn(http, 'get').mockImplementation(async (url, config) => {
+    if (url.endsWith('/character/quotes/random')) {
+      return {
+        data: {
+          data: {
+            id: 1,
+            text: 'Uma citação da API',
+            character_id: 3,
+            character: { id: 3, name: 'Um personagem' },
+            language: 'pt-BR',
+            is_spoiler: false,
+          },
+        },
+      } as never;
+    }
     const params = config?.params as Record<string, unknown> | undefined;
     const body = url.endsWith('/character/lists')
       ? { data: [], meta: { total: 0 } }
@@ -56,7 +70,9 @@ it('uses global totals and highest personal score, excludes inaccessible favorit
   expect(wrapper.text()).toContain('9,5');
   expect(wrapper.text()).not.toContain('6,2');
   expect(wrapper.findAll('.work-card')).toHaveLength(1);
-  expect(get).toHaveBeenCalledTimes(4);
+  expect(wrapper.get('blockquote').text()).toBe('Uma citação da API');
+  expect(wrapper.get('figure a').attributes('href')).toBe('/personagens/3');
+  expect(get).toHaveBeenCalledTimes(5);
   expect(
     get.mock.calls
       .filter(([url]) => url === '/api/v1/anime/lists')

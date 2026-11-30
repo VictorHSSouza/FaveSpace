@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useCharacterQuotes } from './queries';
 import QuoteCard from './QuoteCard.vue';
+import RandomQuote from './RandomQuote.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
 const props = defineProps<{ id: number; name: string }>();
@@ -17,7 +18,8 @@ const quotes = useCharacterQuotes(props.id, currentPage);
       :empty="!quotes.data.value?.data.length"
       empty-title="Nenhuma citação cadastrada para este personagem"
       @retry="quotes.refetch()"
-      ><div class="grid gap-5 lg:grid-cols-2">
+      ><RandomQuote :key="id" :character-id="id" class="mb-6" />
+      <div class="grid gap-5 lg:grid-cols-2">
         <QuoteCard
           v-for="quote in quotes.data.value?.data"
           :key="quote.id"

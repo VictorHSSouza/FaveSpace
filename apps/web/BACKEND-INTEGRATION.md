@@ -91,24 +91,26 @@ Esta seção substitui as propostas anteriores de tiers e biblioteca de personag
 
 As leituras e escritas de personagens, review atual, histórico, audiências, interações e notificações usam os endpoints existentes. Ao criar uma entrada com review, o backend também exige `expected_review_id: null`; o frontend o envia junto das audiências explícitas apresentadas no editor. Exclusão não promove versões antigas. O feed distingue `character_review_update` e `franchise_list_update`, inclusive ao deduplicar IDs.
 
-### Dependência prioritária: seleção global de citações
+### Sorteio de citações na home e no personagem
 
-A coleção `GET /character/{character}/quotes` já está integrada na página do personagem, com paginação, idioma e revelação explícita de spoiler. O componente não monta o texto do spoiler antes do consentimento. Não há frase de Subaru fixa na aplicação.
+A página do personagem mantém a coleção paginada em `GET /api/v1/character/{character}/quotes`, com idioma e revelação explícita de spoiler. A rota `GET /api/v1/character/quotes` disponibiliza também um catálogo geral filtrável.
 
-A home contém o bloco visual de citações ao lado dos personagens, mas a seleção aleatória global ainda não existe no OpenAPI/rotas. Solicitar no chat de backend:
+O mesmo endpoint atende aos dois modos de sorteio:
 
 ```text
-GET /api/v1/character-quotes/random?language=pt-BR&exclude_id={id}
-{ data: null | {
+GET /api/v1/character/quotes/random?language=pt-BR&is_spoiler=0
+GET /api/v1/character/quotes/random?language=pt-BR&is_spoiler=0&character_id={id}
+{ data: {
   id, character_id, text, language, is_spoiler,
-  character: { id, name, image? },
-  work: null | { id, title, title_english? }
+  character: { id, name, name_kanji? }
 } }
 ```
 
-Selecionar somente citações sem spoiler e personagens disponíveis ao visitante, respeitando provider, conteúdo adulto e autorização. A atribuição de obra deve vir do backend quando existente, sem inferência por nome no navegador. `data: null` significa ausência de candidato, inclusive ao excluir a citação atual. O frontend não chama essa rota proposta antes de sua implementação e confirmação; não consulta uma coleção por personagem para simular seleção global e não oferece um botão de troca que ainda não funciona.
+O backend filtra pelo catálogo ativo, disponibilidade e permissão `character.view`. A resposta de sucesso inclui o autor, usado para vincular a citação ao detalhe do personagem na home. A aplicação apresenta o estado vazio em `404`.
 
-Depois do contrato: seleção inicial em pt-BR, troca somente pelo usuário, sem polling/refetch ao focar, cancelamento de requisições, cooldown e preservação da citação atual em erro. O componente e o controlador desses estados já estão preparados e testados com fontes injetadas exclusivamente nos testes. A ligação à API e sua validação real permanecem pendentes; o estado atual informa a indisponibilidade.
+A home sorteia ao abrir pela primeira vez e troca sob demanda. O detalhe só sorteia sob demanda. A aplicação mantém a citação atual em falhas temporárias e respeita `Retry-After`. O contrato permite repetir a citação anterior e a interface informa quando isso acontece.
+
+O teste de navegador com a API local atualizada e SQLite descartável cobriu os dois sorteios, a exclusão de spoilers e de outros idiomas, a repetição, o link para o autor, a revelação na coleção e o estado vazio em `404`.
 
 ### Imagens e resumos
 

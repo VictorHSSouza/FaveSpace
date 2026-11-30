@@ -7,12 +7,6 @@ export interface CharacterQuote {
   created_at?: string;
 }
 
-export interface FeaturedQuote extends CharacterQuote {
-  character: { id: number; name: string; image?: string | null };
-  work?: { id: number; title: string; title_english?: string | null } | null;
+export interface RandomQuote extends CharacterQuote {
+  character: { id: number; name: string; name_kanji?: string | null };
 }
-export type FeaturedQuoteLoader = (options: {
-  language: string;
-  excludeId?: number;
-  signal: AbortSignal;
-}) => Promise<FeaturedQuote | null>;
