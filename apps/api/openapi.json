@@ -3743,6 +3743,76 @@
         "description": " Verified email and active account required. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute."
       }
     },
+    "/api/v1/anime/random": {
+      "get": {
+        "operationId": "get_api_v1_anime_random",
+        "tags": [
+          "Anime"
+        ],
+        "summary": "Draw a random anime with a registered image",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No eligible anime has a registered image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Returns a random anime from the active provider with at least one non-blank registered image URL. Adult content is excluded. Requires anime.view."
+      }
+    },
     "/api/v1/anime/{anime}": {
       "get": {
         "operationId": "get_api_v1_anime_anime",

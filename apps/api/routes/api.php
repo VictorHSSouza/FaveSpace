@@ -150,6 +150,7 @@ Route::group(['prefix' => 'v1'], function () {
 
             Route::get('/', [AnimeController::class, 'index']);
             Route::get('/search', [AnimeController::class, 'search']);
+            Route::get('/random', [AnimeController::class, 'random']);
             Route::get('/all', [AnimeController::class, 'all']);
             Route::post('/import', [ImportRunController::class, 'anime'])
                 ->middleware(['permission:anime.import', 'throttle:import']);

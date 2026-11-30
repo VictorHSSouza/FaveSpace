@@ -33,6 +33,20 @@ class AnimeController extends Controller
         return $this->index($request);
     }
 
+    public function random(Request $request): AnimeResource
+    {
+        abort_unless($request->user()->can('anime.view'), 403);
+
+        $anime = Anime::forActiveProvider()
+            ->withoutHentai()
+            ->withWhereHas('images', fn ($images) => $images->whereRaw("TRIM(image_url) <> ''"))
+            ->withPublicFavoriteState($request->user())
+            ->inRandomOrder()
+            ->firstOrFail();
+
+        return new AnimeResource($anime);
+    }
+
     public function show(Request $request, Anime $anime)
     {
         if (! $request->user()->can('anime.view')) {
