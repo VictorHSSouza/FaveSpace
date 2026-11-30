@@ -1,38 +1,25 @@
 <script setup lang="ts">
-import PageHeading from '../../components/ui/PageHeading.vue';
-import AppTabs from '../../components/ui/AppTabs.vue';
-import { useCatalogQuery } from './queries';
-
-import AppInput from '../../components/ui/AppInput.vue';
-
-import { computed, ref, watch, onUnmounted } from 'vue';
+import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Search } from 'lucide-vue-next';
-
+import { useSearchQuery, pageNumber } from '../../lib/routeState';
+import { useCatalogQuery } from './queries';
+import { workView } from './presentation';
+import PageHeading from '../../components/ui/PageHeading.vue';
+import AppTabs from '../../components/ui/AppTabs.vue';
+import AppInput from '../../components/ui/AppInput.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
-import CoverImage from '../../components/ui/CoverImage.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
-import { score } from '../../lib/format';
+import WorkCard from '../../components/work/WorkCard.vue';
 const route = useRoute(),
-  router = useRouter(),
-  search = ref(String(route.query.q || ''));
-let timer: ReturnType<typeof setTimeout> | undefined;
-watch(search, (value) => {
-  clearTimeout(timer);
-  timer = setTimeout(() => {
-    void router.replace({ query: { ...route.query, q: value || undefined, page: undefined } });
-  }, 350);
-});
-onUnmounted(() => clearTimeout(timer));
-watch(
-  () => route.query.q,
-  (value) => {
-    if (String(value || '') !== search.value) search.value = String(value || '');
-  },
-);
+  router = useRouter();
+const { search, submit } = useSearchQuery();
 const kind = computed(() => (route.query.tipo === 'anime' ? 'anime' : 'franchise'));
-const currentPage = computed(() => Math.max(1, Number(route.query.page) || 1));
+const currentPage = computed(() => pageNumber(route.query.page));
 const catalog = useCatalogQuery(kind, route, currentPage);
+const works = computed(
+  () => catalog.data.value?.data.map((item) => workView(item, kind.value)) ?? [],
+);
 </script>
 <template>
   <PageHeading>
@@ -41,15 +28,16 @@ const catalog = useCatalogQuery(kind, route, currentPage);
       <p>Encontre sua próxima obra</p>
     </div>
   </PageHeading>
-  <div class="content-pad">
-    <label class="field-label search-field"
-      ><Search /><AppInput
+  <form class="my-6 max-w-xl" role="search" @submit.prevent="submit">
+    <label class="flex items-center gap-3 rounded-lg border border-line bg-subtle px-3"
+      ><Search class="size-4 shrink-0 text-muted" /><AppInput
         v-model="search"
         type="search"
         aria-label="Buscar no catálogo"
         placeholder="Buscar no catálogo"
+        class="min-h-10 border-0 bg-transparent text-sm shadow-none"
     /></label>
-  </div>
+  </form>
   <AppTabs label="Tipo de catálogo">
     <button
       :tabindex="kind === 'franchise' ? 0 : -1"
@@ -82,56 +70,8 @@ const catalog = useCatalogQuery(kind, route, currentPage);
       :empty="!catalog.data.value?.data.length"
       empty-title="Nenhum resultado encontrado"
       @retry="catalog.refetch()"
-      ><div class="catalog-grid">
-        <RouterLink
-          v-for="item in catalog.data.value?.data"
-          :key="item.id"
-          class="catalog-item"
-          :to="`/${kind === 'anime' ? 'animes' : 'franquias'}/${item.id}`"
-          ><CoverImage
-            :src="item.image || ('images' in item ? item.images?.[0]?.url : null)"
-            :title="item.title"
-          />
-          <div class="catalog-info">
-            <p
-              class="catalog-score"
-              v-if="
-                ('score' in item
-                  ? item.score
-                  : 'score_average' in item
-                    ? item.score_average
-                    : null) != null
-              "
-            >
-              ★
-              {{
-                score(
-                  'score' in item
-                    ? item.score
-                    : 'score_average' in item
-                      ? item.score_average
-                      : null,
-                )
-              }}
-              <span class="muted">/ 10</span>
-            </p>
-            <h2>{{ item.title }}</h2>
-            <p class="muted small">
-              {{ kind === 'anime' ? 'Anime' : 'Franquia'
-              }}<template v-if="'episodes' in item && item.episodes != null">
-                · {{ item.episodes }} {{ item.episodes === 1 ? 'episódio' : 'episódios' }}</template
-              ><template v-if="'seasons_count' in item && item.seasons_count != null">
-                · {{ item.seasons_count }}
-                {{ item.seasons_count === 1 ? 'temporada' : 'temporadas' }}</template
-              >
-            </p>
-            <div v-if="'genres' in item && item.genres?.length" class="catalog-tags">
-              <span v-for="genre in item.genres.slice(0, 2)" :key="genre.id" class="badge">{{
-                genre.name
-              }}</span>
-            </div>
-          </div></RouterLink
-        >
+      ><div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-5 py-6">
+        <WorkCard v-for="work in works" :key="`${work.kind}-${work.id}`" :work="work" />
       </div>
       <PaginationBar
         :meta="catalog.data.value?.meta"
@@ -139,77 +79,3 @@ const catalog = useCatalogQuery(kind, route, currentPage);
     /></AsyncState>
   </section>
 </template>
-<style scoped>
-.search-field {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  padding: 2px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--subtle);
-}
-.search-field input {
-  background: transparent;
-  border: 0;
-  min-height: 48px;
-}
-.search-field svg {
-  color: var(--muted);
-}
-.catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  padding: 20px;
-}
-.catalog-item {
-  min-width: 0;
-  display: flex;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--subtle);
-  overflow: hidden;
-}
-.catalog-item:hover {
-  border-color: var(--muted);
-}
-.catalog-item :deep(.cover) {
-  width: 98px;
-  height: auto;
-  min-height: 150px;
-  border-radius: 0;
-}
-.catalog-info {
-  padding: 14px 12px;
-  min-width: 0;
-}
-.catalog-score {
-  color: var(--accent);
-  font-size: 12px;
-  font-weight: 650;
-}
-.catalog-tags {
-  display: flex;
-  gap: 5px;
-  flex-wrap: wrap;
-  margin-top: 9px;
-}
-.catalog-tags .badge {
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  padding: 2px 5px;
-}
-.catalog-item h2 {
-  font-size: 15px;
-  margin: 7px 0;
-  overflow-wrap: anywhere;
-}
-@media (max-width: 640px) {
-  .catalog-grid {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px;
-  }
-}
-</style>

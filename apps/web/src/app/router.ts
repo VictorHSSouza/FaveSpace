@@ -55,7 +55,7 @@ export const router = createRouter({
         },
         {
           path: 'inicio',
-          component: () => import('../features/feed/FeedPage.vue'),
+          component: () => import('../features/home/HomePage.vue'),
           meta: { title: 'Início' },
         },
         {

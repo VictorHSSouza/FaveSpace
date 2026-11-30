@@ -21,7 +21,7 @@ const items = computed(() => uniqueFeed(feed.data.value?.pages ?? []));
 <template>
   <PageHeading>
     <div>
-      <h1>Início</h1>
+      <h1>Atividades</h1>
       <p>Pessoas que você segue</p>
     </div>
     <AppButton
