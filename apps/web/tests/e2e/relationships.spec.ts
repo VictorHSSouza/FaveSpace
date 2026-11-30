@@ -68,6 +68,7 @@ test('solicitar, cancelar, recusar, aceitar e remover seguidor revoga conteúdo 
     await member.getByRole('button', { name: /Sua solicitação para seguir foi aceita/ }).click();
     await expect(member).toHaveURL(new RegExp(`/perfil/${fixtures.owner_id}$`));
     await member.goto(`/listas/${fixtures.list_id}`);
+    await member.getByRole('tab', { name: 'Avaliação', exact: true }).click();
     await expect(member.getByText('Initial opinion', { exact: true })).toBeVisible();
     await page.goto('/configuracoes?aba=amigos');
     await page.getByRole('tab', { name: 'Adicionar seguidores' }).click();
@@ -124,6 +125,7 @@ test('abrir perfil aceita pedidos e converte audiências sem criar versões', as
     expect((await get(page, '/me/follow-requests')).data).toEqual([]);
     expect((await get(page, `/profile/${fixtures.owner_id}`)).data.followers_count).toBe(1);
     await member.goto(`/listas/${fixtures.list_id}`);
+    await member.getByRole('tab', { name: 'Avaliação', exact: true }).click();
     await expect(member.getByText('Initial opinion', { exact: true })).toBeVisible();
   } finally {
     await context.close();
@@ -154,6 +156,7 @@ test('mudança de privacidade em outra sessão preserva o editor e exige audiên
       await page.getByLabel(label, { exact: true }).selectOption('followers');
     await page.getByRole('button', { name: 'Salvar', exact: true }).click();
     await expect(page.getByRole('dialog')).not.toBeVisible();
+    await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
     await expect(
       page.getByText('Rascunho preservado após mudança de perfil', { exact: true }),
     ).toBeVisible();

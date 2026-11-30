@@ -1,66 +1,78 @@
 # Organização do frontend
 
-O frontend mantém Vue 3, TypeScript, Vue Router, TanStack Query, Axios e Tailwind. A refatoração preserva rotas, contratos da API, tema verde e apresentação responsiva. Capacitor fica para a futura entrega mobile; Ionic não é uma dependência.
+Vue 3, TypeScript, Vue Router, TanStack Query, Axios, Tailwind 4 e Lucide. Capacitor permanece uma integração futura; Ionic não é uma dependência. Os três HTMLs de referência orientam a composição visual. Seu `app.js` e seus dados fictícios não fazem parte da aplicação.
 
-## Onde colocar cada responsabilidade
+## Responsabilidades
 
-| Local                                            | Responsabilidade                                                                           |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `src/app` e `src/layouts`                        | Inicialização, rotas, sessão expirada e estrutura de navegação.                            |
-| `src/features/<área>/*.vue`                      | Compor a tela, coordenar rota, seleção, paginação e estado visual.                         |
-| `src/features/<área>/queries.ts`                 | Chaves de cache, consultas reativas, cancelamento, condições de acesso e paginação remota. |
-| `src/features/<área>/api.ts`                     | Endpoints, parâmetros e tipos de resposta; usa o transporte compartilhado.                 |
-| `src/features/<área>/use*.ts`                    | Coordenar formulários e ações: envio, erros, cooldown, conflitos e invalidação.            |
-| `src/features/<área>/types.ts`                   | Contratos específicos da funcionalidade.                                                   |
-| `src/features/<área>/form.ts`, `library.ts` etc. | Regras e projeções puras, independentes dos componentes.                                   |
-| `src/types/shared.ts`                            | Identidade, paginação e audiências compartilhadas.                                         |
-| `src/components/ui`                              | Componentes visuais sem conhecimento dos endpoints ou das regras de uma funcionalidade.    |
-| `src/lib`                                        | Transporte, sessão de cache, aparência, mensagens e execução de ações.                     |
+| Local                                      | Responsabilidade                                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `src/app`, `src/layouts`                   | Inicialização, rotas, sessão expirada, lateral, cabeçalho, gaveta e rodapé.            |
+| `src/features/<área>/*.vue`                | Compor telas e apresentar estados; componentes menores recebem modelos e emitem ações. |
+| `src/features/<área>/queries.ts`           | Consultas, chaves, condições de acesso, paginação e cancelamento.                      |
+| `src/features/<área>/api.ts`               | Endpoints e parâmetros por meio do transporte compartilhado.                           |
+| `src/features/<área>/use*.ts`              | Coordenar formulário, ação, conflito, cooldown e invalidação.                          |
+| `src/features/<área>/types.ts`             | Contratos de cada funcionalidade.                                                      |
+| `presentation.ts`, `library.ts`, `form.ts` | Normalização e regras puras, fora dos templates.                                       |
+| `src/components/ui`                        | Botões, campos, abas, menu, diálogo, estados e imagens.                                |
+| `src/components/work`                      | Cabeçalho da obra, capa com contexto, experiência pessoal e trecho da review.          |
+| `src/types`                                | Identidade, audiências, paginação e modelo de apresentação `WorkView`.                 |
+| `src/lib`                                  | HTTP, cache, preferências, filtros de URL, cooldown e mensagens.                       |
 
-Uma funcionalidade só recebe os arquivos de que precisa. Não criar pastas ou serviços vazios para seguir um modelo. O arquivo `types/api.ts` oferece reexports de compatibilidade; código novo importa do proprietário do contrato.
+Criar apenas os módulos necessários. `types/api.ts` mantém reexports de compatibilidade; código novo importa do proprietário do contrato. `VisibilitySelect` pertence a perfis porque suas opções dependem da privacidade do proprietário.
 
-`VisibilitySelect` pertence a perfis: consulta a privacidade do proprietário e limita as opções de audiência. Isso é uma regra de produto e não um controle visual genérico.
+Leitura: **página → consulta → API da funcionalidade → HTTP**. Escrita: **evento → composable de ação → API → invalidação**. O lint impede consultas TanStack e transporte/API diretamente nos componentes Vue. Páginas não conhecem Axios.
 
-## Dados e operações
+O estado remoto fica no QueryClient compartilhado. `invalidateAfter` centraliza os efeitos das operações. Mudanças de relacionamento ou privacidade cancelam consultas e descartam conteúdo com `resetSocialCache`. Não criar um cache paralelo nem outra instância de QueryClient.
 
-O fluxo de leitura é **página → hook de consulta → função de API → HTTP**. O fluxo de escrita é **evento → composable de ação → função de API → invalidação**. O lint impede consultas TanStack e importações de transporte/API diretamente nos componentes Vue.
+## Rotas e apresentação
 
-As chaves ficam nas respectivas funcionalidades. Seus primeiros segmentos são preservados para manter o cache compatível. `invalidateAfter` centraliza os efeitos das operações; `resetSocialCache` cancela consultas e descarta o conteúdo após mudanças de relacionamento ou privacidade. Não criar outra instância de QueryClient ou um cache paralelo.
+- `/inicio`: home pessoal. Duas consultas de lista obtêm total global, maior nota e quantidade de notas 10 pelos metadados da API. Uma consulta de favoritos fornece total e capas acessíveis. São três consultas fixas, sem uma busca por item.
+- `/atividades`: feed social preservado, com paginação explícita, deduplicação e atualização ao retornar, sem polling.
+- `/minha-lista`: uma coleção paginada de franquias e suas temporadas, com os modos compacto, diário e avaliações. Todos usam os mesmos resultados, filtros, ordenação e editor; trocar a visualização não consulta a API.
+- Detalhes de catálogo e lista compartilham `WorkHeader`, `PersonalExperience`, `ReviewExcerpt` e `WorkContent`. A entrada própria é consultada por franquia em cache, para distinguir Adicionar/Editar. Avaliações de outro usuário são identificadas separadamente.
 
-O estado remoto fica no TanStack Query. Filtros do catálogo permanecem na URL. Rascunhos e seleção são locais e não são persistidos. Aparência continua sendo a única preferência salva no navegador.
+`workView` prefere título inglês, preserva o original quando diferente e normaliza capa, nota do catálogo e metadados disponíveis. Ausência de campo não produz informação inventada. Nota pessoal e nota do catálogo são campos distintos. O diário usa somente a review marcada `is_current`; nunca promove uma versão antiga quando a atual estiver inacessível.
 
-`useAction` continua responsável por envio único, erros e Retry-After. Não adicionar tentativas automáticas às escritas. A recuperação única de CSRF permanece no transporte, e o encerramento da sessão cancela consultas e apaga o cache.
+A biblioteca usa uma lista semântica com Grid. Cada entrada tem um RouterLink nativo para seus detalhes; menu e link de review são irmãos. Não implementar clique da linha com `window.open`, um botão envolvendo links ou handlers que imitem Ctrl/clique do meio. Os comportamentos nativos de navegação e nova aba são preservados.
 
-O editor da lista usa um único salvamento transacional. `form.ts` mantém campos omitidos versus `null`, `expected_review_id` e a incorporação de alterações externas sem perder o rascunho. `useListEditor` coordena o conflito e a validação de audiência; o componente apresenta o formulário. Não substituir uma review atual inacessível por uma histórica.
+## Preferências, filtros e interação
 
-## Componentes e estilos
+Somente três preferências são persistidas:
 
-- `AppButton` oferece variantes `default`, `primary`, `ghost` e `danger`, tamanhos `sm`/`md`, carregamento e desabilitado. Informar `type` explicitamente no código novo; sem ele, permanece o comportamento HTML de envio dentro de formulários.
-- `ButtonLink` navega com RouterLink; `IconButton` exige nome acessível. A aparência de botão não muda a semântica de um link.
-- `AppInput`, `AppSelect` e `AppTextarea` preservam v-model e os atributos nativos. Select mantém valores `null` e IDs numéricos; input numérico mantém o rascunho vazio para a normalização no envio.
-- `FormField` associa label, ajuda e erros da API ao controle. Seu slot fornece `control`, aplicado com `v-bind="control"`. Labels que envolvem checkbox continuam usando HTML nativo.
-- `AppTabs` coordena setas, Home e End; cada tela fornece seleção, IDs, painel e tabindex. `ConfirmDialog` usa diálogo nativo, IDs únicos e restauração de foco.
-- `PageHeading`, `AsyncState`, `StatusMessage`, paginação, capas e avatares fornecem padrões comuns. Componentes específicos continuam próximos da funcionalidade.
+| Chave                            | Conteúdo                                                   |
+| -------------------------------- | ---------------------------------------------------------- |
+| `favespace.appearance`           | `auto`, `light` ou `dark`, preservando o formato anterior. |
+| `favespace.navigation.collapsed` | Booleano JSON para a lateral desktop.                      |
+| `favespace.library.view`         | `compact`, `diary` ou `rating`, em JSON.                   |
 
-```vue
-<FormField v-slot="{ control }" label="Nome" name="name" :error="error">
-  <AppInput v-bind="control" v-model="form.name" autocomplete="name" required />
-</FormField>
-<AppButton type="submit" variant="primary" :loading="busy">Salvar</AppButton>
-```
+Valores inválidos ou armazenamento indisponível usam o padrão. Rascunhos, sessão, filtros privados e abertura da gaveta não são persistidos. Filtros, ordenação e página do catálogo/biblioteca ficam na URL. `useSearchQuery` compartilha debounce de 350 ms e limpeza no unmount; `useLibraryFilters` aplica pesquisa pendente e seleção juntas. A consulta consome AbortSignal para cancelar a anterior. Cooldown e estados de erro respeitam `Retry-After`.
 
-A entrada CSS é `styles/app.css`. Os temas ficam em `tokens.css`; cores, dimensões recorrentes e raios são expostos pelo `@theme`. `controls.css` usa Tailwind para as variantes; `components.css` reúne estilos dos padrões compartilhados. `main.css` mantém a estrutura da aplicação e os padrões restantes de conteúdo.
+A lateral tem 250 px ou 72 px a partir de 1024 px. Abaixo disso, `AppDialog` apresenta a navegação como gaveta, fechando ao navegar, pressionar Escape ou clicar fora. Diálogo nativo concentra foco e restauração; `AppMenu` usa popover nativo, setas, Home/End e fechamento por clique externo/Escape. Páginas recebem o elemento do gatilho por referências Vue, sem seletores globais de controles.
 
-Os estilos de componentes ficam na camada `components`, permitindo que utilitários das telas prevaleçam. Não depender da ordem textual de classes Tailwind conflitantes. Evitar aparência global para todos os inputs, selects, labels e botões. CSS próprio permanece válido para temas, seletores estruturais e particularidades responsivas.
+O conteúdo usa a rolagem principal e limite de 1600 px; cabeçalho e lateral são sticky. Não introduzir um `main` com altura fixa e rolagem concorrente.
 
-Minha lista conserva tabela semântica em contêiner largo e lista com Grid em contêiner estreito. Ambas usam a mesma consulta, projeção de dados, componentes de campos, paginação e editor. Somente a apresentação visível participa do teclado. Não substituir links e ações independentes por um botão envolvendo a linha inteira.
+## Componentes e Tailwind
 
-## Alterar e verificar
+A entrada é `src/styles/app.css`. `tokens.css` centraliza superfícies, texto, bordas, destaque verde e temas com base de 16 px. `@theme inline` expõe tokens semânticos. Verde de texto no claro é mais escuro que o verde de ação, preservando contraste.
 
-1. Identificar o proprietário da regra e reutilizar os padrões existentes.
-2. Adicionar uma função de API somente quando houver uma operação real; manter endpoints fora dos templates.
-3. Concentrar regras puras fora dos composables quando puderem ser testadas sem Vue.
-4. Executar lint, tipos, testes pertinentes e build. Executar navegador para alterações de fluxo, formulário, foco ou responsividade.
-5. Documentar limitações do backend e manter seus testes ativos; não simular respostas na aplicação para contorná-las.
+- Compor layouts com utilitários; extrair padrões repetidos para componentes Vue.
+- Usar props tipadas para variantes e tamanhos de `AppButton`, `ButtonLink` e controles.
+- Manter classes completas e estáticas. Não construir nomes como `bg-${color}`.
+- `controls.css` define as variantes de controles em camada `components`; `components.css` contém apenas o comportamento básico da capa. Utilitários podem sobrescrever esses padrões.
+- `main.css` contém base, foco e movimento reduzido. Não adicionar regras globais de aparência para títulos, SVGs ou formulários.
+- CSS próprio permanece apropriado para temas e estrutura do diálogo. Não depender da ordem textual de utilitários conflitantes.
+- `prettier-plugin-tailwindcss` ordena classes usando a entrada CSS do projeto. Executar `npm run format`; CI exige `npm run format:check`.
 
-Os comandos e o isolamento de SQLite estão no README. Nunca usar o banco de preview como banco dos testes. Commits permanecem na branch `frontend`, limitados ao frontend/CI web. PHP, migrations, fixtures e publicação pertencem a entregas separadas.
+`FormField` associa rótulo, ajuda e erro ao controle. O slot fornece `control`, aplicado com `v-bind`. Campos mantêm valores numéricos/nulos e o rascunho vazio até a normalização no envio. Controles de toque têm fonte de 16 px e alvos mínimos de 44 px. Abas oferecem setas/Home/End; cada página fornece IDs, seleção e painel.
+
+Configurações separam perfil, aparência e segurança. Favoritos separam entradas de catálogo e textos salvos. Atividades e comentários possuem componentes próprios; consultas e operações continuam nos módulos de cada funcionalidade.
+
+## Regras preservadas e manutenção
+
+Sanctum usa cookies/CSRF e uma recuperação de 419. Não armazenar tokens. Expiração limpa sessão, consultas e rascunhos. O editor mantém um PATCH parcial transacional, `expected_review_id`, conflito 409 com revisão do rascunho, Completed com review obrigatória na franquia e temporadas com review opcional. Conversões de audiência pertencem ao backend.
+
+Antes de alterar: confirmar branch e alterações locais. Reutilizar o proprietário da regra, executar formatação, lint, tipos, testes pertinentes e build. Para fluxo, foco ou responsividade, executar Playwright com API real e SQLite descartável. `npm run test:container` valida build Linux e Nginx em container temporário.
+
+Documentar limitações do backend e manter seus testes ativos. Não simular respostas na aplicação. A matriz administrativa positiva e entrega de e-mail dependem das fixtures/ambiente documentados em `BACKEND-INTEGRATION.md`.
+
+Commits permanecem na `frontend`, limitados ao frontend/CI web. PHP, migrations, fixtures, banco da aplicação e publicação são entregas separadas.

@@ -17,11 +17,11 @@ test('páginas revisadas preservam conteúdo e foco de 320 px ao desktop', async
   const entry = (await response.json()).data;
   const routes = [
     ['/explorar', 'Explorar'],
-    ['/minha-lista', 'Minha lista'],
-    [`/franquias/${entry.franchise_id}`, 'Franquia'],
+    ['/minha-lista', 'Meu espaço, minhas regras.'],
+    [`/franquias/${entry.franchise_id}`, 'Integration anime'],
     [`/perfil/${fixtures.owner_id}`, 'Perfil'],
   ];
-  for (const width of [320, 390, 768, 1440]) {
+  for (const width of [320, 390, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     for (const [path, title] of routes) {
       await page.goto(path!);
@@ -33,6 +33,14 @@ test('páginas revisadas preservam conteúdo e foco de 320 px ao desktop', async
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         path,
       ).toBe(true);
+      if (path?.startsWith('/franquias/')) {
+        await expect(
+          page.getByRole('button', { name: 'Editar minha lista', exact: true }),
+        ).toBeVisible();
+        await expect(
+          page.getByRole('button', { name: 'Adicionar à minha lista', exact: true }),
+        ).toHaveCount(0);
+      }
       if (path === '/minha-lista')
         await expect(page.locator('.library-score:visible')).toBeVisible();
       if (width === 1440 || width === 390)
@@ -56,13 +64,15 @@ test('páginas revisadas preservam conteúdo e foco de 320 px ao desktop', async
     });
   }
   await page.goto('/minha-lista');
-  const edit = page.getByRole('button', { name: 'Editar Integration anime', exact: true });
+  const options = page.getByRole('button', { name: 'Opções de Integration anime', exact: true });
+  await options.click();
+  const edit = page.getByRole('menuitem', { name: 'Editar Integration anime', exact: true });
   await edit.focus();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).not.toBeVisible();
-  await expect(edit).toBeFocused();
+  await expect(options).toBeFocused();
 });
 
 test('nota de franquia concluída usa PATCH parcial e protege a review atual', async ({ page }) => {
@@ -96,6 +106,7 @@ test('nota de franquia concluída usa PATCH parcial e protege a review atual', a
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   expect(patch).toEqual({ score: 7.7 });
+  await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
   await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Histórico da franquia', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Excluir versão', exact: true })).toBeDisabled();

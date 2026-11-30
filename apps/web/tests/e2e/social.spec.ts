@@ -90,8 +90,10 @@ test('cinco audiências respeitam follows, perfil e amigos próximos diretos', a
     await login(member, 'member');
     const assertAccess = async (allowed: boolean) => {
       await member.goto(`/listas/${fixtures.list_id}`);
-      if (allowed) await expect(member.getByText('Initial opinion', { exact: true })).toBeVisible();
-      else {
+      if (allowed) {
+        await member.getByRole('tab', { name: 'Avaliação', exact: true }).click();
+        await expect(member.getByText('Initial opinion', { exact: true })).toBeVisible();
+      } else {
         await expect(member.getByRole('alert')).toBeVisible();
         await expect(member.getByText('Initial opinion', { exact: true })).not.toBeVisible();
       }
@@ -118,6 +120,7 @@ test('cinco audiências respeitam follows, perfil e amigos próximos diretos', a
     await write(page, 'PATCH', `/anime/lists/${fixtures.list_id}`, { visibility: 'private' });
     await assertAccess(false);
     await page.goto(`/listas/${fixtures.list_id}`);
+    await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
     await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
   } finally {
     await context.close();
@@ -148,7 +151,7 @@ test('histórico privado não oculta a atual nem oferece versão antiga como fal
     await write(page, 'PATCH', `/anime/lists/${fixtures.list_id}`, {
       review_visibility: 'private',
     });
-    await member.goto('/inicio');
+    await member.goto('/atividades');
     await expect(member.getByText('Initial opinion', { exact: true })).not.toBeVisible();
     await expect(member.getByText('Review atual acessível', { exact: true })).not.toBeVisible();
   } finally {
@@ -161,7 +164,7 @@ test('feed real e bloqueio removem acesso sem restaurar vínculo ao desbloquear'
   await login(page, 'member');
   await page.goto(`/perfil/${fixtures.owner_id}`);
   await page.getByRole('button', { name: 'Seguir', exact: true }).click();
-  await page.goto('/inicio');
+  await page.goto('/atividades');
   await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.screenshot({ path: 'test-results/desktop-feed.png', fullPage: true });
@@ -172,6 +175,7 @@ test('feed real e bloqueio removem acesso sem restaurar vínculo ao desbloquear'
   await page.getByRole('button', { name: 'Bloquear', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Bloquear', exact: true }).click();
   await expect(page).toHaveURL(/\/inicio$/);
+  await page.goto('/atividades');
   await expect(page.getByText('Initial opinion', { exact: true })).not.toBeVisible();
   await page.goto('/configuracoes?aba=bloqueios');
   await page.getByRole('button', { name: 'Desbloquear', exact: true }).click();

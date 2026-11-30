@@ -58,3 +58,29 @@ O frontend consome `GET /api/v1/anime/lists` com `page`, `q`, `status_id`, `sort
 `GET /api/v1/anime/lists/filters` fornece os status reais e os campos ordenáveis. O seletor apresenta somente os campos reconhecidos anunciados pela API: `title`, `status`, `score`, `created_at` e `updated_at`, com `asc`/`desc`. O padrão é `updated_at desc`. A opção de título informa que a API usa o título original; a exibição continua preferindo inglês. Status segue os nomes da API. Nota usa o valor efetivo manual ou calculado; valores nulos ficam ao final nos dois sentidos. Desempate e ordenação são exclusivos do backend.
 
 Busca, status e ordenação compõem a chave de cache e a URL. Alterações cancelam a consulta substituída e retornam à primeira página; limpar busca/status preserva a ordenação e outros parâmetros. `429` respeita `Retry-After` mesmo se o usuário mudar a seleção durante a espera. Os erros `422` de busca e status são associados aos campos. O editor mantém `/anime/lists/statuses` e o PATCH transacional existentes.
+
+## Home, modelos de apresentação e integrações futuras — 29/11/2026
+
+A home usa `GET /anime/lists?sort=score&order=desc` para o total global e a maior nota pessoal; valores nulos ficam ao final conforme contrato existente. Outra consulta com `score_min=10&score_max=10` fornece a quantidade global de notas 10. `GET /me/favorites/catalog` fornece total e primeiras capas acessíveis. Não há contadores fictícios nem consulta adicional por item.
+
+Os tipos incorporam campos existentes de datas, anos, episódios, estúdios, gêneros e notas de catálogo. Coleções com resumo de franquia limitado a identidade, título e imagem omitem os demais metadados. Para enriquecer biblioteca/favoritos, adicionar resumos de ano, episódios, estúdio e gêneros em lote no recurso da coleção. Incluir `title_english` nos destinos dos favoritos permite manter a mesma preferência de título da biblioteca. Não ampliar o frontend com N+1.
+
+### Tier manual opcional
+
+Proposta para o chat de backend: campo `tier` anulável na entrada da franquia e temporada, independente de `score` e `score_manual`. Definir e documentar o conjunto permitido (proposta inicial S/A/B/C/D/E/F), retorno nas leituras e escrita no PATCH transacional existente. Omitir preserva; `null` limpa. Mudanças de tier não criam versão de review sem alteração de texto. Manter audiências, conflito de review quando aplicável e validação 422.
+
+Visualização/exportação de TierList será uma entrega própria após o contrato existir. Não há seletor, classificação automática pela nota ou exportação simulada na interface atual.
+
+### Personagens e favoritos pessoais
+
+`GET /character` já permite filtrar por franquia/anime e paginar nomes. A aba Personagens só consulta quando aberta e usa iniciais quando não houver imagem. O recurso atual não fornece imagem nem operações de favorito pessoal.
+
+Solicitar `image: string | null`, estado `viewer_favorited` e operações autenticadas idempotentes para favoritar/remover personagem, além de coleção paginada do próprio usuário com total e destinos acessíveis. Os caminhos e schemas finais devem ser definidos no OpenAPI do backend antes da integração. O contador `favourites` do provider não representa o favorito do visitante.
+
+A home não apresenta personagens favoritos enquanto esse contrato estiver ausente. Não copiar imagens ou dados fictícios dos HTMLs de referência para a aplicação.
+
+### Resultado da regressão de relacionamento
+
+Revalidado em 29/11/2026 contra o backend deste checkout: a suíte completa teve 27 aprovações e uma falha. O cenário `contrato do perfil confirma o follow gravado` continua recebendo `followers_count=1` e `viewer_follows=false`. Solicitação/aceite/recusa/cancelamento, remoção de seguidor, amigos próximos e revogação de leitura passaram nos cenários existentes. A asserção do contrato continua ativa; o frontend não fabrica esse estado.
+
+A suíte mantém API real e banco SQLite descartável nas portas 3099/8099. Esses resultados não cobrem a matriz administrativa positiva nem entrega SMTP, ainda dependentes das fixtures descritas acima.

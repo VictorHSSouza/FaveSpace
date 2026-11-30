@@ -1,6 +1,6 @@
 # FaveSpace Web
 
-Frontend reescrito em Vue 3 e TypeScript, com navegação social, feed de listas seguidas e reviews vinculadas a versões. Usa Vite, Vue Router, TanStack Query, Axios, Tailwind e Lucide. Conteúdo e imagens vêm da API; não há catálogo, login ou contadores simulados na aplicação.
+Frontend em Vue 3 e TypeScript, com home pessoal em `/inicio`, feed social em `/atividades` e biblioteca com modos compacto, diário e avaliações. Usa Vite, Vue Router, TanStack Query, Axios, Tailwind e Lucide. Conteúdo e imagens vêm da API; não há catálogo, login ou contadores simulados na aplicação.
 
 ## Desenvolvimento
 
@@ -40,13 +40,14 @@ Para iniciar apenas o frontend com `npm run dev`, configure `VITE_DEV_API_TARGET
 ## Verificação
 
 ```sh
+npm run format:check
 npm run lint
 npm run typecheck
 npm test
 npm run build
 ```
 
-Os testes verificam HTTP/CSRF, sessão e redirecionamento, PATCH parcial, concorrência de versões, audiências por tipo de perfil, solicitações de follow, amigos próximos diretos, notificações encerradas e preservação de rascunhos. O protótipo e seus testes foram substituídos.
+Os testes verificam HTTP/CSRF, sessão e redirecionamento, PATCH parcial, concorrência de versões, audiências por tipo de perfil, solicitações de follow, amigos próximos diretos, notificações encerradas e preservação de rascunhos. A home usa totais globais e favoritos reais; alternar o modo da biblioteca preserva os resultados e filtros. O protótipo e seus testes foram substituídos.
 
 Para testar com navegador, instale as dependências PHP travadas em `apps/api` e execute em `apps/web`:
 
@@ -133,3 +134,28 @@ Para a VM de homologação com Docker Engine e Compose, consulte [DEPLOYMENT.md]
 Execute `npm ci` e `npm run build`; o resultado fica em `dist`. Configure fallback de rotas para `index.html`. Quando a origem for compartilhada, encaminhe `/api` e `/sanctum` para o Laravel antes do fallback. O proxy do Vite existe apenas em desenvolvimento.
 
 Publicação, aplicação de migrations no banco utilizado e decisões de provider/e-mail são operações separadas. Vídeos, importações administrativas, posts independentes, recomendações algorítmicas, mensagens privadas e tempo real não fazem parte desta versão.
+
+## Refatoração visual — 29/11/2026
+
+O layout segue os HTMLs fornecidos, com verde, sistema tipográfico do navegador, lateral desktop recolhível e gaveta abaixo de 1024 px. A coluna de apoio e a tabela antiga foram removidas. Somente tema, lateral recolhida e modo da biblioteca são persistidos; dados privados continuam em memória.
+
+Tailwind e plugin Vite estão alinhados em `^4.3.5`. Prettier ordena classes com o plugin oficial. Vitest foi atualizado para 5.1.2, compatível com Node 24 e Vite 7, removendo os alertas críticos da antiga cadeia de testes; não foi aplicado `npm audit fix --force`.
+
+```sh
+npm run format
+npm run test:container
+```
+
+O teste de container exige Docker Linux ativo. Compila uma imagem, inicia Nginx sem privilégios em porta local dinâmica, verifica saúde, rotas da SPA, cache de assets e separação de `/api` e `/sanctum`, e remove somente os recursos temporários criados pelo próprio teste. Não conecta nem publica na VM. O CI web executa o mesmo comando.
+
+Ver responsabilidades e padrões em [ARCHITECTURE.md](ARCHITECTURE.md). Os contratos futuros de tiers e personagens estão em [BACKEND-INTEGRATION.md](BACKEND-INTEGRATION.md).
+
+Validação desta entrega:
+
+- Formatação, lint, TypeScript, build e 65 testes unitários aprovados.
+- Playwright com API real em SQLite descartável, portas 3099/8099: 27 cenários aprovados; um reprovado por `viewer_follows=false` após follow persistido. O teste de contrato permanece ativo e a suíte retorna saída 1.
+- Revisão com Cowboy Bebop, Fullmetal Alchemist: Brotherhood e Samurai Champloo do preview existente: oito telas em 320, 390, 768, 1024 e 1440 px, sem rolagem horizontal ou erros de JavaScript. Temas claro/escuro, três modos e capas indisponíveis revisados; dados de desenvolvimento preservados.
+- Build Linux e smoke test de Nginx aprovados em Docker local, com limpeza dos recursos temporários. O teste verifica o proxy com upstream indisponível; não representa publicação nem aceite do backend na VM.
+- `npm audit --omit=dev`: nenhum alerta nas dependências de produção. Restam alertas moderados na cadeia de desenvolvimento; esta entrega não atualiza todas as ferramentas para novas versões principais.
+
+A matriz de fixtures administrativas positivas e entrega de e-mail continua pendente no backend. O PR permanece como rascunho enquanto a regressão do contrato estiver aberta.

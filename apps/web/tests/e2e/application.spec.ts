@@ -29,7 +29,9 @@ test('cookies, CSRF, restauração e encerramento de sessão', async ({ page, co
   expect(csrf).toBe(true);
   expect((await context.cookies()).some((cookie) => cookie.name === 'XSRF-TOKEN')).toBe(true);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Início', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'O que você ama fala por você.', exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Sair da conta', exact: true }).click();
   await expect(page).toHaveURL(/\/entrar$/);
   await page.goto('/minha-lista');
@@ -47,6 +49,7 @@ test('catálogo busca pela URL e lista persiste nota e nova versão', async ({ p
   await page.getByLabel('Review', { exact: true }).fill(text);
   await save(page);
   await page.reload();
+  await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
   await expect(page.getByText(text, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => 'injected' in window)).toBe(false);
   await page.getByRole('link', { name: /Ver review · versão/ }).click();
@@ -73,6 +76,7 @@ test('conflito entre abas preserva rascunho e exige revisão', async ({ page, br
       page.getByText('Dados atualizados. Revise os campos antes de salvar novamente.'),
     ).toBeVisible();
     await save(page);
+    await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
     await expect(page.getByText('Rascunho da primeira aba', { exact: true })).toBeVisible();
   } finally {
     await context.close();
@@ -81,6 +85,7 @@ test('conflito entre abas preserva rascunho e exige revisão', async ({ page, br
 test('audiência privada remove acesso de outra conta', async ({ page, browser }) => {
   await login(page, 'member');
   await page.goto(`/listas/${fixtures.list_id}`);
+  await page.getByRole('tab', { name: 'Avaliação', exact: true }).click();
   await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
   const context = await browser.newContext({ baseURL: browserOrigin });
   try {
@@ -112,11 +117,9 @@ test('temas, navegação e largura responsiva', async ({ page }) => {
     ).toBe(true);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page
-    .getByRole('navigation', { name: 'Principal no celular' })
-    .getByRole('link', { name: 'Início', exact: true })
-    .click();
-  await expect(page.getByRole('heading', { name: 'Início', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Atividades', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Atividades', exact: true })).toBeVisible();
   await expect(page.getByText('Nenhuma atividade por aqui', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'test-results/mobile-feed.png', fullPage: true });
 });
