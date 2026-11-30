@@ -76,7 +76,7 @@ jobs:
           DB_PASSWORD=testing
           ENV
           php artisan key:generate --no-interaction
-      - run: php vendor/bin/phpunit --no-coverage --display-warnings tests/Feature/MigrationSafetyTest.php tests/Feature/SocialReferenceMigrationTest.php tests/Feature/PriorityPostgresTest.php tests/Feature/BackendMigrationTest.php tests/Feature/FollowerPrivacyMigrationTest.php tests/Feature/SearchFilterPostgresTest.php
+      - run: php vendor/bin/phpunit --no-coverage --display-warnings tests/Feature/MigrationSafetyTest.php tests/Feature/SocialReferenceMigrationTest.php tests/Feature/PriorityPostgresTest.php tests/Feature/BackendMigrationTest.php tests/Feature/FollowerPrivacyMigrationTest.php tests/Feature/SearchFilterPostgresTest.php tests/Feature/TierMigrationTest.php tests/Feature/PersonalTierPostgresTest.php tests/Feature/CharacterReviewPostgresTest.php
         env:
           PAO_DISABLE: '1'
           FAVESPACE_TEST_POSTGRES: '1'
@@ -149,7 +149,7 @@ jobs:
           docker compose "${compose_args[@]}" run --rm artisan php artisan migrate --force --no-interaction
           docker compose "${compose_args[@]}" run --rm artisan php artisan db:seed --class=DatabaseSeeder --force --no-interaction
           docker compose "${compose_args[@]}" up -d --no-build --wait php api worker scheduler
-          docker compose "${compose_args[@]}" exec -T php sh -c 'test ! -f .env && test ! -d tests && test ! -d vendor/fakerphp && test ! -f database/seeders/FrontendIntegrationSeeder.php && test ! -w app'
+          docker compose "${compose_args[@]}" exec -T php sh -c 'test ! -f .env && test ! -d tests && test ! -d vendor/fakerphp && test ! -f database/seeders/FrontendIntegrationSeeder.php && test -f database/seeders/CharacterQuoteSeeder.php && test ! -w app'
           docker compose "${compose_args[@]}" exec -T db psql -U postgres -d favespace_staging -Atc "SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = 'favespace_staging'" | grep -qx 'f|f|f'
           python3 tests/docker/smoke.py --base-url http://localhost:18080 --mailpit-url http://localhost:38026
       - name: Diagnose and remove isolated containers

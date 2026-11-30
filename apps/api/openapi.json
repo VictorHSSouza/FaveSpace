@@ -1237,9 +1237,18 @@
                 "status",
                 "score",
                 "created_at",
-                "updated_at"
+                "updated_at",
+                "tier"
               ],
               "default": "updated_at"
+            }
+          },
+          {
+            "name": "tier_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         ],
@@ -1295,7 +1304,7 @@
             }
           }
         },
-        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied."
+        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
       },
       "post": {
         "operationId": "post_api_v1_anime_lists",
@@ -2869,9 +2878,18 @@
                 "status",
                 "score",
                 "created_at",
-                "updated_at"
+                "updated_at",
+                "tier"
               ],
               "default": "updated_at"
+            }
+          },
+          {
+            "name": "tier_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         ],
@@ -2937,7 +2955,7 @@
             }
           }
         },
-        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied."
+        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
       }
     },
     "/api/v1/anime/videos": {
@@ -4925,7 +4943,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at."
       }
     },
     "/api/v1/imports/{importRun}": {
@@ -6177,7 +6195,8 @@
               "type": "string",
               "enum": [
                 "franchise",
-                "anime"
+                "anime",
+                "character"
               ]
             }
           },
@@ -6280,7 +6299,8 @@
               "type": "string",
               "enum": [
                 "franchise",
-                "anime"
+                "anime",
+                "character"
               ]
             }
           },
@@ -6390,7 +6410,8 @@
               "type": "string",
               "enum": [
                 "franchise",
-                "anime"
+                "anime",
+                "character"
               ]
             }
           },
@@ -6503,7 +6524,8 @@
               "type": "string",
               "enum": [
                 "franchise",
-                "anime"
+                "anime",
+                "character"
               ]
             }
           },
@@ -6616,7 +6638,8 @@
               "type": "string",
               "enum": [
                 "franchise",
-                "anime"
+                "anime",
+                "character"
               ]
             }
           },
@@ -6745,7 +6768,8 @@
               "type": "string",
               "enum": [
                 "franchise",
-                "anime"
+                "anime",
+                "character"
               ]
             }
           },
@@ -8348,6 +8372,7 @@
               "enum": [
                 "franchise_review",
                 "anime_review",
+                "character_review",
                 "comment"
               ]
             },
@@ -10306,9 +10331,18 @@
                 "score",
                 "progress",
                 "created_at",
-                "updated_at"
+                "updated_at",
+                "tier"
               ],
               "default": "updated_at"
+            }
+          },
+          {
+            "name": "tier_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         ],
@@ -10364,7 +10398,7 @@
             }
           }
         },
-        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior."
+        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
       }
     },
     "/api/v1/anime/users/{user}/lists/seasons": {
@@ -10510,9 +10544,18 @@
                 "score",
                 "progress",
                 "created_at",
-                "updated_at"
+                "updated_at",
+                "tier"
               ],
               "default": "updated_at"
+            }
+          },
+          {
+            "name": "tier_id",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
             }
           }
         ],
@@ -10568,7 +10611,7 @@
             }
           }
         },
-        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior."
+        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
       }
     },
     "/api/v1/anime/filters": {
@@ -11093,6 +11136,1628 @@
         },
         "description": "Paginated local options linked to non-adult anime from the active provider. Adult tags and unlinked options are omitted. Ordered by name and ID ascending. q consumes the shared search limit. Return IDs to use in the corresponding array filters."
       }
+    },
+    "/api/v1/me/tier-settings/{category}": {
+      "get": {
+        "operationId": "get_api_v1_me_tier_settings_category",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "GET /api/v1/me/tier-settings/{category}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "anime",
+                "character"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Scale revision changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers."
+      },
+      "put": {
+        "operationId": "put_api_v1_me_tier_settings_category",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "PUT /api/v1/me/tier-settings/{category}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "anime",
+                "character"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Scale revision changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TierSettingsInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/tier-settings/{category}/items/{entry}/position": {
+      "patch": {
+        "operationId": "patch_api_v1_me_tier_settings_category_items_entry_position",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "PATCH /api/v1/me/tier-settings/{category}/items/{entry}/position",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "anime",
+                "character"
+              ]
+            }
+          },
+          {
+            "name": "entry",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Scale revision changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TierPositionInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/character/lists": {
+      "get": {
+        "operationId": "get_api_v1_character_lists",
+        "tags": [
+          "Character library"
+        ],
+        "summary": "GET /api/v1/character/lists",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tier_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "score_min",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "score_max",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "franchise_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Review version changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Character score, tier and review are optional. Review text is written through the entry form; null/blank does not delete a review. expected_review_id is required when review is supplied. Text changes create versions; note/tier/audience-only changes do not. Deleting current version does not choose a historical version."
+      },
+      "post": {
+        "operationId": "post_api_v1_character_lists",
+        "tags": [
+          "Character library"
+        ],
+        "summary": "POST /api/v1/character/lists",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Review version changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Character score, tier and review are optional. Review text is written through the entry form; null/blank does not delete a review. expected_review_id is required when review is supplied. Text changes create versions; note/tier/audience-only changes do not. Deleting current version does not choose a historical version.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterListInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/character/users/{user}/lists": {
+      "get": {
+        "operationId": "get_api_v1_character_users_user_lists",
+        "tags": [
+          "Character library"
+        ],
+        "summary": "GET /api/v1/character/users/{user}/lists",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tier_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "score_min",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "score_max",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "franchise_id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "visibility",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Review version changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Character score, tier and review are optional. Review text is written through the entry form; null/blank does not delete a review. expected_review_id is required when review is supplied. Text changes create versions; note/tier/audience-only changes do not. Deleting current version does not choose a historical version."
+      }
+    },
+    "/api/v1/character/lists/{characterList}": {
+      "patch": {
+        "operationId": "patch_api_v1_character_lists_characterList",
+        "tags": [
+          "Character library"
+        ],
+        "summary": "PATCH /api/v1/character/lists/{characterList}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "characterList",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Review version changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Character score, tier and review are optional. Review text is written through the entry form; null/blank does not delete a review. expected_review_id is required when review is supplied. Text changes create versions; note/tier/audience-only changes do not. Deleting current version does not choose a historical version.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterListInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_api_v1_character_lists_characterList",
+        "tags": [
+          "Character library"
+        ],
+        "summary": "DELETE /api/v1/character/lists/{characterList}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "characterList",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Review version changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Character score, tier and review are optional. Review text is written through the entry form; null/blank does not delete a review. expected_review_id is required when review is supplied. Text changes create versions; note/tier/audience-only changes do not. Deleting current version does not choose a historical version."
+      }
+    },
+    "/api/v1/character/lists/{characterList}/history/reviews": {
+      "get": {
+        "operationId": "get_api_v1_character_lists_characterList_history_reviews",
+        "tags": [
+          "Character library"
+        ],
+        "summary": "GET /api/v1/character/lists/{characterList}/history/reviews",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "characterList",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Review version changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Character score, tier and review are optional. Review text is written through the entry form; null/blank does not delete a review. expected_review_id is required when review is supplied. Text changes create versions; note/tier/audience-only changes do not. Deleting current version does not choose a historical version."
+      }
+    },
+    "/api/v1/character/lists/{characterList}/reviews/{review}": {
+      "patch": {
+        "operationId": "patch_api_v1_character_lists_characterList_reviews_review",
+        "tags": [
+          "Character library"
+        ],
+        "summary": "PATCH /api/v1/character/lists/{characterList}/reviews/{review}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "characterList",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "review",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Review version changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Character score, tier and review are optional. Review text is written through the entry form; null/blank does not delete a review. expected_review_id is required when review is supplied. Text changes create versions; note/tier/audience-only changes do not. Deleting current version does not choose a historical version.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewVisibility"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_api_v1_character_lists_characterList_reviews_review",
+        "tags": [
+          "Character library"
+        ],
+        "summary": "DELETE /api/v1/character/lists/{characterList}/reviews/{review}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "characterList",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "review",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Review version changed; reload before saving.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Character score, tier and review are optional. Review text is written through the entry form; null/blank does not delete a review. expected_review_id is required when review is supplied. Text changes create versions; note/tier/audience-only changes do not. Deleting current version does not choose a historical version."
+      }
+    },
+    "/api/v1/character/{character}/quotes": {
+      "get": {
+        "operationId": "get_api_v1_character_character_quotes",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "GET /api/v1/character/{character}/quotes",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "character",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder."
+      }
+    },
+    "/api/v1/moderation/character-quotes": {
+      "get": {
+        "operationId": "get_api_v1_moderation_character_quotes",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "GET /api/v1/moderation/character-quotes",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder."
+      },
+      "post": {
+        "operationId": "post_api_v1_moderation_character_quotes",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "POST /api/v1/moderation/character-quotes",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterQuoteInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/character-quotes/{quote}": {
+      "patch": {
+        "operationId": "patch_api_v1_moderation_character_quotes_quote",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "PATCH /api/v1/moderation/character-quotes/{quote}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quote",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CharacterQuoteInput"
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_api_v1_moderation_character_quotes_quote",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "DELETE /api/v1/moderation/character-quotes/{quote}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "quote",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder."
+      }
     }
   },
   "components": {
@@ -11521,6 +13186,18 @@
             "type": "integer",
             "nullable": true,
             "description": "Required whenever review is submitted on PATCH/legacy PUT, including null/empty text. Use null if no current version; stale IDs return 409."
+          },
+          "tier_mode": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "manual"
+            ]
+          },
+          "tier_id": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1
           }
         }
       },
@@ -11817,7 +13494,8 @@
             "enum": [
               "franchise_review",
               "anime_review",
-              "comment"
+              "comment",
+              "character_review"
             ]
           },
           "saved_at": {
@@ -11925,7 +13603,8 @@
             "enum": [
               "franchise_review",
               "anime_review",
-              "review_comment"
+              "review_comment",
+              "character_review"
             ]
           },
           "target_id": {
@@ -11938,7 +13617,8 @@
             "enum": [
               "franchise_review",
               "anime_review",
-              "review_comment"
+              "review_comment",
+              "character_review"
             ]
           },
           "original_target_id": {
@@ -12341,6 +14021,12 @@
                 "items": {
                   "$ref": "#/components/schemas/FilterChoice"
                 }
+              },
+              "library_sorts": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FilterChoice"
+                }
               }
             }
           }
@@ -12438,6 +14124,131 @@
                 "type": "integer"
               }
             }
+          }
+        }
+      },
+      "CharacterListInput": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "score": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 10,
+            "multipleOf": 0.1
+          },
+          "review": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "expected_review_id": {
+            "type": "integer",
+            "nullable": true
+          },
+          "visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "review_visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "history_visibility": {
+            "$ref": "#/components/schemas/Visibility"
+          },
+          "tier_mode": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "manual"
+            ]
+          },
+          "tier_id": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1
+          }
+        }
+      },
+      "TierSettingsInput": {
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "tiers"
+        ],
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "tiers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "minimum_score"
+              ],
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                "minimum_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "multipleOf": 0.1
+                }
+              }
+            }
+          }
+        }
+      },
+      "TierPositionInput": {
+        "type": "object",
+        "required": [
+          "expected_revision",
+          "before_id"
+        ],
+        "properties": {
+          "expected_revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "before_id": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1
+          }
+        }
+      },
+      "CharacterQuoteInput": {
+        "type": "object",
+        "properties": {
+          "character_id": {
+            "type": "integer"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 20,
+            "default": "pt-BR"
+          },
+          "is_spoiler": {
+            "type": "boolean",
+            "default": false
           }
         }
       }

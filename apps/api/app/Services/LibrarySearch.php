@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 class LibrarySearch
 {
-    public const LIST_SORTS = ['title', 'status', 'score', 'created_at', 'updated_at'];
+    public const LIST_SORTS = ['tier', 'title', 'status', 'score', 'created_at', 'updated_at'];
 
-    public const SEASON_SORTS = ['title', 'status', 'score', 'progress', 'created_at', 'updated_at'];
+    public const SEASON_SORTS = ['tier', 'title', 'status', 'score', 'progress', 'created_at', 'updated_at'];
 
     public static function lists(User $viewer, int $ownerId, array $filters): Builder
     {
@@ -28,6 +28,16 @@ class LibrarySearch
         $score = 'COALESCE(franchise_lists.score, (SELECT ROUND(CAST(AVG(anime_lists.score) AS NUMERIC), 1) FROM anime_lists WHERE anime_lists.franchise_list_id = franchise_lists.id))';
         self::status($query, 'franchise_lists', $filters);
         QueryFilters::range($query, $score, $filters, 'score');
+
+        $query->with('tier');
+        if (isset($filters['tier_id'])) {
+            $query->where($query->qualifyColumn('tier_id'), $filters['tier_id']);
+        }
+        if (($filters['sort'] ?? null) === 'tier') {
+            TierService::sort($query, $query->getModel()->getTable(), $filters);
+
+            return $query;
+        }
 
         return QueryFilters::order($query, [
             'title' => '(SELECT franchises.title FROM franchises WHERE franchises.id = franchise_lists.franchise_id)',
@@ -55,6 +65,16 @@ class LibrarySearch
         }
         self::status($query, 'anime_lists', $filters);
         QueryFilters::range($query, 'anime_lists.score', $filters, 'score');
+
+        $query->with('tier');
+        if (isset($filters['tier_id'])) {
+            $query->where($query->qualifyColumn('tier_id'), $filters['tier_id']);
+        }
+        if (($filters['sort'] ?? null) === 'tier') {
+            TierService::sort($query, $query->getModel()->getTable(), $filters);
+
+            return $query;
+        }
 
         return QueryFilters::order($query, [
             'title' => '(SELECT animes.title FROM animes WHERE animes.id = anime_lists.anime_id)',

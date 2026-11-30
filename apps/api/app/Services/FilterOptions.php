@@ -46,6 +46,7 @@ class FilterOptions
             'blood_types' => self::values($characters, 'characters.blood_type'),
             'roles' => self::values($roles, 'anime_character.role'),
             'sorts' => self::sorts(CatalogSearch::CHARACTER_SORTS),
+            'library_sorts' => self::sorts(['name', 'score', 'tier', 'created_at', 'updated_at']),
         ];
     }
 

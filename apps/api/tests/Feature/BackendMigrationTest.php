@@ -76,6 +76,9 @@ class BackendMigrationTest extends TestCase
             $this->assertDatabaseHas('review_interactions', ['id' => $interaction, 'franchise_list_review_id' => $old]);
             $this->assertDatabaseHas('users', ['id' => $ownerId, 'visibility' => 'public']);
             (require database_path('migrations/2026_11_16_114125_separate_profile_privacy_and_add_follower_audiences.php'))->up();
+            foreach (glob(database_path('migrations/2026_11_30_*.php')) as $latest) {
+                (require $latest)->up();
+            }
             $this->seed(RolesAndPermissionsSeeder::class);
             config(['services.anime.provider' => 'jikan']);
             $viewer = User::factory()->create();

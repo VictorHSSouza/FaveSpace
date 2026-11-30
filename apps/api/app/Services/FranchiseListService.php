@@ -32,6 +32,8 @@ class FranchiseListService
                 $this->markSeasonsCompleted($list);
             }
 
+            TierService::sync($list, $data);
+
             return $this->loadForOwner($list);
         });
     }
@@ -61,6 +63,8 @@ class FranchiseListService
                 $this->markSeasonsCompleted($list);
             }
 
+            TierService::sync($list, $data);
+
             return $this->loadForOwner($list);
         });
     }
@@ -85,10 +89,12 @@ class FranchiseListService
             if (isset($data['score'])) {
                 $season->recordScoreHistory((float) $data['score'], $previousScore !== null ? (float) $previousScore : null);
             }
+            TierService::sync($season, $data);
+            TierService::sync($list);
             $list->touch();
 
             return $season->fresh()->load([
-                'anime', 'status', 'reviewPublication',
+                'tier', 'anime', 'status', 'reviewPublication',
                 'reviews' => fn ($reviews) => $reviews->current()->visibleTo($list->user)->withInteractionCounts($list->user)->withSavedState($list->user),
                 'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             ]);
@@ -100,7 +106,7 @@ class FranchiseListService
         $viewer = $list->user;
 
         return $list->fresh()->load([
-            'franchise.representative.images', 'status', 'reviewPublication', 'seasons.reviewPublication',
+            'tier', 'seasons.tier', 'franchise.representative.images', 'status', 'reviewPublication', 'seasons.reviewPublication',
             'reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             'seasons.anime', 'seasons.status',

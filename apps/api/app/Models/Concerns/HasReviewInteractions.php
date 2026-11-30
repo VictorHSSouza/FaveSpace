@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\Models\CharacterListReview;
 use App\Models\ContentReport;
 use App\Models\FranchiseListReview;
 use App\Models\ReviewComment;
@@ -18,7 +19,7 @@ trait HasReviewInteractions
 {
     public function reviewReferenceColumn(): string
     {
-        return $this instanceof FranchiseListReview ? 'franchise_list_review_id' : 'anime_list_review_id';
+        return $this instanceof CharacterListReview ? 'character_list_review_id' : ($this instanceof FranchiseListReview ? 'franchise_list_review_id' : 'anime_list_review_id');
     }
 
     public function comments(): HasMany
@@ -56,16 +57,16 @@ trait HasReviewInteractions
     {
         static::creating(function ($review): void {
             $franchise = $review instanceof FranchiseListReview;
-            $parent = $franchise ? $review->franchiseList : $review->animeList;
+            $parent = $review instanceof CharacterListReview ? $review->characterList : ($franchise ? $review->franchiseList : $review->animeList);
             $publication = $parent->reviewPublication()->lockForUpdate()->firstOrFail();
             $review->review_publication_id = $publication->id;
             $review->version_number = 1 + (int) $review->newQuery()->where('review_publication_id', $publication->id)->max('version_number');
             if (! array_key_exists('visibility', $review->getAttributes())) {
-                $review->visibility = $franchise ? $parent->visibility : $parent->franchiseList->visibility;
+                $review->visibility = ($franchise || $review instanceof CharacterListReview) ? $parent->visibility : $parent->franchiseList->visibility;
             }
         });
         static::created(function ($review): void {
-            $column = $review instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id';
+            $column = $review instanceof CharacterListReview ? 'current_character_review_id' : ($review instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id');
             ReviewPublication::whereKey($review->review_publication_id)->update([$column => $review->id]);
         });
     }
@@ -77,37 +78,39 @@ trait HasReviewInteractions
 
     public function scopeCurrent(Builder $query): Builder
     {
-        $column = $this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id';
+        $column = $this instanceof CharacterListReview ? 'current_character_review_id' : ($this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id');
 
         return $query->whereHas('publication', fn ($publication) => $publication->whereColumn($column, $this->getTable().'.id'));
     }
 
     public function scopeWithVersionState(Builder $query): Builder
     {
-        $column = $this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id';
+        $column = $this instanceof CharacterListReview ? 'current_character_review_id' : ($this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id');
 
         return $query->withExists(['publication as is_current' => fn ($publication) => $publication->whereColumn($column, $this->getTable().'.id')]);
     }
 
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
-        if (! $viewer->can('anime.view')) {
+        if (! $viewer->can($this instanceof CharacterListReview ? 'character.view' : 'anime.view')) {
             return $query->whereRaw('1 = 0');
         }
         $table = $this->getTable();
-        $relation = $this instanceof FranchiseListReview ? 'franchiseList' : 'animeList.franchiseList';
-        $current = $this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id';
+        $relation = $this instanceof CharacterListReview ? 'characterList' : ($this instanceof FranchiseListReview ? 'franchiseList' : 'animeList.franchiseList');
+        $current = $this instanceof CharacterListReview ? 'current_character_review_id' : ($this instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id');
 
-        return $query->whereNull($table.'.hidden_at')->whereHas($relation, function (Builder $lists) use ($viewer, $table, $current): void {
+        $owner = $this instanceof CharacterListReview ? 'character_lists.user_id' : 'franchise_lists.user_id';
+
+        return $query->whereNull($table.'.hidden_at')->whereHas($relation, function (Builder $lists) use ($viewer, $table, $current, $owner): void {
             $lists->visibleTo($viewer);
-            AudienceAccess::constrain($lists, $viewer, $table.'.visibility', 'franchise_lists.user_id');
-            $lists->whereExists(function ($publication) use ($viewer, $table, $current): void {
+            AudienceAccess::constrain($lists, $viewer, $table.'.visibility', $owner);
+            $lists->whereExists(function ($publication) use ($viewer, $table, $current, $owner): void {
                 $publication->selectRaw('1')->from('review_publications')->whereColumn('review_publications.id', $table.'.review_publication_id')
-                    ->where(function ($access) use ($viewer, $table, $current): void {
-                        $access->whereColumn('review_publications.'.$current, $table.'.id')->orWhere(function ($history) use ($viewer): void {
+                    ->where(function ($access) use ($viewer, $table, $current, $owner): void {
+                        $access->whereColumn('review_publications.'.$current, $table.'.id')->orWhere(function ($history) use ($viewer, $owner): void {
                             // Reuse the Eloquent audience predicate while retaining the correlated owner.
                             $predicate = ReviewPublication::query();
-                            AudienceAccess::constrain($predicate, $viewer, 'review_publications.history_visibility', 'franchise_lists.user_id');
+                            AudienceAccess::constrain($predicate, $viewer, 'review_publications.history_visibility', $owner);
                             $history->addNestedWhereQuery($predicate->getQuery());
                         });
                     });

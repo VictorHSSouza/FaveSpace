@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ContentReport extends Model
 {
-    protected $fillable = ['user_id', 'reason', 'status', 'original_target_type', 'original_target_id', 'franchise_list_review_id', 'anime_list_review_id', 'review_comment_id'];
+    protected $fillable = ['user_id', 'reason', 'status', 'original_target_type', 'original_target_id', 'franchise_list_review_id', 'anime_list_review_id', 'character_list_review_id', 'review_comment_id'];
 
     protected $appends = ['target_type', 'target_id', 'target'];
 
@@ -19,6 +19,11 @@ class ContentReport extends Model
     public function franchiseListReview(): BelongsTo
     {
         return $this->belongsTo(FranchiseListReview::class);
+    }
+
+    public function characterListReview(): BelongsTo
+    {
+        return $this->belongsTo(CharacterListReview::class);
     }
 
     public function animeListReview(): BelongsTo
@@ -46,6 +51,7 @@ class ContentReport extends Model
         return match (true) {
             $this->franchise_list_review_id !== null => $this->franchiseListReview,
             $this->anime_list_review_id !== null => $this->animeListReview,
+            $this->character_list_review_id !== null => $this->characterListReview,
             $this->review_comment_id !== null => $this->reviewComment,
             default => null,
         };

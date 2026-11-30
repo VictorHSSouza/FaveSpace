@@ -17,7 +17,7 @@ COPY app ./app
 COPY bootstrap ./bootstrap
 COPY config ./config
 COPY database/migrations ./database/migrations
-COPY database/seeders/DatabaseSeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/AnimeListStatusSeeder.php database/seeders/AnimeVideoLookupsSeeder.php ./database/seeders/
+COPY database/seeders/DatabaseSeeder.php database/seeders/RolesAndPermissionsSeeder.php database/seeders/AnimeListStatusSeeder.php database/seeders/AnimeVideoLookupsSeeder.php database/seeders/CharacterQuoteSeeder.php ./database/seeders/
 COPY resources ./resources
 COPY routes ./routes
 COPY public ./public

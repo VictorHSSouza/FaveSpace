@@ -108,6 +108,9 @@ class FollowerPrivacyMigrationTest extends TestCase
             foreach ([3, 5, 6, 7] as $id) {
                 User::findOrFail($id)->assignRole('user');
             }
+            foreach (glob(database_path('migrations/2026_11_30_*.php')) as $latest) {
+                (require $latest)->up();
+            }
             $this->actingAs(User::findOrFail(5), 'sanctum')->getJson("/api/v1/reviews/franchise/{$review}")->assertOk();
             $this->actingAs(User::findOrFail(7), 'sanctum')->getJson("/api/v1/reviews/franchise/{$review}")->assertNotFound();
             $invalid = [

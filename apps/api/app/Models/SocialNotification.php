@@ -20,6 +20,11 @@ class SocialNotification extends DatabaseNotification
         return $this->belongsTo(FranchiseListReview::class);
     }
 
+    public function characterListReview(): BelongsTo
+    {
+        return $this->belongsTo(CharacterListReview::class);
+    }
+
     public function animeListReview(): BelongsTo
     {
         return $this->belongsTo(AnimeListReview::class);
@@ -43,6 +48,7 @@ class SocialNotification extends DatabaseNotification
                     $reviews->whereIn('social_kind', ['review_like', 'review_share'])
                         ->where(fn (Builder $targets) => $targets
                             ->whereHas('franchiseListReview', fn ($target) => $target->visibleTo($viewer))
+                            ->orWhereHas('characterListReview', fn ($target) => $target->visibleTo($viewer))
                             ->orWhereHas('animeListReview', fn ($target) => $target->visibleTo($viewer)));
                 })->orWhere(fn (Builder $comments) => $comments->where('social_kind', 'review_comment')
                     ->whereHas('reviewComment', fn ($comment) => $comment->visibleTo($viewer)))

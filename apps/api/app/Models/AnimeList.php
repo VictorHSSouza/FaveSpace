@@ -39,6 +39,11 @@ class AnimeList extends Model
         return $this->belongsTo(Anime::class);
     }
 
+    public function tier(): BelongsTo
+    {
+        return $this->belongsTo(PersonalTier::class);
+    }
+
     public function status(): BelongsTo
     {
         return $this->belongsTo(AnimeListStatus::class, 'status_id');
