@@ -175,7 +175,7 @@ describe('library filters and sorting', () => {
     });
     expect(
       wrapper.findAll('.library-row').map((row) => row.find('a[aria-label]').attributes('href')),
-    ).toEqual(['/listas/2', '/listas/1']);
+    ).toEqual(['/franquias/2', '/franquias/1']);
     expect(wrapper.text()).not.toContain('Nenhuma obra encontrada');
     expect(wrapper.text()).toContain('60 obras');
     expect(wrapper.find('nav[aria-label="Paginação"]').text()).toContain('2 de 3');

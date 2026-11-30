@@ -42,6 +42,7 @@ it('uses global totals and highest personal score, excludes inaccessible favorit
                 {
                   id: 6,
                   score: 9.5,
+                  franchise_id: 7,
                   franchise: {
                     id: 7,
                     title: 'Original',
@@ -66,12 +67,12 @@ it('uses global totals and highest personal score, excludes inaccessible favorit
   expect(wrapper.text()).toContain('31');
   expect(
     wrapper.find('a[aria-label="Sua maior nota: Highest personal score"]').attributes('href'),
-  ).toBe('/listas/6');
+  ).toBe('/franquias/7');
   expect(wrapper.text()).toContain('9,5');
   expect(wrapper.text()).not.toContain('6,2');
   expect(wrapper.findAll('.work-card')).toHaveLength(1);
   expect(wrapper.get('blockquote').text()).toBe('Uma citação da API');
-  expect(wrapper.get('figure a').attributes('href')).toBe('/personagens/3');
+  expect(wrapper.get('figure figcaption').text()).toContain('Um personagem');
   expect(get).toHaveBeenCalledTimes(5);
   expect(
     get.mock.calls

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { canWrite } from '../auth/session';
 import { useCatalogFavorite } from './useCatalogFavorite';
 import { useCatalogDetailQuery } from './queries';
@@ -9,7 +9,6 @@ import { useOwnListQuery } from '../lists/queries';
 import { workView } from './presentation';
 import type { Franchise } from './types';
 import AppButton from '../../components/ui/AppButton.vue';
-import ButtonLink from '../../components/ui/ButtonLink.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.vue';
@@ -19,40 +18,27 @@ import PersonalExperience from '../../components/work/PersonalExperience.vue';
 import ReviewExcerpt from '../../components/work/ReviewExcerpt.vue';
 import WorkContent from './WorkContent.vue';
 import ListEditor from '../lists/ListEditor.vue';
-const route = useRoute(),
-  router = useRouter(),
-  id = Number(route.params.id),
-  isAnime = route.path.startsWith('/animes/');
-const detail = useCatalogDetailQuery(isAnime, id);
-const franchiseId = computed(() =>
-  detail.data.value
-    ? 'franchise_id' in detail.data.value
-      ? detail.data.value.franchise_id
-      : id
-    : undefined,
-);
+const id = Number(useRoute().params.id);
+const detail = useCatalogDetailQuery(false, id);
+const franchiseId = computed(() => (detail.data.value ? id : undefined));
 const own = useOwnListQuery(franchiseId);
-const personal = computed(() =>
-  isAnime ? own.data.value?.seasons?.find((item) => item.anime_id === id) : own.data.value,
-);
+const personal = own.data;
 const work = computed(() =>
-  detail.data.value ? workView(detail.data.value, isAnime ? 'anime' : 'franchise') : undefined,
+  detail.data.value ? workView(detail.data.value, 'franchise') : undefined,
 );
 const seasons = computed(() => (detail.data.value as Franchise | undefined)?.seasons);
 const total = computed(() =>
-  isAnime
-    ? (detail.data.value?.episodes ?? undefined)
-    : own.data.value
-      ? libraryRows([own.data.value])[0]?.total
-      : undefined,
+  personal.value ? libraryRows([personal.value])[0]?.total : undefined,
 );
 const editing = ref(false);
-const { busy, error, favorite } = useCatalogFavorite(isAnime, id, detail);
+const { busy, error, favorite } = useCatalogFavorite(false, id, detail);
 const review = computed(() => personal.value?.reviews?.find((item) => item.is_current));
 </script>
 <template>
   <nav aria-label="Caminho" class="mb-10 text-sm text-muted">
-    <RouterLink to="/explorar" class="transition-colors hover:text-accent">← Explorar</RouterLink>
+    <RouterLink to="/minha-lista" class="transition-colors hover:text-accent"
+      >← Minha lista</RouterLink
+    >
   </nav>
   <AsyncState
     :loading="detail.isPending.value"
@@ -73,9 +59,6 @@ const review = computed(() => personal.value?.reviews?.find((item) => item.is_cu
             · {{ detail.data.value.favorites_count }}</span
           ></AppButton
         >
-        <ButtonLink v-if="isAnime" :to="`/franquias/${franchiseId}`" variant="ghost"
-          >Ver franquia</ButtonLink
-        >
       </WorkHeader>
       <FieldErrors :error="error" />
       <StatusMessage v-if="own.error.value" class="mt-5"
@@ -91,14 +74,10 @@ const review = computed(() => personal.value?.reviews?.find((item) => item.is_cu
           :status="personal.status?.status"
           :progress="personal.progress"
           :total="total"
-          ><ButtonLink v-if="own.data.value" :to="`/listas/${own.data.value.id}`" variant="ghost"
-            >Ver minha lista</ButtonLink
-          ></PersonalExperience
-        >
+        ></PersonalExperience>
       </div>
       <WorkContent :work="work" :seasons="seasons"
-        ><template #review
-          ><ReviewExcerpt :review="review" :kind="isAnime ? 'anime' : 'franchise'" /></template
+        ><template #review><ReviewExcerpt :review="review" hide-link /></template
       ></WorkContent>
       <ConfirmDialog
         v-if="editing"
@@ -107,15 +86,9 @@ const review = computed(() => personal.value?.reviews?.find((item) => item.is_cu
       >
         <ListEditor
           :entry="own.data.value || undefined"
-          :season="isAnime && personal && 'anime_id' in personal ? personal : undefined"
           :franchise-id="franchiseId"
           @cancel="editing = false"
-          @saved="
-            (entry) => {
-              editing = false;
-              router.push(`/listas/${own.data.value?.id || entry.id}`);
-            }
-          "
+          @saved="editing = false"
         />
       </ConfirmDialog>
     </template>

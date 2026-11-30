@@ -49,6 +49,6 @@ test('overlays do HTML funcionam com mouse, teclado e movimento reduzido', async
     );
   }
   await expect(
-    page.getByText('A seleção global de citações ainda não está disponível.', { exact: true }),
+    page.getByText('Nenhuma citação em português sem spoiler disponível.', { exact: true }),
   ).toBeVisible();
 });

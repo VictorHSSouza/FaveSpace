@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Pencil, MessageSquare, Star } from 'lucide-vue-next';
+import { Pencil, Star } from 'lucide-vue-next';
 import type { libraryRows } from './library';
 import type { LibraryView } from '../../lib/preferences';
 import { workView } from '../catalog/presentation';
@@ -31,7 +31,7 @@ const coverSizes = {
     "
   >
     <RouterLink
-      :to="`/listas/${row.entry.id}`"
+      :to="`/franquias/${row.entry.franchise_id}`"
       :aria-label="`Ver lista de ${work.title}`"
       class="grid items-center gap-x-4 gap-y-3 rounded-lg focus-visible:outline-2 focus-visible:outline-accent"
       :class="
@@ -129,11 +129,5 @@ const coverSizes = {
         ></AppMenu
       >
     </div>
-    <RouterLink
-      v-if="row.currentReview"
-      :to="`/reviews/franchise/${row.currentReview.id}`"
-      class="mb-3 ml-3 inline-flex items-center gap-1.5 text-xs text-muted hover:text-accent"
-      ><MessageSquare class="size-3.5" />Ver review</RouterLink
-    >
   </li>
 </template>

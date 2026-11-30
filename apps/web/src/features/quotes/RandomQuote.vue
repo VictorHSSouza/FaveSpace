@@ -3,7 +3,7 @@ import { useRandomQuote } from './useRandomQuote';
 import QuoteCard from './QuoteCard.vue';
 import AppButton from '../../components/ui/AppButton.vue';
 import FieldErrors from '../../components/ui/FieldErrors.vue';
-const props = defineProps<{ characterId?: number }>();
+const props = defineProps<{ characterId?: number; linkAuthor?: boolean }>();
 const { quote, error, loading, busy, repeated, remaining, draw } = useRandomQuote(
   props.characterId,
 );
@@ -13,7 +13,9 @@ const { quote, error, loading, busy, repeated, remaining, draw } = useRandomQuot
     <QuoteCard
       :quote="quote || undefined"
       :character="quote?.character.name"
-      :character-id="characterId === undefined ? quote?.character.id : undefined"
+      :character-id="
+        linkAuthor !== false && characterId === undefined ? quote?.character.id : undefined
+      "
       :empty-message="
         quote === null ? 'Nenhuma citação em português sem spoiler disponível.' : undefined
       "

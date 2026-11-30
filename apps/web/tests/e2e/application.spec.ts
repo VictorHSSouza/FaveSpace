@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { seedBrowser, type Fixtures } from './setup';
-import { browserOrigin } from './environment';
+import { DatabaseSync } from 'node:sqlite';
+import { browserOrigin, database } from './environment';
 let fixtures: Fixtures;
 async function login(page: Page, role = 'owner') {
   await page.goto('/entrar');
@@ -10,8 +11,13 @@ async function login(page: Page, role = 'owner') {
   await expect(page).toHaveURL(/\/inicio$/);
 }
 async function editor(page: Page) {
-  await page.goto(`/listas/${fixtures.list_id}`);
-  await page.getByRole('button', { name: 'Atualizar lista', exact: true }).click();
+  const response = await page.request.get(`/api/v1/anime/lists/${fixtures.list_id}`, {
+    headers: { Accept: 'application/json', Origin: browserOrigin },
+  });
+  expect(response.ok()).toBe(true);
+  const { data: entry } = await response.json();
+  await page.goto(`/franquias/${entry.franchise_id}`);
+  await page.getByRole('button', { name: 'Editar minha lista', exact: true }).click();
 }
 async function save(page: Page) {
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
@@ -37,12 +43,8 @@ test('cookies, CSRF, restauração e encerramento de sessão', async ({ page, co
   await page.goto('/minha-lista');
   await expect(page).toHaveURL(/\/entrar\?redirect=/);
 });
-test('catálogo busca pela URL e lista persiste nota e nova versão', async ({ page }) => {
+test('franquia persiste nota e resenha', async ({ page }) => {
   await login(page);
-  await page.goto('/explorar');
-  await page.getByRole('searchbox', { name: 'Buscar no catálogo' }).fill('Integration');
-  await expect(page).toHaveURL(/q=Integration/);
-  await expect(page.getByRole('heading', { name: 'Integration anime' })).toBeVisible();
   await editor(page);
   await page.getByLabel('Nota pessoal', { exact: true }).fill('8.5');
   const text = 'Review do navegador. <script>window.injected = true</script>';
@@ -52,8 +54,6 @@ test('catálogo busca pela URL e lista persiste nota e nova versão', async ({ p
   await page.getByRole('tab', { name: 'Minha resenha', exact: true }).click();
   await expect(page.getByText(text, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => 'injected' in window)).toBe(false);
-  await page.getByRole('link', { name: /Ver review · versão/ }).click();
-  await expect(page.getByText('Versão 2 · Atual', { exact: false })).toBeVisible();
 });
 test('conflito entre abas preserva rascunho e exige revisão', async ({ page, browser }) => {
   await login(page);
@@ -82,50 +82,47 @@ test('conflito entre abas preserva rascunho e exige revisão', async ({ page, br
     await context.close();
   }
 });
-test('audiência privada remove acesso de outra conta', async ({ page, browser }) => {
-  await login(page, 'member');
-  await page.goto(`/listas/${fixtures.list_id}`);
-  await page.getByRole('tab', { name: 'Resenha', exact: true }).click();
-  await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
-  const context = await browser.newContext({ baseURL: browserOrigin });
-  try {
-    const owner = await context.newPage();
-    await login(owner);
-    await editor(owner);
-    await owner.getByLabel('Audiência da lista', { exact: true }).selectOption('private');
-    await save(owner);
-    await page.reload();
-    await expect(page.getByText('Initial opinion', { exact: true })).not.toBeVisible();
-    await expect(page.getByRole('alert')).toBeVisible();
-  } finally {
-    await context.close();
-  }
-});
-test('temas, navegação e largura responsiva', async ({ page }) => {
+test('menu móvel distingue páginas suspensas e preserva a navegação ativa', async ({ page }) => {
   await login(page);
-  await page.goto('/configuracoes?aba=aparencia');
-  await page.getByLabel('Tema', { exact: true }).selectOption('dark');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  for (const width of [320, 390, 768, 1440]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.goto('/explorar');
-    await expect(page.getByRole('heading', { name: 'Explorar', exact: true })).toBeVisible();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-  }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.getByRole('button', { name: 'Abrir menu', exact: true }).click();
-  await page.getByRole('dialog').getByRole('link', { name: 'Atividades', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Atividades', exact: true })).toBeVisible();
-  await expect(page.getByText('Nenhuma atividade por aqui', { exact: true })).toBeVisible();
-  await page.screenshot({ path: 'test-results/mobile-feed.png', fullPage: true });
+  await page.getByRole('button', { name: 'Abrir menu' }).click();
+  const menu = page.getByRole('dialog');
+  await expect(menu.locator('[aria-label="Atividades (indisponível)"]')).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  await menu.getByRole('link', { name: 'Minha lista' }).click();
+  await expect(page).toHaveURL(/minha-lista$/);
+  await expect(menu).not.toBeVisible();
+  await page.goto('/atividades');
+  await expect(page.getByText('Página temporariamente indisponível')).toBeVisible();
+  await page.getByRole('link', { name: 'Voltar ao Início' }).click();
+  await expect(page).toHaveURL(/inicio$/);
 });
-test('moderação não é exposta sem permissão', async ({ page }) => {
+
+test('exporta TierList direto da Minha lista', async ({ page }) => {
   await login(page);
-  await page.goto('/moderacao');
-  await expect(page).toHaveURL(/\/inicio$/);
-  await expect(page.getByRole('link', { name: 'Moderação', exact: true })).not.toBeVisible();
+  await page.goto('/minha-lista');
+  const event = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Baixar minha TierList' }).click();
+  expect((await event).suggestedFilename()).toBe('favespace-tierlist-franchise.png');
+  await expect(page).toHaveURL(/minha-lista$/);
+});
+
+test('sorteia citações em português sem spoiler pelo backend', async ({ page }) => {
+  const db = new DatabaseSync(database);
+  try {
+    const insert = db.prepare(
+      'INSERT INTO character_quotes (character_id, text, language, is_spoiler) VALUES (?, ?, ?, ?)',
+    );
+    insert.run(fixtures.character_id, 'Citação em português', 'pt-BR', 0);
+    insert.run(fixtures.character_id, 'Citação com spoiler', 'pt-BR', 1);
+    insert.run(fixtures.character_id, 'English quote', 'en', 0);
+  } finally {
+    db.close();
+  }
+  await login(page);
+  await expect(page.getByText('Citação em português', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Outra citação' }).click();
+  await expect(page.getByText('O sorteio retornou a mesma citação.')).toBeVisible();
 });

@@ -41,7 +41,13 @@ const characters = useCharactersQuery(
         {{ item.label }}
       </button>
     </AppTabs>
-    <div :id="`${uid}-panel`" role="tabpanel" :aria-labelledby="`${uid}-${tab}`" class="py-8">
+    <div
+      :id="`${uid}-panel`"
+      role="tabpanel"
+      :aria-labelledby="`${uid}-${tab}`"
+      class="py-8 motion-safe:animate-[panel-in_180ms_ease-out]"
+      :key="tab"
+    >
       <div v-if="tab === 'overview'" class="flex flex-col gap-8">
         <section>
           <h2 class="mb-4 text-xl font-semibold">Sinopse</h2>
@@ -61,12 +67,12 @@ const characters = useCharactersQuery(
         <section v-if="seasons?.length">
           <h2 class="mb-5 text-xl font-semibold">Temporadas</h2>
           <div class="grid gap-4 sm:grid-cols-2">
-            <RouterLink
+            <article
               v-for="season in seasons"
               :key="season.id"
-              :to="`/animes/${season.id}`"
-              class="flex min-w-0 items-center gap-4 rounded-lg border border-line p-3 hover:bg-subtle"
-              ><CoverImage
+              class="flex min-w-0 items-center gap-4 rounded-lg border border-line bg-subtle p-3"
+            >
+              <CoverImage
                 class="h-20 w-14 shrink-0"
                 :src="season.image || season.images?.[0]?.url"
                 :title="workTitle(season)"
@@ -77,8 +83,8 @@ const characters = useCharactersQuery(
                   class="mt-1 block text-xs font-normal text-muted"
                   >{{ season.episodes }} episódios</span
                 ></span
-              ></RouterLink
-            >
+              >
+            </article>
           </div>
         </section>
       </div>
@@ -96,6 +102,7 @@ const characters = useCharactersQuery(
             v-for="character in characters.data.value?.data"
             :key="character.id"
             :character="character"
+            :linked="false"
           />
         </div>
         <PaginationBar :meta="characters.data.value?.meta" @change="currentPage = $event" />

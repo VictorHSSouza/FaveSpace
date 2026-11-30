@@ -21,28 +21,18 @@ test('campos compartilhados associam erros 422 sem perder o formulário', async 
   await expect(page.getByRole('button', { name: 'Criar conta', exact: true })).toBeEnabled();
 });
 
-test('abas compartilhadas preservam teclado, URL e tema', async ({ page }) => {
+test('controle compartilhado preserva o tema', async ({ page }) => {
   seedBrowser();
   await page.goto('/entrar');
   await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL(/\/inicio$/);
-  await page.goto('/configuracoes?aba=perfil');
-  await page.getByRole('tab', { name: 'Perfil', exact: true }).focus();
-  await page.keyboard.press('ArrowRight');
-  await expect(page).toHaveURL(/aba=aparencia/);
-  await expect(page.getByRole('tab', { name: 'Aparência', exact: true })).toBeFocused();
-  await page.getByLabel('Tema', { exact: true }).selectOption('dark');
+  await page.getByRole('button', { name: 'Tema do sistema' }).click();
+  await page.getByRole('button', { name: 'Tema claro' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('tab', { name: 'Aparência', exact: true }).focus();
-  await page.keyboard.press('End');
-  await expect(page).toHaveURL(/aba=seguranca/);
-  await expect(page.getByLabel('Senha atual', { exact: true })).toBeVisible();
-  await page.keyboard.press('Home');
-  await expect(page).toHaveURL(/aba=perfil/);
-  await expect(page.getByRole('tab', { name: 'Perfil', exact: true })).toBeFocused();
-  expect(await page.evaluate(() => localStorage.getItem('favespace.appearance'))).toBe('dark');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
 
 test('controles mantêm fonte e alvos de toque adequados no celular', async ({ browser }) => {

@@ -5,7 +5,7 @@ for (const width of [320, 1440]) {
     page,
     context,
   }) => {
-    const fixtures = seedBrowser();
+    seedBrowser();
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/entrar');
     await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
@@ -16,6 +16,8 @@ for (const width of [320, 1440]) {
     const row = page.locator('.library-row');
     const details = row.getByRole('link', { name: 'Ver lista de Integration anime', exact: true });
     await expect(row).toHaveCount(1);
+    const destination = (await details.getAttribute('href'))!;
+    expect(destination).toMatch(/^\/franquias\/\d+$/);
     let requests = 0;
     page.on('request', (req) => {
       if (new URL(req.url()).pathname === '/api/v1/anime/lists') requests++;
@@ -36,23 +38,23 @@ for (const width of [320, 1440]) {
     expect(requests).toBe(0);
     await details.focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(new RegExp(`/listas/${fixtures.list_id}$`));
+    await expect(page).toHaveURL(new RegExp(destination + '$'));
     await page.goto('/minha-lista');
     const [tab] = await Promise.all([
       context.waitForEvent('page'),
       details.click({ modifiers: [process.platform === 'darwin' ? 'Meta' : 'Control'] }),
     ]);
-    await expect(tab).toHaveURL(new RegExp(`/listas/${fixtures.list_id}$`));
+    await expect(tab).toHaveURL(new RegExp(destination + '$'));
     await tab.close();
     const [middle] = await Promise.all([
       context.waitForEvent('page'),
       details.click({ button: 'middle' }),
     ]);
-    await expect(middle).toHaveURL(new RegExp(`/listas/${fixtures.list_id}$`));
+    await expect(middle).toHaveURL(new RegExp(destination + '$'));
     await middle.close();
     const bounds = (await details.boundingBox())!;
     await page.mouse.click(bounds.x + bounds.width * 0.7, bounds.y + bounds.height - 5);
-    await expect(page).toHaveURL(new RegExp(`/listas/${fixtures.list_id}$`));
+    await expect(page).toHaveURL(new RegExp(destination + '$'));
     await page.goto('/minha-lista');
     const options = page.getByRole('button', { name: 'Opções de Integration anime', exact: true });
     await options.click();
@@ -74,8 +76,6 @@ for (const width of [320, 1440]) {
     await expect(
       page.getByRole('button', { name: 'Visualização diário', exact: true }),
     ).toHaveAttribute('aria-pressed', 'true');
-    await row.getByRole('link', { name: 'Ver review', exact: true }).click();
-    await expect(page).toHaveURL(/\/reviews\/franchise\/\d+$/);
-    await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
+    await expect(row.getByText('Initial opinion', { exact: true })).toBeVisible();
   });
 }

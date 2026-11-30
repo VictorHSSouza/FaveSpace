@@ -1,12 +1,14 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router';
 import type { Character } from '../catalog/types';
 import CoverImage from '../../components/ui/CoverImage.vue';
 import { score as formatScore } from '../../lib/format';
-defineProps<{ character: Character; score?: number | null; compact?: boolean }>();
+defineProps<{ character: Character; score?: number | null; compact?: boolean; linked?: boolean }>();
 </script>
 <template>
-  <RouterLink
-    :to="`/personagens/${character.id}`"
+  <component
+    :is="linked === false ? 'article' : RouterLink"
+    :to="linked === false ? undefined : `/personagens/${character.id}`"
     class="character-card group min-w-0 overflow-hidden rounded-xl border-2 border-line bg-linear-to-br from-subtle to-selected transition-colors duration-300 hover:border-accent focus-visible:border-accent motion-safe:transition-[transform,border-color,box-shadow] motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lg motion-safe:hover:shadow-accent/10"
     :class="compact ? 'flex items-center gap-4 px-3 py-2' : 'block'"
     ><CoverImage
@@ -21,6 +23,6 @@ defineProps<{ character: Character; score?: number | null; compact?: boolean }>(
     </div>
     <span v-if="score !== undefined" class="shrink-0 pr-2 text-sm font-bold text-accent">{{
       score == null ? 'Sem nota' : `★ ${formatScore(score)}`
-    }}</span></RouterLink
+    }}</span></component
   >
 </template>

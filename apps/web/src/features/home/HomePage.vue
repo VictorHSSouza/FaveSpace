@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, Library } from 'lucide-vue-next';
+import { Library } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import CharacterCard from '../characters/CharacterCard.vue';
 import RandomQuote from '../quotes/RandomQuote.vue';
@@ -29,8 +29,7 @@ const characterCards = computed(() => characters.data.value?.data.slice(0, 4) ??
         outras pessoas.
       </p>
       <div class="mt-8 flex flex-wrap gap-3">
-        <ButtonLink to="/minha-lista" variant="primary">Montar minha biblioteca</ButtonLink
-        ><ButtonLink to="/explorar">Explorar animes</ButtonLink>
+        <ButtonLink to="/minha-lista" variant="primary">Montar minha biblioteca</ButtonLink>
       </div>
       <dl
         class="mt-8 flex flex-wrap gap-x-8 gap-y-4 text-xs text-muted"
@@ -68,9 +67,9 @@ const characterCards = computed(() => characters.data.value?.data.slice(0, 4) ??
     <div class="mx-auto w-full max-w-64 px-4 py-4 lg:max-w-80 xl:max-w-[350px]">
       <RouterLink
         v-if="featured && featuredWork"
-        :to="`/listas/${featured.id}`"
+        :to="`/franquias/${featured.franchise_id}`"
         :aria-label="`Sua maior nota: ${featuredWork.title}`"
-        class="relative block motion-safe:rotate-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:rotate-0"
+        class="relative block motion-safe:rotate-4 motion-safe:transition-transform motion-safe:duration-300 motion-safe:hover:rotate-0 motion-safe:focus-visible:rotate-0"
       >
         <CoverImage
           class="aspect-[2/3] h-auto w-full rounded-2xl border border-line"
@@ -104,9 +103,6 @@ const characterCards = computed(() => characters.data.value?.data.slice(0, 4) ??
       <h2 class="text-xl font-bold tracking-tight lg:text-2xl xl:text-3xl 2xl:text-5xl">
         Animes favoritos
       </h2>
-      <ButtonLink to="/favoritos" variant="ghost"
-        >Ver todos<ArrowRight class="size-4"
-      /></ButtonLink>
     </div>
     <AsyncState
       :loading="favorites.isPending.value"
@@ -114,49 +110,41 @@ const characterCards = computed(() => characters.data.value?.data.slice(0, 4) ??
       :empty="!cards.length"
       empty-title="Seus favoritos ficam aqui"
       @retry="favorites.refetch()"
-      ><template #empty
-        ><p>Favorite obras do catálogo ou listas para encontrá-las neste espaço.</p>
-        <ButtonLink to="/explorar">Explorar catálogo</ButtonLink></template
-      >
+      ><template #empty><p>Seus favoritos de catálogo aparecem neste espaço.</p> </template>
       <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-5">
-        <WorkCard v-for="work in cards" :key="`${work.kind}-${work.id}`" :work="work" /></div
+        <WorkCard
+          v-for="work in cards"
+          :key="`${work.kind}-${work.id}`"
+          :work="work"
+          franchise-only
+        /></div
     ></AsyncState>
   </section>
   <section class="border-t border-line py-8 sm:py-10">
     <div class="mb-10 flex flex-wrap items-center justify-between gap-4">
       <h2 class="text-xl font-bold lg:text-2xl xl:text-3xl 2xl:text-5xl">Personagens favoritos</h2>
-      <ButtonLink to="/personagens?aba=biblioteca" variant="ghost"
-        >Ver mais<ArrowRight class="size-4"
-      /></ButtonLink>
     </div>
     <div class="grid items-stretch gap-4 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]">
       <AsyncState
         :loading="characters.isPending.value"
         :error="characters.error.value"
         :empty="!characterCards.length"
-        empty-title="Sua biblioteca de personagens começa aqui"
+        empty-title="Nenhum personagem na sua biblioteca"
         @retry="characters.refetch()"
-        ><template #empty
-          ><p>Adicione personagens para reunir suas notas e resenhas.</p>
-          <ButtonLink to="/personagens">Explorar personagens</ButtonLink></template
+        ><template #empty><p>Suas notas e resenhas de personagens aparecem aqui.</p> </template>
+        <div
+          class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,250px),1fr))] content-start gap-4"
         >
-        <div class="grid content-start gap-4 xl:grid-cols-2">
           <CharacterCard
             v-for="entry in characterCards"
             :key="entry.id"
             :character="entry.character"
             :score="entry.score"
+            :linked="false"
             compact
           /></div
       ></AsyncState>
-      <RandomQuote />
+      <RandomQuote :link-author="false" />
     </div>
-  </section>
-  <section class="flex flex-wrap items-center justify-between gap-5 border-t border-line py-8">
-    <div>
-      <h2 class="text-xl font-semibold">O que seus amigos estão assistindo?</h2>
-      <p class="mt-2 text-sm text-muted">Acompanhe notas e reviews nas atividades.</p>
-    </div>
-    <ButtonLink to="/atividades">Ver atividades<ArrowRight class="size-4" /></ButtonLink>
   </section>
 </template>

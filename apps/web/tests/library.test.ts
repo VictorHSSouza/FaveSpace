@@ -91,7 +91,7 @@ describe('shared work presentation', () => {
         props: { row, mode },
         global: { stubs: { RouterLink: { props: ['to'], template: '<a :href="to"><slot/></a>' } } },
       });
-      expect(wrapper.find('a').attributes('href')).toBe('/listas/12');
+      expect(wrapper.find('a').attributes('href')).toBe('/franquias/3');
       expect(wrapper.text()).toContain('Sem nota');
       expect(wrapper.text()).toContain('Assistindo');
       expect(wrapper.text()).not.toContain('Historical private text');

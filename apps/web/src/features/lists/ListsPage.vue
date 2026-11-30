@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { List, BookOpen, Star, Plus } from 'lucide-vue-next';
-import ButtonLink from '../../components/ui/ButtonLink.vue';
+import { List, BookOpen, Star, Download } from 'lucide-vue-next';
+import FieldErrors from '../../components/ui/FieldErrors.vue';
+import { useTierDownload } from '../tiers/useTierDownload';
 import AppButton from '../../components/ui/AppButton.vue';
 import StatusMessage from '../../components/ui/StatusMessage.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
@@ -40,6 +41,7 @@ function edit(entry: ListEntry, trigger?: HTMLElement) {
   selected.value = entry;
   returnFocus.value = trigger;
 }
+const { busy: exportBusy, error: exportError, download } = useTierDownload();
 const views = [
   { value: 'compact', label: 'compacta', icon: List },
   { value: 'diary', label: 'diário', icon: BookOpen },
@@ -58,9 +60,11 @@ const views = [
       <p class="mt-3 text-sm text-muted">Organize seus animes, notas, tiers e resenhas.</p>
     </div>
     <div class="flex flex-wrap gap-3">
-      <ButtonLink to="/tierlist" variant="primary">Ver minha TierList</ButtonLink
-      ><ButtonLink to="/tierlist?baixar=1">Baixar minha TierList</ButtonLink
-      ><ButtonLink to="/explorar"><Plus class="size-4" />Adicionar obra</ButtonLink>
+      <AppButton :disabled="exportBusy" @click="download">
+        <Download class="size-4" />
+        {{ exportBusy ? 'Preparando download…' : 'Baixar minha TierList' }}
+      </AppButton>
+      <FieldErrors :error="exportError" />
     </div>
   </header>
   <StatusMessage v-if="route.query.editar"
@@ -135,12 +139,13 @@ const views = [
     >
       <template #empty
         ><p v-if="active">Experimente outro título ou limpe os filtros.</p>
-        <RouterLink v-else to="/explorar">Explorar catálogo</RouterLink></template
+        <p v-else>Suas franquias adicionadas aparecem aqui.</p></template
       >
       <ol
         aria-label="Franquias da minha lista"
         :start="rows[0]?.position"
-        class="m-0 list-none p-0"
+        :key="libraryView"
+        class="m-0 list-none p-0 motion-safe:animate-[panel-in_180ms_ease-out]"
       >
         <LibraryEntryCard
           v-for="row in rows"

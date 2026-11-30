@@ -13,6 +13,8 @@ mkdirSync(path.dirname(database), { recursive: true });
 if (!existsSync(database)) writeFileSync(database, '');
 export default defineConfig({
   testDir: './tests/e2e',
+  // These browser suites require routes temporarily suspended in the product.
+  testIgnore: ['**/characters-tiers.spec.ts', '**/relationships.spec.ts', '**/social.spec.ts'],
   outputDir: browserOutput,
   fullyParallel: false,
   workers: 1,
