@@ -6,11 +6,12 @@ export interface WorkMetadata {
   image?: string | null;
   images?: { type: string; url: string }[];
   synopsis?: string | null;
-  type?: string;
+  type?: string | null;
   episodes?: number | null;
   episodes_total?: number | null;
   season_year?: number | null;
   year_start?: number | null;
+  year_end?: number | null;
   start_date?: string | null;
   end_date?: string | null;
   season?: string | null;

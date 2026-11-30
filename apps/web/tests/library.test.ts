@@ -99,3 +99,22 @@ describe('shared work presentation', () => {
     },
   );
 });
+
+it('presents available catalogue dates in UTC and omits unavailable information', () => {
+  const view = workView(
+    {
+      id: 1,
+      title: 'Work',
+      year_start: 1998,
+      year_end: 1999,
+      start_date: '1998-04-03',
+      end_date: null,
+      studios: [{ id: 1, name: 'Studio' }],
+    },
+    'franchise',
+  );
+  expect(view.metadata).toContain('1998–1999');
+  expect(view.information?.find((item) => item.label === 'Estreia')?.value).toContain('1998');
+  expect(view.information?.map((item) => item.label)).not.toContain('Término');
+  expect(view.information?.find((item) => item.label === 'Estúdios')?.value).toBe('Studio');
+});

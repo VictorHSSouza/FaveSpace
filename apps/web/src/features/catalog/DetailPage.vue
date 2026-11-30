@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { canWrite } from '../auth/session';
 import { useCatalogFavorite } from './useCatalogFavorite';
 import { useCatalogDetailQuery } from './queries';
+import { libraryRows } from '../lists/library';
 import { useOwnListQuery } from '../lists/queries';
 import { workView } from './presentation';
 import type { Franchise } from './types';
@@ -38,6 +39,13 @@ const work = computed(() =>
   detail.data.value ? workView(detail.data.value, isAnime ? 'anime' : 'franchise') : undefined,
 );
 const seasons = computed(() => (detail.data.value as Franchise | undefined)?.seasons);
+const total = computed(() =>
+  isAnime
+    ? (detail.data.value?.episodes ?? undefined)
+    : own.data.value
+      ? libraryRows([own.data.value])[0]?.total
+      : undefined,
+);
 const editing = ref(false);
 const { busy, error, favorite } = useCatalogFavorite(isAnime, id, detail);
 const review = computed(() => personal.value?.reviews?.find((item) => item.is_current));
@@ -78,6 +86,7 @@ const review = computed(() => personal.value?.reviews?.find((item) => item.is_cu
           :score="personal.score"
           :status="personal.status?.status"
           :progress="personal.progress"
+          :total="total"
           ><ButtonLink v-if="own.data.value" :to="`/listas/${own.data.value.id}`" variant="ghost"
             >Ver minha lista</ButtonLink
           ></PersonalExperience

@@ -3,6 +3,7 @@ import { useRoute, useRouter } from 'vue-router';
 
 export const queryText = (value: unknown) => (typeof value === 'string' ? value.trim() : '');
 export function pageNumber(value: unknown) {
+  if (typeof value !== 'number' && typeof value !== 'string') return 1;
   const page = Number(value);
   return Number.isSafeInteger(page) && page > 0 ? page : 1;
 }

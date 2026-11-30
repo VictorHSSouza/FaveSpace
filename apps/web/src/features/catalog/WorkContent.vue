@@ -49,6 +49,15 @@ const characters = useCharactersQuery(
             {{ work.synopsis || 'Sinopse não disponível.' }}
           </p>
         </section>
+        <section v-if="work.information?.length" class="rounded-xl border border-line p-5 sm:p-6">
+          <h2 class="mb-6 text-xl font-semibold">Informações da obra</h2>
+          <dl class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+            <div v-for="item in work.information" :key="item.label" class="min-w-0">
+              <dt class="mb-2 text-xs text-muted">{{ item.label }}</dt>
+              <dd class="text-sm font-medium wrap-anywhere">{{ item.value }}</dd>
+            </div>
+          </dl>
+        </section>
         <section v-if="seasons?.length">
           <h2 class="mb-5 text-xl font-semibold">Temporadas</h2>
           <div class="grid gap-4 sm:grid-cols-2">

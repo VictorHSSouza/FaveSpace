@@ -1,6 +1,8 @@
 import { ref, watch } from 'vue';
 
 export type LibraryView = 'compact' | 'diary' | 'rating';
+export const isLibraryView = (value: unknown): value is LibraryView =>
+  typeof value === 'string' && ['compact', 'diary', 'rating'].includes(value);
 
 export function readPreference<T>(
   key: string,
@@ -35,5 +37,5 @@ export const sidebarCollapsed = preference(
 export const libraryView = preference<LibraryView>(
   'favespace.library.view',
   'compact',
-  (value): value is LibraryView => ['compact', 'diary', 'rating'].includes(String(value)),
+  isLibraryView,
 );

@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick } from 'vue';
-import { libraryView, readPreference, sidebarCollapsed } from '../src/lib/preferences';
+import {
+  libraryView,
+  readPreference,
+  sidebarCollapsed,
+  isLibraryView,
+} from '../src/lib/preferences';
 import { pageNumber } from '../src/lib/routeState';
 
 afterEach(() => {
@@ -9,6 +14,8 @@ afterEach(() => {
 });
 describe('visual preferences', () => {
   it('rejects invalid or unavailable storage', () => {
+    localStorage.setItem('library-invalid', '["compact"]');
+    expect(readPreference('library-invalid', 'diary', isLibraryView)).toBe('diary');
     const valid = (value: unknown): value is boolean => typeof value === 'boolean';
     localStorage.setItem('test', '{invalid');
     expect(readPreference('test', false, valid)).toBe(false);
@@ -45,6 +52,6 @@ describe('visual preferences', () => {
 });
 it('accepts only positive integer page numbers', () => {
   expect(pageNumber('2')).toBe(2);
-  for (const value of [0, -1, '1.5', 'NaN', Infinity, undefined, ['2', '3']])
+  for (const value of [0, -1, '1.5', 'NaN', Infinity, undefined, ['2'], ['2', '3']])
     expect(pageNumber(value)).toBe(1);
 });

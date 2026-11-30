@@ -1,8 +1,17 @@
 <script setup lang="ts">
+import { watch } from 'vue';
+import { useCooldown } from '../../lib/cooldown';
 import AppButton from './AppButton.vue';
 
 import { message } from '../../lib/http';
-defineProps<{ loading?: boolean; error?: unknown; empty?: boolean; emptyTitle?: string }>();
+const props = defineProps<{
+  loading?: boolean;
+  error?: unknown;
+  empty?: boolean;
+  emptyTitle?: string;
+}>();
+const { remaining, apply } = useCooldown();
+watch(() => props.error, apply, { immediate: true });
 defineEmits<{ retry: [] }>();
 </script>
 <template>
@@ -19,7 +28,9 @@ defineEmits<{ retry: [] }>();
     role="alert"
   >
     <p>{{ message(error) }}</p>
-    <AppButton @click="$emit('retry')" variant="ghost">Tentar novamente</AppButton>
+    <AppButton :disabled="remaining > 0" @click="$emit('retry')" variant="ghost">{{
+      remaining ? `Tentar em ${remaining}s` : 'Tentar novamente'
+    }}</AppButton>
   </div>
   <div
     v-else-if="empty"

@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/vue-query';
-import { computed, toValue, type Ref, type MaybeRef } from 'vue';
+import { computed, toValue, watch, type Ref, type MaybeRef } from 'vue';
 import type { RouteLocationNormalizedLoaded } from 'vue-router';
 
+import { useCooldown } from '../../lib/cooldown';
 import * as api from './api';
 
 export const queryKeys = {
@@ -18,11 +19,15 @@ export function useCatalogQuery(
   route: RouteLocationNormalizedLoaded,
   currentPage: Ref<number>,
 ) {
-  return useQuery({
+  const { remaining, apply } = useCooldown();
+  const query = useQuery({
+    enabled: computed(() => remaining.value === 0),
     queryKey: queryKeys.catalog(kind, route, currentPage),
     queryFn: ({ signal }) =>
       api.searchCatalog(kind.value, route.query.q, currentPage.value, signal),
   });
+  watch(query.error, apply);
+  return query;
 }
 
 export function useCatalogDetailQuery(isAnime: boolean, id: MaybeRef<number | undefined>) {

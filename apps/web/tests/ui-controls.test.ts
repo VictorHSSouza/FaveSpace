@@ -1,11 +1,12 @@
 import { mount } from '@vue/test-utils';
-import { defineComponent, ref } from 'vue';
-import { describe, expect, it } from 'vitest';
+import { defineComponent, ref, nextTick } from 'vue';
+import { describe, expect, it, vi } from 'vitest';
 import { AxiosError } from 'axios';
 import AppButton from '../src/components/ui/AppButton.vue';
 import AppInput from '../src/components/ui/AppInput.vue';
 import AppSelect from '../src/components/ui/AppSelect.vue';
 import FormField from '../src/components/ui/FormField.vue';
+import AsyncState from '../src/components/ui/AsyncState.vue';
 import AppTabs from '../src/components/ui/AppTabs.vue';
 
 describe('shared controls', () => {
@@ -90,4 +91,26 @@ describe('shared controls', () => {
     expect(document.activeElement).toBe(buttons[0]!.element);
     tabs.unmount();
   });
+});
+
+it('blocks manual retries until the server Retry-After expires', async () => {
+  vi.useFakeTimers();
+  const error = new AxiosError('Rate limited', undefined, undefined, undefined, {
+    status: 429,
+    headers: { 'retry-after': '2' },
+  } as never);
+  const wrapper = mount(AsyncState, { props: { error } });
+  try {
+    expect(wrapper.get('button').element.disabled).toBe(true);
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.emitted('retry')).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(2000);
+    await nextTick();
+    expect(wrapper.get('button').element.disabled).toBe(false);
+    await wrapper.get('button').trigger('click');
+    expect(wrapper.emitted('retry')).toHaveLength(1);
+  } finally {
+    wrapper.unmount();
+    vi.useRealTimers();
+  }
 });
