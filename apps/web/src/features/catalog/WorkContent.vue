@@ -8,7 +8,7 @@ import AppTabs from '../../components/ui/AppTabs.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
 import PaginationBar from '../../components/ui/PaginationBar.vue';
 import CoverImage from '../../components/ui/CoverImage.vue';
-import AvatarImage from '../../components/ui/AvatarImage.vue';
+import CharacterCard from '../characters/CharacterCard.vue';
 const props = defineProps<{ work: WorkView; seasons?: Anime[]; reviewLabel?: string }>();
 const tab = ref('overview'),
   currentPage = ref(1),
@@ -16,7 +16,7 @@ const tab = ref('overview'),
 const tabs = computed(() => [
   { id: 'overview', label: 'Visão geral' },
   { id: 'characters', label: 'Personagens' },
-  { id: 'review', label: props.reviewLabel || 'Minha avaliação' },
+  { id: 'review', label: props.reviewLabel || 'Minha resenha' },
 ]);
 const characters = useCharactersQuery(
   props.work.kind === 'anime' ? 'anime' : 'franchise',
@@ -90,21 +90,14 @@ const characters = useCharactersQuery(
         empty-title="Nenhum personagem disponível"
         @retry="characters.refetch()"
       >
-        <ul class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-          <li
+        <h2 class="mb-6 text-2xl font-bold">Personagens</h2>
+        <div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-4">
+          <CharacterCard
             v-for="character in characters.data.value?.data"
             :key="character.id"
-            class="flex min-w-0 items-center gap-4"
-          >
-            <AvatarImage :src="character.image" :name="character.name" />
-            <div class="min-w-0">
-              <h3 class="text-sm font-medium wrap-anywhere">{{ character.name }}</h3>
-              <p v-if="character.name_kanji" class="mt-1 text-xs text-muted">
-                {{ character.name_kanji }}
-              </p>
-            </div>
-          </li>
-        </ul>
+            :character="character"
+          />
+        </div>
         <PaginationBar :meta="characters.data.value?.meta" @change="currentPage = $event" />
       </AsyncState>
       <slot v-else name="review" />

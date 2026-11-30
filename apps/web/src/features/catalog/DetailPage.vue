@@ -51,6 +51,9 @@ const { busy, error, favorite } = useCatalogFavorite(isAnime, id, detail);
 const review = computed(() => personal.value?.reviews?.find((item) => item.is_current));
 </script>
 <template>
+  <nav aria-label="Caminho" class="mb-10 text-sm text-muted">
+    <RouterLink to="/explorar" class="transition-colors hover:text-accent">← Explorar</RouterLink>
+  </nav>
   <AsyncState
     :loading="detail.isPending.value"
     :error="detail.error.value"
@@ -83,6 +86,7 @@ const review = computed(() => personal.value?.reviews?.find((item) => item.is_cu
       >
       <div v-if="personal" class="mt-8">
         <PersonalExperience
+          :tier="personal.tier"
           :score="personal.score"
           :status="personal.status?.status"
           :progress="personal.progress"

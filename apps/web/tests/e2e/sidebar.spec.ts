@@ -16,14 +16,14 @@ test('menu desktop conserva foco, ações e preferência entre páginas e reload
   const sidebar = page.locator('.sidebar');
   const collapse = page.getByRole('button', { name: 'Recolher menu lateral', exact: true });
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
-  expect((await sidebar.boundingBox())!.width).toBe(250);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(250);
   const expandedWidth = (await page.locator('#main').boundingBox())!.width;
   await collapse.focus();
   await page.keyboard.press('Enter');
   const expand = page.getByRole('button', { name: 'Expandir menu lateral', exact: true });
   await expect(expand).toBeFocused();
   await expect(expand).toHaveAttribute('aria-expanded', 'false');
-  expect((await sidebar.boundingBox())!.width).toBe(72);
+  await expect.poll(async () => (await sidebar.boundingBox())!.width).toBe(72);
   expect((await page.locator('#main').boundingBox())!.width).toBeGreaterThan(expandedWidth);
   const library = sidebar.getByRole('link', { name: 'Minha lista', exact: true });
   await expect(library).toHaveAttribute('title', 'Minha lista');

@@ -91,7 +91,7 @@ test('cinco audiências respeitam follows, perfil e amigos próximos diretos', a
     const assertAccess = async (allowed: boolean) => {
       await member.goto(`/listas/${fixtures.list_id}`);
       if (allowed) {
-        await member.getByRole('tab', { name: 'Avaliação', exact: true }).click();
+        await member.getByRole('tab', { name: 'Resenha', exact: true }).click();
         await expect(member.getByText('Initial opinion', { exact: true })).toBeVisible();
       } else {
         await expect(member.getByRole('alert')).toBeVisible();
@@ -120,7 +120,7 @@ test('cinco audiências respeitam follows, perfil e amigos próximos diretos', a
     await write(page, 'PATCH', `/anime/lists/${fixtures.list_id}`, { visibility: 'private' });
     await assertAccess(false);
     await page.goto(`/listas/${fixtures.list_id}`);
-    await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
+    await page.getByRole('tab', { name: 'Minha resenha', exact: true }).click();
     await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
   } finally {
     await context.close();

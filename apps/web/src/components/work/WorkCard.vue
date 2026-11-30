@@ -9,7 +9,7 @@ const destinations = { anime: 'animes', franchise: 'franquias', list: 'listas' }
   <RouterLink
     :to="`/${destinations[work.kind]}/${work.id}`"
     :aria-label="`Ver ${work.title}`"
-    class="work-card group relative isolate block aspect-[2/3] overflow-hidden rounded-xl border border-line bg-subtle transition-colors hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
+    class="work-card group relative isolate block aspect-[2/3] overflow-hidden rounded-xl border border-line bg-subtle transition-colors duration-300 hover:border-accent focus-visible:outline-2 focus-visible:outline-accent"
   >
     <CoverImage
       class="h-full w-full rounded-none motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:scale-105"
@@ -17,7 +17,8 @@ const destinations = { anime: 'animes', franchise: 'franquias', list: 'listas' }
       :title="work.title"
     />
     <div
-      class="absolute inset-0 flex flex-col justify-end gap-2 bg-linear-to-t from-black/95 via-black/35 to-transparent p-4 text-white"
+      data-work-overlay
+      class="absolute inset-0 flex flex-col justify-end gap-2 bg-linear-to-t from-black/95 via-black/80 to-transparent p-4 text-white opacity-100 transition-opacity duration-300 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-visible:opacity-100"
     >
       <span v-if="work.globalScore != null" class="text-sm font-semibold text-lime-300"
         >★ {{ score(work.globalScore) }} <span class="sr-only">nota do catálogo</span></span

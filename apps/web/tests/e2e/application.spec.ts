@@ -49,7 +49,7 @@ test('catálogo busca pela URL e lista persiste nota e nova versão', async ({ p
   await page.getByLabel('Review', { exact: true }).fill(text);
   await save(page);
   await page.reload();
-  await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
+  await page.getByRole('tab', { name: 'Minha resenha', exact: true }).click();
   await expect(page.getByText(text, { exact: true })).toBeVisible();
   expect(await page.evaluate(() => 'injected' in window)).toBe(false);
   await page.getByRole('link', { name: /Ver review · versão/ }).click();
@@ -76,7 +76,7 @@ test('conflito entre abas preserva rascunho e exige revisão', async ({ page, br
       page.getByText('Dados atualizados. Revise os campos antes de salvar novamente.'),
     ).toBeVisible();
     await save(page);
-    await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
+    await page.getByRole('tab', { name: 'Minha resenha', exact: true }).click();
     await expect(page.getByText('Rascunho da primeira aba', { exact: true })).toBeVisible();
   } finally {
     await context.close();
@@ -85,7 +85,7 @@ test('conflito entre abas preserva rascunho e exige revisão', async ({ page, br
 test('audiência privada remove acesso de outra conta', async ({ page, browser }) => {
   await login(page, 'member');
   await page.goto(`/listas/${fixtures.list_id}`);
-  await page.getByRole('tab', { name: 'Avaliação', exact: true }).click();
+  await page.getByRole('tab', { name: 'Resenha', exact: true }).click();
   await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
   const context = await browser.newContext({ baseURL: browserOrigin });
   try {

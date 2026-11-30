@@ -17,6 +17,7 @@ export function usePersonalHome() {
   );
   const cards = computed<WorkView[]>(() =>
     (favorites.data.value?.data ?? [])
+      .filter((item) => item.type !== 'list')
       .map(favoriteWork)
       .filter((item): item is WorkView => !!item)
       .slice(0, 6),

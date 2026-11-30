@@ -11,31 +11,33 @@ afterEach(() => {
 it('uses global totals and highest personal score, excludes inaccessible favorites without per-item requests', async () => {
   const get = vi.spyOn(http, 'get').mockImplementation(async (url, config) => {
     const params = config?.params as Record<string, unknown> | undefined;
-    const body = url.endsWith('/catalog')
-      ? {
-          data: [
-            { id: 1, type: 'anime', target: { id: 5, title: 'Favorite' } },
-            { id: 2, type: 'list', target: null },
-          ],
-          meta: { total: 80 },
-        }
-      : params?.score_min === 10
-        ? { data: [], meta: { total: 31 } }
-        : {
+    const body = url.endsWith('/character/lists')
+      ? { data: [], meta: { total: 0 } }
+      : url.endsWith('/catalog')
+        ? {
             data: [
-              {
-                id: 6,
-                score: 9.5,
-                franchise: {
-                  id: 7,
-                  title: 'Original',
-                  title_english: 'Highest personal score',
-                  score_average: 6.2,
-                },
-              },
+              { id: 1, type: 'anime', target: { id: 5, title: 'Favorite' } },
+              { id: 2, type: 'list', target: null },
             ],
-            meta: { total: 120 },
-          };
+            meta: { total: 80 },
+          }
+        : params?.score_min === 10
+          ? { data: [], meta: { total: 31 } }
+          : {
+              data: [
+                {
+                  id: 6,
+                  score: 9.5,
+                  franchise: {
+                    id: 7,
+                    title: 'Original',
+                    title_english: 'Highest personal score',
+                    score_average: 6.2,
+                  },
+                },
+              ],
+              meta: { total: 120 },
+            };
     return { data: body } as never;
   });
   const wrapper = mount(HomePage, {
@@ -54,9 +56,11 @@ it('uses global totals and highest personal score, excludes inaccessible favorit
   expect(wrapper.text()).toContain('9,5');
   expect(wrapper.text()).not.toContain('6,2');
   expect(wrapper.findAll('.work-card')).toHaveLength(1);
-  expect(get).toHaveBeenCalledTimes(3);
+  expect(get).toHaveBeenCalledTimes(4);
   expect(
-    get.mock.calls.filter(([url]) => url.endsWith('/lists')).map(([, config]) => config?.params),
+    get.mock.calls
+      .filter(([url]) => url === '/api/v1/anime/lists')
+      .map(([, config]) => config?.params),
   ).toEqual([
     { page: 1, sort: 'score', order: 'desc' },
     { page: 1, sort: 'score', order: 'desc', score_min: 10, score_max: 10 },

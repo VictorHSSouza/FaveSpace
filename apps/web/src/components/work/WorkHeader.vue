@@ -2,7 +2,7 @@
 import type { WorkView } from '../../types/work';
 import CoverImage from '../ui/CoverImage.vue';
 import { score } from '../../lib/format';
-defineProps<{ work: WorkView }>();
+defineProps<{ work: WorkView; label?: string }>();
 </script>
 <template>
   <header class="flex flex-col items-start gap-8 sm:flex-row">
@@ -14,7 +14,7 @@ defineProps<{ work: WorkView }>();
     />
     <div class="min-w-0 flex-1">
       <p class="mb-3 text-xs font-semibold tracking-widest text-accent uppercase">
-        {{ work.kind === 'anime' ? 'Anime' : 'Franquia' }}
+        {{ label || (work.kind === 'anime' ? 'Anime' : 'Franquia') }}
       </p>
       <h1 class="text-3xl leading-tight font-bold tracking-tight wrap-anywhere lg:text-5xl">
         {{ work.title }}

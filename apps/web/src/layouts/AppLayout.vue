@@ -37,11 +37,11 @@ function cycleTheme() {
 </script>
 <template>
   <div
-    class="site-shell grid min-h-dvh lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]"
+    class="site-shell grid min-h-dvh motion-safe:transition-[grid-template-columns] motion-safe:duration-300 motion-safe:ease-in-out lg:grid-cols-[var(--sidebar-width)_minmax(0,1fr)]"
     :style="{ '--sidebar-width': sidebarCollapsed ? '72px' : '250px' }"
   >
     <aside
-      class="sidebar sticky top-0 hidden h-dvh flex-col gap-10 overflow-y-auto border-r border-line bg-paper py-8 lg:flex"
+      class="sidebar sticky top-0 hidden h-dvh flex-col gap-12 overflow-x-hidden overflow-y-auto border-r border-line bg-paper py-8 lg:flex"
       :class="sidebarCollapsed ? 'items-center px-2' : 'px-4'"
     >
       <BrandMark class="mx-auto" :compact="sidebarCollapsed" />
@@ -69,7 +69,7 @@ function cycleTheme() {
           ><SunMoon class="size-5"
         /></IconButton>
       </header>
-      <div class="mx-auto w-full max-w-[1600px] px-4 pt-8 sm:px-6 lg:px-12 lg:pt-12 xl:px-16">
+      <div class="mx-auto w-full max-w-[1600px] px-4 pt-8 sm:px-6 lg:px-16 lg:pt-16 xl:px-16">
         <p
           v-if="currentUser && !currentUser.email_verified_at"
           class="mb-6 rounded-lg border border-line bg-selected px-4 py-3 text-sm"
@@ -83,17 +83,25 @@ function cycleTheme() {
         <SiteFooter />
       </div>
     </div>
-    <AppDialog
-      v-if="drawerOpen && !desktop"
-      title="Navegação"
-      placement="left"
-      :return-focus="trigger"
-      @close="drawerOpen = false"
+    <Transition
+      enter-active-class="motion-safe:transition-transform motion-safe:duration-300"
+      enter-from-class="-translate-x-full"
+      enter-to-class="translate-x-0"
+      leave-active-class="motion-safe:transition-transform motion-safe:duration-300"
+      leave-to-class="-translate-x-full"
     >
-      <div id="mobile-navigation" class="flex min-h-[calc(100dvh-9rem)] flex-col gap-8">
-        <BrandMark /><SiteNavigation @navigate="drawerOpen = false" />
-        <div class="mt-auto"><AccountControls :busy="busy" @logout="leave" /></div>
-      </div>
-    </AppDialog>
+      <AppDialog
+        v-if="drawerOpen && !desktop"
+        title="Navegação"
+        placement="left"
+        :return-focus="trigger"
+        @close="drawerOpen = false"
+      >
+        <div id="mobile-navigation" class="flex min-h-[calc(100dvh-9rem)] flex-col gap-8">
+          <BrandMark /><SiteNavigation @navigate="drawerOpen = false" />
+          <div class="mt-auto"><AccountControls :busy="busy" @logout="leave" /></div>
+        </div>
+      </AppDialog>
+    </Transition>
   </div>
 </template>

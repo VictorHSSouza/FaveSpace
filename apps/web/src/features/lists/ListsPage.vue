@@ -55,9 +55,13 @@ const views = [
       <h1 class="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl">
         Meu espaço, minhas regras.
       </h1>
-      <p class="mt-3 text-sm text-muted">Organize suas obras, notas e reviews.</p>
+      <p class="mt-3 text-sm text-muted">Organize seus animes, notas, tiers e resenhas.</p>
     </div>
-    <ButtonLink to="/explorar" variant="primary"><Plus class="size-4" />Adicionar obra</ButtonLink>
+    <div class="flex flex-wrap gap-3">
+      <ButtonLink to="/tierlist" variant="primary">Ver minha TierList</ButtonLink
+      ><ButtonLink to="/tierlist?baixar=1">Baixar minha TierList</ButtonLink
+      ><ButtonLink to="/explorar"><Plus class="size-4" />Adicionar obra</ButtonLink>
+    </div>
   </header>
   <StatusMessage v-if="route.query.editar"
     >Escolha uma franquia para atualizar nota, status ou review.</StatusMessage

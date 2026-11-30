@@ -49,10 +49,15 @@ const edit = ref(false),
 const { busy, error, favorite, remove } = useListActions(id, list);
 </script>
 <template>
+  <nav aria-label="Caminho" class="mb-10 text-sm text-muted">
+    <RouterLink to="/minha-lista" class="transition-colors hover:text-accent"
+      >← Minha biblioteca</RouterLink
+    >
+  </nav>
   <AsyncState :loading="list.isPending.value" :error="list.error.value" @retry="list.refetch()"
     ><template v-if="list.data.value"
       ><section v-if="work" class="flex flex-col gap-8">
-        <WorkHeader :work="work"
+        <WorkHeader :work="work" label="✦ Minha biblioteca"
           ><ButtonLink :to="`/franquias/${list.data.value.franchise_id}`" variant="ghost"
             >Ver no catálogo</ButtonLink
           ><AppButton
@@ -73,6 +78,7 @@ const { busy, error, favorite, remove } = useListActions(id, list);
               ? 'Minha experiência'
               : `Avaliação de ${list.data.value.user?.name || 'outro usuário'}`
           "
+          :tier="list.data.value.tier"
           :score="list.data.value.score"
           :status="list.data.value.status?.status"
           :progress="list.data.value.progress"
@@ -94,7 +100,7 @@ const { busy, error, favorite, remove } = useListActions(id, list);
         <StatusMessage v-if="list.data.value.needs_review && owner">
           Esta franquia concluída ainda precisa de uma review.
         </StatusMessage>
-        <WorkContent :work="work" :review-label="owner ? 'Minha avaliação' : 'Avaliação'"
+        <WorkContent :work="work" :review-label="owner ? 'Minha resenha' : 'Resenha'"
           ><template #review><ReviewExcerpt :review="row?.currentReview" /></template
         ></WorkContent>
         <AppButton

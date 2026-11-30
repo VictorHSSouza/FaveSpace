@@ -106,7 +106,7 @@ test('nota de franquia concluída usa PATCH parcial e protege a review atual', a
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   expect(patch).toEqual({ score: 7.7 });
-  await page.getByRole('tab', { name: 'Minha avaliação', exact: true }).click();
+  await page.getByRole('tab', { name: 'Minha resenha', exact: true }).click();
   await expect(page.getByText('Initial opinion', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Histórico da franquia', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Excluir versão', exact: true })).toBeDisabled();
