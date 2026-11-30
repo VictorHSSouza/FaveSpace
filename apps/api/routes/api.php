@@ -186,6 +186,8 @@ Route::group(['prefix' => 'v1'], function () {
             Route::get('/lists/{characterList}/history/reviews', [CharacterListController::class, 'history'])->whereNumber('characterList');
             Route::patch('/lists/{characterList}/reviews/{review}', [CharacterListController::class, 'visibility'])->whereNumber('characterList')->whereNumber('review');
             Route::delete('/lists/{characterList}/reviews/{review}', [CharacterListController::class, 'deleteReview'])->whereNumber('characterList')->whereNumber('review');
+            Route::get('/quotes', [CharacterQuoteController::class, 'catalog']);
+            Route::get('/quotes/random', [CharacterQuoteController::class, 'random']);
             Route::get('/{character}/quotes', [CharacterQuoteController::class, 'index'])->whereNumber('character');
             Route::get('/filters', [CatalogFilterController::class, 'characters']);
             Route::get('/', [CharacterController::class, 'index']);

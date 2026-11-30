@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Anime;
 use App\Models\Character;
 use App\Models\CharacterListReview;
 use App\Models\CharacterQuote;
@@ -116,6 +117,56 @@ class CharacterReviewTest extends TestCase
         $this->actingAs($viewer, 'sanctum')->getJson('/api/v1/character/'.$c->id.'/quotes')->assertOk()->assertJsonPath('data.0.id', $id);
         config(['services.anime.provider' => 'anilist']);
         $this->getJson('/api/v1/character/'.$c->id.'/quotes')->assertNotFound();
+    }
+
+    public function test_quote_catalog_filters_before_pagination_and_keeps_filters_in_links(): void
+    {
+        $character = Character::factory()->create();
+        $this->freezeTime();
+        $first = $character->quotes()->create(['text' => 'Take courage', 'language' => 'en']);
+        for ($index = 0; $index < 25; $index++) {
+            $character->quotes()->create(['text' => 'Take courage', 'language' => 'en']);
+        }
+        $character->quotes()->create(['text' => 'Take courage', 'language' => 'en', 'is_spoiler' => true]);
+        $character->quotes()->create(['text' => 'Take courage', 'language' => 'pt-BR']);
+        $character->quotes()->create(['text' => 'Different text', 'language' => 'en']);
+        Character::factory()->create()->quotes()->create(['text' => 'Take courage', 'language' => 'en']);
+        $this->actingAs($this->user(), 'sanctum');
+        $url = '/api/v1/character/quotes?'.http_build_query([
+            'character_id' => $character->id,
+            'q' => 'COURAGE',
+            'language' => 'en',
+            'is_spoiler' => 'false',
+        ]);
+
+        $this->getJson($url)->assertOk()->assertJsonCount(25, 'data')->assertJsonPath('total', 26);
+        $this->getJson($url.'&page=2')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $first->id)
+            ->assertJsonPath('data.0.character.name', $character->name)
+            ->assertJsonPath('prev_page_url', fn (string $link): bool => str_contains($link, 'is_spoiler=false'));
+    }
+
+    public function test_quote_reads_require_authentication_and_exclude_unavailable_characters(): void
+    {
+        $url = '/api/v1/character/quotes';
+        $this->getJson($url)->assertUnauthorized();
+        $this->getJson($url.'/random')->assertUnauthorized();
+        $this->actingAs(User::factory()->create(), 'sanctum')->getJson($url)->assertForbidden();
+
+        $otherProvider = Character::factory()->create(['source' => 'anilist']);
+        $otherProvider->quotes()->create(['text' => 'Unavailable', 'language' => 'en']);
+        $adultOnly = Character::factory()->create();
+        $adultOnly->animes()->attach(Anime::factory()->create(['is_adult' => true]), ['role' => 'SUPPORTING']);
+        $adultOnly->quotes()->create(['text' => 'Unavailable', 'language' => 'en']);
+        $available = Character::factory()->create()->quotes()->create(['text' => 'Available', 'language' => 'en']);
+        Character::factory()->create()->quotes()->create(['text' => 'Available too', 'language' => 'pt-BR']);
+
+        $this->actingAs($this->user(), 'sanctum');
+        $this->getJson($url.'?language=en')->assertOk()->assertJsonPath('total', 1)
+            ->assertJsonPath('data.0.id', $available->id);
+        $this->getJson($url.'/random?language=en')->assertOk()->assertJsonPath('data.id', $available->id);
+        $this->getJson($url.'/random?character_id='.$otherProvider->id)->assertNotFound();
+        $this->getJson($url.'/random?is_spoiler=maybe')->assertUnprocessable()->assertJsonValidationErrors('is_spoiler');
     }
 
     public function test_historical_versions_and_saved_texts_respect_visibility_changes_and_moderation(): void
