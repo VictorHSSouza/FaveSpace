@@ -1,10 +1,5 @@
 import type { ListEntry } from './types';
 import type { Page } from '../../types/shared';
-import { workTitle } from '../catalog/presentation';
-
-export function libraryTitle(franchise: ListEntry['franchise']) {
-  return workTitle(franchise);
-}
 
 export function libraryRows(entries: ListEntry[], meta?: Page<ListEntry>['meta']) {
   return entries.map((entry, index) => {

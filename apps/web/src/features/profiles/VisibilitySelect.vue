@@ -13,7 +13,7 @@ const options = computed(() => allowedAudiences(profile.data.value?.visibility))
 const invalid = computed(() => options.value.length > 0 && !options.value.includes(model.value));
 </script>
 <template>
-  <label class="field-label"
+  <label class="flex min-w-0 flex-col gap-1.5 text-sm font-medium"
     >{{ label || 'Audiência'
     }}<AppSelect
       v-model="model"
@@ -27,7 +27,8 @@ const invalid = computed(() => options.value.length > 0 && !options.value.includ
       <option v-for="value in options" :key="value" :value="value">
         {{ visibilityLabels[value] }}
       </option></AppSelect
-    ><small v-if="invalid" class="danger">Escolha uma audiência permitida pelo perfil atual.</small
+    ><small v-if="invalid" class="text-danger"
+      >Escolha uma audiência permitida pelo perfil atual.</small
     ><small v-if="profile.error.value" role="status"
       >Não foi possível carregar a privacidade.
       <AppButton type="button" @click="profile.refetch()" variant="ghost">

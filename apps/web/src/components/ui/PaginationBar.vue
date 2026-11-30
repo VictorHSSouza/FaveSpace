@@ -6,7 +6,11 @@ defineProps<{ meta?: Page<unknown>['meta'] }>();
 defineEmits<{ change: [page: number] }>();
 </script>
 <template>
-  <nav v-if="meta && meta.last_page > 1" class="pagination" aria-label="Paginação">
+  <nav
+    v-if="meta && meta.last_page > 1"
+    class="flex flex-wrap items-center justify-center gap-3 py-6 text-sm"
+    aria-label="Paginação"
+  >
     <AppButton :disabled="meta.current_page <= 1" @click="$emit('change', meta.current_page - 1)">
       Anterior</AppButton
     ><span>{{ meta.current_page }} de {{ meta.last_page }}</span

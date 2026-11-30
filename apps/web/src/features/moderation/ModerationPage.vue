@@ -64,16 +64,22 @@ function applyFilters() {
         :empty="!reports.data.value?.data.length"
         empty-title="Nenhuma denúncia"
         @retry="reports.refetch()"
-        ><article v-for="item in reports.data.value?.data" :key="item.id" class="row stack">
+        ><article
+          v-for="item in reports.data.value?.data"
+          :key="item.id"
+          class="flex flex-col gap-5 border-b border-line py-5 hover:bg-subtle"
+        >
           <div>
-            <h3>Denúncia #{{ item.id }} · {{ item.status }}</h3>
-            <p class="muted small">
+            <h3 class="text-base font-semibold wrap-anywhere">
+              Denúncia #{{ item.id }} · {{ item.status }}
+            </h3>
+            <p class="text-xs text-muted">
               {{ item.original_target_type }} #{{ item.original_target_id }}
             </p>
           </div>
-          <p class="body-text">{{ item.reason }}</p>
+          <p class="wrap-anywhere whitespace-pre-wrap">{{ item.reason }}</p>
           <AppButton
-            class="small"
+            class="text-xs"
             :disabled="!canWrite()"
             @click="
               selected = item;
@@ -90,8 +96,8 @@ function applyFilters() {
           :meta="reports.data.value?.meta"
           @change="currentPage = $event" /></AsyncState
       ><template v-else-if="tab === 'events'"
-        ><form class="content-pad stack" @submit.prevent="applyFilters">
-          <div class="form-grid">
+        ><form class="flex flex-col gap-5 py-6" @submit.prevent="applyFilters">
+          <div class="grid gap-4 sm:grid-cols-2">
             <FormField v-slot="{ control }" label="ID da conta">
               <AppInput
                 v-bind="control"
@@ -127,17 +133,21 @@ function applyFilters() {
           :empty="!events.data.value?.data.length"
           empty-title="Nenhum evento encontrado"
           @retry="events.refetch()"
-          ><article v-for="item in events.data.value?.data" :key="item.id" class="row">
-            <h3>{{ item.action }}</h3>
-            <p class="body-text">{{ item.reason }}</p>
-            <p class="muted small">{{ date(item.created_at) }}</p>
+          ><article
+            v-for="item in events.data.value?.data"
+            :key="item.id"
+            class="border-b border-line py-5 hover:bg-subtle"
+          >
+            <h3 class="text-base font-semibold wrap-anywhere">{{ item.action }}</h3>
+            <p class="wrap-anywhere whitespace-pre-wrap">{{ item.reason }}</p>
+            <p class="text-xs text-muted">{{ date(item.created_at) }}</p>
           </article>
           <PaginationBar
             :meta="events.data.value?.meta"
             @change="currentPage = $event" /></AsyncState
       ></template>
-      <form v-else class="content-pad stack" @submit.prevent="suspend">
-        <h2>Suspender ou reativar conta</h2>
+      <form v-else class="flex flex-col gap-5 py-6" @submit.prevent="suspend">
+        <h2 class="text-xl font-semibold wrap-anywhere">Suspender ou reativar conta</h2>
         <FormField v-slot="{ control }" label="ID da conta">
           <AppInput
             v-bind="control"
@@ -160,7 +170,7 @@ function applyFilters() {
             rows="4"
           />
         </FormField>
-        <p class="muted small">
+        <p class="text-xs text-muted">
           Suspender revoga acessos e oculta contribuições. A própria conta e administradores são
           protegidos pela API.
         </p>
@@ -179,7 +189,7 @@ function applyFilters() {
       title="Analisar denúncia"
       :busy="busy"
       @close="selected = undefined"
-      ><form class="stack" @submit.prevent="resolve">
+      ><form class="flex flex-col gap-5" @submit.prevent="resolve">
         <FieldErrors :error="error" /><FormField v-slot="{ control }" label="Decisão">
           <AppSelect v-bind="control" v-model="decision.status">
             <option value="resolved">Resolver</option>

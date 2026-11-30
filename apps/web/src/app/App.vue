@@ -17,16 +17,27 @@ onMounted(() => window.addEventListener('favespace:session-expired', expired));
 onUnmounted(() => window.removeEventListener('favespace:session-expired', expired));
 </script>
 <template>
-  <a class="skip-link" href="#main">Pular para o conteúdo</a><RouterView />
-  <div class="toasts" aria-live="polite">
+  <a class="absolute -top-24 left-3 z-[200] rounded-lg bg-paper p-3 focus:top-3" href="#main"
+    >Pular para o conteúdo</a
+  ><RouterView />
+  <div
+    class="fixed bottom-6 left-1/2 z-[100] flex w-max max-w-[calc(100%-24px)] -translate-x-1/2 flex-col gap-2"
+    aria-live="polite"
+  >
     <div
       v-for="notice in notices"
       :key="notice.id"
-      :class="['toast', { error: notice.error }]"
+      class="flex items-center gap-4 rounded-lg border bg-ink px-4 py-3 text-sm text-paper shadow-lg"
+      :class="notice.error ? 'border-danger' : 'border-transparent'"
       :role="notice.error ? 'alert' : 'status'"
     >
       {{ notice.text
-      }}<AppButton aria-label="Fechar mensagem" @click="dismiss(notice.id)">×</AppButton>
+      }}<AppButton
+        class="border-0 bg-transparent p-1 text-inherit hover:bg-paper/10"
+        aria-label="Fechar mensagem"
+        @click="dismiss(notice.id)"
+        >×</AppButton
+      >
     </div>
   </div>
 </template>

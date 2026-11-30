@@ -12,7 +12,9 @@ const props = defineProps<{ review: Review; kind: ReviewKind; discussion?: boole
 const { busy, error, toggle } = useReviewInteractions(props);
 </script>
 <template>
-  <div class="review-actions">
+  <div
+    class="mt-3 flex flex-wrap items-center gap-3 text-muted [&_svg]:size-4 [&>a]:inline-flex [&>a]:min-h-touch [&>a]:min-w-touch [&>a]:items-center [&>a]:gap-2 [&>button]:border-0 [&>button]:bg-transparent [&>button]:p-2 [&>button]:text-muted [&>button[aria-pressed=true]]:text-accent"
+  >
     <RouterLink
       v-if="!discussion"
       :to="`/reviews/${kind}/${review.id}`"
@@ -20,10 +22,12 @@ const { busy, error, toggle } = useReviewInteractions(props);
       ><MessageCircle /><span v-if="review.comments_count != null">{{
         review.comments_count
       }}</span></RouterLink
-    ><span v-else class="muted small"><MessageCircle />{{ review.comments_count ?? 0 }}</span
+    ><span v-else class="inline-flex items-center gap-2 text-xs text-muted"
+      ><MessageCircle />{{ review.comments_count ?? 0 }}</span
     ><AppButton
       :aria-pressed="Boolean(review.viewer_liked)"
       aria-label="Curtir review"
+      :class="review.viewer_liked ? 'text-danger [&>svg]:fill-current' : ''"
       :disabled="busy || !canWrite()"
       @click="toggle('like', review.viewer_liked)"
     >
@@ -49,39 +53,3 @@ const { busy, error, toggle } = useReviewInteractions(props);
   </div>
   <FieldErrors :error="error" />
 </template>
-<style scoped>
-.review-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 9px;
-  margin: 10px -5px 0;
-}
-.review-actions button,
-.review-actions a,
-.review-actions > span {
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  border: 0;
-  background: none;
-  color: var(--muted);
-  font-size: 12px;
-  padding: 6px;
-  min-width: 34px;
-}
-.review-actions button[aria-pressed='true'] {
-  color: var(--accent);
-}
-.review-actions button[aria-label='Curtir review'][aria-pressed='true'] {
-  color: var(--danger);
-}
-.review-actions button[aria-label='Curtir review'][aria-pressed='true'] svg {
-  fill: currentColor;
-}
-.review-actions svg {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.7;
-}
-</style>

@@ -18,7 +18,7 @@ const requests = useFollowRequestsQuery(direction, currentPage);
 const { busy, error, act } = useFollowRequestActions();
 </script>
 <template>
-  <p class="content-pad muted small">
+  <p class="py-6 text-xs text-muted">
     Pedidos pendentes não dão acesso ao perfil privado. Você decide quem pode seguir você.
   </p>
   <AppTabs label="Solicitações de follow">
@@ -50,10 +50,10 @@ const { busy, error, act } = useFollowRequestActions();
       <article
         v-for="item in requests.data.value?.data"
         :key="item.id"
-        class="row row-top relationship-row"
+        class="flex flex-wrap items-center items-start justify-between gap-3 border-b border-line py-5 hover:bg-subtle [&>.person]:flex-1 [&>div]:min-w-0"
       >
         <RouterLink
-          class="person"
+          class="flex min-w-0 items-center gap-3"
           :to="`/perfil/${direction === 'received' ? item.requester_id : item.target_id}`"
           ><AvatarImage
             :name="(direction === 'received' ? item.requester : item.target).name"
@@ -62,7 +62,7 @@ const { busy, error, act } = useFollowRequestActions();
             (direction === 'received' ? item.requester : item.target).name
           }}</strong></RouterLink
         >
-        <div class="actions">
+        <div class="flex flex-wrap items-center gap-3">
           <template v-if="direction === 'received'"
             ><AppButton
               :disabled="busy || !canWrite()"

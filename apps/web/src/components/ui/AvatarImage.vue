@@ -20,10 +20,16 @@ const initials = computed(() =>
 );
 </script>
 <template>
-  <span :class="['avatar', { small }]" :aria-label="name"
+  <span
+    :class="[
+      'avatar grid shrink-0 place-items-center overflow-hidden rounded-full bg-selected font-semibold text-accent',
+      small ? 'size-8 text-xs' : 'size-10 text-sm',
+    ]"
+    :aria-label="name"
     ><img
       v-if="safeUrl(src) && !failed"
       :src="safeUrl(src)"
+      class="size-full object-cover"
       alt=""
       loading="lazy"
       @error="failed = true"

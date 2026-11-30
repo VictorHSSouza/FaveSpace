@@ -10,6 +10,7 @@ import AppButton from '../../components/ui/AppButton.vue';
 import { computed, ref } from 'vue';
 import { useRoute } from 'vue-router';
 
+import { workTitle } from '../catalog/presentation';
 import { score, statusLabel } from '../../lib/format';
 import { profileLabels } from './privacy';
 import { currentUser, canWrite } from '../auth/session';
@@ -46,7 +47,7 @@ const {
     <ButtonLink
       v-if="owner"
       to="/configuracoes"
-      class="small justify-start border-0 p-0"
+      class="justify-start border-0 p-0 text-xs"
       variant="ghost"
       >Editar perfil</ButtonLink
     >
@@ -56,12 +57,14 @@ const {
     :error="profile.error.value"
     @retry="profile.refetch()"
     ><template v-if="profile.data.value"
-      ><section class="content-pad stack profile-header">
-        <div class="person">
+      ><section
+        class="profile-header flex flex-col gap-5 py-6 [&_h2]:text-2xl [&_h2]:font-bold [&>div>.avatar]:size-20 [&>div>.avatar]:text-2xl"
+      >
+        <div class="flex min-w-0 flex-wrap items-center gap-3">
           <AvatarImage :name="profile.data.value.name" :src="profile.data.value.avatar" />
           <div>
-            <h2>{{ profile.data.value.name }}</h2>
-            <p v-if="profile.data.value.username" class="muted small">
+            <h2 class="text-xl font-semibold wrap-anywhere">{{ profile.data.value.name }}</h2>
+            <p v-if="profile.data.value.username" class="text-xs text-muted">
               @{{ profile.data.value.username }}
             </p>
           </div>
@@ -69,12 +72,20 @@ const {
         <FieldErrors :error="error" />
         <p
           v-if="profile.data.value.viewer_follows && profile.data.value.follows_viewer"
-          class="badge"
+          class="inline-flex items-center gap-1.5 text-xs text-muted [&>svg]:size-3.5"
         >
           Vocês se seguem
         </p>
-        <p v-else-if="profile.data.value.follows_viewer" class="badge">Segue você</p>
-        <p v-if="profile.data.value.viewer_is_close_friend" class="badge">
+        <p
+          v-else-if="profile.data.value.follows_viewer"
+          class="inline-flex items-center gap-1.5 text-xs text-muted [&>svg]:size-3.5"
+        >
+          Segue você
+        </p>
+        <p
+          v-if="profile.data.value.viewer_is_close_friend"
+          class="inline-flex items-center gap-1.5 text-xs text-muted [&>svg]:size-3.5"
+        >
           Você faz parte da audiência de amigos próximos desta pessoa.
         </p>
         <AppButton
@@ -82,14 +93,14 @@ const {
             profile.data.value.viewer_is_close_friend &&
             profile.data.value.viewer_close_friend_membership_id
           "
-          class="small"
+          class="text-xs"
           :disabled="busy || !canWrite()"
           @click="leaveAudience"
           variant="ghost"
         >
           Sair desta audiência de amigos próximos
         </AppButton>
-        <div v-if="!owner" class="actions">
+        <div v-if="!owner" class="flex flex-wrap items-center gap-3">
           <AppButton
             :variant="
               !profile.data.value.viewer_follows && !profile.data.value.viewer_follow_requested
@@ -108,14 +119,14 @@ const {
             }}</AppButton
           ><AppButton
             v-if="profile.data.value.follows_viewer"
-            class="small"
+            class="text-xs"
             :disabled="busy || !canWrite()"
             @click="addCloseFriend"
             variant="ghost"
           >
             Adicionar aos amigos próximos</AppButton
           ><AppButton
-            class="small"
+            class="text-xs"
             :disabled="busy || !canWrite()"
             @click="blocking = true"
             variant="ghost"
@@ -124,11 +135,15 @@ const {
           </AppButton>
         </div>
         <template v-if="profile.data.value.can_view_content"
-          ><p v-if="profile.data.value.bio" class="body-text">{{ profile.data.value.bio }}</p>
-          <span v-if="profile.data.value.visibility" class="badge">{{
-            profileLabels[profile.data.value.visibility]
-          }}</span>
-          <div class="actions small">
+          ><p v-if="profile.data.value.bio" class="wrap-anywhere whitespace-pre-wrap">
+            {{ profile.data.value.bio }}
+          </p>
+          <span
+            v-if="profile.data.value.visibility"
+            class="inline-flex items-center gap-1.5 text-xs text-muted [&>svg]:size-3.5"
+            >{{ profileLabels[profile.data.value.visibility] }}</span
+          >
+          <div class="flex flex-wrap items-center gap-3 text-xs">
             <AppButton
               @click="
                 section = 'followers';
@@ -148,7 +163,7 @@ const {
             </AppButton>
           </div></template
         >
-        <p v-else class="muted">
+        <p v-else class="text-muted">
           Este perfil é privado.
           {{
             profile.data.value.viewer_follow_requested
@@ -208,12 +223,14 @@ const {
             ><RouterLink
               v-for="entry in lists.data.value?.data"
               :key="entry.id"
-              class="row person"
+              class="flex min-w-0 items-center gap-3 border-b border-line py-5 hover:bg-subtle"
               :to="`/listas/${entry.id}`"
-              ><CoverImage :src="entry.franchise.image" :title="entry.franchise.title" />
+              ><CoverImage :src="entry.franchise.image" :title="workTitle(entry.franchise)" />
               <div>
-                <h3>{{ entry.franchise.title }}</h3>
-                <p class="muted small">
+                <h3 class="text-base font-semibold wrap-anywhere">
+                  {{ workTitle(entry.franchise) }}
+                </h3>
+                <p class="text-xs text-muted">
                   {{ statusLabel(entry.status?.status) }} · {{ score(entry.score) }} / 10
                 </p>
               </div></RouterLink
@@ -230,17 +247,19 @@ const {
             ><div
               v-for="person in people.data.value?.data"
               :key="person.id"
-              class="row row-top relationship-row"
+              class="flex flex-wrap items-center justify-between gap-3 border-b border-line py-5 hover:bg-subtle [&>a]:flex-1 [&>div]:min-w-0"
             >
-              <RouterLink class="person" :to="`/perfil/${person.id}`"
+              <RouterLink
+                class="flex min-w-0 flex-wrap items-center gap-3"
+                :to="`/perfil/${person.id}`"
                 ><AvatarImage :name="person.name" :src="person.avatar" />
                 <div>
-                  <h3>{{ person.name }}</h3>
-                  <p v-if="person.username" class="muted small">@{{ person.username }}</p>
+                  <h3 class="text-base font-semibold wrap-anywhere">{{ person.name }}</h3>
+                  <p v-if="person.username" class="text-xs text-muted">@{{ person.username }}</p>
                 </div></RouterLink
               ><AppButton
                 v-if="owner && section === 'followers'"
-                class="small"
+                class="text-xs"
                 :disabled="busy || !canWrite()"
                 @click="removingFollower = person"
                 variant="ghost"
@@ -260,7 +279,7 @@ const {
       Desbloquear não restaura esses vínculos.
     </p>
     <FieldErrors :error="error" />
-    <div class="actions" style="margin-top: 18px">
+    <div class="mt-5 flex flex-wrap items-center gap-3">
       <AppButton :disabled="busy" @click="blocking = false">Cancelar</AppButton
       ><AppButton :disabled="busy" @click="block" variant="danger">Bloquear</AppButton>
     </div></ConfirmDialog
@@ -275,7 +294,7 @@ const {
       privado, será necessária uma nova solicitação para voltar a seguir.
     </p>
     <FieldErrors :error="error" />
-    <div class="actions">
+    <div class="flex flex-wrap items-center gap-3">
       <AppButton :disabled="busy" @click="removingFollower = undefined">Cancelar</AppButton
       ><AppButton :disabled="busy" @click="removeFollower" variant="danger"
         >Remover seguidor</AppButton

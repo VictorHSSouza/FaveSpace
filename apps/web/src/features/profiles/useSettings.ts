@@ -6,7 +6,6 @@ import { useRoute, useRouter } from 'vue-router';
 import type { ProfileVisibility } from '../../types/shared';
 import { resetSocialCache } from '../../lib/query';
 import { useAction } from '../../lib/action';
-import { theme, setTheme, type Theme } from '../../lib/theme';
 import { clearSession, restoreSession, logout } from '../auth/session';
 import { notify } from '../../lib/feedback';
 import { useOwnProfile } from './privacy';
@@ -124,9 +123,6 @@ export function useSettings() {
       await router.replace('/entrar');
     });
   }
-  function changeTheme(value: string | number | null | undefined) {
-    setTheme(value as Theme);
-  }
 
   return {
     blocks,
@@ -145,7 +141,5 @@ export function useSettings() {
     unblock,
     changePassword,
     leaveAll,
-    theme,
-    changeTheme,
   };
 }

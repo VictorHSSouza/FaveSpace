@@ -19,7 +19,7 @@ const followers = useCloseCandidatesQuery(currentPage, view);
 const { busy, error, add, remove } = useCloseFriendsActions(view, currentPage);
 </script>
 <template>
-  <p class="content-pad muted small">
+  <p class="py-6 text-xs text-muted">
     Adicione seguidores à sua audiência de amigos próximos. A inclusão é direta, sem convite ou
     notificação, e não cria acesso no sentido contrário.
   </p>
@@ -53,15 +53,15 @@ const { busy, error, add, remove } = useCloseFriendsActions(view, currentPage);
       <article
         v-for="item in members.data.value?.data"
         :key="item.id"
-        class="row row-top relationship-row"
+        class="flex flex-wrap items-center items-start justify-between gap-3 border-b border-line py-5 hover:bg-subtle [&>.person]:flex-1 [&>div]:min-w-0"
       >
-        <RouterLink class="person" :to="`/perfil/${item.member_id}`"
+        <RouterLink class="flex min-w-0 items-center gap-3" :to="`/perfil/${item.member_id}`"
           ><AvatarImage
             :name="item.member?.name || 'Pessoa'"
             :src="item.member?.avatar"
           /><strong>{{ item.member?.name || 'Ver perfil' }}</strong></RouterLink
         ><AppButton
-          class="small"
+          class="text-xs"
           :disabled="busy || !canWrite()"
           @click="remove(item)"
           variant="ghost"
@@ -82,9 +82,9 @@ const { busy, error, add, remove } = useCloseFriendsActions(view, currentPage);
       <article
         v-for="person in followers.data.value?.data"
         :key="person.id"
-        class="row row-top relationship-row"
+        class="flex flex-wrap items-center items-start justify-between gap-3 border-b border-line py-5 hover:bg-subtle [&>.person]:flex-1 [&>div]:min-w-0"
       >
-        <RouterLink class="person" :to="`/perfil/${person.id}`"
+        <RouterLink class="flex min-w-0 items-center gap-3" :to="`/perfil/${person.id}`"
           ><AvatarImage :name="person.name" :src="person.avatar" /><strong>{{
             person.name
           }}</strong></RouterLink

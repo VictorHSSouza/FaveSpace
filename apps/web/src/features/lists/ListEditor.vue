@@ -32,7 +32,7 @@ const {
 } = useListEditor(props, emit);
 </script>
 <template>
-  <form class="stack" @submit.prevent="save">
+  <form class="flex flex-col gap-5" @submit.prevent="save">
     <FieldErrors :error="error" />
     <StatusMessage v-if="conflict">
       Seu rascunho foi preservado.
@@ -43,7 +43,7 @@ const {
     <StatusMessage v-if="reloaded">
       Dados atualizados. Revise os campos antes de salvar novamente.
     </StatusMessage>
-    <p v-if="statuses.error.value" class="muted small" role="status">
+    <p v-if="statuses.error.value" class="text-xs text-muted" role="status">
       Não foi possível carregar os status. Os demais campos continuam disponíveis.
       <AppButton type="button" @click="statuses.refetch()" variant="ghost">
         Tentar novamente
@@ -51,12 +51,12 @@ const {
     </p>
     <p
       v-else-if="statuses.data.value && !statuses.data.value.length"
-      class="muted small"
+      class="text-xs text-muted"
       role="status"
     >
       Nenhum status está configurado no catálogo. Os demais campos continuam disponíveis.
     </p>
-    <div class="form-grid">
+    <div class="grid gap-4 sm:grid-cols-2">
       <FormField v-slot="{ control }" label="Status" name="status_id" :error="error">
         <AppSelect
           v-bind="control"
@@ -132,24 +132,26 @@ const {
       label="Audiência do histórico"
       @update:model-value="historyAudienceChosen = true"
     />
-    <p class="muted small">
+    <p class="text-xs text-muted">
       O perfil e a lista também limitam quem pode acessar suas reviews e o histórico.
     </p>
-    <label v-if="!season" class="check"
+    <label
+      v-if="!season"
+      class="inline-flex items-center gap-2.5 text-sm font-medium [&>input]:size-4 [&>input]:accent-action"
       ><input v-model="form.favorite" type="checkbox" />Destacar na minha lista</label
     >
     <p
       v-if="!season && numberOrNull(form.status_id) === completed && completed != null"
-      class="muted small"
+      class="text-xs text-muted"
     >
       Concluir a franquia exige uma review e marca todas as suas temporadas como concluídas.
     </p>
-    <p v-if="entry?.needs_review" class="muted small">
+    <p v-if="entry?.needs_review" class="text-xs text-muted">
       Esta lista antiga está concluída sem review. Você pode editar outros campos ou escrever sua
       review agora.
     </p>
-    <p v-if="remaining" class="muted small">Aguarde {{ remaining }} segundos.</p>
-    <div class="actions">
+    <p v-if="remaining" class="text-xs text-muted">Aguarde {{ remaining }} segundos.</p>
+    <div class="flex flex-wrap items-center gap-3">
       <AppButton type="button" :disabled="busy" @click="emit('cancel')">Cancelar</AppButton
       ><AppButton :disabled="busy || conflict || !canWrite()" variant="primary">
         {{ busy ? 'Salvando…' : 'Salvar' }}

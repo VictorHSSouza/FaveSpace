@@ -1,12 +1,11 @@
 <script setup lang="ts">
+import ProfileSettingsForm from './ProfileSettingsForm.vue';
+import AppearanceSettings from './AppearanceSettings.vue';
+import SecuritySettingsForm from './SecuritySettingsForm.vue';
+import { computed } from 'vue';
 import { useSettings } from './useSettings';
 import { canWrite } from '../auth/session';
-import { profileLabels } from './privacy';
 import AppButton from '../../components/ui/AppButton.vue';
-import AppInput from '../../components/ui/AppInput.vue';
-import AppSelect from '../../components/ui/AppSelect.vue';
-import AppTextarea from '../../components/ui/AppTextarea.vue';
-import FormField from '../../components/ui/FormField.vue';
 import PageHeading from '../../components/ui/PageHeading.vue';
 import AppTabs from '../../components/ui/AppTabs.vue';
 import AsyncState from '../../components/ui/AsyncState.vue';
@@ -23,8 +22,8 @@ const {
   currentPage,
   profile,
   privacyConfirmation,
-  form,
-  password,
+  form: profileForm,
+  password: passwordForm,
   busy,
   error,
   saveProfile,
@@ -32,9 +31,15 @@ const {
   unblock,
   changePassword,
   leaveAll,
-  theme,
-  changeTheme,
 } = useSettings();
+const form = computed({
+  get: () => profileForm,
+  set: (value) => Object.assign(profileForm, value),
+});
+const password = computed({
+  get: () => passwordForm,
+  set: (value) => Object.assign(passwordForm, value),
+});
 </script>
 <template>
   <PageHeading><h1>Configurações</h1></PageHeading>
@@ -60,70 +65,19 @@ const {
       :error="profile.error.value"
       @retry="profile.refetch()"
     >
-      <form v-if="profile.data.value" class="content-pad stack" @submit.prevent="saveProfile">
-        <FormField v-slot="{ control }" label="Nome" name="name" :error="error">
-          <AppInput
-            v-bind="control"
-            v-model="form.name"
-            required
-            maxlength="255"
-            autocomplete="name"
-          />
-        </FormField>
-        <FormField v-slot="{ control }" label="Nome de usuário" name="username" :error="error">
-          <AppInput
-            v-bind="control"
-            v-model="form.username"
-            maxlength="50"
-            autocomplete="username"
-          />
-        </FormField>
-        <FormField v-slot="{ control }" label="Bio" name="bio" :error="error">
-          <AppTextarea v-bind="control" v-model="form.bio" rows="4" maxlength="500" />
-        </FormField>
-        <FormField v-slot="{ control }" label="URL do avatar" name="avatar" :error="error">
-          <AppInput
-            v-bind="control"
-            v-model="form.avatar"
-            type="url"
-            maxlength="255"
-            placeholder="Endereço da imagem"
-          />
-        </FormField>
-        <FormField
-          v-slot="{ control }"
-          label="Privacidade do perfil"
-          name="visibility"
-          :error="error"
-        >
-          <AppSelect v-bind="control" v-model="form.visibility">
-            <option v-for="(label, audience) in profileLabels" :key="audience" :value="audience">
-              {{ label }}
-            </option>
-          </AppSelect>
-        </FormField>
-        <p class="muted small">
-          Perfis privados exigem aprovação para seguir. Alterar a privacidade também converte as
-          audiências Público e Seguidores do seu conteúdo.
-        </p>
-        <AppButton type="submit" variant="primary" :loading="busy" :disabled="!canWrite()"
-          >Salvar perfil</AppButton
-        >
-      </form>
+      <ProfileSettingsForm
+        v-if="profile.data.value"
+        v-model="form"
+        :busy="busy"
+        :error="error"
+        @save="saveProfile"
+      />
     </AsyncState>
-    <section v-else-if="tab === 'aparencia'" class="content-pad stack">
-      <FormField v-slot="{ control }" label="Tema">
-        <AppSelect v-bind="control" :model-value="theme" @update:model-value="changeTheme">
-          <option value="auto">Automático, conforme o sistema</option>
-          <option value="light">Claro</option>
-          <option value="dark">Escuro</option>
-        </AppSelect>
-      </FormField>
-    </section>
+    <AppearanceSettings v-else-if="tab === 'aparencia'" />
     <CloseFriendsPanel v-else-if="tab === 'amigos'" />
     <FollowRequestsPanel v-else-if="tab === 'solicitacoes'" />
     <section v-else-if="tab === 'bloqueios'">
-      <p class="content-pad muted small">
+      <p class="py-6 text-xs text-muted">
         Desbloquear uma conta não restaura follows ou associações.
       </p>
       <AsyncState
@@ -133,7 +87,11 @@ const {
         empty-title="Nenhuma conta bloqueada"
         @retry="blocks.refetch()"
       >
-        <div v-for="item in blocks.data.value?.data" :key="item.id" class="row row-top">
+        <div
+          v-for="item in blocks.data.value?.data"
+          :key="item.id"
+          class="flex items-start justify-between gap-3 border-b border-line py-5 hover:bg-subtle [&>div]:min-w-0"
+        >
           <span>Conta #{{ item.blocked_id }}</span>
           <AppButton
             type="button"
@@ -147,51 +105,14 @@ const {
         <PaginationBar :meta="blocks.data.value?.meta" @change="currentPage = $event" />
       </AsyncState>
     </section>
-    <section v-else class="content-pad stack">
-      <h2>Alterar senha</h2>
-      <p class="muted small">Trocar a senha encerra todos os acessos, incluindo esta sessão.</p>
-      <form class="stack" @submit.prevent="changePassword">
-        <FormField v-slot="{ control }" label="Senha atual" name="current_password" :error="error">
-          <AppInput
-            v-bind="control"
-            v-model="password.current_password"
-            type="password"
-            required
-            autocomplete="current-password"
-          />
-        </FormField>
-        <FormField v-slot="{ control }" label="Nova senha" name="password" :error="error">
-          <AppInput
-            v-bind="control"
-            v-model="password.password"
-            type="password"
-            required
-            minlength="8"
-            autocomplete="new-password"
-          />
-        </FormField>
-        <FormField
-          v-slot="{ control }"
-          label="Confirme a nova senha"
-          name="password_confirmation"
-          :error="error"
-        >
-          <AppInput
-            v-bind="control"
-            v-model="password.password_confirmation"
-            type="password"
-            required
-            minlength="8"
-            autocomplete="new-password"
-          />
-        </FormField>
-        <AppButton type="submit" variant="primary" :loading="busy">Alterar senha</AppButton>
-      </form>
-      <h2>Todos os dispositivos</h2>
-      <AppButton type="button" variant="danger" :disabled="busy" @click="leaveAll"
-        >Encerrar todas as sessões</AppButton
-      >
-    </section>
+    <SecuritySettingsForm
+      v-else
+      v-model="password"
+      :busy="busy"
+      :error="error"
+      @change-password="changePassword"
+      @logout-all="leaveAll"
+    />
   </div>
   <ConfirmDialog
     v-if="privacyConfirmation"
@@ -207,9 +128,11 @@ const {
       Seus pedidos de follow pendentes serão aceitos. Listas, reviews de todas as versões e
       históricos da audiência Seguidores passarão a Público.
     </p>
-    <p class="muted small">As audiências Amigos, Amigos próximos e Somente eu serão preservadas.</p>
+    <p class="text-xs text-muted">
+      As audiências Amigos, Amigos próximos e Somente eu serão preservadas.
+    </p>
     <FieldErrors :error="error" />
-    <div class="actions">
+    <div class="flex flex-wrap items-center gap-3">
       <AppButton type="button" :disabled="busy" @click="privacyConfirmation = false"
         >Cancelar</AppButton
       >

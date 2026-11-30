@@ -11,10 +11,6 @@ export function useFavoritesActions(folderFilter: Ref<string>) {
     deleting = ref<Folder>(),
     name = ref('');
   const { busy, error, run } = useAction();
-  const targetPath = (item: CatalogFavorite) =>
-    item.target
-      ? `/${item.type === 'list' ? 'listas' : item.type === 'anime' ? 'animes' : 'franquias'}/${item.target.id}`
-      : '/favoritos';
   async function saveFolder() {
     await run(async () => {
       await api.saveFolder(editing.value?.id, name.value.trim());
@@ -51,7 +47,6 @@ export function useFavoritesActions(folderFilter: Ref<string>) {
     name,
     busy,
     error,
-    targetPath,
     saveFolder,
     deleteFolder,
     remove,

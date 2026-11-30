@@ -25,10 +25,18 @@ const { busy, error, open } = useNotificationActions();
     :empty="!notifications.data.value?.data.length"
     empty-title="Nenhuma notificação acessível"
     @retry="notifications.refetch()"
-    ><article v-for="item in notifications.data.value?.data" :key="item.id" class="row">
-      <AppButton class="notification-button" :disabled="busy" @click="open(item)">
+    ><article
+      v-for="item in notifications.data.value?.data"
+      :key="item.id"
+      class="border-b border-line py-5 hover:bg-subtle"
+    >
+      <AppButton
+        class="w-full flex-col items-start gap-1.5 border-0 p-0 text-left [&>strong]:text-sm"
+        :disabled="busy"
+        @click="open(item)"
+      >
         <strong>{{ notificationLabel(item) }}</strong
-        ><span class="muted small"
+        ><span class="text-xs text-muted"
           >{{ date(item.created_at) }} · {{ item.read_at ? 'Lida' : 'Não lida' }}</span
         >
       </AppButton>
@@ -36,18 +44,3 @@ const { busy, error, open } = useNotificationActions();
     <PaginationBar :meta="notifications.data.value?.meta" @change="currentPage = $event"
   /></AsyncState>
 </template>
-<style scoped>
-.notification-button {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: none;
-  padding: 0;
-}
-.notification-button strong {
-  font-size: 14px;
-}
-</style>

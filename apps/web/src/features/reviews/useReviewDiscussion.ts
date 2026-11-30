@@ -9,8 +9,7 @@ import { invalidateAfter } from '../../lib/query';
 export function useReviewDiscussion(kind: ReviewKind, id: number) {
   const form = reactive({ body: '', contains_spoilers: false, parent_id: null as number | null });
   const { busy, error, run } = useAction();
-  const shown = ref(new Set<number>()),
-    editing = ref<Comment>(),
+  const editing = ref<Comment>(),
     editBody = ref(''),
     editSpoiler = ref(false),
     deleting = ref<Comment>(),
@@ -62,7 +61,6 @@ export function useReviewDiscussion(kind: ReviewKind, id: number) {
     form,
     busy,
     error,
-    shown,
     editing,
     editBody,
     editSpoiler,

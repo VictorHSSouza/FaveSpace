@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BrandMark from '../../components/ui/BrandMark.vue';
 import FormField from '../../components/ui/FormField.vue';
 import StatusMessage from '../../components/ui/StatusMessage.vue';
 import ButtonLink from '../../components/ui/ButtonLink.vue';
@@ -23,8 +24,12 @@ const {
 } = useAuthForm();
 </script>
 <template>
-  <main id="main" class="auth-page" tabindex="-1">
-    <RouterLink class="wordmark" to="/inicio">favespace<span>.</span></RouterLink>
+  <main
+    id="main"
+    class="mx-auto max-w-md px-6 py-12 [&>form]:mt-6 [&>h1]:mb-3 [&>h1]:text-3xl [&>h1]:font-bold [&>p]:mb-6 [&>p]:text-sm [&>p]:text-muted"
+    tabindex="-1"
+  >
+    <BrandMark class="mb-10 inline-block" />
     <h1>{{ titles[kind] }}</h1>
     <p v-if="kind === 'entrar'">Entre para acompanhar sua lista e as pessoas que você segue.</p>
     <p v-else-if="kind === 'cadastro'">
@@ -33,10 +38,10 @@ const {
     <FieldErrors :error="error" />
     <StatusMessage v-if="feedback">{{ feedback }}</StatusMessage>
     <template v-if="kind === 'verificar-email'"
-      ><p class="body-text">
+      ><p class="wrap-anywhere whitespace-pre-wrap">
         Abra o link de verificação enviado ao seu e-mail. Depois, volte e confira a verificação.
       </p>
-      <div v-if="currentUser" class="stack" style="margin-top: 20px">
+      <div v-if="currentUser" class="mt-5 flex flex-col gap-5">
         <AppButton :disabled="busy" @click="checkEmail" variant="primary">
           Já verifiquei meu e-mail</AppButton
         ><AppButton :disabled="busy" @click="resend">Reenviar link</AppButton
@@ -48,7 +53,7 @@ const {
         >Entre para reenviar o link</ButtonLink
       ></template
     >
-    <form v-else class="stack" @submit.prevent="submit">
+    <form v-else class="flex flex-col gap-5" @submit.prevent="submit">
       <FormField
         v-if="kind === 'cadastro'"
         v-slot="{ control }"
@@ -126,14 +131,14 @@ const {
                     : 'Salvar senha'
         }}
       </AppButton>
-      <p v-if="kind === 'reset-password' && !route.query.token" class="field-error">
+      <p v-if="kind === 'reset-password' && !route.query.token" class="text-sm text-danger">
         O link está incompleto. Solicite uma nova recuperação de senha.
       </p>
     </form>
-    <p v-if="remaining" class="muted small" role="status">
+    <p v-if="remaining" class="text-xs text-muted" role="status">
       Tente novamente em {{ remaining }} segundos.
     </p>
-    <div class="auth-links">
+    <div class="mt-6 flex flex-wrap justify-between gap-3 text-sm text-accent">
       <RouterLink v-if="kind !== 'entrar'" to="/entrar">Entrar</RouterLink
       ><RouterLink v-if="kind === 'entrar'" to="/cadastro">Criar conta</RouterLink
       ><RouterLink

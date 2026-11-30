@@ -4,7 +4,8 @@ import { Pencil, MessageSquare, Star } from 'lucide-vue-next';
 import type { libraryRows } from './library';
 import type { LibraryView } from '../../lib/preferences';
 import { workView } from '../catalog/presentation';
-import { date } from '../../lib/format';
+import LibraryProgress from './LibraryProgress.vue';
+import { date, visibilityLabels } from '../../lib/format';
 import CoverImage from '../../components/ui/CoverImage.vue';
 import AppMenu from '../../components/ui/AppMenu.vue';
 import MenuItem from '../../components/ui/MenuItem.vue';
@@ -55,10 +56,13 @@ const coverSizes = { compact: 'h-18 w-12', diary: 'h-30 w-20', rating: 'h-36 w-2
         <p v-if="work.metadata.length" class="mt-1 text-xs text-muted">
           {{ work.metadata.join(' · ') }}
         </p>
-        <p v-if="row.total" class="mt-1 text-xs text-muted">
-          {{ row.entry.progress != null ? `${row.entry.progress} / ` : ''
-          }}{{ row.total }} episódios
-        </p>
+        <LibraryProgress
+          class="mt-1 block text-xs text-muted"
+          :title="work.title"
+          :progress="row.entry.progress"
+          :total="row.total"
+        />
+        <p class="mt-1 text-xs text-muted">{{ visibilityLabels[row.entry.visibility] }}</p>
         <p
           v-if="mode === 'diary' && row.currentReview"
           class="mt-3 line-clamp-3 text-sm whitespace-pre-wrap text-muted italic"

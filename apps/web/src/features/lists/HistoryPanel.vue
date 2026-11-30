@@ -67,25 +67,29 @@ const { busy, error, removing, visibility, remove } = useHistoryActions(props);
       :empty="!history.data.value?.data.length"
       empty-title="Nenhum registro acessível"
       @retry="history.refetch()"
-      ><article v-for="item in history.data.value?.data" :key="item.id" class="row">
+      ><article
+        v-for="item in history.data.value?.data"
+        :key="item.id"
+        class="border-b border-line py-5 hover:bg-subtle"
+      >
         <template v-if="'review' in item"
-          ><div class="row-top">
+          ><div class="flex items-start justify-between gap-3 [&>div]:min-w-0">
             <ButtonLink
-              class="small justify-start border-0 p-0"
+              class="justify-start border-0 p-0 text-xs"
               :to="`/reviews/${seasonId ? 'anime' : 'franchise'}/${item.id}`"
               variant="ghost"
               >Versão {{ item.version_number }} {{ item.is_current ? '· Atual' : '' }}</ButtonLink
-            ><span class="muted small">{{ date(item.created_at) }}</span>
+            ><span class="text-xs text-muted">{{ date(item.created_at) }}</span>
           </div>
-          <p class="body-text">{{ item.review }}</p>
-          <div v-if="owner" class="actions" style="margin-top: 12px">
+          <p class="wrap-anywhere whitespace-pre-wrap">{{ item.review }}</p>
+          <div v-if="owner" class="mt-3 flex flex-wrap items-center gap-3">
             <VisibilitySelect
               label="Audiência desta versão"
               :model-value="item.visibility"
               :disabled="busy || !canWrite()"
               @update:model-value="visibility(item, $event)"
             /><AppButton
-              class="small"
+              class="text-xs"
               :disabled="busy || !canWrite() || (completed && !seasonId && item.is_current)"
               @click="removing = item"
               variant="ghost"
@@ -95,7 +99,7 @@ const { busy, error, removing, visibility, remove } = useHistoryActions(props);
           </div></template
         ><template v-else
           ><strong>{{ score(item.score) }} / 10</strong>
-          <p class="muted small">{{ date(item.created_at) }}</p></template
+          <p class="text-xs text-muted">{{ date(item.created_at) }}</p></template
         >
       </article>
       <PaginationBar :meta="history.data.value?.meta" @change="currentPage = $event"
@@ -103,7 +107,7 @@ const { busy, error, removing, visibility, remove } = useHistoryActions(props);
   </section>
   <ConfirmDialog v-if="removing" title="Excluir versão?" :busy="busy" @close="removing = undefined"
     ><p>Excluir remove esta versão e suas interações. Nenhuma versão antiga será promovida.</p>
-    <div class="actions" style="margin-top: 18px">
+    <div class="mt-5 flex flex-wrap items-center gap-3">
       <AppButton :disabled="busy" @click="removing = undefined">Cancelar</AppButton
       ><AppButton :disabled="busy" @click="remove" variant="danger">Excluir versão</AppButton>
     </div></ConfirmDialog

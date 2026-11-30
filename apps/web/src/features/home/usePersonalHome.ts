@@ -2,6 +2,7 @@ import { computed, ref } from 'vue';
 import { useListsQuery } from '../lists/queries';
 import { useCatalogFavoritesQuery } from '../favorites/queries';
 import { workView } from '../catalog/presentation';
+import { favoriteWork } from '../favorites/presentation';
 import type { WorkView } from '../../types/work';
 export function usePersonalHome() {
   const library = useListsQuery(ref(1), ref({ sort: 'score', order: 'desc' }));
@@ -16,16 +17,9 @@ export function usePersonalHome() {
   );
   const cards = computed<WorkView[]>(() =>
     (favorites.data.value?.data ?? [])
-      .filter((item) => item.target)
-      .slice(0, 6)
-      .map((item) => ({
-        id: item.target!.id,
-        kind: item.type,
-        title: item.target!.title,
-        image: item.target!.image,
-        metadata: [],
-        genres: [],
-      })),
+      .map(favoriteWork)
+      .filter((item): item is WorkView => !!item)
+      .slice(0, 6),
   );
   return { library, perfect, favorites, featured, featuredWork, cards };
 }

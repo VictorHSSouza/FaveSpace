@@ -18,5 +18,12 @@ function move(event: KeyboardEvent) {
 }
 </script>
 <template>
-  <div class="tabs" role="tablist" :aria-label="label" @keydown="move"><slot /></div>
+  <div
+    class="flex flex-wrap gap-x-6 border-b border-line [&>button]:min-h-touch [&>button]:border-b-2 [&>button]:border-transparent [&>button]:py-3 [&>button]:text-sm [&>button]:text-muted [&>button[aria-selected=true]]:border-accent [&>button[aria-selected=true]]:font-semibold [&>button[aria-selected=true]]:text-ink"
+    role="tablist"
+    :aria-label="label"
+    @keydown="move"
+  >
+    <slot />
+  </div>
 </template>

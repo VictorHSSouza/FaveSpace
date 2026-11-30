@@ -77,8 +77,12 @@ const { busy, error, favorite, remove } = useListActions(id, list);
           :status="list.data.value.status?.status"
           :progress="list.data.value.progress"
           :total="row?.total"
-          ><span class="badge">{{ visibilityLabels[list.data.value.visibility] }}</span
-          ><span v-if="list.data.value.favorite && owner" class="badge"
+          ><span class="inline-flex items-center gap-1.5 text-xs text-muted [&>svg]:size-3.5">{{
+            visibilityLabels[list.data.value.visibility]
+          }}</span
+          ><span
+            v-if="list.data.value.favorite && owner"
+            class="inline-flex items-center gap-1.5 text-xs text-muted [&>svg]:size-3.5"
             ><Star />Destaque pessoal</span
           ><AppButton v-if="owner" :disabled="!canWrite()" @click="edit = true" variant="primary"
             >Atualizar lista</AppButton
@@ -94,7 +98,7 @@ const { busy, error, favorite, remove } = useListActions(id, list);
           ><template #review><ReviewExcerpt :review="row?.currentReview" /></template
         ></WorkContent>
         <AppButton
-          class="small"
+          class="text-xs"
           @click="
             historyOpen = !historyOpen;
             historySeason = undefined;
@@ -105,23 +109,27 @@ const { busy, error, favorite, remove } = useListActions(id, list);
         </AppButton>
       </section>
       <h2 class="mt-8 mb-5 text-xl font-semibold">Temporadas</h2>
-      <article v-for="entry in list.data.value.seasons" :key="entry.id" class="row">
-        <div class="row-top">
-          <RouterLink class="person" :to="`/animes/${entry.anime_id}`"
+      <article
+        v-for="entry in list.data.value.seasons"
+        :key="entry.id"
+        class="border-b border-line py-5 hover:bg-subtle"
+      >
+        <div class="flex items-start justify-between gap-3 [&>div]:min-w-0">
+          <RouterLink class="flex min-w-0 items-center gap-3" :to="`/animes/${entry.anime_id}`"
             ><CoverImage
               :src="entry.anime.image || entry.anime.images?.[0]?.url"
               :title="workTitle(entry.anime)"
             />
             <div>
-              <h3>{{ workTitle(entry.anime) }}</h3>
-              <p class="muted small">
+              <h3 class="text-base font-semibold wrap-anywhere">{{ workTitle(entry.anime) }}</h3>
+              <p class="text-xs text-muted">
                 {{ statusLabel(entry.status?.status) }} · {{ entry.progress ?? 0 }} episódios ·
                 {{ score(entry.score) }} / 10
               </p>
             </div></RouterLink
           ><AppButton
             v-if="owner"
-            class="small"
+            class="text-xs"
             :disabled="!canWrite()"
             @click="season = entry"
             variant="ghost"
@@ -134,16 +142,16 @@ const { busy, error, favorite, remove } = useListActions(id, list);
           :key="review.id"
           style="margin-top: 12px"
         >
-          <p class="body-text small">{{ review.review }}</p>
+          <p class="text-xs wrap-anywhere whitespace-pre-wrap">{{ review.review }}</p>
           <ButtonLink
-            class="small justify-start border-0 p-0"
+            class="justify-start border-0 p-0 text-xs"
             :to="`/reviews/anime/${review.id}`"
             variant="ghost"
             >Ver review</ButtonLink
           >
         </div>
         <AppButton
-          class="small"
+          class="text-xs"
           @click="
             historySeason = entry;
             historyOpen = true;
@@ -161,9 +169,9 @@ const { busy, error, favorite, remove } = useListActions(id, list);
         :owner="owner"
         :completed="list.data.value.status?.status === 'Completed'"
       />
-      <div v-if="owner" class="content-pad">
+      <div v-if="owner" class="py-6">
         <AppButton
-          class="small"
+          class="text-xs"
           :disabled="busy || !canWrite()"
           @click="deleting = true"
           variant="ghost"
@@ -196,7 +204,7 @@ const { busy, error, favorite, remove } = useListActions(id, list);
         @close="deleting = false"
         ><p>Isso remove a entrada, temporadas e conteúdo vinculado.</p>
         <FieldErrors :error="error" />
-        <div class="actions" style="margin-top: 18px">
+        <div class="mt-5 flex flex-wrap items-center gap-3">
           <AppButton @click="deleting = false">Cancelar</AppButton
           ><AppButton :disabled="busy" @click="remove" variant="danger">Remover</AppButton>
         </div></ConfirmDialog
