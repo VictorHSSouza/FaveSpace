@@ -171,3 +171,11 @@ export const audiences: Record<Visibility, { label: string; hint: string }> = {
   close_friends: { label: 'Amigos próximos', hint: 'Só a lista que você escolher abaixo.' },
   private: { label: 'Só eu', hint: 'Ninguém além de você vê.' },
 };
+
+/** Uma frase para a porcentagem de compatibilidade de gosto. */
+export function compatibilityLabel(percent: number) {
+  if (percent >= 85) return 'Gostos quase idênticos';
+  if (percent >= 70) return 'Combinam bastante';
+  if (percent >= 55) return 'Algumas afinidades';
+  return 'Gostos bem diferentes';
+}

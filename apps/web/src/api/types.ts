@@ -217,6 +217,22 @@ export interface Profile {
 /** Pessoa resumida (pedidos para seguir trazem só isto). */
 export type PersonSummary = Pick<Profile, 'id' | 'name' | 'username' | 'avatar'>;
 
+/** Um anime que as duas pessoas avaliaram. */
+export interface SharedScore {
+  franchise: Pick<Franchise, 'id' | 'title' | 'title_english'> & { image: string | null };
+  my_score: number;
+  their_score: number;
+  difference: number;
+}
+
+/** Compatibilidade de gosto (`/users/{id}/compatibility`); `percent` nulo = poucos em comum. */
+export interface Compatibility {
+  percent: number | null;
+  common_count: number;
+  agreements: SharedScore[];
+  disagreement: SharedScore | null;
+}
+
 /** Sugestão de quem seguir (`/me/suggestions`) e o porquê. */
 export interface Suggestion extends Profile {
   reason: {

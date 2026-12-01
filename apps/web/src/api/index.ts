@@ -6,6 +6,7 @@ import type {
   Character,
   CharacterEntry,
   CloseFriend,
+  Compatibility,
   FeedItem,
   FollowRequest,
   Franchise,
@@ -176,6 +177,9 @@ export const profileApi = {
     getPage<Profile>(`/users/${id}/followers`, { page }, signal),
   following: (id: number, page = 1, signal?: AbortSignal) =>
     getPage<Profile>(`/users/${id}/following`, { page }, signal),
+  /** Quão parecido é o meu gosto com o dessa pessoa. */
+  compatibility: (id: number, signal?: AbortSignal) =>
+    getResource<Compatibility>(`/users/${id}/compatibility`, undefined, signal),
   /** Até 12 pessoas para seguir, cada uma com o motivo. */
   suggestions: (signal?: AbortSignal) =>
     getResource<Suggestion[]>('/me/suggestions', undefined, signal),

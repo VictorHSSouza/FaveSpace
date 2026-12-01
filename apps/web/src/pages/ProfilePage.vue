@@ -16,6 +16,7 @@ import UserAvatar from '@/components/ui/UserAvatar.vue';
 import CoverCard from '@/components/anime/CoverCard.vue';
 import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import CharacterGrid from '@/components/character/CharacterGrid.vue';
+import CompatibilityBadge from '@/components/social/CompatibilityBadge.vue';
 import FollowButton from '@/components/social/FollowButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
 
@@ -149,6 +150,11 @@ const onFollowChanged = () =>
                 </span>
               </p>
             </div>
+            <CompatibilityBadge
+              v-if="!isMe && userId"
+              :user-id="userId"
+              :name="profile.data.value.name"
+            />
             <p v-if="profile.data.value.bio" class="max-w-2xl leading-relaxed whitespace-pre-line">
               {{ profile.data.value.bio }}
             </p>

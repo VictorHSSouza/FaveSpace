@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  compatibilityLabel,
   formatScore,
   safeImage,
   seasonLabel,
@@ -101,5 +102,14 @@ describe('validação', () => {
       token: ['Este link é inválido ou expirou.'],
       other: ['Mensagem desconhecida.'],
     });
+  });
+});
+
+describe('compatibilityLabel', () => {
+  it('resume a porcentagem em uma frase', () => {
+    expect(compatibilityLabel(92)).toBe('Gostos quase idênticos');
+    expect(compatibilityLabel(70)).toBe('Combinam bastante');
+    expect(compatibilityLabel(59)).toBe('Algumas afinidades');
+    expect(compatibilityLabel(30)).toBe('Gostos bem diferentes');
   });
 });
