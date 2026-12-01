@@ -26,10 +26,10 @@ class FeedController extends Controller
         $ids = $items->getCollection()->groupBy('feed_kind');
         $franchiseModels = FranchiseList::whereIn('id', ($ids->get('franchise') ?? collect())->pluck('id'))->with([
             'user', 'franchise.representative.images', 'status',
-            'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
+            'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
         ])->withPublicFavoriteState($viewer)->withAvg('seasons', 'score')->get()->keyBy('id');
         $characterModels = CharacterList::whereIn('id', ($ids->get('character') ?? collect())->pluck('id'))->with([
-            'user', 'character' => fn ($characters) => $characters->withImage(), 'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
+            'user', 'character' => fn ($characters) => $characters->withImage(), 'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
         ])->get()->keyBy('id');
         $items->setCollection($items->getCollection()->map(fn ($row) => $row->feed_kind === 'character' ? $characterModels->get($row->id) : $franchiseModels->get($row->id)));
 
