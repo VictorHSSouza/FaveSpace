@@ -74,8 +74,8 @@ class User extends Authenticatable implements MustVerifyEmail
         AudienceAccess::profile($access, $viewer, 'audience_profiles.visibility', 'audience_profiles.id');
 
         return $query->addSelect('users.*')->selectSub($access->limit(1), 'viewer_can_view_content')->withExists([
-            'followers as viewer_follows' => fn ($users) => $users->where('users.id', $viewer->id),
-            'following as follows_viewer' => fn ($users) => $users->where('users.id', $viewer->id),
+            'followers as viewer_follows' => fn ($users) => $users->where('follows.follower_id', $viewer->id),
+            'following as follows_viewer' => fn ($users) => $users->where('follows.following_id', $viewer->id),
             'closeFriendMemberships as viewer_is_close_friend' => fn ($members) => $members->where('member_id', $viewer->id),
         ])->withExists(['followRequests as viewer_follow_requested' => fn ($requests) => $requests->where('requester_id', $viewer->id)])
             ->withMax(['followRequests as follow_request_id' => fn ($requests) => $requests->where('requester_id', $viewer->id)], 'id');

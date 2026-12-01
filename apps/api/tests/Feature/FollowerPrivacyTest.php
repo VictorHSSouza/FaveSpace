@@ -105,6 +105,17 @@ class FollowerPrivacyTest extends TestCase
         $this->assertDatabaseCount('follows', 1);
     }
 
+    public function test_following_a_public_profile_is_immediate_and_reported_to_both_sides(): void
+    {
+        $owner = $this->user(['visibility' => 'public']);
+        $viewer = $this->user();
+        $this->actingAs($viewer, 'sanctum')->getJson("/api/v1/profile/{$owner->id}")->assertJsonPath('data.viewer_follows', false);
+        $this->postJson("/api/v1/users/{$owner->id}/follow")->assertOk()->assertJsonPath('data.status', 'following');
+        $this->assertDatabaseCount('follow_requests', 0);
+        $this->getJson("/api/v1/profile/{$owner->id}")->assertJsonPath('data.viewer_follows', true)->assertJsonPath('data.follows_viewer', false)->assertJsonPath('data.viewer_follow_requested', false);
+        $this->actingAs($owner, 'sanctum')->getJson("/api/v1/profile/{$viewer->id}")->assertJsonPath('data.viewer_follows', false)->assertJsonPath('data.follows_viewer', true);
+    }
+
     public function test_decline_cancel_remove_and_block_do_not_restore_access(): void
     {
         $owner = $this->user(['visibility' => 'private']);
