@@ -54,6 +54,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::put('/profile/me', [ProfileController::class, 'update']);
         Route::get('/profile/{user}', [ProfileController::class, 'show']);
 
+        Route::get('/users/search', [ProfileController::class, 'search']);
         Route::post('/users/{user}/follow', [FollowController::class, 'follow']);
         Route::delete('/users/{user}/follow', [FollowController::class, 'unfollow']);
         Route::get('/users/{user}/followers', [FollowController::class, 'followers']);
