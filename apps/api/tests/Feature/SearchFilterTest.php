@@ -42,6 +42,18 @@ class SearchFilterTest extends TestCase
         $this->getJson('/api/v1/anime?q=Hero&title=does-not-match')->assertOk()->assertJsonPath('meta.total', 0);
     }
 
+    public function test_character_search_and_details_include_the_registered_image(): void
+    {
+        $character = Character::factory()->create(['name' => 'Portrait Test']);
+        $image = $character->characterImages()->create(['image_url' => 'https://example.test/portrait.jpg']);
+        $this->actingAs($this->viewer(), 'sanctum');
+
+        $this->getJson('/api/v1/character/search?q=Portrait')->assertOk()
+            ->assertJsonPath('data.0.image', $image->image_url);
+        $this->getJson('/api/v1/character/'.$character->id)->assertOk()
+            ->assertJsonPath('data.image', $image->image_url);
+    }
+
     public function test_random_anime_requires_a_registered_image_from_the_active_catalog(): void
     {
         $url = '/api/v1/anime/random';
@@ -157,8 +169,15 @@ class SearchFilterTest extends TestCase
         foreach ([$public, $private] as $list) {
             $list->seasons()->create(['anime_id' => $list->franchise->representative_anime_id, 'score' => 9]);
         }
+        $genre = Genre::create(['source' => 'jikan', 'external_id' => 501, 'name' => 'Adventure', 'slug' => 'adventure']);
+        Anime::findOrFail($public->franchise->representative_anime_id)->genres()->attach($genre);
+
         $this->actingAs($viewer, 'sanctum')->getJson('/api/v1/anime/users/'.$owner->id.'/lists/seasons?score_min=8&status_id=none')
-            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.franchise_list_id', $public->id);
+            ->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.franchise_list_id', $public->id)
+            ->assertJsonPath('data.0.anime.genres.0.name', 'Adventure');
+        $this->getJson('/api/v1/anime/users/'.$owner->id.'/lists')->assertOk()
+            ->assertJsonPath('data.0.franchise.genres.0.name', 'Adventure')
+            ->assertJsonPath('data.0.seasons.0.anime.genres.0.name', 'Adventure');
         $this->getJson('/api/v1/anime/users/'.$owner->id.'/lists/seasons?franchise_list_id='.$private->id)->assertOk()->assertJsonPath('meta.total', 0);
         $this->actingAs($owner, 'sanctum')->getJson('/api/v1/anime/lists/seasons?score_min=8')->assertOk()->assertJsonPath('meta.total', 2);
         $this->getJson('/api/v1/anime/lists/seasons?franchise_list_id='.$private->id.'&anime_id='.$private->franchise->representative_anime_id.'&franchise_id='.$private->franchise_id)

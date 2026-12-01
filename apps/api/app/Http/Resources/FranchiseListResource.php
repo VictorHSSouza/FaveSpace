@@ -31,6 +31,10 @@ class FranchiseListResource extends JsonResource
                 'title' => $this->franchise->title,
                 'title_english' => $this->franchise->title_english,
                 'representative_anime_id' => $this->franchise->representative_anime_id,
+                'genres' => $this->when(
+                    $this->franchise->relationLoaded('representative') && ($this->franchise->representative?->relationLoaded('genres') ?? true),
+                    fn () => $this->franchise->representative?->genres->map(fn ($genre) => $genre->only(['id', 'external_id', 'name', 'slug']))->values() ?? [],
+                ),
                 'image' => $this->franchise->relationLoaded('representative')
                     ? $this->franchise->representative?->coverImageUrl()
                     : null,

@@ -94,7 +94,7 @@ class FranchiseListService
             $list->touch();
 
             return $season->fresh()->load([
-                'tier', 'anime', 'status', 'reviewPublication',
+                'tier', 'anime.genres', 'status', 'reviewPublication',
                 'reviews' => fn ($reviews) => $reviews->current()->visibleTo($list->user)->withInteractionCounts($list->user)->withSavedState($list->user),
                 'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             ]);
@@ -106,10 +106,10 @@ class FranchiseListService
         $viewer = $list->user;
 
         return $list->fresh()->load([
-            'tier', 'seasons.tier', 'franchise.representative.images', 'status', 'reviewPublication', 'seasons.reviewPublication',
+            'tier', 'seasons.tier', 'franchise.representative.images', 'franchise.representative.genres', 'status', 'reviewPublication', 'seasons.reviewPublication',
             'reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'scores' => fn ($scores) => $scores->latest('id')->limit(10),
-            'seasons.anime', 'seasons.status',
+            'seasons.anime.genres', 'seasons.status',
             'seasons.reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'seasons.scores' => fn ($scores) => $scores->latest('id')->limit(10),
         ]);

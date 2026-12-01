@@ -39,7 +39,7 @@ class CharacterListService
             }
             TierService::sync($entry, $data);
 
-            return $entry->fresh()->load(['character', 'tier', 'reviewPublication', 'reviews' => fn ($q) => $q->current()->visibleTo($owner)->withInteractionCounts($owner)->withSavedState($owner)]);
+            return $entry->fresh()->load(['character' => fn ($characters) => $characters->withImage(), 'tier', 'reviewPublication', 'reviews' => fn ($q) => $q->current()->visibleTo($owner)->withInteractionCounts($owner)->withSavedState($owner)]);
         });
     }
 }

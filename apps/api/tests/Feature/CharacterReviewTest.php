@@ -122,6 +122,7 @@ class CharacterReviewTest extends TestCase
     public function test_quote_catalog_filters_before_pagination_and_keeps_filters_in_links(): void
     {
         $character = Character::factory()->create();
+        $image = $character->characterImages()->create(['image_url' => 'https://example.test/character.jpg']);
         $this->freezeTime();
         $first = $character->quotes()->create(['text' => 'Take courage', 'language' => 'en']);
         for ($index = 0; $index < 25; $index++) {
@@ -143,6 +144,7 @@ class CharacterReviewTest extends TestCase
         $this->getJson($url.'&page=2')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $first->id)
             ->assertJsonPath('data.0.character.name', $character->name)
+            ->assertJsonPath('data.0.character.image', $image->image_url)
             ->assertJsonPath('prev_page_url', fn (string $link): bool => str_contains($link, 'is_spoiler=false'));
     }
 
@@ -164,7 +166,8 @@ class CharacterReviewTest extends TestCase
         $this->actingAs($this->user(), 'sanctum');
         $this->getJson($url.'?language=en')->assertOk()->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.id', $available->id);
-        $this->getJson($url.'/random?language=en')->assertOk()->assertJsonPath('data.id', $available->id);
+        $this->getJson($url.'/random?language=en')->assertOk()->assertJsonPath('data.id', $available->id)
+            ->assertJsonPath('data.character.image', null);
         $this->getJson($url.'/random?character_id='.$otherProvider->id)->assertNotFound();
         $this->getJson($url.'/random?is_spoiler=maybe')->assertUnprocessable()->assertJsonValidationErrors('is_spoiler');
     }

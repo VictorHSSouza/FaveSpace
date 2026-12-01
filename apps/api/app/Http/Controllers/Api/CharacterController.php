@@ -19,7 +19,7 @@ class CharacterController extends Controller
             ], 403);
         }
 
-        $characters = CatalogSearch::character($request->filters())->paginate(25)->withQueryString();
+        $characters = CatalogSearch::character($request->filters())->withImage()->paginate(25)->withQueryString();
 
         return CharacterResource::collection($characters);
     }
@@ -36,7 +36,7 @@ class CharacterController extends Controller
             abort(404);
         }
 
-        return new CharacterResource($character);
+        return new CharacterResource(Character::withImage()->findOrFail($character->id));
     }
 
     public function search(SearchCharacterRequest $request)

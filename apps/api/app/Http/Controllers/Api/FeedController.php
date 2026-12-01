@@ -29,7 +29,7 @@ class FeedController extends Controller
             'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
         ])->withPublicFavoriteState($viewer)->withAvg('seasons', 'score')->get()->keyBy('id');
         $characterModels = CharacterList::whereIn('id', ($ids->get('character') ?? collect())->pluck('id'))->with([
-            'user', 'character', 'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
+            'user', 'character' => fn ($characters) => $characters->withImage(), 'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withVersionState(),
         ])->get()->keyBy('id');
         $items->setCollection($items->getCollection()->map(fn ($row) => $row->feed_kind === 'character' ? $characterModels->get($row->id) : $franchiseModels->get($row->id)));
 

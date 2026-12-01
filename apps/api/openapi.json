@@ -12537,6 +12537,10 @@
                               "name_kanji": {
                                 "type": "string",
                                 "nullable": true
+                              },
+                              "image": {
+                                "type": "string",
+                                "nullable": true
                               }
                             }
                           }
@@ -12727,6 +12731,10 @@
                               "type": "string"
                             },
                             "name_kanji": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "image": {
                               "type": "string",
                               "nullable": true
                             }

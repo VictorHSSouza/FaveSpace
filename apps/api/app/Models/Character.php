@@ -39,6 +39,17 @@ class Character extends Model
         return $query->where('source', config('services.anime.provider'));
     }
 
+    public function scopeWithImage(Builder $query): Builder
+    {
+        return $query->addSelect([
+            'image' => CharacterImage::select('image_url')
+                ->whereColumn('character_images.character_id', 'characters.id')
+                ->whereRaw("TRIM(image_url) <> ''")
+                ->orderBy('id')
+                ->limit(1),
+        ]);
+    }
+
     public function scopeWithoutAdultOnly(Builder $query): Builder
     {
         return $query->where(function (Builder $builder) {
