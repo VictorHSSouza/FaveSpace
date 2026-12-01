@@ -1,11 +1,14 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useSession } from '@/composables/useSession';
+import { useAdmin } from '@/composables/useAdmin';
 
 declare module 'vue-router' {
   interface RouteMeta {
     title?: string;
     /** Rotas públicas não exigem login (ex.: tela de entrada). */
     public?: boolean;
+    /** Só administradores (a API confirma; quem não é volta para a Home). */
+    admin?: boolean;
   }
 }
 
@@ -44,6 +47,38 @@ export const router = createRouter({
       meta: { title: 'Tier List' },
     },
     {
+      path: '/personagens',
+      name: 'characters',
+      component: () => import('@/pages/CharactersPage.vue'),
+      meta: { title: 'Personagens' },
+    },
+    {
+      path: '/personagens/:id(\\d+)',
+      name: 'character',
+      component: () => import('@/pages/CharacterPage.vue'),
+      props: true,
+      meta: { title: 'Personagem' },
+    },
+    {
+      path: '/feed',
+      name: 'feed',
+      component: () => import('@/pages/FeedPage.vue'),
+      meta: { title: 'Feed' },
+    },
+    {
+      path: '/perfil/:id(\\d+)?',
+      name: 'profile',
+      component: () => import('@/pages/ProfilePage.vue'),
+      props: true,
+      meta: { title: 'Perfil' },
+    },
+    {
+      path: '/admin/citacoes',
+      name: 'admin-quotes',
+      component: () => import('@/pages/QuotesAdminPage.vue'),
+      meta: { title: 'Citações', admin: true },
+    },
+    {
       path: '/entrar',
       name: 'auth',
       component: () => import('@/pages/AuthPage.vue'),
@@ -80,6 +115,11 @@ router.beforeEach(async (to) => {
   if (!to.meta.public && !session.isAuthenticated.value)
     return { name: 'auth', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
   if (to.name === 'auth' && session.isAuthenticated.value) return { path: '/' };
+  if (to.meta.admin) {
+    const admin = useAdmin();
+    await admin.ready();
+    if (!admin.isAdmin.value) return { path: '/' };
+  }
 });
 
 router.afterEach((to) => {

@@ -15,8 +15,10 @@ import ChipList from '@/components/ui/ChipList.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
-import TierBadge from '@/components/ui/TierBadge.vue';
+import RecordStrip from '@/components/ui/RecordStrip.vue';
 import EntryEditor from '@/components/anime/EntryEditor.vue';
+import CharacterTile from '@/components/character/CharacterTile.vue';
+import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
@@ -140,11 +142,7 @@ function remove() {
       <template v-if="entry.data.value && work">
         <!-- Apresentação -->
         <div class="flex flex-col items-start gap-8 sm:flex-row">
-          <CoverImage
-            :src="work.image"
-            :alt="work.title"
-            class="aspect-2/3 w-full max-w-60 shrink-0 rounded-xl border-2 border-line text-5xl shadow-black/30 transition duration-300 ease-out hover:z-10 hover:scale-105 hover:shadow-2xl motion-reduce:transition-none sm:w-[30%]"
-          />
+          <CoverImage :src="work.image" :alt="work.title" class="cover-pop text-5xl sm:w-[30%]" />
           <div class="flex min-w-0 flex-1 flex-col gap-5">
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold tracking-widest text-accent">✦ MINHA BIBLIOTECA</p>
@@ -159,27 +157,12 @@ function remove() {
             <ChipList :items="work.genres" />
 
             <!-- Registro pessoal em uma linha, como numa ficha: nota, tier e status. -->
-            <dl
-              class="flex flex-wrap items-baseline gap-x-24 gap-y-3 border-y border-line px-4 py-4 text-sm [&_dt]:text-muted [&>div]:flex [&>div]:items-baseline [&>div]:gap-2"
-            >
-              <div>
-                <dt>Sua nota</dt>
-                <dd class="text-2xl font-bold text-accent tabular-nums">
-                  ★ {{ entry.data.value.score != null ? formatScore(entry.data.value.score) : '–' }}
-                </dd>
-              </div>
-              <div>
-                <dt>Tier</dt>
-                <dd class="text-2xl">
-                  <TierBadge v-if="entry.data.value.tier" :tier="entry.data.value.tier.name" />
-                  <span v-else class="text-muted">–</span>
-                </dd>
-              </div>
+            <RecordStrip :score="entry.data.value.score" :tier="entry.data.value.tier?.name">
               <div>
                 <dt class="sr-only">Status</dt>
                 <dd><StatusPill :status="entry.data.value.status?.status" /></dd>
               </div>
-            </dl>
+            </RecordStrip>
             <p
               v-if="entry.data.value.needs_review"
               class="-mt-2 text-sm text-amber-700 dark:text-amber-300"
@@ -276,24 +259,13 @@ function remove() {
               @retry="characters.reload"
             >
               <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-4">
-                <li
-                  v-for="character in characters.data.value?.data"
-                  :key="character.id"
-                  class="group overflow-hidden rounded-xl border border-line transition-all duration-300 hover:border-brand-strong"
-                >
-                  <div class="aspect-2/3 overflow-hidden">
-                    <CoverImage
-                      :src="character.image"
-                      :alt="character.name"
-                      class="size-full text-2xl transition-transform duration-300 group-hover:scale-105"
-                    />
-                  </div>
-                  <div class="flex flex-col gap-1 p-3">
-                    <h3 class="font-bold">{{ character.name }}</h3>
-                    <span v-if="character.name_kanji" class="text-xs text-muted">{{
-                      character.name_kanji
-                    }}</span>
-                  </div>
+                <li v-for="character in characters.data.value?.data" :key="character.id">
+                  <CharacterTile
+                    :name="character.name"
+                    :subtitle="character.name_kanji"
+                    :image="character.image"
+                    :to="{ name: 'character', params: { id: character.id } }"
+                  />
                 </li>
               </ul>
               <PaginationBar
@@ -307,31 +279,25 @@ function remove() {
           </div>
 
           <div v-else id="panel-review" role="tabpanel" aria-labelledby="tab-review">
-            <article v-if="review" class="flex w-full flex-col gap-4">
-              <header
-                class="flex flex-wrap items-baseline justify-between gap-3 text-sm text-muted"
-              >
-                <p>
-                  Escrita em {{ formatDate(review.created_at, 'long') }}
-                  <template v-if="entry.data.value.score != null">
-                    · nota {{ formatScore(entry.data.value.score) }}
-                  </template>
-                </p>
+            <ReviewBlock
+              v-if="review"
+              :text="review.review"
+              :meta="`Escrita em ${formatDate(review.created_at, 'long')}${
+                entry.data.value.score != null
+                  ? ` · nota ${formatScore(entry.data.value.score)}`
+                  : ''
+              }`"
+            >
+              <template v-if="isVerified" #actions>
                 <button
-                  v-if="isVerified"
                   type="button"
                   class="underline-offset-4 transition-colors hover:text-ink hover:underline"
                   @click="editing = true"
                 >
                   Editar
                 </button>
-              </header>
-              <p
-                class="border-s-2 border-brand-strong ps-5 font-serif text-lg leading-relaxed whitespace-pre-line text-ink-strong"
-              >
-                {{ review.review }}
-              </p>
-            </article>
+              </template>
+            </ReviewBlock>
             <button
               v-else
               type="button"

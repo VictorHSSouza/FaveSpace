@@ -132,27 +132,69 @@ export interface Character {
   name: string;
   name_kanji?: string | null;
   about?: string | null;
-  /** A API ainda não expõe imagem de personagens; o campo é opcional para o futuro. */
   image?: string | null;
   favourites?: number | null;
   role?: string | null;
+  gender?: string | null;
+  age?: string | null;
+  blood_type?: string | null;
+  birth_date?: string | null;
 }
 
 export interface CharacterEntry {
   id: number;
+  user_id?: number;
   character_id: number;
   character: Character;
   score: number | null;
   tier?: Tier | null;
+  reviews?: Review[];
 }
 
 export interface Quote {
   id: number;
+  character_id?: number;
   text: string;
   language: string;
   is_spoiler: boolean;
-  character: { id: number; name: string; name_kanji?: string | null };
+  character: { id: number; name: string; name_kanji?: string | null; image?: string | null };
+  created_at?: string;
 }
+
+/** Perfil público (UserProfileResource). Campos de conteúdo somem quando o perfil é fechado. */
+export interface Profile {
+  id: number;
+  name: string;
+  username?: string | null;
+  bio?: string | null;
+  avatar?: string | null;
+  followers_count?: number;
+  following_count?: number;
+  visibility: string;
+  can_view_content: boolean;
+  viewer_follows: boolean;
+  viewer_follow_requested: boolean;
+  follows_viewer: boolean;
+}
+
+interface FeedBase {
+  id: number;
+  user: { id: number; name: string; username?: string | null };
+  score: number | null;
+  review: string | null;
+  review_id: number | null;
+  version_number: number | null;
+  updated_at: string;
+}
+
+/** Item do feed: atualização de anime ou resenha de personagem de quem você segue. */
+export type FeedItem =
+  | (FeedBase & {
+      type: 'franchise_list_update';
+      franchise: { id: number; title: string; image?: string | null };
+      status?: ListStatus | null;
+    })
+  | (FeedBase & { type: 'character_review_update'; character: Character });
 
 export type LibrarySort = 'title' | 'status' | 'score' | 'created_at' | 'updated_at' | 'tier';
 

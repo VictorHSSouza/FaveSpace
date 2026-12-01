@@ -4,10 +4,12 @@ import type {
   Anime,
   Character,
   CharacterEntry,
+  FeedItem,
   Franchise,
   LibraryEntry,
   LibraryQuery,
   ListStatus,
+  Profile,
   Quote,
   Review,
   TierSetting,
@@ -91,9 +93,39 @@ export const catalogApi = {
     getPage<Character>('/character', { franchise_id: franchiseId, page }, signal),
 };
 
+type CharacterQuery = { q?: string; sort?: string; order?: 'asc' | 'desc' };
+
 export const characterApi = {
-  library: (page: number, query: { sort?: string; order?: 'asc' | 'desc' }, signal?: AbortSignal) =>
-    getPage<CharacterEntry>('/character/lists', { page, ...query }, signal),
+  /** Personagens avaliados por um usuário (o próprio, se `userId` não vier). */
+  library: (page: number, query: CharacterQuery, signal?: AbortSignal, userId?: number) =>
+    getPage<CharacterEntry>(
+      userId ? `/character/users/${userId}/lists` : '/character/lists',
+      { page, ...query },
+      signal,
+    ),
+  catalog: (page: number, q: string, signal?: AbortSignal) =>
+    getPage<Character>(
+      q ? '/character/search' : '/character',
+      { page, q: q || undefined, sort: q ? undefined : 'favourites', order: 'desc' },
+      signal,
+    ),
+  show: (id: number, signal?: AbortSignal) =>
+    getResource<Character>(`/character/${id}`, undefined, signal),
+  /** Catálogo de citações (já vem com o personagem), filtrável por texto. */
+  allQuotes: (page: number, q: string, signal?: AbortSignal) =>
+    getPage<Quote>('/character/quotes', { page, q: q || undefined }, signal),
+  quotes: (id: number, signal?: AbortSignal) =>
+    getPage<Omit<Quote, 'character'>>(`/character/${id}/quotes`, {}, signal),
+  /** A API não filtra a lista por personagem: busca pelo nome e confere o ID. */
+  async entryFor(character: Character, signal?: AbortSignal) {
+    const page = await characterApi.library(1, { q: character.name }, signal);
+    return page.data.find((entry) => entry.character_id === character.id) ?? null;
+  },
+  save: (body: Record<string, unknown>, entryId?: number) =>
+    entryId
+      ? http.patch<{ data: CharacterEntry }>(`/character/lists/${entryId}`, body)
+      : http.post<{ data: CharacterEntry }>('/character/lists', body),
+  remove: (entryId: number) => http.delete(`/character/lists/${entryId}`),
   async randomQuote(signal?: AbortSignal): Promise<Quote | null> {
     try {
       return await getResource<Quote>(
@@ -106,6 +138,37 @@ export const characterApi = {
       throw error;
     }
   },
+};
+
+export const profileApi = {
+  show: (id?: number, signal?: AbortSignal) =>
+    getResource<Profile>(id ? `/profile/${id}` : '/profile/me', undefined, signal),
+  update: (body: { name?: string; username?: string | null; bio?: string | null }) =>
+    http.put<{ data: Profile }>('/profile/me', body),
+  /** Perfil público: segue na hora (`following`). Privado: cria um único pedido (`requested`). */
+  follow: (id: number) =>
+    http.post<{ data: { status: 'following' | 'requested' } }>(`/users/${id}/follow`),
+  /** Deixa de seguir ou cancela o pedido pendente. */
+  unfollow: (id: number) => http.delete(`/users/${id}/follow`),
+  /** Biblioteca pública de outro usuário (só o que ele deixou visível). */
+  library: (id: number, signal?: AbortSignal) =>
+    getPage<LibraryEntry>(`/anime/users/${id}/lists`, { sort: 'score', order: 'desc' }, signal),
+};
+
+export const feedApi = {
+  list: (page: number, signal?: AbortSignal) => getPage<FeedItem>('/feed', { page }, signal),
+};
+
+/** Citações (só administradores). */
+export const quoteAdminApi = {
+  list: (page: number, signal?: AbortSignal) =>
+    getPage<Quote>('/moderation/character-quotes', { page }, signal),
+  save: (body: Record<string, unknown>, id?: number) =>
+    id
+      ? http.patch<{ data: Quote }>(`/moderation/character-quotes/${id}`, body)
+      : http.post<{ data: Quote }>('/moderation/character-quotes', body),
+  remove: (id: number, keepalive = false) =>
+    http.delete(`/moderation/character-quotes/${id}`, { keepalive }),
 };
 
 export const favoritesApi = {

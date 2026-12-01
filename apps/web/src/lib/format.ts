@@ -90,6 +90,41 @@ export function formatDate(value?: string | null, style: 'short' | 'long' = 'sho
   ).format(date);
 }
 
+/** "há 5 min", "há 2 dias"…; datas com mais de um mês viram data curta. */
+export function timeAgo(value?: string | null, now = Date.now()) {
+  if (!value) return '';
+  const date = new Date(value).getTime();
+  if (Number.isNaN(date)) return '';
+  const seconds = Math.round((date - now) / 1000);
+  const units: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['day', 86400],
+    ['hour', 3600],
+    ['minute', 60],
+  ];
+  if (Math.abs(seconds) >= 30 * 86400) return formatDate(value);
+  const format = new Intl.RelativeTimeFormat('pt-BR', { numeric: 'auto' });
+  for (const [unit, size] of units)
+    if (Math.abs(seconds) >= size) return format.format(Math.round(seconds / size), unit);
+  return 'agora';
+}
+
+/**
+ * Limpa o "about" dos provedores (markdown do AniList): tira spoilers (~!…!~), links,
+ * negrito/itálico e <br>, mantendo as quebras de parágrafo.
+ */
+export function cleanAbout(text?: string | null) {
+  if (!text) return '';
+  return text
+    .replace(/~!([\s\S]*?)!~/g, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/(\*\*|__)(.+?)\1/g, '$2')
+    .replace(/(^|[^\w])([_*])([^_*\n]+)\2(?=[^\w]|$)/g, '$1$3')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
 /** Aceita apenas URLs http(s) vindas da API. */
 /**
  * Imagens genéricas que os provedores devolvem quando o anime não tem capa

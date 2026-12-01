@@ -137,6 +137,16 @@
   @apply outline-none focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
 }
 
+/* Campo discreto: só uma linha embaixo (modais, buscas e formulários "editoriais"). */
+@utility field-quiet {
+  @apply w-full border-b border-line bg-transparent py-2 text-ink transition-colors outline-none placeholder:text-muted hover:border-muted focus:border-brand-strong;
+}
+
+/* Capa principal das páginas de detalhe: cresce com sombra no hover. */
+@utility cover-pop {
+  @apply aspect-2/3 w-full max-w-60 shrink-0 rounded-xl border-2 border-line shadow-black/30 transition duration-300 ease-out hover:z-10 hover:scale-105 hover:shadow-2xl motion-reduce:transition-none;
+}
+
 /* Campos de formulário. */
 @utility field {
   @apply w-full rounded-md border border-line bg-hover px-3 py-2.5 text-sm text-ink focus-ring placeholder:text-muted;

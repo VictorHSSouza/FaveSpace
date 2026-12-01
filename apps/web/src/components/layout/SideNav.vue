@@ -7,10 +7,13 @@ import BrandLogo from './BrandLogo.vue';
 import { mainNavigation } from './navigation';
 import { useSidebar } from '@/composables/useSidebar';
 import { useSession } from '@/composables/useSession';
-import { initials } from '@/lib/format';
+import { useAdmin } from '@/composables/useAdmin';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
 
 const { collapsed, mobileOpen, closeMobile } = useSidebar();
 const { user, logout } = useSession();
+const { isAdmin } = useAdmin();
+const items = computed(() => mainNavigation.filter((item) => !item.admin || isAdmin.value));
 const route = useRoute();
 const router = useRouter();
 
@@ -59,7 +62,7 @@ async function signOut() {
 
     <nav class="flex flex-col gap-2.5">
       <RouterLink
-        v-for="item in mainNavigation"
+        v-for="item in items"
         :key="item.to"
         :to="item.to"
         :title="mini ? item.label : undefined"
@@ -75,18 +78,17 @@ async function signOut() {
       <div
         class="flex items-center justify-between gap-4 py-4 group-data-[collapsed=true]/nav:flex-col-reverse"
       >
-        <div class="flex min-w-0 items-center gap-4" :title="user.name">
-          <div
-            class="grid size-12 shrink-0 place-items-center rounded-3xl border-2 border-gray-900 bg-brand font-bold text-gray-900"
-            aria-hidden="true"
-          >
-            {{ initials(user.name).charAt(0) }}
-          </div>
+        <RouterLink
+          to="/perfil"
+          class="flex min-w-0 items-center gap-4 rounded-3xl focus-ring"
+          :title="user.name"
+        >
+          <UserAvatar :name="user.name" :src="user.avatar" />
           <div class="min-w-0 text-sm group-data-[collapsed=true]/nav:sr-only">
             <p class="truncate font-bold">{{ user.name.split(' ')[0] }}</p>
-            <p class="truncate">Seu Perfil</p>
+            <p class="truncate text-muted transition-colors hover:text-accent">Seu Perfil</p>
           </div>
-        </div>
+        </RouterLink>
         <IconButton icon="logout" label="Sair" @click="signOut" />
       </div>
     </div>

@@ -1,0 +1,196 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { characterApi } from '@/api';
+import type { CharacterEntry } from '@/api/types';
+import { useAsync } from '@/composables/useAsync';
+import { useSession } from '@/composables/useSession';
+import { useToast } from '@/composables/useToast';
+import { cleanAbout, formatDate } from '@/lib/format';
+import { vReveal } from '@/lib/reveal';
+import AsyncState from '@/components/ui/AsyncState.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import CoverImage from '@/components/ui/CoverImage.vue';
+import RecordStrip from '@/components/ui/RecordStrip.vue';
+import ReviewBlock from '@/components/ui/ReviewBlock.vue';
+import CharacterEditor from '@/components/character/CharacterEditor.vue';
+
+const props = defineProps<{ id: string }>();
+const { isVerified } = useSession();
+const toast = useToast();
+
+const character = useAsync((signal) => characterApi.show(Number(props.id), signal), {
+  watch: [() => props.id],
+});
+// A entrada na coleção depende do nome do personagem (a API só busca por texto).
+const entry = useAsync(
+  async (signal) =>
+    character.data.value ? characterApi.entryFor(character.data.value, signal) : null,
+  { watch: [() => character.data.value?.id], immediate: false },
+);
+const quotes = useAsync((signal) => characterApi.quotes(Number(props.id), signal), {
+  watch: [() => props.id],
+});
+
+const facts = computed(() => {
+  const data = character.data.value;
+  if (!data) return [];
+  return [
+    { label: 'Gênero', value: data.gender },
+    { label: 'Idade', value: data.age },
+    { label: 'Aniversário', value: data.birth_date ? formatDate(data.birth_date, 'long') : '' },
+    { label: 'Tipo sanguíneo', value: data.blood_type },
+    {
+      label: 'Favoritado por',
+      value: data.favourites ? data.favourites.toLocaleString('pt-BR') : '',
+    },
+  ].filter((item) => item.value);
+});
+const about = computed(() => cleanAbout(character.data.value?.about));
+const review = computed(() => entry.data.value?.reviews?.find((item) => item.is_current));
+
+const editing = ref(false);
+function onSaved(updated: CharacterEntry) {
+  const added = !entry.data.value;
+  entry.data.value = updated;
+  editing.value = false;
+  toast.success(added ? 'Personagem adicionado aos seus favoritos.' : 'Avaliação salva.');
+}
+
+// Mesma remoção da biblioteca: some na hora e só vai para a API se ninguém desfizer.
+function remove() {
+  const removed = entry.data.value;
+  if (!removed) return;
+  editing.value = false;
+  entry.data.value = null;
+  toast.undoable({
+    message: `"${character.data.value?.name}" saiu dos seus personagens.`,
+    commit: () => characterApi.remove(removed.id),
+    undo: () => (entry.data.value = removed),
+    onError: (error) => {
+      entry.data.value = removed;
+      toast.error(error instanceof Error ? error.message : 'Não foi possível remover.');
+    },
+  });
+}
+</script>
+
+<template>
+  <section class="flex flex-col gap-10 page-x py-12">
+    <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
+      <RouterLink to="/personagens" class="shrink-0 transition-colors hover:text-accent">
+        ← Personagens
+      </RouterLink>
+      <span aria-hidden="true">/</span>
+      <span class="min-w-0 truncate text-ink-strong">{{ character.data.value?.name ?? '…' }}</span>
+    </nav>
+
+    <AsyncState
+      :loading="character.loading.value && !character.data.value"
+      :error="character.error.value"
+      @retry="character.reload"
+    >
+      <template v-if="character.data.value">
+        <!-- Apresentação -->
+        <div class="flex flex-col items-start gap-8 sm:flex-row">
+          <CoverImage
+            :src="character.data.value.image"
+            :alt="character.data.value.name"
+            class="cover-pop text-5xl sm:w-[30%]"
+          />
+          <div class="flex min-w-0 flex-1 flex-col gap-5">
+            <div class="flex flex-col gap-2">
+              <p class="text-xs font-semibold tracking-widest text-accent">✦ PERSONAGEM</p>
+              <h1 class="text-3xl font-bold text-ink-strong md:text-5xl">
+                {{ character.data.value.name }}
+              </h1>
+              <p v-if="character.data.value.name_kanji" class="text-muted">
+                {{ character.data.value.name_kanji }}
+              </p>
+            </div>
+            <dl v-if="facts.length" class="flex flex-wrap gap-x-8 gap-y-3 text-sm">
+              <div v-for="fact in facts" :key="fact.label" class="flex flex-col gap-0.5">
+                <dt class="text-xs text-muted">{{ fact.label }}</dt>
+                <dd class="font-medium">{{ fact.value }}</dd>
+              </div>
+            </dl>
+
+            <template v-if="!entry.loading.value">
+              <RecordStrip
+                v-if="entry.data.value"
+                :score="entry.data.value.score"
+                :tier="entry.data.value.tier?.name"
+              />
+              <div class="flex flex-wrap items-center gap-3">
+                <BaseButton
+                  :icon="entry.data.value ? 'check' : 'plus'"
+                  :disabled="!isVerified"
+                  @click="editing = true"
+                >
+                  {{ entry.data.value ? 'Nos meus personagens' : 'Adicionar aos meus personagens' }}
+                </BaseButton>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <!-- Minha resenha -->
+        <section v-if="review" class="flex flex-col gap-4">
+          <h2 class="text-2xl font-bold">Minha resenha</h2>
+          <ReviewBlock
+            :text="review.review"
+            :meta="`Escrita em ${formatDate(review.created_at, 'long')}`"
+          >
+            <template v-if="isVerified" #actions>
+              <button
+                type="button"
+                class="underline-offset-4 transition-colors hover:text-ink hover:underline"
+                @click="editing = true"
+              >
+                Editar
+              </button>
+            </template>
+          </ReviewBlock>
+        </section>
+
+        <!-- Citações -->
+        <section v-if="quotes.data.value?.data.length" class="flex flex-col gap-6">
+          <h2 class="text-2xl font-bold">Citações</h2>
+          <ul class="grid gap-4 md:grid-cols-2">
+            <li
+              v-for="(quote, index) in quotes.data.value.data"
+              :key="quote.id"
+              v-reveal="index"
+              class="card px-6 py-5"
+            >
+              <blockquote class="font-serif text-lg leading-snug whitespace-pre-line">
+                <span class="me-1 font-serif text-3xl leading-none text-accent" aria-hidden="true"
+                  >“</span
+                >{{ quote.text }}
+              </blockquote>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Sobre -->
+        <section v-if="about" class="flex flex-col gap-4">
+          <h2 class="text-2xl font-bold">Sobre</h2>
+          <p
+            class="max-w-3xl leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-300"
+          >
+            {{ about }}
+          </p>
+        </section>
+
+        <CharacterEditor
+          :open="editing"
+          :title="character.data.value.name"
+          :character-id="character.data.value.id"
+          :entry="entry.data.value ?? null"
+          @close="editing = false"
+          @saved="onSaved"
+          @remove="remove"
+        />
+      </template>
+    </AsyncState>
+  </section>
+</template>
