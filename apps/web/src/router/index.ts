@@ -117,6 +117,12 @@ export const router = createRouter({
       meta: { title: 'Conexões' },
     },
     {
+      path: '/configuracoes/privacidade',
+      name: 'privacy',
+      component: () => import('@/pages/PrivacyPage.vue'),
+      meta: { title: 'Privacidade' },
+    },
+    {
       path: '/notificacoes',
       name: 'notifications',
       component: () => import('@/pages/NotificationsPage.vue'),

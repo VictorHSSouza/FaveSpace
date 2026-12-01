@@ -5,6 +5,7 @@ import type {
   AppNotification,
   Character,
   CharacterEntry,
+  CloseFriend,
   FeedItem,
   FollowRequest,
   Franchise,
@@ -12,6 +13,7 @@ import type {
   LibraryQuery,
   Page,
   ListStatus,
+  PrivacySettings,
   Profile,
   Quote,
   Review,
@@ -19,6 +21,7 @@ import type {
   ReviewKind,
   TierSetting,
   User,
+  Visibility,
 } from './types';
 
 export const authApi = {
@@ -240,4 +243,18 @@ export const reviewApi = {
   report: (kind: ReviewKind, id: number, reason: string) =>
     http.post(`/reviews/${kind}/${id}/reports`, { reason }),
   reportComment: (id: number, reason: string) => http.post(`/comments/${id}/reports`, { reason }),
+};
+
+/** Privacidade do perfil, audiência padrão dos itens novos e amigos próximos. */
+export const privacyApi = {
+  get: (signal?: AbortSignal) => getResource<PrivacySettings>('/me/privacy', undefined, signal),
+  update: async (body: {
+    visibility?: 'public' | 'private';
+    default_visibility?: Visibility;
+    apply_to_existing?: boolean;
+  }) => (await http.patch<{ data: PrivacySettings }>('/me/privacy', body)).data,
+  closeFriends: (page = 1, signal?: AbortSignal) =>
+    getPage<CloseFriend>('/me/close-friends', { page }, signal),
+  addCloseFriend: (userId: number) => http.post(`/users/${userId}/close-friends`),
+  removeCloseFriend: (membershipId: number) => http.delete(`/close-friends/${membershipId}`),
 };

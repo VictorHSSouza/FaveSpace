@@ -217,6 +217,20 @@ export interface Profile {
 /** Pessoa resumida (pedidos para seguir trazem só isto). */
 export type PersonSummary = Pick<Profile, 'id' | 'name' | 'username' | 'avatar'>;
 
+/** Configurações de privacidade (`/me/privacy`). */
+export interface PrivacySettings {
+  visibility: 'public' | 'private';
+  default_visibility: Visibility;
+  allowed_visibilities: Visibility[];
+}
+
+/** Alguém nos meus amigos próximos (`/me/close-friends`). */
+export interface CloseFriend {
+  id: number;
+  member: PersonSummary;
+  created_at: string;
+}
+
 /** Pedido para seguir um perfil privado (`/me/follow-requests`). */
 export interface FollowRequest {
   id: number;

@@ -198,6 +198,9 @@ const onFollowChanged = () =>
             >
               Editar perfil
             </BaseButton>
+            <BaseButton v-if="isMe" variant="outline" icon="eye" :to="{ name: 'privacy' }">
+              Privacidade
+            </BaseButton>
             <FollowButton v-else :profile="profile.data.value" @changed="onFollowChanged" />
           </div>
         </header>

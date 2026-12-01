@@ -1,4 +1,4 @@
-import type { Anime, CharacterOrigin, Franchise } from '@/api/types';
+import type { Anime, CharacterOrigin, Franchise, Visibility } from '@/api/types';
 
 /** Nota com uma casa decimal ("10.0", "8.5"). */
 export function formatScore(score: number | string | null | undefined) {
@@ -162,3 +162,12 @@ export const initials = (name: string) =>
     .join('') || '?';
 
 export const pad = (value: number) => String(value).padStart(2, '0');
+
+/** Nome e explicação de cada audiência, do mais aberto ao mais fechado. */
+export const audiences: Record<Visibility, { label: string; hint: string }> = {
+  public: { label: 'Todo mundo', hint: 'Qualquer pessoa que abrir seu perfil.' },
+  followers: { label: 'Seguidores', hint: 'Só quem você aprovou para seguir você.' },
+  friends: { label: 'Amigos', hint: 'Quem segue você e é seguido de volta.' },
+  close_friends: { label: 'Amigos próximos', hint: 'Só a lista que você escolher abaixo.' },
+  private: { label: 'Só eu', hint: 'Ninguém além de você vê.' },
+};
