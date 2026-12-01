@@ -217,6 +217,15 @@ export interface Profile {
 /** Pessoa resumida (pedidos para seguir trazem só isto). */
 export type PersonSummary = Pick<Profile, 'id' | 'name' | 'username' | 'avatar'>;
 
+/** Sugestão de quem seguir (`/me/suggestions`) e o porquê. */
+export interface Suggestion extends Profile {
+  reason: {
+    type: 'follows_you' | 'mutuals' | 'popular';
+    mutual_count: number;
+    mutuals: { id: number; name: string }[];
+  };
+}
+
 /** Configurações de privacidade (`/me/privacy`). */
 export interface PrivacySettings {
   visibility: 'public' | 'private';

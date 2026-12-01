@@ -14,6 +14,7 @@ import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import FranchiseGrid from '@/components/anime/FranchiseGrid.vue';
 import CharacterGrid from '@/components/character/CharacterGrid.vue';
 import PeopleList from '@/components/social/PeopleList.vue';
+import SuggestedPeople from '@/components/social/SuggestedPeople.vue';
 
 // Uma busca para tudo, como no Instagram: "Tudo" mostra um pouco de cada tipo e as
 // outras abas mostram só um, com paginação. Aba, busca e página ficam na URL.
@@ -165,9 +166,11 @@ const nothingFound = computed(
 
       <!-- Uma aba só (ou a vitrine de animes sem busca) -->
       <div v-else class="flex flex-col gap-8">
-        <p v-if="tab === 'people' && !search" class="text-muted">
-          Digite um nome ou @usuário para encontrar pessoas.
-        </p>
+        <SuggestedPeople v-if="browsing" class="border-b border-line pb-10" />
+        <template v-if="tab === 'people' && !search">
+          <p class="text-muted">Digite um nome ou @usuário para encontrar pessoas.</p>
+          <SuggestedPeople title="Ou comece por aqui" />
+        </template>
         <AsyncState
           v-else
           :loading="current.loading.value && !current.data.value"

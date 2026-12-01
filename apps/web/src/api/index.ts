@@ -19,6 +19,7 @@ import type {
   Review,
   ReviewComment,
   ReviewKind,
+  Suggestion,
   TierSetting,
   User,
   Visibility,
@@ -175,6 +176,9 @@ export const profileApi = {
     getPage<Profile>(`/users/${id}/followers`, { page }, signal),
   following: (id: number, page = 1, signal?: AbortSignal) =>
     getPage<Profile>(`/users/${id}/following`, { page }, signal),
+  /** Até 12 pessoas para seguir, cada uma com o motivo. */
+  suggestions: (signal?: AbortSignal) =>
+    getResource<Suggestion[]>('/me/suggestions', undefined, signal),
   /** Tira alguém dos meus seguidores. */
   removeFollower: (id: number) => http.delete(`/me/followers/${id}`),
   requests: (direction: 'received' | 'sent', page = 1, signal?: AbortSignal) =>
