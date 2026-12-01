@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\FranchiseList;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+/**
+ * Quão parecido é o gosto de duas pessoas, pelas notas dos animes que as duas avaliaram.
+ * Só entram as entradas da outra pessoa que o leitor pode ver.
+ */
+class TasteCompatibility
+{
+    /** Abaixo disso, a porcentagem diria mais sobre o acaso do que sobre o gosto. */
+    public const MINIMUM_COMMON = 3;
+
+    /** A partir daqui a porcentagem vale inteira; antes, fica puxada para 50%. */
+    private const FULL_CONFIDENCE = 10;
+
+    /**
+     * @return array{percent: int|null, common_count: int, agreements: list<array<string, mixed>>, disagreement: array<string, mixed>|null}
+     */
+    public function between(User $viewer, User $other): array
+    {
+        $mine = $this->scores($viewer, $viewer);
+        $theirs = $this->scores($viewer, $other);
+        $common = $mine->intersectByKeys($theirs)->map(fn (array $entry, int $franchise) => [
+            'franchise' => $entry['franchise'],
+            'my_score' => $entry['score'],
+            'their_score' => $theirs[$franchise]['score'],
+            'difference' => round(abs($entry['score'] - $theirs[$franchise]['score']), 1),
+        ])->values();
+        $count = $common->count();
+        if ($count < self::MINIMUM_COMMON) {
+            return ['percent' => null, 'common_count' => $count, 'agreements' => [], 'disagreement' => null];
+        }
+
+        $similarity = 100 - $common->avg('difference') * 10;
+        $confidence = min(1, $count / self::FULL_CONFIDENCE);
+        $percent = (int) round(max(0, min(100, 50 + ($similarity - 50) * $confidence)));
+
+        // Concordâncias: menor diferença primeiro e, no empate, o que os dois mais gostam.
+        $agreements = $common->sortBy([
+            ['difference', 'asc'],
+            fn (array $a, array $b) => ($b['my_score'] + $b['their_score']) <=> ($a['my_score'] + $a['their_score']),
+        ])->take(3)->values()->all();
+        $disagreement = $common->sortByDesc('difference')->first();
+
+        return [
+            'percent' => $percent,
+            'common_count' => $count,
+            'agreements' => $agreements,
+            'disagreement' => $disagreement['difference'] >= 2 ? $disagreement : null,
+        ];
+    }
+
+    /**
+     * Nota efetiva (manual ou média das temporadas) de cada franquia da pessoa, por id.
+     *
+     * @return Collection<int, array{score: float, franchise: array{id: int, title: string, title_english: string|null, image: string|null}}>
+     */
+    private function scores(User $viewer, User $owner): Collection
+    {
+        return FranchiseList::visibleTo($viewer)->where('franchise_lists.user_id', $owner->id)
+            ->with('franchise.representative.images')->withAvg('seasons', 'score')->get()
+            ->map(fn (FranchiseList $list) => ['list' => $list, 'score' => $list->effectiveScore()])
+            ->filter(fn (array $entry) => $entry['score'] !== null)
+            ->mapWithKeys(fn (array $entry) => [$entry['list']->franchise_id => [
+                'score' => (float) $entry['score'],
+                'franchise' => [
+                    'id' => $entry['list']->franchise->id,
+                    'title' => $entry['list']->franchise->title,
+                    'title_english' => $entry['list']->franchise->title_english,
+                    'image' => $entry['list']->franchise->representative?->coverImageUrl(),
+                ],
+            ]]);
+    }
+}

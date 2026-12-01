@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\CharacterController;
 use App\Http\Controllers\Api\CharacterListController;
 use App\Http\Controllers\Api\CharacterQuoteController;
 use App\Http\Controllers\Api\CloseFriendController;
+use App\Http\Controllers\Api\CompatibilityController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
 use App\Http\Controllers\Api\FeedController;
@@ -61,6 +62,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/users/search', [ProfileController::class, 'search']);
         Route::post('/users/{user}/follow', [FollowController::class, 'follow']);
         Route::delete('/users/{user}/follow', [FollowController::class, 'unfollow']);
+        Route::get('/users/{user}/compatibility', [CompatibilityController::class, 'show'])->whereNumber('user');
         Route::get('/users/{user}/followers', [FollowController::class, 'followers']);
         Route::get('/users/{user}/following', [FollowController::class, 'following']);
 

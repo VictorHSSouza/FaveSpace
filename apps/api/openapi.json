@@ -7670,6 +7670,87 @@
         "description": "Idempotently unfollow or cancel the caller pending request. Effective follow removal also deletes its close-friend membership."
       }
     },
+    "/api/v1/users/{user}/compatibility": {
+      "get": {
+        "operationId": "get_api_v1_users_user_compatibility",
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "CompatibilityController@show",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, restricted, blocked or private resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Taste compatibility with another user, from the effective scores of franchises both rated (only entries visible to the viewer). percent = 50 + (similarity - 50) * min(1, common/10), where similarity = 100 - mean |difference| * 10; null with fewer than 3 in common. Returns {percent, common_count, agreements: up to 3 {franchise, my_score, their_score, difference}, disagreement (difference >= 2) or null}. 404 for yourself, suspended or blocked users."
+      }
+    },
     "/api/v1/users/{user}/followers": {
       "get": {
         "operationId": "get_api_v1_users_user_followers",
