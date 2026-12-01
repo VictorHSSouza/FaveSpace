@@ -39,7 +39,7 @@ class CharacterListController extends Controller
         if (isset($f['score_min'],$f['score_max'])) {
             abort_if($f['score_min'] > $f['score_max'], 422, 'Invalid score range.');
         }
-        $q = CharacterList::visibleTo($request->user())->where('user_id', $owner->id)->with(['tier', 'character' => fn ($characters) => $characters->withImage(), 'reviewPublication', 'reviews' => fn ($reviews) => $reviews->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())]);
+        $q = CharacterList::visibleTo($request->user())->where('user_id', $owner->id)->with(['tier', 'character' => fn ($characters) => $characters->withImage()->withOrigin(), 'reviewPublication', 'reviews' => fn ($reviews) => $reviews->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())]);
         if (! empty($f['q'])) {
             $q->whereHas('character', function ($characters) use ($f) {
                 $characters->where(function ($names) use ($f) {

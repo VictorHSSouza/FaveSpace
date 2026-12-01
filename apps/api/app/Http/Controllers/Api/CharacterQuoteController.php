@@ -42,7 +42,7 @@ class CharacterQuoteController extends Controller
 
         $query = $this->availableQuotes()
             ->select(['id', 'character_id', 'text', 'language', 'is_spoiler', 'created_at', 'updated_at'])
-            ->with(['character' => fn ($characters) => $characters->select('id', 'name', 'name_kanji')->withImage()]);
+            ->with(['character' => fn ($characters) => $characters->select('id', 'name', 'name_kanji')->withImage()->withOrigin()]);
 
         foreach (['character_id', 'language'] as $field) {
             if (isset($filters[$field])) {
