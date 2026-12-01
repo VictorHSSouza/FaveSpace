@@ -10,7 +10,23 @@ interface PreviewSettings {
   provider?: string;
 }
 
-export function previewEnvironment(webDirectory: string, settings: PreviewSettings = {}) {
+/** Portas do preview; mude com WEB_PORT/API_PORT para rodar ao lado de outro servidor. */
+export function previewPorts(env: NodeJS.ProcessEnv = process.env) {
+  const read = (value: string | undefined, fallback: number) => {
+    const port = Number(value || fallback);
+    if (!Number.isInteger(port) || port < 1 || port > 65535)
+      throw new Error(`Porta inválida: ${value}`);
+    return port;
+  };
+  return { web: read(env.WEB_PORT, 3000), api: read(env.API_PORT, 8079) };
+}
+
+export function previewEnvironment(
+  webDirectory: string,
+  settings: PreviewSettings = {},
+  ports = previewPorts(),
+) {
+  const web = `localhost:${ports.web}`;
   const runtime = path.join(webDirectory, '.local');
   const apiDirectory = path.resolve(webDirectory, settings.apiDirectory || '../api');
   const cache = (name: string) => {
@@ -50,12 +66,12 @@ export function previewEnvironment(webDirectory: string, settings: PreviewSettin
       ANIME_PROVIDER: provider,
       LOG_CHANNEL: 'stderr',
       VIEW_COMPILED_PATH: path.join(runtime, 'preview-views'),
-      FRONTEND_URL: 'http://localhost:3000',
-      APP_URL: 'http://localhost:3000',
-      CORS_ALLOWED_ORIGINS: 'http://localhost:3000',
-      SANCTUM_STATEFUL_DOMAINS: 'localhost:3000,localhost:8079',
+      FRONTEND_URL: `http://${web}`,
+      APP_URL: `http://${web}`,
+      CORS_ALLOWED_ORIGINS: `http://${web}`,
+      SANCTUM_STATEFUL_DOMAINS: `${web},localhost:${ports.api}`,
       VITE_API_ORIGIN: '',
-      VITE_DEV_API_TARGET: 'http://127.0.0.1:8079',
+      VITE_DEV_API_TARGET: `http://127.0.0.1:${ports.api}`,
     },
   };
 }
@@ -73,11 +89,11 @@ async function portUsed(port: number, host: string): Promise<boolean> {
   });
 }
 
-async function waitFor(url: string, status: number, stopped: () => boolean) {
+async function waitFor(url: string, origin: string, status: number, stopped: () => boolean) {
   for (let attempt = 0; attempt < 60 && !stopped(); attempt++) {
     try {
       const response = await fetch(url, {
-        headers: { Accept: 'application/json', Origin: 'http://localhost:3000' },
+        headers: { Accept: 'application/json', Origin: origin },
         signal: AbortSignal.timeout(1500),
       });
       if (response.status === status) return;
@@ -92,29 +108,37 @@ async function waitFor(url: string, status: number, stopped: () => boolean) {
   throw new Error(`Não foi possível iniciar ${url}.`);
 }
 
-async function main() {
+/** Lê `.local/preview.json` e confere que o banco do preview existe (nunca cria um). */
+export function loadPreview(ports = previewPorts()) {
   const webDirectory = fileURLToPath(new URL('../', import.meta.url));
   const settingsFile = path.join(webDirectory, '.local', 'preview.json');
   const settings = existsSync(settingsFile)
     ? (JSON.parse(readFileSync(settingsFile, 'utf8').replace(/^\uFEFF/, '')) as PreviewSettings)
     : {};
-  const config = previewEnvironment(webDirectory, settings);
-  const router = path.join(
-    config.apiDirectory,
-    'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
-  );
+  const config = previewEnvironment(webDirectory, settings, ports);
   if (!existsSync(config.environment.DB_DATABASE))
     throw new Error(
       `Banco de preview não encontrado: ${config.environment.DB_DATABASE}. Nenhum banco foi criado ou reinicializado.`,
     );
+  return { webDirectory, config };
+}
+
+async function main() {
+  const ports = previewPorts();
+  const { webDirectory, config } = loadPreview(ports);
+  const site = `http://localhost:${ports.web}`;
+  const router = path.join(
+    config.apiDirectory,
+    'vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php',
+  );
   if (!existsSync(router))
     throw new Error(
       'Backend não encontrado. Configure apiDirectory em apps/web/.local/preview.json.',
     );
-  for (const port of [3000, 8079]) {
+  for (const port of [ports.web, ports.api]) {
     if ((await portUsed(port, '127.0.0.1')) || (await portUsed(port, '::1')))
       throw new Error(
-        `Porta ${port} ocupada. Encerre o servidor anterior antes de executar dev:preview. Nenhum processo foi interrompido.`,
+        `Porta ${port} ocupada. Encerre o servidor anterior ou escolha outra com WEB_PORT/API_PORT. Nenhum processo foi interrompido.`,
       );
   }
   mkdirSync(config.environment.VIEW_COMPILED_PATH, { recursive: true });
@@ -150,10 +174,10 @@ async function main() {
   try {
     start(
       process.env.PHP_BINARY || 'php',
-      ['-S', '127.0.0.1:8079', router],
+      ['-S', `127.0.0.1:${ports.api}`, router],
       path.join(config.apiDirectory, 'public'),
     );
-    await waitFor('http://127.0.0.1:8079/sanctum/csrf-cookie', 204, () => stopping);
+    await waitFor(`http://127.0.0.1:${ports.api}/sanctum/csrf-cookie`, site, 204, () => stopping);
     if (stopping) return;
     start(
       process.execPath,
@@ -162,15 +186,15 @@ async function main() {
         '--host',
         'localhost',
         '--port',
-        '3000',
+        String(ports.web),
         '--strictPort',
       ],
       webDirectory,
     );
-    await waitFor('http://localhost:3000/sanctum/csrf-cookie', 204, () => stopping);
+    await waitFor(`${site}/sanctum/csrf-cookie`, site, 204, () => stopping);
     if (stopping) return;
     console.log(
-      '\nFaveSpace: http://localhost:3000\nProxy /api e /sanctum → http://127.0.0.1:8079\nCtrl+C encerra os dois servidores. O banco existente foi preservado.\n',
+      `\nFaveSpace: ${site}\nProxy /api e /sanctum → http://127.0.0.1:${ports.api}\nCtrl+C encerra os dois servidores. O banco existente foi preservado.\n`,
     );
   } catch (error) {
     stop(1);

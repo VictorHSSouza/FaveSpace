@@ -1,6 +1,0 @@
-.cover {
-  @apply grid h-18 w-13 shrink-0 place-items-center overflow-hidden rounded-lg bg-subtle text-muted;
-}
-.cover img {
-  @apply h-full w-full object-cover;
-}

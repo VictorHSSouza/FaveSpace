@@ -1,26 +1,163 @@
 @import 'tailwindcss';
-@import './tokens.css' layer(base);
-@import './controls.css' layer(components);
-@import './components.css' layer(components);
-@import './main.css' layer(components);
+
+/* Tema escuro controlado pela classe .dark no <html> (ver src/lib/theme.ts). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Tokens semânticos: cada cor muda sozinha entre claro e escuro, então os
+ * componentes usam `border-line`, `text-muted`, `bg-canvas`... sem repetir
+ * pares `dark:` em todo lugar.
+ */
+:root {
+  --fs-canvas: var(--color-white);
+  --fs-ink: var(--color-slate-900);
+  --fs-ink-strong: var(--color-black);
+  --fs-muted: var(--color-slate-500);
+  --fs-line: var(--color-gray-300);
+  --fs-hover: var(--color-gray-100);
+  --fs-surface: var(--color-neutral-50);
+  --fs-surface-2: var(--color-gray-200);
+  --fs-accent: var(--color-lime-700);
+  color-scheme: light;
+}
+
+.dark {
+  --fs-canvas: var(--color-black);
+  --fs-ink: var(--color-slate-100);
+  --fs-ink-strong: var(--color-white);
+  --fs-muted: var(--color-gray-400);
+  --fs-line: var(--color-slate-800);
+  --fs-hover: var(--color-gray-900);
+  --fs-surface: var(--color-neutral-950);
+  --fs-surface-2: var(--color-gray-900);
+  --fs-accent: var(--color-lime-300);
+  color-scheme: dark;
+}
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-  --spacing-page: 26px;
-  --spacing-touch: 44px;
-  --text-touch: 16px;
-  --radius-control: 8px;
-  --text-caption: 13px;
-  --text-caption--line-height: 1.5;
-  --color-paper: var(--paper);
-  --color-ink: var(--text);
-  --color-hero-muted: var(--hero-muted);
-  --color-muted: var(--muted);
-  --color-line: var(--line);
-  --color-subtle: var(--subtle);
-  --color-accent: var(--accent);
-  --color-action: var(--action);
-  --color-on-action: var(--on-action);
-  --color-selected: var(--selected);
-  --color-danger: var(--danger);
+  --color-canvas: var(--fs-canvas);
+  --color-ink: var(--fs-ink);
+  --color-ink-strong: var(--fs-ink-strong);
+  --color-muted: var(--fs-muted);
+  --color-line: var(--fs-line);
+  --color-hover: var(--fs-hover);
+  --color-surface: var(--fs-surface);
+  --color-surface-2: var(--fs-surface-2);
+  --color-accent: var(--fs-accent);
+  --color-brand: var(--color-lime-300);
+  --color-brand-strong: var(--color-lime-500);
+}
+
+@theme {
+  --animate-fade-in: fade-in 0.25s ease-out;
+  --animate-shimmer: shimmer 1.1s ease-in-out infinite;
+  --animate-slow-zoom: slow-zoom 9s linear forwards;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+  }
+
+  /* Zoom lento da capa do hero; cada capa nova recomeça do tamanho base. */
+  @keyframes slow-zoom {
+    to {
+      transform: scale(1.12);
+    }
+  }
+
+  /* Brilho que atravessa o card enquanto a capa carrega. */
+  @keyframes shimmer {
+    to {
+      transform: translateX(300%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-shimmer {
+    animation: none;
+  }
+}
+
+/* Entrada dos itens ao aparecerem na tela (diretiva v-reveal). Só a fase "from" é preenchida
+   (backwards), para não travar o transform do hover depois da animação. */
+.reveal:not(.revealed) {
+  opacity: 0;
+}
+
+.reveal.revealed {
+  animation: reveal 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) var(--reveal-delay, 0ms) backwards;
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(1.25rem) scale(0.97);
+  }
+}
+
+@keyframes reveal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal.revealed {
+    animation-name: reveal-fade;
+  }
+}
+
+/* ---- Utilitários reutilizáveis do design ---- */
+
+/* Espaçamento horizontal padrão das páginas, header e footer. */
+@utility page-x {
+  @apply px-4 sm:px-8 md:px-16 xl:px-18;
+}
+
+/* Fundo em gradiente dos cards do protótipo. */
+@utility surface-gradient {
+  @apply bg-linear-to-br from-surface to-surface-2;
+}
+
+/* Card padrão: borda + gradiente. */
+@utility card {
+  @apply rounded-xl border-2 border-line surface-gradient;
+}
+
+/* Elevação no hover usada nos cards clicáveis. */
+@utility lift {
+  @apply transition duration-300 ease-out hover:-translate-y-1 hover:border-brand-strong hover:shadow-lg hover:shadow-lime-500/10 dark:hover:border-brand/50;
+}
+
+/* Anel de foco acessível. */
+@utility focus-ring {
+  @apply outline-none focus-visible:ring-2 focus-visible:ring-brand-strong focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
+}
+
+/* Campos de formulário. */
+@utility field {
+  @apply w-full rounded-md border border-line bg-hover px-3 py-2.5 text-sm text-ink focus-ring placeholder:text-muted;
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    @apply cursor-pointer;
+  }
+
+  :disabled {
+    @apply cursor-not-allowed;
+  }
+}
+
+/* Grade de capas 2:3 (Home, Explorar, esqueletos): 2 colunas no celular, auto-fill depois. */
+@utility cover-grid {
+  @apply grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] sm:gap-4 xl:grid-cols-[repeat(auto-fill,minmax(210px,1fr))];
 }

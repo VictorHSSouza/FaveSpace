@@ -1,75 +1,39 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, useId } from 'vue';
-import { X } from 'lucide-vue-next';
+import { ref, watch } from 'vue';
 import IconButton from './IconButton.vue';
-const props = withDefaults(
-  defineProps<{
-    title: string;
-    busy?: boolean;
-    placement?: 'center' | 'left';
-    returnFocus?: HTMLElement | null;
-  }>(),
-  { placement: 'center', busy: false },
-);
+
+const props = defineProps<{ open: boolean; title: string; eyebrow?: string }>();
 const emit = defineEmits<{ close: [] }>();
 const dialog = ref<HTMLDialogElement>();
-const titleId = useId();
-let previous: HTMLElement | null = null;
-function dismiss() {
-  if (!props.busy) emit('close');
-}
-function backdrop(event: MouseEvent) {
-  if (event.target !== dialog.value) return;
-  const box = dialog.value.getBoundingClientRect();
-  if (
-    event.clientX < box.left ||
-    event.clientX > box.right ||
-    event.clientY < box.top ||
-    event.clientY > box.bottom
-  )
-    dismiss();
-}
-onMounted(() => {
-  previous = props.returnFocus ?? (document.activeElement as HTMLElement | null);
-  dialog.value?.showModal();
-});
-onBeforeUnmount(() => {
-  dialog.value?.close();
-  if (previous?.isConnected) previous.focus({ preventScroll: true });
-});
+
+/** <dialog> nativo: foco preso, Esc para fechar e backdrop acessível. */
+watch(
+  () => props.open,
+  (open) => {
+    if (open) dialog.value?.showModal();
+    else dialog.value?.close();
+  },
+  { flush: 'post' },
+);
 </script>
+
 <template>
   <dialog
     ref="dialog"
-    class="app-dialog border border-line bg-paper p-6 text-ink backdrop:bg-black/50"
-    :class="{ 'app-dialog-drawer': placement === 'left' }"
-    :aria-labelledby="titleId"
-    @cancel.prevent="dismiss"
-    @click="backdrop"
+    class="m-auto w-[min(100%-2rem,36rem)] rounded-2xl border-2 border-line bg-canvas p-0 text-ink shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm open:animate-fade-in"
+    :aria-label="title"
+    @close="emit('close')"
+    @click.self="emit('close')"
   >
-    <header class="mb-6 flex items-center justify-between gap-4">
-      <h2 :id="titleId" class="text-xl font-semibold">{{ title }}</h2>
-      <IconButton label="Fechar" :disabled="busy" @click="dismiss"><X class="size-5" /></IconButton>
-    </header>
-    <slot />
+    <div class="flex flex-col gap-6 p-6">
+      <header class="flex items-center justify-between gap-4">
+        <div class="min-w-0">
+          <p v-if="eyebrow" class="text-xs text-muted">{{ eyebrow }}</p>
+          <h2 class="truncate text-xl font-bold text-ink-strong">{{ title }}</h2>
+        </div>
+        <IconButton icon="close" label="Fechar" class="-me-2" @click="emit('close')" />
+      </header>
+      <slot />
+    </div>
   </dialog>
 </template>
-<style scoped>
-.app-dialog {
-  margin: auto;
-  width: min(40rem, calc(100% - 2rem));
-  max-height: calc(100dvh - 2rem);
-  overflow-y: auto;
-  border-radius: 1rem;
-}
-.app-dialog-drawer {
-  margin: 0;
-  width: min(20rem, calc(100% - 2rem));
-  max-height: 100dvh;
-  height: 100dvh;
-  border-radius: 0;
-}
-:global(html:has(dialog[open])) {
-  overflow: hidden;
-}
-</style>

@@ -34,7 +34,7 @@ try {
   }
   if (!ready) throw new Error('Nginx did not become healthy.');
   let html = '';
-  for (const route of ['/inicio', '/atividades', '/minha-lista', '/franquias/1']) {
+  for (const route of ['/', '/biblioteca', '/biblioteca/1', '/explorar', '/tiers', '/entrar']) {
     const response = await fetch(origin + route);
     html = await response.text();
     if (!response.ok || !html.includes('<div id="app">'))

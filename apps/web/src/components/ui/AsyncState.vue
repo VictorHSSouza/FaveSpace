@@ -1,43 +1,35 @@
 <script setup lang="ts">
-import { watch } from 'vue';
-import { useCooldown } from '../../lib/cooldown';
-import AppButton from './AppButton.vue';
+import BaseButton from './BaseButton.vue';
 
-import { message } from '../../lib/http';
-const props = defineProps<{
-  loading?: boolean;
-  error?: unknown;
-  empty?: boolean;
-  emptyTitle?: string;
-}>();
-const { remaining, apply } = useCooldown();
-watch(() => props.error, apply, { immediate: true });
+defineProps<{ loading?: boolean; error?: string; empty?: boolean; emptyText?: string }>();
 defineEmits<{ retry: [] }>();
 </script>
+
+<!-- Estados padronizados de carregamento, erro e vazio. -->
 <template>
   <div
-    v-if="loading"
-    class="flex flex-col items-center gap-4 py-12 text-center text-sm text-muted [&_a]:text-accent [&_strong]:text-ink"
-    role="status"
-  >
-    Carregando…
-  </div>
-  <div
-    v-else-if="error"
-    class="flex flex-col items-center gap-4 py-12 text-center text-sm text-muted [&_a]:text-accent [&_strong]:text-ink"
+    v-if="error"
+    class="flex flex-col items-start gap-3 rounded-xl border border-red-500/30 bg-red-500/5 p-5 text-sm"
     role="alert"
   >
-    <p>{{ message(error) }}</p>
-    <AppButton :disabled="remaining > 0" @click="$emit('retry')" variant="ghost">{{
-      remaining ? `Tentar em ${remaining}s` : 'Tentar novamente'
-    }}</AppButton>
+    <p class="text-red-700 dark:text-red-300">{{ error }}</p>
+    <BaseButton size="sm" variant="outline" @click="$emit('retry')">Tentar novamente</BaseButton>
+  </div>
+  <div v-else-if="loading" aria-busy="true" aria-live="polite">
+    <slot name="loading">
+      <div class="flex items-center gap-3 py-8 text-sm text-muted">
+        <span
+          class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent"
+        />
+        Carregando…
+      </div>
+    </slot>
   </div>
   <div
     v-else-if="empty"
-    class="flex flex-col items-center gap-4 py-12 text-center text-sm text-muted [&_a]:text-accent [&_strong]:text-ink"
+    class="rounded-xl border border-dashed border-line p-8 text-center text-sm text-muted"
   >
-    <strong>{{ emptyTitle || 'Nada por aqui ainda' }}</strong
-    ><slot name="empty" />
+    <slot name="empty">{{ emptyText ?? 'Nada por aqui ainda.' }}</slot>
   </div>
   <slot v-else />
 </template>

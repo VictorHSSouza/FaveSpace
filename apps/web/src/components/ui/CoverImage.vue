@@ -1,25 +1,29 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue';
-import { Image } from 'lucide-vue-next';
-import { safeUrl } from '../../lib/format';
-const props = defineProps<{ src?: string | null; title: string; priority?: boolean }>();
+import { computed, ref } from 'vue';
+import { initials, safeImage } from '@/lib/format';
+
+const props = defineProps<{ src?: string | null; alt: string }>();
 const failed = ref(false);
-watch(
-  () => props.src,
-  () => {
-    failed.value = false;
-  },
-);
+const url = computed(() => (failed.value ? undefined : safeImage(props.src)));
 </script>
+
+<!-- Imagem com fallback de iniciais quando não há capa ou o carregamento falha. -->
 <template>
-  <span class="cover"
-    ><img
-      v-if="safeUrl(src) && !failed"
-      :src="safeUrl(src)"
-      :alt="`Capa de ${title}`"
-      :loading="priority ? 'eager' : 'lazy'"
-      :fetchpriority="priority ? 'high' : undefined"
-      decoding="async"
-      @error="failed = true" /><Image v-else :aria-label="`Capa indisponível: ${title}`"
-  /></span>
+  <img
+    v-if="url"
+    :src="url"
+    :alt="alt"
+    loading="lazy"
+    decoding="async"
+    class="object-cover"
+    @error="failed = true"
+  />
+  <div
+    v-else
+    role="img"
+    :aria-label="alt"
+    class="grid place-items-center bg-linear-to-br from-lime-200 to-lime-400 font-bold text-gray-900 select-none dark:from-lime-300/80 dark:to-lime-600/80"
+  >
+    {{ initials(alt) }}
+  </div>
 </template>

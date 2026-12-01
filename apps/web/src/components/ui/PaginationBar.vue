@@ -1,24 +1,34 @@
 <script setup lang="ts">
-import AppButton from './AppButton.vue';
+import AppIcon from './AppIcon.vue';
 
-import type { Page } from '../../types/shared';
-defineProps<{ meta?: Page<unknown>['meta'] }>();
+defineProps<{ page: number; lastPage: number }>();
 defineEmits<{ change: [page: number] }>();
 </script>
+
 <template>
   <nav
-    v-if="meta && meta.last_page > 1"
-    class="flex flex-wrap items-center justify-center gap-3 py-6 text-sm"
+    v-if="lastPage > 1"
+    class="flex items-center justify-center gap-2 text-sm"
     aria-label="Paginação"
   >
-    <AppButton :disabled="meta.current_page <= 1" @click="$emit('change', meta.current_page - 1)">
-      Anterior</AppButton
-    ><span>{{ meta.current_page }} de {{ meta.last_page }}</span
-    ><AppButton
-      :disabled="meta.current_page >= meta.last_page"
-      @click="$emit('change', meta.current_page + 1)"
+    <button
+      type="button"
+      class="rounded-md border border-line p-2 focus-ring hover:bg-hover disabled:opacity-40"
+      :disabled="page <= 1"
+      aria-label="Página anterior"
+      @click="$emit('change', page - 1)"
     >
-      Próxima
-    </AppButton>
+      <AppIcon name="chevronLeft" class="size-4" />
+    </button>
+    <span class="px-3 text-muted">Página {{ page }} de {{ lastPage }}</span>
+    <button
+      type="button"
+      class="rounded-md border border-line p-2 focus-ring hover:bg-hover disabled:opacity-40"
+      :disabled="page >= lastPage"
+      aria-label="Próxima página"
+      @click="$emit('change', page + 1)"
+    >
+      <AppIcon name="chevronRight" class="size-4" />
+    </button>
   </nav>
 </template>

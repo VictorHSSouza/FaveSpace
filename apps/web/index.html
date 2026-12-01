@@ -3,13 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#b7f35b" />
+    <meta name="theme-color" content="#bef264" />
     <meta
       name="description"
-      content="Acompanhe animes, organize sua lista e converse sobre suas reviews no FaveSpace."
+      content="Monte sua biblioteca de animes, dê notas, crie tiers e escreva reviews no FaveSpace."
     />
     <title>FaveSpace</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <script>
+      // Aplica o tema antes da renderização para evitar o flash de tema incorreto.
+      try {
+        const saved = localStorage.getItem('favespace.theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

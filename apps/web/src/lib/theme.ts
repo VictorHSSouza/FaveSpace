@@ -1,21 +1,39 @@
 import { ref } from 'vue';
-export type Theme = 'auto' | 'light' | 'dark';
-export const theme = ref<Theme>('auto');
-export function setTheme(value: Theme) {
-  theme.value = value;
-  document.documentElement.dataset.theme = value;
+
+const KEY = 'favespace.theme';
+const media = () => window.matchMedia('(prefers-color-scheme: dark)');
+
+function readSaved(): 'light' | 'dark' | null {
   try {
-    localStorage.setItem('favespace.appearance', value);
+    const value = localStorage.getItem(KEY);
+    return value === 'light' || value === 'dark' ? value : null;
   } catch {
-    /* Storage can be disabled. */
+    return null;
   }
 }
-export function initTheme() {
+
+/** true quando o tema escuro está ativo. O index.html já aplica a classe antes do Vue montar. */
+export const isDark = ref(document.documentElement.classList.contains('dark'));
+
+function apply(dark: boolean) {
+  isDark.value = dark;
+  document.documentElement.classList.toggle('dark', dark);
+}
+
+export function toggleTheme() {
+  const dark = !isDark.value;
+  apply(dark);
   try {
-    const stored = localStorage.getItem('favespace.appearance');
-    if (stored === 'light' || stored === 'dark' || stored === 'auto') theme.value = stored;
+    localStorage.setItem(KEY, dark ? 'dark' : 'light');
   } catch {
-    /* Use the system appearance. */
+    /* armazenamento indisponível: o tema vale só nesta sessão */
   }
-  document.documentElement.dataset.theme = theme.value;
+}
+
+/** Segue o sistema enquanto o usuário não escolher um tema. */
+export function initTheme() {
+  apply(readSaved() ? readSaved() === 'dark' : media().matches);
+  media().addEventListener('change', (event) => {
+    if (!readSaved()) apply(event.matches);
+  });
 }

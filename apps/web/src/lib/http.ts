@@ -1,125 +1,181 @@
-import axios from 'axios';
-import type { Page } from '../types/shared';
+/**
+ * Cliente HTTP da API Laravel (Sanctum stateful: cookie de sessão + XSRF).
+ * Sempre envia cookies e repete uma vez a requisição quando o CSRF expira (419).
+ */
+import type { Page } from '@/api/types';
 
-export const http = axios.create({
-  baseURL: (import.meta.env.VITE_API_ORIGIN || '').replace(/\/$/, ''),
-  withCredentials: true,
-  withXSRFToken: true,
-  timeout: 15000,
-  headers: { Accept: 'application/json' },
-});
-export const csrf = () => http.get('/sanctum/csrf-cookie');
-let refreshing: Promise<unknown> | undefined;
-export function statusOf(error: unknown): number | undefined {
-  return axios.isAxiosError(error) ? error.response?.status : undefined;
+const ORIGIN = (import.meta.env.VITE_API_ORIGIN || '').replace(/\/$/, '');
+const API = `${ORIGIN}/api/v1`;
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly body: { message?: string; code?: string; errors?: Record<string, string[]> } = {},
+    readonly retryAfter = 0,
+  ) {
+    super(body.message || `HTTP ${status}`);
+  }
+
+  /** Erros de validação por campo (422), traduzidos. */
+  get fields(): Record<string, string[]> {
+    return Object.fromEntries(
+      Object.entries(this.body.errors ?? {}).map(([field, messages]) => [
+        field,
+        messages.map(translateValidation),
+      ]),
+    );
+  }
 }
-export function fields(error: unknown): Record<string, string[]> {
-  return axios.isAxiosError(error) ? (error.response?.data?.errors ?? {}) : {};
+
+type Query = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
+type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+
+function readCookie(name: string) {
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : undefined;
 }
-export function retryDelay(error: unknown): number {
-  if (!axios.isAxiosError(error)) return 0;
-  const value = error.response?.headers['retry-after'];
-  if (value === undefined) return 0;
-  const seconds = Number(value);
-  return Number.isFinite(seconds)
-    ? Math.max(0, seconds)
-    : Math.max(0, Math.ceil((Date.parse(String(value)) - Date.now()) / 1000));
+
+export function buildQuery(params: Query = {}) {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    if (Array.isArray(value)) value.forEach((item) => search.append(`${key}[]`, String(item)));
+    else search.set(key, typeof value === 'boolean' ? (value ? '1' : '0') : String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
 }
-export function message(error: unknown): string {
-  if (!axios.isAxiosError(error))
-    return error instanceof Error ? error.message : 'Não foi possível concluir esta ação.';
-  const code = error.response?.data?.code,
-    text = error.response?.data?.message;
-  if (code === 'ACCOUNT_SUSPENDED' || text === 'Account suspended.')
-    return 'Esta conta está suspensa. Entre em contato com a equipe.';
-  if (code === 'EMAIL_NOT_VERIFIED' || text === 'Your email address is not verified.')
-    return 'Verifique seu e-mail para realizar esta ação.';
-  const status = statusOf(error);
-  if (status === 401)
-    return error.config?.url?.endsWith('/login')
-      ? 'E-mail ou senha incorretos.'
-      : 'Sua sessão expirou. Entre novamente.';
-  if (status === 403) return 'Você não tem acesso a esta ação ou conteúdo.';
-  if (status === 404) return 'Este conteúdo não está disponível.';
-  if (status === 409 && error.config?.url?.includes('/tier-settings/'))
-    return 'A classificação mudou em outra sessão. Recarregue os dados para revisar.';
-  if (status === 409)
-    return 'A review mudou em outra sessão. Recarregue os dados para revisar seu rascunho.';
-  if (status === 419) return 'Não foi possível renovar sua sessão. Recarregue a página.';
-  if (status === 422) return 'Confira os campos informados.';
-  if (status === 429)
-    return `Muitas solicitações. Aguarde ${retryDelay(error) || 'alguns'} segundos.`;
-  return 'Não foi possível conectar ao FaveSpace. Tente novamente.';
-}
-http.interceptors.response.use(
-  (response) => response,
-  async (error: unknown) => {
-    if (axios.isAxiosError(error)) {
-      const config = error.config as typeof error.config & { csrfRetried?: boolean };
-      if (
-        statusOf(error) === 419 &&
-        config &&
-        !config.csrfRetried &&
-        config.url !== '/sanctum/csrf-cookie'
-      ) {
-        config.csrfRetried = true;
-        refreshing ??= csrf().finally(() => {
-          refreshing = undefined;
-        });
-        await refreshing;
-        return http.request(config);
-      }
-      if (statusOf(error) === 401 && !config?.url?.endsWith('/login'))
-        window.dispatchEvent(new Event('favespace:session-expired'));
-      if (
-        error.response?.data?.code === 'ACCOUNT_SUSPENDED' ||
-        error.response?.data?.message === 'Account suspended.'
-      )
-        window.dispatchEvent(new Event('favespace:session-expired'));
-    }
-    return Promise.reject(error);
-  },
-);
-export async function get<T>(
+
+export const csrf = () => fetch(`${ORIGIN}/sanctum/csrf-cookie`, { credentials: 'include' });
+
+async function request<T>(
+  method: Method,
   path: string,
-  params?: Record<string, unknown>,
-  signal?: AbortSignal,
+  options: { query?: Query; body?: unknown; signal?: AbortSignal; keepalive?: boolean } = {},
+  retried = false,
 ): Promise<T> {
-  return (await http.get<T>('/api/v1' + path, { params, signal })).data;
+  const headers: Record<string, string> = {
+    Accept: 'application/json',
+    'X-Requested-With': 'XMLHttpRequest',
+  };
+  const xsrf = readCookie('XSRF-TOKEN');
+  if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
+  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+
+  const response = await fetch(`${API}${path}${buildQuery(options.query)}`, {
+    method,
+    headers,
+    credentials: 'include',
+    signal: options.signal,
+    keepalive: options.keepalive,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+
+  if (response.status === 419 && !retried) {
+    await csrf();
+    return request(method, path, options, true);
+  }
+
+  const text = await response.text();
+  const data = text ? JSON.parse(text) : undefined;
+
+  if (!response.ok) {
+    const error = new ApiError(
+      response.status,
+      data,
+      Number(response.headers.get('retry-after')) || 0,
+    );
+    const suspended = data?.code === 'ACCOUNT_SUSPENDED' || data?.message === 'Account suspended.';
+    if ((response.status === 401 && !path.endsWith('/login') && path !== '/user') || suspended) {
+      window.dispatchEvent(new Event('favespace:session-expired'));
+    }
+    throw error;
+  }
+  return data as T;
 }
-export async function resource<T>(path: string, signal?: AbortSignal): Promise<T> {
-  return (await get<{ data: T }>(path, undefined, signal)).data;
+
+export const http = {
+  get: <T>(path: string, query?: Query, signal?: AbortSignal) =>
+    request<T>('GET', path, { query, signal }),
+  post: <T = unknown>(path: string, body?: unknown) => request<T>('POST', path, { body }),
+  patch: <T = unknown>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
+  put: <T = unknown>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
+  /** `keepalive` deixa a requisição terminar mesmo se a aba for fechada. */
+  delete: <T = unknown>(path: string, options: { keepalive?: boolean } = {}) =>
+    request<T>('DELETE', path, options),
+};
+
+/** Lê um recurso no formato `{ data: T }`. */
+export async function getResource<T>(path: string, query?: Query, signal?: AbortSignal) {
+  return (await http.get<{ data: T }>(path, query, signal)).data;
 }
-export function normalizePage<T>(body: {
-  data: T[];
-  meta?: Page<T>['meta'];
-  current_page?: number;
-  last_page?: number;
-  total?: number;
-  per_page?: number;
-}): Page<T> {
-  if (!Array.isArray(body.data)) throw new Error('A API retornou uma coleção inválida.');
+
+/** Normaliza as coleções paginadas (Resource `meta` ou paginador Laravel puro). */
+export async function getPage<T>(
+  path: string,
+  query?: Query,
+  signal?: AbortSignal,
+): Promise<Page<T>> {
+  const body = await http.get<{
+    data: T[];
+    meta?: Page<T>['meta'];
+    current_page?: number;
+    last_page?: number;
+    total?: number;
+    per_page?: number;
+  }>(path, query, signal);
   return {
-    data: body.data,
+    data: body.data ?? [],
     meta: body.meta ?? {
       current_page: body.current_page ?? 1,
       last_page: body.last_page ?? 1,
-      total: body.total ?? 0,
+      total: body.total ?? body.data?.length ?? 0,
       per_page: body.per_page ?? 25,
     },
   };
 }
-export async function page<T>(
-  path: string,
-  params?: Record<string, unknown>,
-  signal?: AbortSignal,
-): Promise<Page<T>> {
-  return normalizePage(await get(path, params, signal));
+
+/** Mensagens de validação do Laravel (em inglês) que aparecem nos formulários. */
+const validationMessages: [RegExp, (match: RegExpMatchArray) => string][] = [
+  [/field is required/, () => 'Campo obrigatório.'],
+  [/must be a valid email/, () => 'Informe um e-mail válido.'],
+  [/must be at least (\d+) characters/, (m) => `Use pelo menos ${m[1]} caracteres.`],
+  [/must not be greater than (\d+) characters/, (m) => `Use no máximo ${m[1]} caracteres.`],
+  [/confirmation does not match/, () => 'As senhas não conferem.'],
+  [/has already been taken/, () => 'Este valor já está em uso.'],
+  [/reset token is invalid or expired/, () => 'Este link é inválido ou expirou.'],
+  [/credentials do not match|These credentials/, () => 'E-mail ou senha incorretos.'],
+  [/Please wait before retrying/, () => 'Aguarde um pouco antes de tentar de novo.'],
+];
+
+export function translateValidation(message: string) {
+  for (const [pattern, text] of validationMessages) {
+    const match = message.match(pattern);
+    if (match) return text(match);
+  }
+  return message;
 }
-export async function send<T = unknown>(
-  method: 'post' | 'put' | 'patch' | 'delete',
-  path: string,
-  data?: unknown,
-): Promise<T> {
-  return (await http.request<T>({ method, url: '/api/v1' + path, data })).data;
+
+/** Mensagem amigável para qualquer erro da API. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof DOMException && error.name === 'AbortError') return '';
+  // Erros de rede (TypeError do fetch) viram mensagem genérica; erros próprios mantêm o texto.
+  if (!(error instanceof ApiError))
+    return error instanceof Error && !(error instanceof TypeError)
+      ? error.message
+      : 'Não foi possível conectar ao FaveSpace. Tente novamente.';
+  const { status, body } = error;
+  if (body.code === 'ACCOUNT_SUSPENDED') return 'Esta conta está suspensa.';
+  if (body.code === 'EMAIL_NOT_VERIFIED' || body.message === 'Your email address is not verified.')
+    return 'Verifique seu e-mail para realizar esta ação.';
+  const messages: Record<number, string> = {
+    401: 'Sua sessão expirou. Entre novamente.',
+    403: 'Você não tem acesso a este conteúdo.',
+    404: 'Este conteúdo não está disponível.',
+    409: 'Os dados mudaram em outra sessão. Recarregue a página.',
+    419: 'Não foi possível renovar sua sessão. Recarregue a página.',
+    422: 'Confira os campos informados.',
+    429: `Muitas solicitações. Aguarde ${error.retryAfter || 'alguns'} segundos.`,
+  };
+  return messages[status] ?? 'Algo deu errado. Tente novamente.';
 }

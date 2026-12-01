@@ -1,0 +1,95 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { useSession } from '@/composables/useSession';
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?: string;
+    /** Rotas públicas não exigem login (ex.: tela de entrada). */
+    public?: boolean;
+  }
+}
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: () => import('@/pages/HomePage.vue'),
+      meta: { title: 'Home' },
+    },
+    {
+      path: '/explorar',
+      name: 'explore',
+      component: () => import('@/pages/ExplorePage.vue'),
+      meta: { title: 'Explorar' },
+    },
+    {
+      path: '/biblioteca',
+      name: 'library',
+      component: () => import('@/pages/LibraryPage.vue'),
+      meta: { title: 'Minha biblioteca' },
+    },
+    {
+      path: '/biblioteca/:id(\\d+)',
+      name: 'entry',
+      component: () => import('@/pages/EntryPage.vue'),
+      props: true,
+      meta: { title: 'Anime' },
+    },
+    {
+      path: '/tiers',
+      name: 'tiers',
+      component: () => import('@/pages/TierListPage.vue'),
+      meta: { title: 'Tier List' },
+    },
+    {
+      path: '/entrar',
+      name: 'auth',
+      component: () => import('@/pages/AuthPage.vue'),
+      meta: { title: 'Entrar', public: true },
+    },
+    {
+      // A API monta o link do e-mail como /reset-password (ver AppServiceProvider).
+      path: '/redefinir-senha',
+      alias: '/reset-password',
+      name: 'reset-password',
+      component: () => import('@/pages/ResetPasswordPage.vue'),
+      meta: { title: 'Nova senha', public: true },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/pages/NotFoundPage.vue'),
+      meta: { title: 'Página não encontrada' },
+    },
+  ],
+  scrollBehavior(to, from, saved) {
+    if (saved) return saved;
+    if (to.path !== from.path || to.query.page !== from.query.page) return { top: 0 };
+  },
+});
+
+router.beforeEach(async (to) => {
+  const session = useSession();
+  try {
+    await session.restore();
+  } catch {
+    // API indisponível: segue como visitante; as telas mostram o erro.
+  }
+  if (!to.meta.public && !session.isAuthenticated.value)
+    return { name: 'auth', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
+  if (to.name === 'auth' && session.isAuthenticated.value) return { path: '/' };
+});
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} · FaveSpace` : 'FaveSpace';
+});
+
+// Sessão expirada ou conta suspensa em qualquer requisição: volta para o login.
+window.addEventListener('favespace:session-expired', () => {
+  useSession().clear();
+  const current = router.currentRoute.value;
+  if (!current.meta.public)
+    void router.replace({ name: 'auth', query: { redirect: current.fullPath } });
+});

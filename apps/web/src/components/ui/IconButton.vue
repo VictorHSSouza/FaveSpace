@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import AppButton from './AppButton.vue';
-withDefaults(defineProps<{ label: string; loading?: boolean; disabled?: boolean }>(), {
-  loading: false,
-  disabled: false,
-});
+import AppIcon from './AppIcon.vue';
+import type { IconName } from './icons';
+
+defineProps<{ icon: IconName; label: string; pressed?: boolean }>();
 </script>
+
 <template>
-  <AppButton
+  <button
     type="button"
-    variant="ghost"
-    class="icon-button size-9 shrink-0 rounded-full p-2"
+    class="rounded-lg p-2 text-ink focus-ring transition-colors hover:bg-hover"
     :aria-label="label"
-    :loading="loading"
-    :disabled="disabled"
-    ><slot
-  /></AppButton>
+    :title="label"
+    :aria-pressed="pressed"
+  >
+    <slot><AppIcon :name="icon" /></slot>
+  </button>
 </template>

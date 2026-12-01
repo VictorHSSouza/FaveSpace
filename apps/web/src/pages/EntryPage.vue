@@ -1,0 +1,399 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
+import { catalogApi, libraryApi } from '@/api';
+import type { LibraryEntry } from '@/api/types';
+import { useAction, useAsync } from '@/composables/useAsync';
+import { useSession } from '@/composables/useSession';
+import { useToast } from '@/composables/useToast';
+import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
+import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import AppTabs from '@/components/ui/AppTabs.vue';
+import AsyncState from '@/components/ui/AsyncState.vue';
+import ChipList from '@/components/ui/ChipList.vue';
+import CoverImage from '@/components/ui/CoverImage.vue';
+import PaginationBar from '@/components/ui/PaginationBar.vue';
+import StatusPill from '@/components/ui/StatusPill.vue';
+import TierBadge from '@/components/ui/TierBadge.vue';
+import EntryEditor from '@/components/anime/EntryEditor.vue';
+
+const props = defineProps<{ id: string }>();
+const router = useRouter();
+const { isVerified } = useSession();
+
+const entry = useAsync((signal) => libraryApi.show(Number(props.id), signal), {
+  watch: [() => props.id],
+});
+const franchise = useAsync(
+  async (signal) =>
+    entry.data.value ? catalogApi.franchise(entry.data.value.franchise_id, signal) : undefined,
+  { watch: [() => entry.data.value?.franchise_id], immediate: false },
+);
+const statuses = useAsync((signal) => libraryApi.statuses(signal));
+
+type Tab = 'overview' | 'characters' | 'review';
+const tab = ref<Tab>('overview');
+const tabs = [
+  { value: 'overview' as const, label: 'Visão geral' },
+  { value: 'characters' as const, label: 'Personagens' },
+  { value: 'review' as const, label: 'Minha resenha' },
+];
+
+// Personagens só são buscados quando a aba é aberta.
+const characterPage = ref(1);
+const characters = useAsync(
+  async (signal) =>
+    entry.data.value
+      ? catalogApi.characters(entry.data.value.franchise_id, characterPage.value, signal)
+      : undefined,
+  { watch: [characterPage], immediate: false },
+);
+// Histórico de resenhas: também só é buscado ao abrir a aba (e de novo depois de salvar).
+const historyPage = ref(1);
+const history = useAsync(
+  (signal) => libraryApi.reviewHistory(Number(props.id), historyPage.value, signal),
+  {
+    watch: [historyPage],
+    immediate: false,
+  },
+);
+const pastReviews = computed(() =>
+  (history.data.value?.data ?? []).filter((item) => item.id !== review.value?.id),
+);
+
+watch(tab, (value) => {
+  if (value === 'characters' && !characters.data.value) void characters.reload();
+  if (value === 'review' && !history.data.value) void history.reload();
+});
+
+const work = computed(() => {
+  const data = entry.data.value;
+  if (!data) return undefined;
+  const details = franchise.data.value;
+  const main = details?.studios?.find((studio) => studio.is_main) ?? details?.studios?.[0];
+  const first = details?.seasons?.[0];
+  return {
+    title: workTitle(details ?? data.franchise),
+    original:
+      details?.title_japanese ||
+      (details && details.title !== workTitle(details) ? details.title : ''),
+    image: details?.image ?? data.franchise.image,
+    synopsis: details?.synopsis,
+    genres: details?.genres?.map((genre) => genre.name) ?? [],
+    meta: [
+      yearRange(details?.year_start, details?.year_end),
+      details?.episodes_total ? plural(details.episodes_total, 'episódio', 'episódios') : '',
+      main?.name ?? '',
+    ].filter(Boolean),
+    info: [
+      { label: 'Formato', value: first?.type },
+      { label: 'Episódios', value: details?.episodes_total },
+      { label: 'Temporada', value: seasonLabel(first?.season, first?.season_year) },
+      { label: 'Estúdio', value: main?.name },
+    ].filter((item) => item.value !== undefined && item.value !== null && item.value !== ''),
+  };
+});
+const review = computed(() => entry.data.value?.reviews?.find((item) => item.is_current));
+
+const toast = useToast();
+const editing = ref(false);
+function onSaved(updated: LibraryEntry) {
+  entry.data.value = { ...entry.data.value!, ...updated };
+  editing.value = false;
+  if (history.data.value) void history.reload();
+  toast.success('Avaliação salva.');
+}
+
+const favorite = useAction(async () => {
+  const details = franchise.data.value;
+  if (!details) return;
+  const result = await catalogApi.favoriteFranchise(details.id, !!details.viewer_favorited);
+  franchise.data.value = { ...details, viewer_favorited: result.viewer_favorited };
+  toast.success(result.viewer_favorited ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
+});
+
+// Sem confirmação: o aviso oferece "Desfazer" e a remoção só chega à API depois dele.
+const { remove: removeEntry } = useLibraryRemoval();
+function remove() {
+  editing.value = false;
+  removeEntry(Number(props.id), work.value?.title ?? 'Anime');
+  void router.push({ name: 'library' });
+}
+</script>
+
+<template>
+  <section class="flex flex-col gap-10 page-x py-12">
+    <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
+      <RouterLink to="/biblioteca" class="shrink-0 transition-colors hover:text-accent">
+        ← Minha biblioteca
+      </RouterLink>
+      <span aria-hidden="true">/</span>
+      <span class="min-w-0 truncate text-ink-strong">{{ work?.title ?? '…' }}</span>
+    </nav>
+
+    <AsyncState
+      :loading="entry.loading.value && !entry.data.value"
+      :error="entry.error.value"
+      @retry="entry.reload"
+    >
+      <template v-if="entry.data.value && work">
+        <!-- Apresentação -->
+        <div class="flex flex-col items-start gap-8 sm:flex-row">
+          <CoverImage
+            :src="work.image"
+            :alt="work.title"
+            class="aspect-2/3 w-full max-w-60 shrink-0 rounded-xl border-2 border-line text-5xl shadow-black/30 transition duration-300 ease-out hover:z-10 hover:scale-105 hover:shadow-2xl motion-reduce:transition-none sm:w-[30%]"
+          />
+          <div class="flex min-w-0 flex-1 flex-col gap-5">
+            <div class="flex flex-col gap-2">
+              <p class="text-xs font-semibold tracking-widest text-accent">✦ MINHA BIBLIOTECA</p>
+              <h1 class="text-3xl font-bold text-ink-strong md:text-5xl">{{ work.title }}</h1>
+              <p v-if="work.original" class="text-muted">{{ work.original }}</p>
+            </div>
+            <p v-if="work.meta.length" class="flex flex-wrap gap-3 text-sm text-muted">
+              <template v-for="(item, index) in work.meta" :key="item">
+                <span v-if="index" aria-hidden="true">·</span><span>{{ item }}</span>
+              </template>
+            </p>
+            <ChipList :items="work.genres" />
+
+            <!-- Registro pessoal em uma linha, como numa ficha: nota, tier e status. -->
+            <dl
+              class="flex flex-wrap items-baseline gap-x-24 gap-y-3 border-y border-line px-4 py-4 text-sm [&_dt]:text-muted [&>div]:flex [&>div]:items-baseline [&>div]:gap-2"
+            >
+              <div>
+                <dt>Sua nota</dt>
+                <dd class="text-2xl font-bold text-accent tabular-nums">
+                  ★ {{ entry.data.value.score != null ? formatScore(entry.data.value.score) : '–' }}
+                </dd>
+              </div>
+              <div>
+                <dt>Tier</dt>
+                <dd class="text-2xl">
+                  <TierBadge v-if="entry.data.value.tier" :tier="entry.data.value.tier.name" />
+                  <span v-else class="text-muted">–</span>
+                </dd>
+              </div>
+              <div>
+                <dt class="sr-only">Status</dt>
+                <dd><StatusPill :status="entry.data.value.status?.status" /></dd>
+              </div>
+            </dl>
+            <p
+              v-if="entry.data.value.needs_review"
+              class="-mt-2 text-sm text-amber-700 dark:text-amber-300"
+            >
+              Falta a resenha para concluir este anime.
+            </p>
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                class="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-black focus-ring transition-colors hover:bg-lime-200 disabled:opacity-60"
+                :disabled="!isVerified"
+                title="Editar avaliação"
+                @click="editing = true"
+              >
+                ✓ Na minha biblioteca
+              </button>
+              <button
+                type="button"
+                class="rounded-lg border border-line p-3 text-red-500 focus-ring transition-colors hover:bg-red-500/10 disabled:opacity-50"
+                :aria-label="
+                  franchise.data.value?.viewer_favorited
+                    ? 'Remover dos favoritos'
+                    : 'Favoritar anime'
+                "
+                :aria-pressed="!!franchise.data.value?.viewer_favorited"
+                :disabled="!franchise.data.value || favorite.pending.value || !isVerified"
+                @click="favorite.run"
+              >
+                <AppIcon
+                  name="heart"
+                  class="size-5"
+                  :solid="!!franchise.data.value?.viewer_favorited"
+                />
+              </button>
+            </div>
+            <p
+              v-if="favorite.error.value"
+              class="text-sm text-red-600 dark:text-red-400"
+              role="alert"
+            >
+              {{ favorite.error.value }}
+            </p>
+          </div>
+        </div>
+
+        <!-- Abas -->
+        <div class="flex flex-col gap-8">
+          <AppTabs v-model="tab" :tabs="tabs" />
+
+          <div
+            v-if="tab === 'overview'"
+            id="panel-overview"
+            role="tabpanel"
+            aria-labelledby="tab-overview"
+            class="flex flex-col gap-8"
+          >
+            <div class="flex flex-col gap-4">
+              <h2 class="text-2xl font-bold">Sinopse</h2>
+              <p v-if="franchise.loading.value" class="h-24 animate-pulse rounded-lg bg-hover" />
+              <p
+                v-else
+                class="leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-300"
+              >
+                {{ work.synopsis || 'Sinopse indisponível.' }}
+              </p>
+            </div>
+            <div
+              v-if="work.info.length"
+              class="flex flex-col gap-6 rounded-xl border border-line p-6"
+            >
+              <h2 class="text-lg font-bold">Informações do anime</h2>
+              <dl class="grid grid-cols-2 gap-6 lg:grid-cols-4">
+                <div v-for="item in work.info" :key="item.label" class="flex flex-col gap-2">
+                  <dt class="text-xs text-muted">{{ item.label }}</dt>
+                  <dd class="font-medium">{{ item.value }}</dd>
+                </div>
+              </dl>
+            </div>
+          </div>
+
+          <div
+            v-else-if="tab === 'characters'"
+            id="panel-characters"
+            role="tabpanel"
+            aria-labelledby="tab-characters"
+            class="flex flex-col gap-6"
+          >
+            <h2 class="text-2xl font-bold">Personagens</h2>
+            <AsyncState
+              :loading="characters.loading.value"
+              :error="characters.error.value"
+              :empty="!characters.data.value?.data.length"
+              empty-text="Nenhum personagem cadastrado para este anime."
+              @retry="characters.reload"
+            >
+              <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-4">
+                <li
+                  v-for="character in characters.data.value?.data"
+                  :key="character.id"
+                  class="group overflow-hidden rounded-xl border border-line transition-all duration-300 hover:border-brand-strong"
+                >
+                  <div class="aspect-2/3 overflow-hidden">
+                    <CoverImage
+                      :src="character.image"
+                      :alt="character.name"
+                      class="size-full text-2xl transition-transform duration-300 group-hover:scale-105"
+                    />
+                  </div>
+                  <div class="flex flex-col gap-1 p-3">
+                    <h3 class="font-bold">{{ character.name }}</h3>
+                    <span v-if="character.name_kanji" class="text-xs text-muted">{{
+                      character.name_kanji
+                    }}</span>
+                  </div>
+                </li>
+              </ul>
+              <PaginationBar
+                v-if="characters.data.value"
+                class="mt-6"
+                :page="characters.data.value.meta.current_page"
+                :last-page="characters.data.value.meta.last_page"
+                @change="characterPage = $event"
+              />
+            </AsyncState>
+          </div>
+
+          <div v-else id="panel-review" role="tabpanel" aria-labelledby="tab-review">
+            <article v-if="review" class="flex w-full flex-col gap-4">
+              <header
+                class="flex flex-wrap items-baseline justify-between gap-3 text-sm text-muted"
+              >
+                <p>
+                  Escrita em {{ formatDate(review.created_at, 'long') }}
+                  <template v-if="entry.data.value.score != null">
+                    · nota {{ formatScore(entry.data.value.score) }}
+                  </template>
+                </p>
+                <button
+                  v-if="isVerified"
+                  type="button"
+                  class="underline-offset-4 transition-colors hover:text-ink hover:underline"
+                  @click="editing = true"
+                >
+                  Editar
+                </button>
+              </header>
+              <p
+                class="border-s-2 border-brand-strong ps-5 font-serif text-lg leading-relaxed whitespace-pre-line text-ink-strong"
+              >
+                {{ review.review }}
+              </p>
+            </article>
+            <button
+              v-else
+              type="button"
+              class="w-full max-w-3xl rounded-xl border border-dashed border-line px-6 py-10 text-start text-muted transition-colors hover:border-brand-strong hover:text-ink disabled:pointer-events-none"
+              :disabled="!isVerified"
+              @click="editing = true"
+            >
+              Você ainda não escreveu nada sobre {{ work.title }}.
+              <span class="font-medium text-accent">Escrever agora</span>
+            </button>
+
+            <!-- Versões anteriores: a API guarda cada edição da resenha -->
+            <section v-if="pastReviews.length" class="mt-12 flex flex-col gap-6">
+              <h3 class="text-sm text-muted">
+                Versões anteriores
+                <span class="tabular-nums">({{ pastReviews.length }})</span>
+              </h3>
+              <ol class="flex flex-col border-s border-line">
+                <li
+                  v-for="item in pastReviews"
+                  :key="item.id"
+                  class="relative flex flex-col gap-2 ps-6 pb-8 last:pb-0"
+                >
+                  <span
+                    class="absolute -start-1 top-1.5 size-2 rounded-full bg-line"
+                    aria-hidden="true"
+                  />
+                  <p class="text-xs text-muted">
+                    Versão {{ item.version_number }} ·
+                    {{ formatDate(item.created_at, 'long') }}
+                  </p>
+                  <p class="leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-400">
+                    {{ item.review }}
+                  </p>
+                </li>
+              </ol>
+              <PaginationBar
+                v-if="history.data.value && history.data.value.meta.last_page > 1"
+                :page="history.data.value.meta.current_page"
+                :last-page="history.data.value.meta.last_page"
+                @change="historyPage = $event"
+              />
+            </section>
+            <p v-else-if="history.error.value" class="mt-8 text-sm text-muted">
+              Não foi possível carregar o histórico.
+              <button type="button" class="text-accent hover:underline" @click="history.reload">
+                Tentar de novo
+              </button>
+            </p>
+          </div>
+        </div>
+
+        <EntryEditor
+          :open="editing"
+          :title="work.title"
+          :entry="entry.data.value"
+          :statuses="statuses.data.value ?? []"
+          @close="editing = false"
+          @saved="onSaved"
+          @remove="remove"
+        />
+      </template>
+    </AsyncState>
+  </section>
+</template>
