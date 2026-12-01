@@ -7,6 +7,8 @@ import { useAction, useAsync } from '@/composables/useAsync';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
+import { useOwner } from '@/composables/useOwner';
+import { characterRoute } from '@/lib/library';
 import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import AppTabs from '@/components/ui/AppTabs.vue';
@@ -20,9 +22,11 @@ import EntryEditor from '@/components/anime/EntryEditor.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 
-const props = defineProps<{ id: string }>();
+/** `userId` vem da rota dentro de um perfil (entrada de outra pessoa, só leitura). */
+const props = defineProps<{ id: string; userId?: string }>();
 const router = useRouter();
 const { isVerified } = useSession();
+const { ownerId, isMe, name } = useOwner(() => props.userId);
 
 const entry = useAsync((signal) => libraryApi.show(Number(props.id), signal), {
   watch: [() => props.id],
@@ -36,11 +40,14 @@ const statuses = useAsync((signal) => libraryApi.statuses(signal));
 
 type Tab = 'overview' | 'characters' | 'review';
 const tab = ref<Tab>('overview');
-const tabs = [
+const tabs = computed(() => [
   { value: 'overview' as const, label: 'Visão geral' },
   { value: 'characters' as const, label: 'Personagens' },
-  { value: 'review' as const, label: 'Minha resenha' },
-];
+  { value: 'review' as const, label: isMe.value ? 'Minha resenha' : `Resenha de ${name.value}` },
+]);
+const backRoute = computed(() =>
+  isMe.value ? '/biblioteca' : { name: 'user-library', params: { id: ownerId.value } },
+);
 
 // Personagens só são buscados quando a aba é aberta.
 const characterPage = ref(1);
@@ -127,8 +134,8 @@ function remove() {
 <template>
   <section class="flex flex-col gap-10 page-x py-12">
     <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
-      <RouterLink to="/biblioteca" class="shrink-0 transition-colors hover:text-accent">
-        ← Minha biblioteca
+      <RouterLink :to="backRoute" class="shrink-0 transition-colors hover:text-accent">
+        ← {{ isMe ? 'Minha biblioteca' : `Biblioteca de ${name}` }}
       </RouterLink>
       <span aria-hidden="true">/</span>
       <span class="min-w-0 truncate text-ink-strong">{{ work?.title ?? '…' }}</span>
@@ -145,7 +152,9 @@ function remove() {
           <CoverImage :src="work.image" :alt="work.title" class="cover-pop text-5xl sm:w-[30%]" />
           <div class="flex min-w-0 flex-1 flex-col gap-5">
             <div class="flex flex-col gap-2">
-              <p class="text-xs font-semibold tracking-widest text-accent">✦ MINHA BIBLIOTECA</p>
+              <p class="text-xs font-semibold tracking-widest text-accent uppercase">
+                ✦ {{ isMe ? 'Minha biblioteca' : `Biblioteca de ${name}` }}
+              </p>
               <h1 class="text-3xl font-bold text-ink-strong md:text-5xl">{{ work.title }}</h1>
               <p v-if="work.original" class="text-muted">{{ work.original }}</p>
             </div>
@@ -157,20 +166,25 @@ function remove() {
             <ChipList :items="work.genres" />
 
             <!-- Registro pessoal em uma linha, como numa ficha: nota, tier e status. -->
-            <RecordStrip :score="entry.data.value.score" :tier="entry.data.value.tier?.name">
+            <RecordStrip
+              :score="entry.data.value.score"
+              :tier="entry.data.value.tier?.name"
+              :score-label="isMe ? 'Sua nota' : `Nota de ${name}`"
+            >
               <div>
                 <dt class="sr-only">Status</dt>
                 <dd><StatusPill :status="entry.data.value.status?.status" /></dd>
               </div>
             </RecordStrip>
             <p
-              v-if="entry.data.value.needs_review"
+              v-if="isMe && entry.data.value.needs_review"
               class="-mt-2 text-sm text-amber-700 dark:text-amber-300"
             >
               Falta a resenha para concluir este anime.
             </p>
             <div class="flex flex-wrap items-center gap-3">
               <button
+                v-if="isMe"
                 type="button"
                 class="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-black focus-ring transition-colors hover:bg-lime-200 disabled:opacity-60"
                 :disabled="!isVerified"
@@ -264,7 +278,7 @@ function remove() {
                     :name="character.name"
                     :subtitle="character.name_kanji"
                     :image="character.image"
-                    :to="{ name: 'character', params: { id: character.id } }"
+                    :to="characterRoute(character.id)"
                   />
                 </li>
               </ul>
@@ -288,7 +302,7 @@ function remove() {
                   : ''
               }`"
             >
-              <template v-if="isVerified" #actions>
+              <template v-if="isMe && isVerified" #actions>
                 <button
                   type="button"
                   class="underline-offset-4 transition-colors hover:text-ink hover:underline"
@@ -298,6 +312,9 @@ function remove() {
                 </button>
               </template>
             </ReviewBlock>
+            <p v-else-if="!isMe" class="text-muted">
+              {{ name }} ainda não escreveu sobre {{ work.title }}.
+            </p>
             <button
               v-else
               type="button"
@@ -351,6 +368,7 @@ function remove() {
         </div>
 
         <EntryEditor
+          v-if="isMe"
           :open="editing"
           :title="work.title"
           :entry="entry.data.value"

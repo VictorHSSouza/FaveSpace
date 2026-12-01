@@ -2,7 +2,9 @@
 import { formatScore } from '@/lib/format';
 import TierBadge from './TierBadge.vue';
 
-defineProps<{ score?: number | null; tier?: string | null }>();
+withDefaults(defineProps<{ score?: number | null; tier?: string | null; scoreLabel?: string }>(), {
+  scoreLabel: 'Sua nota',
+});
 </script>
 
 <!-- Registro pessoal em uma linha, como numa ficha: nota, tier e o que vier no slot (status…). -->
@@ -11,7 +13,7 @@ defineProps<{ score?: number | null; tier?: string | null }>();
     class="flex flex-wrap items-baseline gap-x-24 gap-y-3 border-y border-line px-4 py-4 text-sm [&_dt]:text-muted [&>div]:flex [&>div]:items-baseline [&>div]:gap-2"
   >
     <div>
-      <dt>Sua nota</dt>
+      <dt>{{ scoreLabel }}</dt>
       <dd class="text-2xl font-bold text-accent tabular-nums">
         ★ {{ score != null ? formatScore(score) : '–' }}
       </dd>

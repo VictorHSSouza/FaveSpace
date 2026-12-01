@@ -1,4 +1,4 @@
-import type { Anime, Franchise } from '@/api/types';
+import type { Anime, CharacterOrigin, Franchise } from '@/api/types';
 
 /** Nota com uma casa decimal ("10.0", "8.5"). */
 export function formatScore(score: number | string | null | undefined) {
@@ -69,6 +69,10 @@ export const seasonLabel = (season?: string | null, year?: number | null) =>
 
 export const workTitle = (work: Pick<Franchise | Anime, 'title' | 'title_english'>) =>
   work.title_english?.trim() || work.title;
+
+/** Nome da obra de origem do personagem ("" quando a API não sabe). */
+export const originTitle = (character: CharacterOrigin) =>
+  character.origin_title_english?.trim() || character.origin_title || '';
 
 export function yearRange(start?: number | null, end?: number | null) {
   if (!start) return '';

@@ -1,14 +1,21 @@
 <script setup lang="ts">
 import type { Character } from '@/api/types';
+import { originTitle } from '@/lib/format';
+import { characterRoute } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import CharacterTile from './CharacterTile.vue';
 
 defineProps<{
-  characters: (Pick<Character, 'id' | 'name' | 'name_kanji' | 'image'> & {
+  characters: (Pick<
+    Character,
+    'id' | 'name' | 'name_kanji' | 'image' | 'origin_title' | 'origin_title_english'
+  > & {
     score?: number | null;
   })[];
   /** Esmaece a grade enquanto a próxima página carrega. */
   dimmed?: boolean;
+  /** Links para a ficha dentro do perfil dessa pessoa (personagens de outra pessoa). */
+  userId?: number;
 }>();
 </script>
 
@@ -21,10 +28,10 @@ defineProps<{
     <li v-for="(character, index) in characters" :key="character.id" v-reveal="index">
       <CharacterTile
         :name="character.name"
-        :subtitle="character.name_kanji"
+        :subtitle="originTitle(character) || character.name_kanji"
         :image="character.image"
         :score="character.score"
-        :to="{ name: 'character', params: { id: character.id } }"
+        :to="characterRoute(character.id, userId)"
       />
     </li>
   </ul>

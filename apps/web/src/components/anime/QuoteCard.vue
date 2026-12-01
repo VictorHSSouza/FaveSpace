@@ -1,13 +1,20 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import type { Quote } from '@/api/types';
+import { originTitle } from '@/lib/format';
+import { characterRoute } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 
-defineProps<{ quote: Quote }>();
+const props = defineProps<{ quote: Quote }>();
+const origin = computed(() => originTitle(props.quote.character));
 </script>
 
-<!-- As partes da citação entram em sequência depois do card: aspas, texto e autor. -->
+<!--
+  As partes da citação entram em sequência depois do card: aspas, texto e autor.
+  O card inteiro leva à página do personagem (mesmo hover dos cards de personagem).
+-->
 <template>
-  <div class="@container flex items-center card px-8 py-10">
+  <div class="group @container relative flex h-full lift items-center card px-8 py-10">
     <figure class="flex w-full flex-col items-start gap-4 @md:flex-row @md:gap-6">
       <span
         v-reveal="5"
@@ -19,8 +26,22 @@ defineProps<{ quote: Quote }>();
         <blockquote v-reveal="7" class="mb-3 font-serif text-xl leading-tight whitespace-pre-line">
           {{ quote.text }}
         </blockquote>
-        <figcaption v-reveal="9" class="text-sm text-muted">{{ quote.character.name }}</figcaption>
+        <figcaption v-reveal="9" class="text-sm text-muted">
+          <RouterLink
+            :to="characterRoute(quote.character.id)"
+            class="font-semibold text-ink transition-colors group-hover:text-accent after:absolute after:inset-0 after:rounded-[inherit] focus:outline-none"
+          >
+            {{ quote.character.name }}
+          </RouterLink>
+          <template v-if="origin">
+            em <span class="text-ink">{{ origin }}</span>
+          </template>
+        </figcaption>
       </div>
     </figure>
+    <span
+      class="pointer-events-none absolute inset-0 rounded-[inherit] ring-brand-strong ring-inset group-focus-within:ring-2"
+      aria-hidden="true"
+    />
   </div>
 </template>

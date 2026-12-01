@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { characterApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
+import { useOwner } from '@/composables/useOwner';
 import { plural } from '@/lib/format';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -10,7 +11,12 @@ import PageHero from '@/components/ui/PageHero.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import SearchField from '@/components/ui/SearchField.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
 import CharacterGrid from '@/components/character/CharacterGrid.vue';
+
+/** Sem `id`: os meus personagens e o catálogo. Com `id`: os de outra pessoa (só leitura). */
+const props = defineProps<{ id?: string }>();
+const { ownerId, isMe, name, canView, owner } = useOwner(() => props.id);
 
 type Tab = 'mine' | 'discover';
 const tabs = [
@@ -23,7 +29,7 @@ const route = useRoute();
 const router = useRouter();
 const text = (key: string) => (typeof route.query[key] === 'string' ? route.query[key] : '');
 const tab = computed<Tab>({
-  get: () => (text('aba') === 'descobrir' ? 'discover' : 'mine'),
+  get: () => (isMe.value && text('aba') === 'descobrir' ? 'discover' : 'mine'),
   set: (value) => void router.replace({ query: value === 'discover' ? { aba: 'descobrir' } : {} }),
 });
 const search = computed(() => text('q'));
@@ -44,6 +50,7 @@ const results = useAsync(
         page.value,
         { q: search.value || undefined, sort: 'score', order: 'desc' },
         signal,
+        ownerId.value,
       );
       return {
         meta: list.meta,
@@ -56,26 +63,61 @@ const results = useAsync(
       items: list.data.map((character) => ({ ...character, score: null })),
     };
   },
-  { watch: [tab, search, page] },
+  { watch: [tab, search, page, ownerId] },
 );
 </script>
 
 <template>
   <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
     <PageHero
+      v-if="isMe"
       eyebrow="Personagens"
       title="Quem ficou com você."
       subtitle="Dê notas e escreva sobre os personagens que marcaram suas histórias."
-    />
+    >
+      <template #actions>
+        <BaseButton :to="{ name: 'tiers', query: { aba: 'personagens' } }" icon="eye">
+          Ver minha TierList
+        </BaseButton>
+      </template>
+    </PageHero>
+    <PageHero
+      v-else
+      :eyebrow="`Personagens de ${name}`"
+      :title="`Quem ficou com ${name}.`"
+      subtitle="Notas e resenhas que essa pessoa deixou visíveis para você."
+    >
+      <template #actions>
+        <BaseButton
+          :to="{ name: 'user-tiers', params: { id: ownerId }, query: { aba: 'personagens' } }"
+          icon="eye"
+        >
+          Ver a TierList
+        </BaseButton>
+        <BaseButton
+          :to="{ name: 'profile', params: { id: ownerId } }"
+          icon="user"
+          variant="outline"
+        >
+          Ver perfil
+        </BaseButton>
+      </template>
+    </PageHero>
 
     <div class="flex flex-col gap-6 py-8">
-      <AppTabs v-model="tab" :tabs="tabs" />
+      <AppTabs v-if="isMe" v-model="tab" :tabs="tabs" />
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
         <SearchField
           :key="tab"
           :model-value="search"
           quiet
-          :placeholder="tab === 'mine' ? 'Buscar nos meus personagens…' : 'Buscar personagens…'"
+          :placeholder="
+            tab === 'discover'
+              ? 'Buscar personagens…'
+              : isMe
+                ? 'Buscar nos meus personagens…'
+                : 'Buscar nos personagens…'
+          "
           class="sm:max-w-sm"
           @update:model-value="setQuery({ q: $event })"
         />
@@ -89,7 +131,11 @@ const results = useAsync(
       </div>
     </div>
 
+    <p v-if="owner.data.value && !canView" class="pt-8 text-muted">
+      Este perfil é privado. Siga {{ name }} para ver os personagens.
+    </p>
     <div
+      v-else
       :id="`panel-${tab}`"
       role="tabpanel"
       :aria-labelledby="`tab-${tab}`"
@@ -104,6 +150,7 @@ const results = useAsync(
         <template #loading><SkeletonGrid :count="12" /></template>
         <template #empty>
           <template v-if="search">Nenhum personagem encontrado.</template>
+          <template v-else-if="!isMe">{{ name }} ainda não tem personagens visíveis.</template>
           <template v-else-if="tab === 'mine'">
             Você ainda não avaliou personagens.
             <button
@@ -118,6 +165,7 @@ const results = useAsync(
         </template>
         <CharacterGrid
           :characters="results.data.value?.items ?? []"
+          :user-id="ownerId"
           :dimmed="results.loading.value"
         />
       </AsyncState>

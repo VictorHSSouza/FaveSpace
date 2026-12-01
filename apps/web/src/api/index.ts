@@ -9,6 +9,7 @@ import type {
   Franchise,
   LibraryEntry,
   LibraryQuery,
+  Page,
   ListStatus,
   Profile,
   Quote,
@@ -49,9 +50,22 @@ export const authApi = {
   },
 };
 
+/** Lê todas as páginas de uma listagem, com limite de segurança. */
+async function allPages<T>(load: (page: number) => Promise<Page<T>>, maxPages = 20) {
+  const first = await load(1);
+  const pages = Math.min(first.meta.last_page, maxPages);
+  const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) => load(i + 2)));
+  return [first, ...rest].flatMap((page) => page.data);
+}
+
 export const libraryApi = {
-  list: (page: number, query: LibraryQuery = {}, signal?: AbortSignal) =>
-    getPage<LibraryEntry>('/anime/lists', { page, ...query }, signal),
+  /** Biblioteca do usuário logado ou, com `userId`, a parte visível da de outra pessoa. */
+  list: (page: number, query: LibraryQuery = {}, signal?: AbortSignal, userId?: number) =>
+    getPage<LibraryEntry>(
+      userId ? `/anime/users/${userId}/lists` : '/anime/lists',
+      { page, ...query },
+      signal,
+    ),
   show: (id: number, signal?: AbortSignal) =>
     getResource<LibraryEntry>(`/anime/lists/${id}`, undefined, signal),
   statuses: (signal?: AbortSignal) =>
@@ -68,14 +82,8 @@ export const libraryApi = {
   count: async (query: LibraryQuery = {}, signal?: AbortSignal) =>
     (await libraryApi.list(1, query, signal)).meta.total,
   /** Todas as páginas (para a tier list), com limite de segurança. */
-  async all(query: LibraryQuery, signal?: AbortSignal, maxPages = 20) {
-    const first = await libraryApi.list(1, query, signal);
-    const pages = Math.min(first.meta.last_page, maxPages);
-    const rest = await Promise.all(
-      Array.from({ length: pages - 1 }, (_, i) => libraryApi.list(i + 2, query, signal)),
-    );
-    return [first, ...rest].flatMap((page) => page.data);
-  },
+  all: (query: LibraryQuery, signal?: AbortSignal, userId?: number) =>
+    allPages((page) => libraryApi.list(page, query, signal, userId)),
 };
 
 export const catalogApi = {
@@ -117,9 +125,12 @@ export const characterApi = {
     getPage<Quote>('/character/quotes', { page, q: q || undefined }, signal),
   quotes: (id: number, signal?: AbortSignal) =>
     getPage<Omit<Quote, 'character'>>(`/character/${id}/quotes`, {}, signal),
+  /** Todos os personagens avaliados (para a tier list). */
+  all: (query: CharacterQuery, signal?: AbortSignal, userId?: number) =>
+    allPages((page) => characterApi.library(page, query, signal, userId)),
   /** A API não filtra a lista por personagem: busca pelo nome e confere o ID. */
-  async entryFor(character: Character, signal?: AbortSignal) {
-    const page = await characterApi.library(1, { q: character.name }, signal);
+  async entryFor(character: Character, signal?: AbortSignal, userId?: number) {
+    const page = await characterApi.library(1, { q: character.name }, signal, userId);
     return page.data.find((entry) => entry.character_id === character.id) ?? null;
   },
   save: (body: Record<string, unknown>, entryId?: number) =>

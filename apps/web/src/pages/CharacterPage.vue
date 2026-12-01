@@ -3,9 +3,11 @@ import { computed, ref } from 'vue';
 import { characterApi } from '@/api';
 import type { CharacterEntry } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
+import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
-import { cleanAbout, formatDate } from '@/lib/format';
+import { cleanAbout, formatDate, originTitle } from '@/lib/format';
+import { characterRoute } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -14,8 +16,10 @@ import RecordStrip from '@/components/ui/RecordStrip.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import CharacterEditor from '@/components/character/CharacterEditor.vue';
 
-const props = defineProps<{ id: string }>();
+/** `userId` vem da rota dentro de um perfil: mostra a nota e a resenha dessa pessoa. */
+const props = defineProps<{ id: string; userId?: string }>();
 const { isVerified } = useSession();
+const { ownerId, isMe, name } = useOwner(() => props.userId);
 const toast = useToast();
 
 const character = useAsync((signal) => characterApi.show(Number(props.id), signal), {
@@ -24,8 +28,10 @@ const character = useAsync((signal) => characterApi.show(Number(props.id), signa
 // A entrada na coleção depende do nome do personagem (a API só busca por texto).
 const entry = useAsync(
   async (signal) =>
-    character.data.value ? characterApi.entryFor(character.data.value, signal) : null,
-  { watch: [() => character.data.value?.id], immediate: false },
+    character.data.value
+      ? characterApi.entryFor(character.data.value, signal, ownerId.value)
+      : null,
+  { watch: [() => character.data.value?.id, ownerId], immediate: false },
 );
 const quotes = useAsync((signal) => characterApi.quotes(Number(props.id), signal), {
   watch: [() => props.id],
@@ -46,6 +52,10 @@ const facts = computed(() => {
   ].filter((item) => item.value);
 });
 const about = computed(() => cleanAbout(character.data.value?.about));
+const origin = computed(() => (character.data.value ? originTitle(character.data.value) : ''));
+const backRoute = computed(() =>
+  isMe.value ? '/personagens' : { name: 'user-characters', params: { id: ownerId.value } },
+);
 const review = computed(() => entry.data.value?.reviews?.find((item) => item.is_current));
 
 const editing = ref(false);
@@ -77,8 +87,8 @@ function remove() {
 <template>
   <section class="flex flex-col gap-10 page-x py-12">
     <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
-      <RouterLink to="/personagens" class="shrink-0 transition-colors hover:text-accent">
-        ← Personagens
+      <RouterLink :to="backRoute" class="shrink-0 transition-colors hover:text-accent">
+        ← {{ isMe ? 'Personagens' : `Personagens de ${name}` }}
       </RouterLink>
       <span aria-hidden="true">/</span>
       <span class="min-w-0 truncate text-ink-strong">{{ character.data.value?.name ?? '…' }}</span>
@@ -106,6 +116,15 @@ function remove() {
               <p v-if="character.data.value.name_kanji" class="text-muted">
                 {{ character.data.value.name_kanji }}
               </p>
+              <p v-if="origin" class="text-sm text-muted">
+                em
+                <RouterLink
+                  :to="{ name: 'explore', query: { q: origin, aba: 'animes' } }"
+                  class="font-medium text-ink hover:text-accent"
+                >
+                  {{ origin }}
+                </RouterLink>
+              </p>
             </div>
             <dl v-if="facts.length" class="flex flex-wrap gap-x-8 gap-y-3 text-sm">
               <div v-for="fact in facts" :key="fact.label" class="flex flex-col gap-0.5">
@@ -119,9 +138,19 @@ function remove() {
                 v-if="entry.data.value"
                 :score="entry.data.value.score"
                 :tier="entry.data.value.tier?.name"
+                :score-label="isMe ? 'Sua nota' : `Nota de ${name}`"
               />
               <div class="flex flex-wrap items-center gap-3">
                 <BaseButton
+                  v-if="!isMe"
+                  :to="characterRoute(character.data.value.id)"
+                  icon="user"
+                  variant="outline"
+                >
+                  Ver nos meus personagens
+                </BaseButton>
+                <BaseButton
+                  v-else
                   :icon="entry.data.value ? 'check' : 'plus'"
                   :disabled="!isVerified"
                   @click="editing = true"
@@ -135,12 +164,14 @@ function remove() {
 
         <!-- Minha resenha -->
         <section v-if="review" class="flex flex-col gap-4">
-          <h2 class="text-2xl font-bold">Minha resenha</h2>
+          <h2 class="text-2xl font-bold">
+            {{ isMe ? 'Minha resenha' : `Resenha de ${name}` }}
+          </h2>
           <ReviewBlock
             :text="review.review"
             :meta="`Escrita em ${formatDate(review.created_at, 'long')}`"
           >
-            <template v-if="isVerified" #actions>
+            <template v-if="isMe && isVerified" #actions>
               <button
                 type="button"
                 class="underline-offset-4 transition-colors hover:text-ink hover:underline"
@@ -182,6 +213,7 @@ function remove() {
         </section>
 
         <CharacterEditor
+          v-if="isMe"
           :open="editing"
           :title="character.data.value.name"
           :character-id="character.data.value.id"

@@ -1,8 +1,24 @@
+import type { RouteLocationRaw } from 'vue-router';
 import type { LibraryEntry } from '@/api/types';
 import { formatDate, plural, statusLabel, workTitle } from './format';
 
-/** Dados de apresentação de uma entrada da biblioteca, compartilhados pelos três modos. */
-export function entryView(entry: LibraryEntry) {
+/**
+ * Páginas de detalhe: as minhas ficam em /biblioteca e /personagens; as de outra pessoa,
+ * dentro do perfil dela (`userId`).
+ */
+export const entryRoute = (id: number, userId?: number): RouteLocationRaw =>
+  userId ? { name: 'user-entry', params: { userId, id } } : { name: 'entry', params: { id } };
+
+export const characterRoute = (id: number, userId?: number): RouteLocationRaw =>
+  userId
+    ? { name: 'user-character', params: { userId, id } }
+    : { name: 'character', params: { id } };
+
+/**
+ * Dados de apresentação de uma entrada da biblioteca, compartilhados pelos três modos.
+ * Com `userId`, os links levam à entrada dentro do perfil dessa pessoa.
+ */
+export function entryView(entry: LibraryEntry, options: { userId?: number } = {}) {
   const review = entry.reviews?.find((item) => item.is_current) ?? entry.reviews?.[0];
   const seasons = entry.seasons?.length ?? 0;
   return {
@@ -22,7 +38,7 @@ export function entryView(entry: LibraryEntry) {
     ]
       .filter(Boolean)
       .join(' · '),
-    to: { name: 'entry', params: { id: entry.id } },
+    to: entryRoute(entry.id, options.userId),
   };
 }
 

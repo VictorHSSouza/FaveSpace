@@ -14,7 +14,8 @@ import SectionHeader from '@/components/ui/SectionHeader.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import CoverCard from '@/components/anime/CoverCard.vue';
-import CharacterTile from '@/components/character/CharacterTile.vue';
+import CoverCarousel from '@/components/ui/CoverCarousel.vue';
+import CharacterGrid from '@/components/character/CharacterGrid.vue';
 import FollowButton from '@/components/social/FollowButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
 
@@ -42,7 +43,7 @@ const animes = useAsync(
       : await profileApi.library(userId.value!, signal);
     const items = page.data
       .filter((entry) => entry.score != null)
-      .map((entry) => ({ ...entryView(entry), to: isMe.value ? entryView(entry).to : undefined }));
+      .map((entry) => entryView(entry, { userId: isMe.value ? undefined : userId.value }));
     return { items, total: page.meta.total };
   },
   { watch: [userId] },
@@ -57,6 +58,27 @@ const characters = useAsync(
     ),
   { watch: [userId] },
 );
+
+// Atalhos para o que a pessoa colecionou (as mesmas telas, só leitura para os outros).
+const shelves = computed(() => {
+  const id = userId.value;
+  return isMe.value
+    ? {
+        library: '/biblioteca',
+        tiers: '/tiers',
+        characters: '/personagens',
+      }
+    : {
+        library: { name: 'user-library', params: { id } },
+        tiers: { name: 'user-tiers', params: { id } },
+        characters: { name: 'user-characters', params: { id } },
+      };
+});
+const shelfLinks = computed(() => [
+  { label: 'Biblioteca', icon: 'list' as const, to: shelves.value.library },
+  { label: 'Tier list', icon: 'tiers' as const, to: shelves.value.tiers },
+  { label: 'Personagens', icon: 'user' as const, to: shelves.value.characters },
+]);
 
 const connections = (aba: string) => ({
   name: 'connections',
@@ -145,6 +167,18 @@ const onFollowChanged = () =>
                 <span class="text-muted group-hover:text-accent">{{ counter.label }}</span>
               </component>
             </p>
+            <nav v-if="canView" class="flex flex-wrap gap-2" aria-label="Coleções">
+              <BaseButton
+                v-for="link in shelfLinks"
+                :key="link.label"
+                :to="link.to"
+                :icon="link.icon"
+                size="sm"
+                variant="outline"
+              >
+                {{ link.label }}
+              </BaseButton>
+            </nav>
             <RouterLink
               v-if="isMe && pendingRequests"
               :to="connections('pedidos')"
@@ -184,7 +218,7 @@ const onFollowChanged = () =>
           <div class="flex flex-col gap-8 py-8 md:gap-12">
             <SectionHeader
               title="Animes Favoritos"
-              :to="isMe ? '/biblioteca' : undefined"
+              :to="shelves.library"
               link-label="Ver biblioteca"
             />
             <AsyncState
@@ -195,10 +229,13 @@ const onFollowChanged = () =>
               @retry="animes.reload"
             >
               <template #loading><SkeletonGrid :count="5" /></template>
-              <div class="cover-grid">
+              <CoverCarousel
+                v-slot="{ item: entry, index }"
+                :items="animes.data.value?.items.slice(0, 15) ?? []"
+                :item-key="(entry) => entry.id"
+                label="Animes favoritos"
+              >
                 <CoverCard
-                  v-for="(entry, index) in animes.data.value?.items.slice(0, 10)"
-                  :key="entry.id"
                   v-reveal="index"
                   :to="entry.to"
                   :title="entry.title"
@@ -207,17 +244,13 @@ const onFollowChanged = () =>
                   :subtitle="entry.meta"
                   :text="entry.review"
                 />
-              </div>
+              </CoverCarousel>
             </AsyncState>
           </div>
 
           <!-- Personagens -->
           <div class="flex flex-col gap-8 py-8 md:gap-12">
-            <SectionHeader
-              title="Personagens Favoritos"
-              :to="isMe ? '/personagens' : undefined"
-              link-label="Ver personagens"
-            />
+            <SectionHeader title="Personagens Favoritos" :to="shelves.characters" />
             <AsyncState
               :loading="characters.loading.value"
               :error="characters.error.value"
@@ -226,21 +259,14 @@ const onFollowChanged = () =>
               @retry="characters.reload"
             >
               <template #loading><SkeletonGrid :count="6" /></template>
-              <ul class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,150px),1fr))] gap-4">
-                <li
-                  v-for="(entry, index) in characters.data.value?.data.slice(0, 12)"
-                  :key="entry.id"
-                  v-reveal="index"
-                >
-                  <CharacterTile
-                    :name="entry.character.name"
-                    :subtitle="entry.character.name_kanji"
-                    :image="entry.character.image"
-                    :score="entry.score"
-                    :to="{ name: 'character', params: { id: entry.character_id } }"
-                  />
-                </li>
-              </ul>
+              <CharacterGrid
+                :characters="
+                  (characters.data.value?.data ?? [])
+                    .slice(0, 12)
+                    .map((entry) => ({ ...entry.character, score: entry.score }))
+                "
+                :user-id="isMe ? undefined : userId"
+              />
             </AsyncState>
           </div>
         </template>

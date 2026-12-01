@@ -22,6 +22,11 @@ import EntryActions from '@/components/anime/EntryActions.vue';
 import { useSession } from '@/composables/useSession';
 import { useTierDownload } from '@/composables/useTierDownload';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
+import { useOwner } from '@/composables/useOwner';
+
+/** Sem `id`: a minha biblioteca. Com `id`: a de outra pessoa (só leitura). */
+const props = defineProps<{ id?: string }>();
+const { ownerId, isMe, name, canView, owner } = useOwner(() => props.id);
 
 type View = 'compact' | 'diary' | 'rating';
 const views = [
@@ -84,15 +89,18 @@ const statusOptions = computed(() => [
   })),
   { value: 'none', label: 'Sem status' },
 ]);
-const library = useAsync((signal) => libraryApi.list(page.value, filters.value, signal), {
-  watch: [page, filters],
-});
+const library = useAsync(
+  (signal) => libraryApi.list(page.value, filters.value, signal, ownerId.value),
+  { watch: [page, filters, ownerId] },
+);
 
 const removal = useLibraryRemoval();
 onBeforeUnmount(removal.onRemoved(() => void library.reload()));
 
 const entries = computed(() =>
-  (library.data.value?.data ?? []).filter((entry) => !removal.hidden.has(entry.id)).map(entryView),
+  (library.data.value?.data ?? [])
+    .filter((entry) => !removal.hidden.has(entry.id))
+    .map((entry) => entryView(entry, { userId: ownerId.value })),
 );
 const meta = computed(() => {
   const value = library.data.value?.meta;
@@ -112,6 +120,26 @@ const download = useTierDownload();
 <template>
   <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
     <PageHero
+      v-if="!isMe"
+      :eyebrow="`Biblioteca de ${name}`"
+      :title="`O que ${name} anda assistindo.`"
+      subtitle="Notas, tiers e resenhas que essa pessoa deixou visíveis para você."
+    >
+      <template #actions>
+        <BaseButton :to="{ name: 'user-tiers', params: { id: ownerId } }" icon="eye">
+          Ver a TierList
+        </BaseButton>
+        <BaseButton
+          :to="{ name: 'profile', params: { id: ownerId } }"
+          icon="user"
+          variant="outline"
+        >
+          Ver perfil
+        </BaseButton>
+      </template>
+    </PageHero>
+    <PageHero
+      v-else
       eyebrow="Minha biblioteca"
       title="Meu espaço, minhas regras."
       subtitle="Organize seus animes, notas, tiers e reviews."
@@ -135,7 +163,9 @@ const download = useTierDownload();
     <div class="flex flex-col gap-6 py-8">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 class="text-xl font-bold text-ink-strong">Minha coleção</h2>
+          <h2 class="text-xl font-bold text-ink-strong">
+            {{ isMe ? 'Minha coleção' : 'Coleção' }}
+          </h2>
           <p class="text-sm text-muted" aria-live="polite">
             {{ meta ? plural(meta.total, 'anime', 'animes') : 'Carregando…' }}
           </p>
@@ -170,7 +200,10 @@ const download = useTierDownload();
       </div>
     </div>
 
-    <div class="flex flex-col gap-8 pt-2">
+    <p v-if="owner.data.value && !canView" class="pt-8 text-muted">
+      Este perfil é privado. Siga {{ name }} para ver a biblioteca.
+    </p>
+    <div v-else class="flex flex-col gap-8 pt-2">
       <AsyncState
         :loading="library.loading.value && !library.data.value"
         :error="library.error.value"
@@ -179,6 +212,7 @@ const download = useTierDownload();
       >
         <template #empty>
           <template v-if="hasFilters">Nenhum anime corresponde aos filtros.</template>
+          <template v-else-if="!isMe">{{ name }} ainda não tem animes visíveis.</template>
           <template v-else>
             Sua biblioteca está vazia.
             <RouterLink to="/explorar" class="font-semibold text-accent hover:underline">
@@ -201,7 +235,7 @@ const download = useTierDownload();
             :entry="entry"
             :position="offset + index + 1"
           >
-            <template #actions>
+            <template v-if="isMe" #actions>
               <EntryActions
                 :to="entry.to"
                 :title="entry.title"

@@ -2,9 +2,11 @@
 import { computed } from 'vue';
 import { characterApi, favoritesApi, libraryApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
-import { entryView } from '@/lib/library';
+import { originTitle } from '@/lib/format';
+import { characterRoute, entryView } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
@@ -28,7 +30,9 @@ const characters = useAsync((signal) =>
 const quote = useAsync((signal) => characterApi.randomQuote(signal));
 
 const rated = computed(() =>
-  (top.data.value?.data ?? []).filter((entry) => entry.score != null).map(entryView),
+  (top.data.value?.data ?? [])
+    .filter((entry) => entry.score != null)
+    .map((entry) => entryView(entry)),
 );
 const featured = computed<Slide | undefined>(() => {
   const entry = rated.value[0];
@@ -91,10 +95,13 @@ const counters = computed(() => [
           </RouterLink>
           e comece sua biblioteca.
         </template>
-        <div class="cover-grid">
+        <CoverCarousel
+          v-slot="{ item: entry, index }"
+          :items="rated.slice(0, 15)"
+          :item-key="(entry) => entry.id"
+          label="Animes favoritos"
+        >
           <CoverCard
-            v-for="(entry, index) in rated.slice(0, 10)"
-            :key="entry.id"
             v-reveal="index"
             :to="entry.to"
             :title="entry.title"
@@ -103,13 +110,13 @@ const counters = computed(() => [
             :subtitle="entry.meta"
             :text="entry.review"
           />
-        </div>
+        </CoverCarousel>
       </AsyncState>
     </div>
 
     <!-- Personagens + citação -->
     <div class="flex flex-col gap-8 py-8 md:gap-12">
-      <SectionHeader title="Personagens Favoritos" />
+      <SectionHeader title="Personagens Favoritos" to="/personagens" />
       <div class="grid gap-4 lg:grid-cols-[7fr_4fr]">
         <AsyncState
           :loading="characters.loading.value"
@@ -127,9 +134,10 @@ const counters = computed(() => [
               :key="entry.id"
               v-reveal="index"
               :name="entry.character.name"
-              :subtitle="entry.character.name_kanji"
+              :subtitle="originTitle(entry.character) || entry.character.name_kanji"
               :image="entry.character.image"
               :score="entry.score"
+              :to="characterRoute(entry.character_id)"
             />
           </div>
         </AsyncState>

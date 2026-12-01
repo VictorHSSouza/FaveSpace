@@ -72,6 +72,42 @@ export const router = createRouter({
       props: true,
       meta: { title: 'Perfil' },
     },
+    // O que outra pessoa deixou visível: as mesmas telas, só leitura.
+    {
+      path: '/perfil/:id(\\d+)/biblioteca',
+      name: 'user-library',
+      component: () => import('@/pages/LibraryPage.vue'),
+      props: true,
+      meta: { title: 'Biblioteca' },
+    },
+    {
+      path: '/perfil/:userId(\\d+)/biblioteca/:id(\\d+)',
+      name: 'user-entry',
+      component: () => import('@/pages/EntryPage.vue'),
+      props: true,
+      meta: { title: 'Anime' },
+    },
+    {
+      path: '/perfil/:id(\\d+)/tiers',
+      name: 'user-tiers',
+      component: () => import('@/pages/TierListPage.vue'),
+      props: true,
+      meta: { title: 'Tier List' },
+    },
+    {
+      path: '/perfil/:id(\\d+)/personagens',
+      name: 'user-characters',
+      component: () => import('@/pages/CharactersPage.vue'),
+      props: true,
+      meta: { title: 'Personagens' },
+    },
+    {
+      path: '/perfil/:userId(\\d+)/personagens/:id(\\d+)',
+      name: 'user-character',
+      component: () => import('@/pages/CharacterPage.vue'),
+      props: true,
+      meta: { title: 'Personagem' },
+    },
     {
       // ?aba=seguidores|seguindo|pedidos (pedidos só no próprio perfil)
       path: '/perfil/:id(\\d+)?/conexoes',

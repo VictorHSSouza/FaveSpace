@@ -139,7 +139,16 @@ export interface Character {
   age?: string | null;
   blood_type?: string | null;
   birth_date?: string | null;
+  /** Obra de origem (onde é protagonista, senão a mais antiga). */
+  origin_franchise_id?: number | null;
+  origin_title?: string | null;
+  origin_title_english?: string | null;
 }
+
+export type CharacterOrigin = Pick<
+  Character,
+  'origin_franchise_id' | 'origin_title' | 'origin_title_english'
+>;
 
 export interface CharacterEntry {
   id: number;
@@ -157,7 +166,12 @@ export interface Quote {
   text: string;
   language: string;
   is_spoiler: boolean;
-  character: { id: number; name: string; name_kanji?: string | null; image?: string | null };
+  character: {
+    id: number;
+    name: string;
+    name_kanji?: string | null;
+    image?: string | null;
+  } & CharacterOrigin;
   created_at?: string;
 }
 
