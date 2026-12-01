@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\AnimeController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogFilterController;
+use App\Http\Controllers\Api\ChallengeController;
+use App\Http\Controllers\Api\ChallengeModerationController;
 use App\Http\Controllers\Api\CharacterController;
 use App\Http\Controllers\Api\CharacterListController;
 use App\Http\Controllers\Api\CharacterQuoteController;
@@ -83,6 +85,18 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
         Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
         Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');
+        Route::get('/challenges', [ChallengeController::class, 'index']);
+        Route::get('/challenges/{challenge}', [ChallengeController::class, 'show']);
+        Route::get('/challenges/{challenge}/ranking', [ChallengeController::class, 'ranking']);
+        Route::middleware(['verified', 'throttle:social'])->group(function () {
+            Route::put('/challenges/{challenge}/entry', [ChallengeController::class, 'saveEntry']);
+            Route::delete('/challenges/{challenge}/entry', [ChallengeController::class, 'destroyEntry']);
+            Route::post('/challenge-suggestions', [ChallengeController::class, 'suggest']);
+        });
+        Route::get('/moderation/challenges', [ChallengeModerationController::class, 'index']);
+        Route::post('/moderation/challenges', [ChallengeModerationController::class, 'store']);
+        Route::patch('/moderation/challenges/{challenge}', [ChallengeModerationController::class, 'update'])->whereNumber('challenge');
+        Route::delete('/moderation/challenges/{challenge}', [ChallengeModerationController::class, 'destroy'])->whereNumber('challenge');
         Route::get('/moderation/character-quotes', [CharacterQuoteController::class, 'adminIndex']);
         Route::post('/moderation/character-quotes', [CharacterQuoteController::class, 'store']);
         Route::patch('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'update'])->whereNumber('quote');

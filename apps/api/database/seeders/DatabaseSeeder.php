@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
             AnimeListStatusSeeder::class,
             AnimeVideoLookupsSeeder::class,
             CharacterQuoteSeeder::class,
+            ChallengeSeeder::class,
         ]);
     }
 }
