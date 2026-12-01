@@ -5668,7 +5668,137 @@
             }
           }
         },
-        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Each item carries kind, action, read_at, actor {id,name,username,avatar}, target {type: entry|character|profile, id, owner_id}, excerpt (comment body) and follow_request_id."
+      }
+    },
+    "/api/v1/notifications/unread-count": {
+      "get": {
+        "operationId": "get_api_v1_notifications_unread_count",
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "NotificationController@unreadCount",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Number of unread notifications among the visible ones: {data: {unread}}."
+      }
+    },
+    "/api/v1/notifications/read-all": {
+      "post": {
+        "operationId": "post_api_v1_notifications_read_all",
+        "tags": [
+          "Notifications"
+        ],
+        "summary": "NotificationController@readAll",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Marks every visible unread notification as read: {data: {updated}}."
       }
     },
     "/api/v1/notifications/{notification}": {
@@ -13219,6 +13349,86 @@
           }
         },
         "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder."
+      }
+    },
+    "/api/v1/users/search": {
+      "get": {
+        "operationId": "get_api_v1_users_search",
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "ProfileController@search",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Active users matching name or username (q, min 2 chars), paginated, with viewer follow state."
       }
     }
   },

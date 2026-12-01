@@ -101,6 +101,8 @@ Route::group(['prefix' => 'v1'], function () {
         Route::post('/users/{user}/block', [UserBlockController::class, 'store'])->middleware('throttle:social');
         Route::delete('/users/{user}/block', [UserBlockController::class, 'destroy']);
         Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
         Route::patch('/notifications/{notification}', [NotificationController::class, 'update'])->whereUuid('notification');
         Route::get('/moderation/reports', [ModerationController::class, 'index'])->middleware('verified');
         Route::get('/moderation/events', [ModerationController::class, 'events'])->middleware('verified');
