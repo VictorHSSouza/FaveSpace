@@ -177,6 +177,17 @@ export interface Profile {
   follows_viewer: boolean;
 }
 
+/** Pessoa resumida (pedidos para seguir trazem só isto). */
+export type PersonSummary = Pick<Profile, 'id' | 'name' | 'username' | 'avatar'>;
+
+/** Pedido para seguir um perfil privado (`/me/follow-requests`). */
+export interface FollowRequest {
+  id: number;
+  requester: PersonSummary;
+  target: PersonSummary;
+  created_at: string;
+}
+
 interface FeedBase {
   id: number;
   user: { id: number; name: string; username?: string | null };

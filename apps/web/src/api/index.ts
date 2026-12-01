@@ -5,6 +5,7 @@ import type {
   Character,
   CharacterEntry,
   FeedItem,
+  FollowRequest,
   Franchise,
   LibraryEntry,
   LibraryQuery,
@@ -150,6 +151,19 @@ export const profileApi = {
     http.post<{ data: { status: 'following' | 'requested' } }>(`/users/${id}/follow`),
   /** Deixa de seguir ou cancela o pedido pendente. */
   unfollow: (id: number) => http.delete(`/users/${id}/follow`),
+  /** Pessoas por nome ou @usuário (perfis privados aparecem só com o cartão público). */
+  search: (q: string, page = 1, signal?: AbortSignal) =>
+    getPage<Profile>('/users/search', { q, page }, signal),
+  followers: (id: number, page = 1, signal?: AbortSignal) =>
+    getPage<Profile>(`/users/${id}/followers`, { page }, signal),
+  following: (id: number, page = 1, signal?: AbortSignal) =>
+    getPage<Profile>(`/users/${id}/following`, { page }, signal),
+  /** Tira alguém dos meus seguidores. */
+  removeFollower: (id: number) => http.delete(`/me/followers/${id}`),
+  requests: (direction: 'received' | 'sent', page = 1, signal?: AbortSignal) =>
+    getPage<FollowRequest>('/me/follow-requests', { direction, page }, signal),
+  decide: (requestId: number, decision: 'accepted' | 'declined') =>
+    http.patch(`/follow-requests/${requestId}`, { decision }),
   /** Biblioteca pública de outro usuário (só o que ele deixou visível). */
   library: (id: number, signal?: AbortSignal) =>
     getPage<LibraryEntry>(`/anime/users/${id}/lists`, { sort: 'score', order: 'desc' }, signal),

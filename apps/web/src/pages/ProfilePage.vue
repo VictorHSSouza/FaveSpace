@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import { characterApi, libraryApi, profileApi } from '@/api';
 import type { Profile } from '@/api/types';
-import { useAction, useAsync } from '@/composables/useAsync';
+import { useAsync } from '@/composables/useAsync';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { entryView } from '@/lib/library';
@@ -14,6 +15,7 @@ import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import CoverCard from '@/components/anime/CoverCard.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
+import FollowButton from '@/components/social/FollowButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
 
 /** Sem `id` é o próprio perfil (/perfil); com `id`, o de outra pessoa (/perfil/:id). */
@@ -56,12 +58,32 @@ const characters = useAsync(
   { watch: [userId] },
 );
 
+const connections = (aba: string) => ({
+  name: 'connections',
+  params: isMe.value ? {} : { id: userId.value },
+  query: { aba },
+});
 const counters = computed(() => [
   // Em perfil fechado a API devolve a lista vazia: o total é desconhecido, não zero.
   { value: canView.value ? animes.data.value?.total : undefined, label: 'animes' },
-  { value: profile.data.value?.followers_count, label: 'seguidores' },
-  { value: profile.data.value?.following_count, label: 'seguindo' },
+  {
+    value: profile.data.value?.followers_count,
+    label: 'seguidores',
+    to: canView.value ? connections('seguidores') : undefined,
+  },
+  {
+    value: profile.data.value?.following_count,
+    label: 'seguindo',
+    to: canView.value ? connections('seguindo') : undefined,
+  },
 ]);
+
+// No próprio perfil, avisa dos pedidos para seguir que esperam resposta.
+const requests = useAsync(
+  (signal) => (isMe.value ? profileApi.requests('received', 1, signal) : Promise.resolve(null)),
+  { watch: [userId] },
+);
+const pendingRequests = computed(() => requests.data.value?.meta.total ?? 0);
 
 const editing = ref(false);
 function onSaved(updated: Profile) {
@@ -71,34 +93,9 @@ function onSaved(updated: Profile) {
   toast.success('Perfil atualizado.');
 }
 
-// Perfil público segue na hora; privado gera um pedido (a API nunca duplica o pedido).
-// Com o pedido pendente, o botão vira "Solicitado" e clicar nele cancela o pedido.
-const follow = useAction(async () => {
-  const current = profile.data.value!;
-  if (current.viewer_follows || current.viewer_follow_requested) {
-    await profileApi.unfollow(current.id);
-    toast.info(
-      current.viewer_follows ? `Você deixou de seguir ${current.name}.` : 'Pedido cancelado.',
-    );
-  } else {
-    const { data } = await profileApi.follow(current.id);
-    if (data.status === 'following') toast.success(`Agora você segue ${current.name}.`);
-    else toast.info(`Pedido enviado. ${current.name} precisa aprovar.`);
-  }
-  await Promise.all([profile.reload(), animes.reload(), characters.reload()]);
-});
-const followLabel = computed(() => {
-  const value = profile.data.value;
-  if (value?.viewer_follows) return 'Seguindo';
-  if (value?.viewer_follow_requested) return 'Solicitado';
-  return value?.follows_viewer ? 'Seguir de volta' : 'Seguir';
-});
-const followHint = computed(() => {
-  const value = profile.data.value;
-  if (value?.viewer_follows) return 'Deixar de seguir';
-  if (value?.viewer_follow_requested) return 'Cancelar pedido';
-  return value?.visibility === 'public' ? undefined : 'Este perfil aprova quem pode seguir';
-});
+// Seguir muda contadores e o que fica visível: recarrega o perfil e as vitrines.
+const onFollowChanged = () =>
+  void Promise.all([profile.reload(), animes.reload(), characters.reload()]);
 </script>
 
 <template>
@@ -133,14 +130,29 @@ const followHint = computed(() => {
             <p v-if="profile.data.value.bio" class="max-w-2xl leading-relaxed whitespace-pre-line">
               {{ profile.data.value.bio }}
             </p>
-            <dl class="flex flex-wrap gap-6 text-sm">
-              <div v-for="counter in counters" :key="counter.label" class="flex gap-1.5">
-                <dt class="order-2 text-muted">{{ counter.label }}</dt>
-                <dd class="font-semibold text-ink-strong tabular-nums">
+            <p class="flex flex-wrap gap-6 text-sm">
+              <component
+                :is="counter.to ? RouterLink : 'span'"
+                v-for="counter in counters"
+                :key="counter.label"
+                :to="counter.to"
+                class="flex gap-1.5"
+                :class="counter.to && 'group rounded focus-ring'"
+              >
+                <strong class="font-semibold text-ink-strong tabular-nums">
                   {{ counter.value ?? '–' }}
-                </dd>
-              </div>
-            </dl>
+                </strong>
+                <span class="text-muted group-hover:text-accent">{{ counter.label }}</span>
+              </component>
+            </p>
+            <RouterLink
+              v-if="isMe && pendingRequests"
+              :to="connections('pedidos')"
+              class="self-start rounded-full bg-brand/30 px-3 py-1 text-sm font-medium text-accent hover:bg-brand/50"
+            >
+              {{ pendingRequests === 1 ? '1 pedido' : `${pendingRequests} pedidos` }} para seguir
+              você →
+            </RouterLink>
           </div>
           <div class="flex gap-3">
             <BaseButton
@@ -152,20 +164,7 @@ const followHint = computed(() => {
             >
               Editar perfil
             </BaseButton>
-            <BaseButton
-              v-else
-              :variant="
-                profile.data.value.viewer_follows || profile.data.value.viewer_follow_requested
-                  ? 'outline'
-                  : 'primary'
-              "
-              :loading="follow.pending.value"
-              :disabled="!session.isVerified.value"
-              :title="followHint"
-              @click="follow.run"
-            >
-              {{ followLabel }}
-            </BaseButton>
+            <FollowButton v-else :profile="profile.data.value" @changed="onFollowChanged" />
           </div>
         </header>
 

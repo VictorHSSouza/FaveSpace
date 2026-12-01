@@ -73,6 +73,14 @@ export const router = createRouter({
       meta: { title: 'Perfil' },
     },
     {
+      // ?aba=seguidores|seguindo|pedidos (pedidos só no próprio perfil)
+      path: '/perfil/:id(\\d+)?/conexoes',
+      name: 'connections',
+      component: () => import('@/pages/ConnectionsPage.vue'),
+      props: true,
+      meta: { title: 'Conexões' },
+    },
+    {
       path: '/admin/citacoes',
       name: 'admin-quotes',
       component: () => import('@/pages/QuotesAdminPage.vue'),

@@ -4,14 +4,13 @@ import { useRoute, useRouter } from 'vue-router';
 import { characterApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
 import { plural } from '@/lib/format';
-import { vReveal } from '@/lib/reveal';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import PageHero from '@/components/ui/PageHero.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import SearchField from '@/components/ui/SearchField.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
-import CharacterTile from '@/components/character/CharacterTile.vue';
+import CharacterGrid from '@/components/character/CharacterGrid.vue';
 
 type Tab = 'mine' | 'discover';
 const tabs = [
@@ -117,24 +116,10 @@ const results = useAsync(
           </template>
           <template v-else>Nenhum personagem no catálogo.</template>
         </template>
-        <ul
-          class="grid grid-cols-2 gap-4 transition-opacity sm:grid-cols-[repeat(auto-fill,minmax(160px,1fr))]"
-          :class="results.loading.value && 'pointer-events-none opacity-60'"
-        >
-          <li
-            v-for="(character, index) in results.data.value?.items"
-            :key="character.id"
-            v-reveal="index"
-          >
-            <CharacterTile
-              :name="character.name"
-              :subtitle="character.name_kanji"
-              :image="character.image"
-              :score="character.score"
-              :to="{ name: 'character', params: { id: character.id } }"
-            />
-          </li>
-        </ul>
+        <CharacterGrid
+          :characters="results.data.value?.items ?? []"
+          :dimmed="results.loading.value"
+        />
       </AsyncState>
 
       <PaginationBar
