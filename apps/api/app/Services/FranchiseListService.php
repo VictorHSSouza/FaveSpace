@@ -17,11 +17,12 @@ class FranchiseListService
     {
         return DB::transaction(function () use ($data, $userId) {
             $owner = ContentVisibility::lockOwner($userId);
-            ContentVisibility::validate($owner, ReviewVersionService::visibility($data, default: 'private'));
+            $visibility = ReviewVersionService::visibility($data, default: $owner->defaultContentVisibility());
+            ContentVisibility::validate($owner, $visibility);
             $list = FranchiseList::create([
                 ...collect($data)->only(['franchise_id', 'status_id', 'progress', 'score', 'favorite'])->all(),
                 'user_id' => $userId,
-                'visibility' => ReviewVersionService::visibility($data, default: 'private'),
+                'visibility' => $visibility,
             ]);
             $list->load('status');
             $list->recordScoreHistory($data['score'] ?? null);

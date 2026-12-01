@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\FranchiseListController;
 use App\Http\Controllers\Api\ImportRunController;
 use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewInteractionController;
 use App\Http\Controllers\Api\TierController;
@@ -52,6 +53,8 @@ Route::group(['prefix' => 'v1'], function () {
 
         Route::get('/profile/me', [ProfileController::class, 'me']);
         Route::put('/profile/me', [ProfileController::class, 'update']);
+        Route::get('/me/privacy', [PrivacyController::class, 'show']);
+        Route::patch('/me/privacy', [PrivacyController::class, 'update']);
         Route::get('/profile/{user}', [ProfileController::class, 'show']);
 
         Route::get('/users/search', [ProfileController::class, 'search']);

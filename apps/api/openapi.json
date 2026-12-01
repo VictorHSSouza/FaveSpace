@@ -6227,6 +6227,166 @@
         "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged."
       }
     },
+    "/api/v1/me/privacy": {
+      "get": {
+        "operationId": "get_api_v1_me_privacy",
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "PrivacyController@show",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Profile visibility, default audience for new items (private when never set) and the audiences allowed for this profile: {data: {visibility, default_visibility, allowed_visibilities}}."
+      },
+      "patch": {
+        "operationId": "patch_api_v1_me_privacy",
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "PrivacyController@update",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Updates profile visibility and/or the default audience for new library and character entries. The default must be allowed for the resulting profile (public profiles cannot use followers; private profiles cannot use public). apply_to_existing=true sets that audience on every list, review, review history and video the user owns.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "private"
+                    ]
+                  },
+                  "default_visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "followers",
+                      "friends",
+                      "close_friends",
+                      "private"
+                    ]
+                  },
+                  "apply_to_existing": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/profile/{user}": {
       "get": {
         "operationId": "get_api_v1_profile_user",

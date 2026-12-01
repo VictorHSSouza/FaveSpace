@@ -23,7 +23,7 @@ class CharacterListService
             if ($entry) {
                 abort_unless(Character::forActiveProvider()->withoutAdultOnly()->whereKey($entry->character_id)->exists(), 404);
             }
-            $visibility = $data['visibility'] ?? $entry?->visibility ?? 'private';
+            $visibility = $data['visibility'] ?? $entry?->visibility ?? $owner->defaultContentVisibility();
             ContentVisibility::validate($owner, $visibility);
             $values = collect($data)->only(['score'])->all() + ['visibility' => $visibility];
             $creating = $entry === null;

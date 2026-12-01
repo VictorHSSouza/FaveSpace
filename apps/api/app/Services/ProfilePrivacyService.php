@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Visibility;
 use Illuminate\Support\Facades\DB;
 
 class ProfilePrivacyService
@@ -19,6 +20,9 @@ class ProfilePrivacyService
                 $from = $user->visibility === 'private' ? 'public' : 'followers';
                 $to = $user->visibility === 'private' ? 'followers' : 'public';
                 $this->convertContent($user->id, $from, $to);
+                if ($user->default_visibility === $from) {
+                    $user->forceFill(['default_visibility' => $to])->save();
+                }
                 if ($user->visibility === 'public') {
                     $this->follows->acceptPending($user);
                 }
@@ -28,18 +32,59 @@ class ProfilePrivacyService
         });
     }
 
-    private function convertContent(int $owner, string $from, string $to): void
+    /**
+     * Perfil, audiência padrão dos itens novos e, se pedido, a mesma audiência em tudo que já existe.
+     */
+    public function updateSettings(User $user, array $data): User
+    {
+        return DB::transaction(function () use ($user, $data): User {
+            if (array_key_exists('visibility', $data)) {
+                $user = $this->update($user, ['visibility' => $data['visibility']]);
+            }
+            $user = ContentVisibility::lockOwner($user->id);
+            $audience = $data['default_visibility'] ?? $user->defaultContentVisibility();
+            ContentVisibility::validate($user, $audience, 'default_visibility');
+            if (array_key_exists('default_visibility', $data)) {
+                $user->forceFill(['default_visibility' => $audience])->save();
+            }
+            if ($data['apply_to_existing'] ?? false) {
+                $this->convertContent($user->id, null, $audience);
+            }
+
+            return $user;
+        });
+    }
+
+    /**
+     * Audiências que o conteúdo pode ter: perfil público não usa "seguidores" (todos podem
+     * seguir) e perfil privado não usa "público".
+     *
+     * @return list<string>
+     */
+    public static function allowedAudiences(string $profile): array
+    {
+        $blocked = $profile === 'private' ? 'public' : 'followers';
+
+        return array_values(array_filter(array_map(fn (Visibility $case) => $case->value, Visibility::cases()), fn (string $value) => $value !== $blocked));
+    }
+
+    /**
+     * Troca a audiência do conteúdo do dono: só o que está em `$from`, ou tudo quando `$from` é nulo.
+     */
+    private function convertContent(int $owner, ?string $from, string $to): void
     {
         $change = ['visibility' => $to, 'is_public' => $to === 'public'];
+        $only = fn ($query) => $from === null ? $query : $query->where('visibility', $from);
         foreach (['franchise_lists', 'anime_videos', 'character_lists'] as $table) {
-            DB::table($table)->where('user_id', $owner)->where('visibility', $from)->update($change);
+            $only(DB::table($table)->where('user_id', $owner))->update($change);
         }
         $lists = fn () => DB::table('franchise_lists')->where('user_id', $owner)->select('id');
         $seasons = fn () => DB::table('anime_lists')->whereIn('franchise_list_id', $lists())->select('id');
         $characters = fn () => DB::table('character_lists')->where('user_id', $owner)->select('id');
-        DB::table('character_list_reviews')->whereIn('character_list_id', $characters())->where('visibility', $from)->update($change);
-        DB::table('franchise_list_reviews')->whereIn('franchise_list_id', $lists())->where('visibility', $from)->update($change);
-        DB::table('anime_list_reviews')->whereIn('anime_list_id', $seasons())->where('visibility', $from)->update($change);
-        DB::table('review_publications')->where(fn ($q) => $q->whereIn('franchise_list_id', $lists())->orWhereIn('anime_list_id', $seasons())->orWhereIn('character_list_id', $characters()))->where('history_visibility', $from)->update(['history_visibility' => $to]);
+        $only(DB::table('character_list_reviews')->whereIn('character_list_id', $characters()))->update($change);
+        $only(DB::table('franchise_list_reviews')->whereIn('franchise_list_id', $lists()))->update($change);
+        $only(DB::table('anime_list_reviews')->whereIn('anime_list_id', $seasons()))->update($change);
+        $publications = DB::table('review_publications')->where(fn ($q) => $q->whereIn('franchise_list_id', $lists())->orWhereIn('anime_list_id', $seasons())->orWhereIn('character_list_id', $characters()));
+        ($from === null ? $publications : $publications->where('history_visibility', $from))->update(['history_visibility' => $to]);
     }
 }

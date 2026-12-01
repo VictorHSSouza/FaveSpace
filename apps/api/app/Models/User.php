@@ -31,7 +31,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'username',
         'bio',
-        'avatar', 'visibility',
+        'avatar', 'visibility', 'default_visibility',
     ];
 
     protected $hidden = [
@@ -94,6 +94,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function favoriteFolders(): HasMany
     {
         return $this->hasMany(FavoriteFolder::class);
+    }
+
+    /**
+     * Audiência dos itens novos quando o pedido não diz qual (padrão antigo: privado).
+     */
+    public function defaultContentVisibility(): string
+    {
+        return $this->default_visibility ?? 'private';
     }
 
     public function notifications(): MorphMany
