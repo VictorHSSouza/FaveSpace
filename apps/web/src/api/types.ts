@@ -202,6 +202,28 @@ export interface FollowRequest {
   created_at: string;
 }
 
+/** Notificação (`/notifications`): quem fez, o quê e para onde levar. */
+export type NotificationKind =
+  | 'review_like'
+  | 'review_share'
+  | 'review_comment'
+  | 'list_favorite'
+  | 'follow_requested'
+  | 'follow_accepted'
+  | 'close_friend_invitation';
+
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind | null;
+  action: string | null;
+  read_at: string | null;
+  created_at: string;
+  actor: PersonSummary | null;
+  target: { type: 'entry' | 'character' | 'profile'; id: number; owner_id: number | null } | null;
+  excerpt: string | null;
+  follow_request_id: number | null;
+}
+
 interface FeedBase {
   id: number;
   user: { id: number; name: string; username?: string | null };

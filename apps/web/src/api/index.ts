@@ -2,6 +2,7 @@
 import { ApiError, csrf, getPage, getResource, http } from '@/lib/http';
 import type {
   Anime,
+  AppNotification,
   Character,
   CharacterEntry,
   FeedItem,
@@ -204,4 +205,14 @@ export const favoritesApi = {
 export const tierApi = {
   settings: (category: 'franchise' | 'anime' | 'character', signal?: AbortSignal) =>
     getResource<TierSetting>(`/me/tier-settings/${category}`, undefined, signal),
+};
+
+export const notificationApi = {
+  list: (page = 1, signal?: AbortSignal) =>
+    getPage<AppNotification>('/notifications', { page }, signal),
+  unreadCount: async (signal?: AbortSignal) =>
+    (await http.get<{ data: { unread: number } }>('/notifications/unread-count', undefined, signal))
+      .data.unread,
+  read: (id: string) => http.patch(`/notifications/${id}`),
+  readAll: () => http.post('/notifications/read-all'),
 };

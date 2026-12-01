@@ -2,10 +2,13 @@
 import AppIcon from '@/components/ui/AppIcon.vue';
 import IconButton from '@/components/ui/IconButton.vue';
 import BrandLogo from './BrandLogo.vue';
+import NotificationBell from '@/components/social/NotificationBell.vue';
 import { useSidebar } from '@/composables/useSidebar';
 import { isDark, toggleTheme } from '@/lib/theme';
+import { useSession } from '@/composables/useSession';
 
 const { toggle, mobileOpen } = useSidebar();
+const { user } = useSession();
 </script>
 
 <template>
@@ -22,12 +25,15 @@ const { toggle, mobileOpen } = useSidebar();
       />
       <BrandLogo class="text-xl lg:hidden" />
     </div>
-    <IconButton
-      icon="sun"
-      :label="isDark ? 'Usar tema claro' : 'Usar tema escuro'"
-      @click="toggleTheme"
-    >
-      <AppIcon :name="isDark ? 'moon' : 'sun'" />
-    </IconButton>
+    <div class="flex items-center gap-1">
+      <NotificationBell v-if="user" />
+      <IconButton
+        icon="sun"
+        :label="isDark ? 'Usar tema claro' : 'Usar tema escuro'"
+        @click="toggleTheme"
+      >
+        <AppIcon :name="isDark ? 'moon' : 'sun'" />
+      </IconButton>
+    </div>
   </header>
 </template>
