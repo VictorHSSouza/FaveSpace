@@ -10318,6 +10318,66 @@
         }
       }
     },
+    "/api/v1/me/suggestions": {
+      "get": {
+        "operationId": "get_api_v1_me_suggestions",
+        "tags": [
+          "Follows"
+        ],
+        "summary": "FollowSuggestionController@index",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Up to 12 people to follow: first who already follows you, then people followed by those you follow (most in common first), then the most followed profiles. Excludes people you follow or asked to follow, blocks in either direction, suspended accounts and yourself. Each item is a profile plus reason {type: follows_you|mutuals|popular, mutual_count, mutuals: up to 2 {id, name}}."
+      }
+    },
     "/api/v1/me/follow-requests": {
       "get": {
         "summary": "List own pending follow requests",
