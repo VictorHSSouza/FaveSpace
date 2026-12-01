@@ -15,6 +15,8 @@ import type {
   Profile,
   Quote,
   Review,
+  ReviewComment,
+  ReviewKind,
   TierSetting,
   User,
 } from './types';
@@ -215,4 +217,27 @@ export const notificationApi = {
       .data.unread,
   read: (id: string) => http.patch(`/notifications/${id}`),
   readAll: () => http.post('/notifications/read-all'),
+};
+
+/** Curtir, salvar e comentar resenhas (de anime ou de personagem). */
+export const reviewApi = {
+  like: (kind: ReviewKind, id: number, on: boolean) =>
+    on
+      ? http.post<{ data: { count: number } }>(`/reviews/${kind}/${id}/like`)
+      : http.delete(`/reviews/${kind}/${id}/like`),
+  save: (kind: ReviewKind, id: number, on: boolean) =>
+    on
+      ? http.post(`/reviews/${kind}/${id}/favorite`)
+      : http.delete(`/reviews/${kind}/${id}/favorite`),
+  comments: (kind: ReviewKind, id: number, page = 1, signal?: AbortSignal) =>
+    getPage<ReviewComment>(`/reviews/${kind}/${id}/comments`, { page }, signal),
+  comment: async (
+    kind: ReviewKind,
+    id: number,
+    body: { body: string; parent_id?: number | null; contains_spoilers?: boolean },
+  ) => (await http.post<{ data: ReviewComment }>(`/reviews/${kind}/${id}/comments`, body)).data,
+  deleteComment: (id: number) => http.delete(`/comments/${id}`),
+  report: (kind: ReviewKind, id: number, reason: string) =>
+    http.post(`/reviews/${kind}/${id}/reports`, { reason }),
+  reportComment: (id: number, reason: string) => http.post(`/comments/${id}/reports`, { reason }),
 };

@@ -89,7 +89,30 @@ export interface Review {
   is_current: boolean;
   likes_count?: number;
   comments_count?: number;
+  viewer_liked?: boolean;
+  viewer_favorited?: boolean;
   created_at: string;
+}
+
+/** Tipo de resenha nas rotas `/reviews/{kind}/{id}`. */
+export type ReviewKind = 'franchise' | 'anime' | 'character';
+
+/** Curtidas, comentários e o que eu já fiz numa resenha. */
+export interface ReviewSocial {
+  likes: number;
+  comments: number;
+  liked: boolean;
+  saved: boolean;
+}
+
+export interface ReviewComment {
+  id: number;
+  parent_id: number | null;
+  body: string;
+  contains_spoilers: boolean;
+  user: PersonSummary;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface SeasonEntry {
@@ -231,6 +254,10 @@ interface FeedBase {
   review: string | null;
   review_id: number | null;
   version_number: number | null;
+  review_likes_count?: number;
+  review_comments_count?: number;
+  review_viewer_liked?: boolean;
+  review_viewer_saved?: boolean;
   updated_at: string;
 }
 

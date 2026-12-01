@@ -2,11 +2,13 @@
 import { computed } from 'vue';
 import type { FeedItem } from '@/api/types';
 import { formatDate, timeAgo, workTitle } from '@/lib/format';
+import { characterRoute, entryRoute } from '@/lib/library';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
+import ReviewActions from './ReviewActions.vue';
 
 const props = defineProps<{ item: FeedItem }>();
 
@@ -18,15 +20,21 @@ const subject = computed(() => {
       action: 'escreveu sobre',
       title: item.character.name,
       image: item.character.image,
-      to: { name: 'character', params: { id: item.character.id } },
+      to: characterRoute(item.character.id, item.user.id),
     };
   return {
     action: item.review ? 'escreveu sobre' : item.score != null ? 'avaliou' : 'adicionou',
     title: workTitle(item.franchise),
     image: item.franchise.image,
-    to: { name: 'explore', query: { q: workTitle(item.franchise) } },
+    to: entryRoute(item.id, item.user.id),
   };
 });
+const social = computed(() => ({
+  likes: props.item.review_likes_count ?? 0,
+  comments: props.item.review_comments_count ?? 0,
+  liked: !!props.item.review_viewer_liked,
+  saved: !!props.item.review_viewer_saved,
+}));
 const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item.user.id } }));
 </script>
 
@@ -71,6 +79,13 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
             />
           </div>
           <ReviewBlock v-if="item.review" :text="item.review" class="[&_p]:line-clamp-6" />
+          <ReviewActions
+            v-if="item.review && item.review_id"
+            :kind="item.type === 'character_review_update' ? 'character' : 'franchise'"
+            :review-id="item.review_id"
+            :social="social"
+            :owner-id="item.user.id"
+          />
         </div>
       </div>
     </div>

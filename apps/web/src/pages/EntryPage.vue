@@ -8,7 +8,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
 import { useOwner } from '@/composables/useOwner';
-import { characterRoute } from '@/lib/library';
+import { characterRoute, reviewSocial } from '@/lib/library';
 import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import AppTabs from '@/components/ui/AppTabs.vue';
@@ -21,11 +21,12 @@ import RecordStrip from '@/components/ui/RecordStrip.vue';
 import EntryEditor from '@/components/anime/EntryEditor.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
+import ReviewActions from '@/components/social/ReviewActions.vue';
 
 /** `userId` vem da rota dentro de um perfil (entrada de outra pessoa, só leitura). */
 const props = defineProps<{ id: string; userId?: string }>();
 const router = useRouter();
-const { isVerified } = useSession();
+const { isVerified, user } = useSession();
 const { ownerId, isMe, name } = useOwner(() => props.userId);
 
 const entry = useAsync((signal) => libraryApi.show(Number(props.id), signal), {
@@ -312,6 +313,14 @@ function remove() {
                 </button>
               </template>
             </ReviewBlock>
+            <ReviewActions
+              v-if="review"
+              class="mt-6"
+              kind="franchise"
+              :review-id="review.id"
+              :social="reviewSocial(review)"
+              :owner-id="isMe ? user?.id : ownerId"
+            />
             <p v-else-if="!isMe" class="text-muted">
               {{ name }} ainda não escreveu sobre {{ work.title }}.
             </p>

@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { LibraryEntry } from '@/api/types';
+import type { LibraryEntry, ReviewSocial } from '@/api/types';
 import { formatDate, plural, statusLabel, workTitle } from './format';
 
 /**
@@ -43,3 +43,16 @@ export function entryView(entry: LibraryEntry, options: { userId?: number } = {}
 }
 
 export type EntryView = ReturnType<typeof entryView>;
+
+/** Contadores e estado do leitor de uma resenha, no formato da barra de curtir/comentar. */
+export const reviewSocial = (review: {
+  likes_count?: number;
+  comments_count?: number;
+  viewer_liked?: boolean;
+  viewer_favorited?: boolean;
+}): ReviewSocial => ({
+  likes: review.likes_count ?? 0,
+  comments: review.comments_count ?? 0,
+  liked: !!review.viewer_liked,
+  saved: !!review.viewer_favorited,
+});

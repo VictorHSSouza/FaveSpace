@@ -7,18 +7,19 @@ import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { cleanAbout, formatDate, originTitle } from '@/lib/format';
-import { characterRoute } from '@/lib/library';
+import { characterRoute, reviewSocial } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
+import ReviewActions from '@/components/social/ReviewActions.vue';
 import CharacterEditor from '@/components/character/CharacterEditor.vue';
 
 /** `userId` vem da rota dentro de um perfil: mostra a nota e a resenha dessa pessoa. */
 const props = defineProps<{ id: string; userId?: string }>();
-const { isVerified } = useSession();
+const { isVerified, user } = useSession();
 const { ownerId, isMe, name } = useOwner(() => props.userId);
 const toast = useToast();
 
@@ -181,6 +182,12 @@ function remove() {
               </button>
             </template>
           </ReviewBlock>
+          <ReviewActions
+            kind="character"
+            :review-id="review.id"
+            :social="reviewSocial(review)"
+            :owner-id="isMe ? user?.id : ownerId"
+          />
         </section>
 
         <!-- Citações -->
