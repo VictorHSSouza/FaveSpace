@@ -15,7 +15,8 @@
     "test": "vitest run",
     "test:container": "node scripts/smoke-container.ts",
     "format": "prettier --write . --ignore-unknown",
-    "format:check": "prettier --check . --ignore-unknown"
+    "format:check": "prettier --check . --ignore-unknown",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "vue": "^3.5.46",
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.2",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^24.0.0",
     "@vitejs/plugin-vue": "^6.0.11",

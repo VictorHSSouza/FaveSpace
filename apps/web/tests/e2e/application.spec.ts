@@ -1,0 +1,28 @@
+import { expect, test } from '@playwright/test';
+import { seedBrowser } from './setup';
+
+test('sessão Sanctum e edição persistida na biblioteca', async ({ page, context }) => {
+  const fixtures = seedBrowser();
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+  await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+  const login = page.waitForRequest((request) => request.url().endsWith('/api/v1/login'));
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  expect((await login).headers()['x-xsrf-token']).toBeTruthy();
+  await expect(page).toHaveURL((url) => url.pathname === '/');
+  expect((await context.cookies()).some((cookie) => cookie.name === 'XSRF-TOKEN')).toBe(true);
+  await page.reload();
+  await expect(page).toHaveURL((url) => url.pathname === '/');
+
+  const entryPath = `/biblioteca/${fixtures.list_id}`;
+  await page.goto(entryPath);
+  await page.getByTitle('Editar avaliação').click();
+  const score = page.locator('#entry-score');
+  await score.press('Home');
+  await score.press('ArrowRight');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await page.reload();
+  await page.getByTitle('Editar avaliação').click();
+  await expect(score).toHaveValue('0.1');
+});
