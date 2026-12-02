@@ -11728,6 +11728,232 @@
         "description": "Paginated local options linked to non-adult anime from the active provider. Adult tags and unlinked options are omitted. Ordered by name and ID ascending. q consumes the shared search limit. Return IDs to use in the corresponding array filters."
       }
     },
+    "/api/v1/me/tier-shares": {
+      "get": {
+        "operationId": "get_me_tier_shares",
+        "tags": [
+          "Tier shares"
+        ],
+        "summary": "TierShareController@index",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "My published tier list links."
+      }
+    },
+    "/api/v1/me/tier-shares/{category}": {
+      "post": {
+        "operationId": "post_me_tier_shares_category",
+        "tags": [
+          "Tier shares"
+        ],
+        "summary": "TierShareController@store",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Publishes (or republishes) the tier list image for a category. The link token stays the same; image_url changes version. 201 on first publish.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "character"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "PNG, up to 4 MB, 600-2400 px wide."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_me_tier_shares_category",
+        "tags": [
+          "Tier shares"
+        ],
+        "summary": "TierShareController@destroy",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Disables the link and deletes the image.",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "character"
+              ]
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/me/tier-settings/{category}": {
       "get": {
         "operationId": "get_api_v1_me_tier_settings_category",
@@ -14881,6 +15107,101 @@
           }
         },
         "description": "Active users matching name or username (q, min 2 chars), paginated, with viewer follow state."
+      }
+    },
+    "/api/v1/public/tier-shares/{token}": {
+      "get": {
+        "operationId": "get_public_tier_shares_token",
+        "tags": [
+          "Tier shares"
+        ],
+        "summary": "TierShareController@show",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{20}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link not found or disabled."
+          }
+        },
+        "description": "Public: a shared tier list (owner, category, share_url, app_url, image_url, views). Counts a view. 404 if disabled or the owner is suspended.",
+        "security": []
+      }
+    },
+    "/api/v1/public/tier-shares/{token}/image": {
+      "get": {
+        "operationId": "get_public_tier_shares_token_image",
+        "tags": [
+          "Tier shares"
+        ],
+        "summary": "TierShareController@image",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{20}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PNG image.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Link not found or disabled."
+          }
+        },
+        "description": "Public: the shared tier list PNG, cacheable for an hour.",
+        "security": []
       }
     }
   },

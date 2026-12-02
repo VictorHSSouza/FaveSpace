@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewInteractionController;
 use App\Http\Controllers\Api\TierController;
+use App\Http\Controllers\Api\TierShareController;
 use App\Http\Controllers\Api\UserBlockController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
@@ -44,6 +45,10 @@ Route::group(['prefix' => 'v1'], function () {
         ->middleware('throttle:auth');
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:auth');
+    Route::middleware('throttle:read')->group(function () {
+        Route::get('/public/tier-shares/{token}', [TierShareController::class, 'show'])->where('token', '[A-Za-z0-9]{20}');
+        Route::get('/public/tier-shares/{token}/image', [TierShareController::class, 'image'])->where('token', '[A-Za-z0-9]{20}');
+    });
 
     Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnforceApiLimits::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
@@ -83,6 +88,9 @@ Route::group(['prefix' => 'v1'], function () {
             Route::delete('/close-friends/{membership}', [CloseFriendController::class, 'destroy'])->whereNumber('membership');
         });
 
+        Route::get('/me/tier-shares', [TierShareController::class, 'index']);
+        Route::post('/me/tier-shares/{category}', [TierShareController::class, 'store'])->where('category', 'franchise|character')->middleware('throttle:social');
+        Route::delete('/me/tier-shares/{category}', [TierShareController::class, 'destroy'])->where('category', 'franchise|character');
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
         Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
         Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');
