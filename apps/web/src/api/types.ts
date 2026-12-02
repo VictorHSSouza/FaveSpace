@@ -438,3 +438,43 @@ export interface Achievement {
   progress?: number;
   earned_at: string | null;
 }
+
+/** Coleção temática ("Animes para chorar"): cartão das listas e cabeçalho da página. */
+export interface CollectionCard {
+  id: number;
+  title: string;
+  description: string | null;
+  kind: 'anime' | 'character';
+  visibility: Visibility;
+  items_count: number;
+  followers_count: number;
+  comments_count: number;
+  viewer_follows: boolean;
+  is_mine: boolean;
+  owner: PersonSummary;
+  /** Capas dos 4 primeiros itens (só nas listas). */
+  covers?: { title: string; image: string | null }[];
+  /** Em "minhas coleções" com `contains`: se o item já está nela. */
+  contains_item?: boolean | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CollectionItem {
+  id: number;
+  position: number;
+  note: string | null;
+  franchise: (Pick<Franchise, 'id' | 'title' | 'title_english'> & { image: string | null }) | null;
+  character: Character | null;
+}
+
+export interface CollectionDetail extends CollectionCard {
+  items: CollectionItem[];
+}
+
+export interface CollectionComment {
+  id: number;
+  body: string;
+  user: PersonSummary;
+  created_at: string;
+}

@@ -17,12 +17,14 @@ import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import ReviewActions from '@/components/social/ReviewActions.vue';
 import QuoteLikeButton from '@/components/quote/QuoteLikeButton.vue';
 import SuggestQuoteDialog from '@/components/quote/SuggestQuoteDialog.vue';
+import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog.vue';
 import CharacterEditor from '@/components/character/CharacterEditor.vue';
 
 /** `userId` vem da rota dentro de um perfil: mostra a nota e a resenha dessa pessoa. */
 const props = defineProps<{ id: string; userId?: string }>();
 const { isVerified, user } = useSession();
 const suggesting = ref(false);
+const collecting = ref(false);
 // Citações com spoiler ficam escondidas até a pessoa pedir.
 const revealed = ref(new Set<number>());
 const { ownerId, isMe, name } = useOwner(() => props.userId);
@@ -163,6 +165,21 @@ function remove() {
                 >
                   {{ entry.data.value ? 'Nos meus personagens' : 'Adicionar aos meus personagens' }}
                 </BaseButton>
+                <BaseButton
+                  icon="plus"
+                  variant="outline"
+                  :disabled="!isVerified"
+                  @click="collecting = true"
+                >
+                  Coleção
+                </BaseButton>
+                <AddToCollectionDialog
+                  :open="collecting"
+                  kind="character"
+                  :item-id="character.data.value.id"
+                  :item-name="character.data.value.name"
+                  @close="collecting = false"
+                />
               </div>
             </template>
           </div>

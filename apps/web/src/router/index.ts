@@ -130,6 +130,19 @@ export const router = createRouter({
       meta: { title: 'Notificações' },
     },
     {
+      path: '/colecoes',
+      name: 'collections',
+      component: () => import('@/pages/CollectionsPage.vue'),
+      meta: { title: 'Coleções' },
+    },
+    {
+      path: '/colecoes/:id(\\d+)',
+      name: 'collection',
+      component: () => import('@/pages/CollectionPage.vue'),
+      props: true,
+      meta: { title: 'Coleção' },
+    },
+    {
       path: '/desafios',
       name: 'challenges',
       component: () => import('@/pages/ChallengesPage.vue'),

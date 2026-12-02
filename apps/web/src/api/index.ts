@@ -11,6 +11,10 @@ import type {
   Character,
   CharacterEntry,
   CloseFriend,
+  CollectionCard,
+  CollectionComment,
+  CollectionDetail,
+  CollectionItem,
   Compatibility,
   FeedItem,
   FollowRequest,
@@ -363,4 +367,52 @@ export const achievementApi = {
         '/me/achievements/check',
       )
     ).data,
+};
+
+type CollectionBody = Partial<
+  Pick<CollectionCard, 'title' | 'description' | 'kind' | 'visibility'>
+>;
+
+/** Coleções temáticas: listar, montar, seguir e comentar. */
+export const collectionApi = {
+  list: (
+    query: {
+      scope?: 'popular' | 'following' | 'mine';
+      kind?: 'anime' | 'character';
+      q?: string;
+      contains?: number;
+      page?: number;
+    },
+    signal?: AbortSignal,
+  ) => getPage<CollectionCard>('/collections', query, signal),
+  ofUser: (userId: number, signal?: AbortSignal) =>
+    getPage<CollectionCard>(`/users/${userId}/collections`, {}, signal),
+  show: (id: number, signal?: AbortSignal) =>
+    getResource<CollectionDetail>(`/collections/${id}`, undefined, signal),
+  create: async (body: CollectionBody) =>
+    (await http.post<{ data: CollectionCard }>('/collections', body)).data,
+  update: async (id: number, body: CollectionBody) =>
+    (await http.patch<{ data: CollectionCard }>(`/collections/${id}`, body)).data,
+  remove: (id: number) => http.delete(`/collections/${id}`),
+  addItem: async (
+    id: number,
+    body: { franchise_id?: number; character_id?: number; note?: string | null },
+  ) => (await http.post<{ data: CollectionItem }>(`/collections/${id}/items`, body)).data,
+  updateItem: async (id: number, itemId: number, note: string | null) =>
+    (await http.patch<{ data: CollectionItem }>(`/collections/${id}/items/${itemId}`, { note }))
+      .data,
+  removeItem: (id: number, itemId: number) => http.delete(`/collections/${id}/items/${itemId}`),
+  reorder: (id: number, itemIds: number[]) =>
+    http.put(`/collections/${id}/items/order`, { item_ids: itemIds }),
+  follow: async (id: number, on: boolean) =>
+    (
+      await (on
+        ? http.post<{ data: { followers_count: number } }>(`/collections/${id}/follow`)
+        : http.delete<{ data: { followers_count: number } }>(`/collections/${id}/follow`))
+    ).data,
+  comments: (id: number, page = 1, signal?: AbortSignal) =>
+    getPage<CollectionComment>(`/collections/${id}/comments`, { page }, signal),
+  comment: async (id: number, body: string) =>
+    (await http.post<{ data: CollectionComment }>(`/collections/${id}/comments`, { body })).data,
+  deleteComment: (commentId: number) => http.delete(`/collection-comments/${commentId}`),
 };

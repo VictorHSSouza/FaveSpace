@@ -18,6 +18,7 @@ import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import CharacterGrid from '@/components/character/CharacterGrid.vue';
 import ChallengeHighlights from '@/components/challenge/ChallengeHighlights.vue';
 import AchievementBadges from '@/components/social/AchievementBadges.vue';
+import CollectionsShelf from '@/components/collection/CollectionsShelf.vue';
 import CompatibilityBadge from '@/components/social/CompatibilityBadge.vue';
 import FollowButton from '@/components/social/FollowButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
@@ -286,6 +287,14 @@ const onFollowChanged = () =>
               />
             </AsyncState>
           </div>
+
+          <!-- Coleções temáticas -->
+          <CollectionsShelf
+            :user-id="profile.data.value.id"
+            :is-me="isMe"
+            :name="profile.data.value.name"
+            class="py-8"
+          />
 
           <!-- Desafios: o 1º lugar de cada Top -->
           <ChallengeHighlights

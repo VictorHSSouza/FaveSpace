@@ -22,11 +22,13 @@ import EntryEditor from '@/components/anime/EntryEditor.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import ReviewActions from '@/components/social/ReviewActions.vue';
+import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog.vue';
 
 /** `userId` vem da rota dentro de um perfil (entrada de outra pessoa, só leitura). */
 const props = defineProps<{ id: string; userId?: string }>();
 const router = useRouter();
 const { isVerified, user } = useSession();
+const collecting = ref(false);
 const { ownerId, isMe, name } = useOwner(() => props.userId);
 
 const entry = useAsync((signal) => libraryApi.show(Number(props.id), signal), {
@@ -212,6 +214,22 @@ function remove() {
                   :solid="!!franchise.data.value?.viewer_favorited"
                 />
               </button>
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-3 text-sm focus-ring transition-colors hover:bg-hover disabled:opacity-50"
+                :disabled="!isVerified"
+                @click="collecting = true"
+              >
+                <AppIcon name="plus" class="size-4" /> Coleção
+              </button>
+              <AddToCollectionDialog
+                v-if="entry.data.value"
+                :open="collecting"
+                kind="anime"
+                :item-id="entry.data.value.franchise_id"
+                :item-name="work?.title ?? 'Anime'"
+                @close="collecting = false"
+              />
             </div>
             <p
               v-if="favorite.error.value"
