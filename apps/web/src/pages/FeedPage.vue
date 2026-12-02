@@ -7,6 +7,7 @@ import AsyncState from '@/components/ui/AsyncState.vue';
 import PageHero from '@/components/ui/PageHero.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import FeedCard from '@/components/social/FeedCard.vue';
+import ChallengeFeedCard from '@/components/challenge/ChallengeFeedCard.vue';
 
 const page = ref(1);
 const feed = useAsync((signal) => feedApi.list(page.value, signal), { watch: [page] });
@@ -40,12 +41,14 @@ const feed = useAsync((signal) => feedApi.list(page.value, signal), { watch: [pa
           class="flex flex-col transition-opacity"
           :class="feed.loading.value && 'pointer-events-none opacity-60'"
         >
-          <FeedCard
-            v-for="(item, index) in feed.data.value?.data"
-            :key="`${item.type}-${item.id}`"
-            v-reveal="index"
-            :item="item"
-          />
+          <template v-for="(item, index) in feed.data.value?.data" :key="`${item.type}-${item.id}`">
+            <ChallengeFeedCard
+              v-if="item.type === 'challenge_entry'"
+              v-reveal="index"
+              :item="item"
+            />
+            <FeedCard v-else v-reveal="index" :item="item" />
+          </template>
         </div>
       </AsyncState>
 

@@ -1,5 +1,6 @@
 import type { LibraryEntry, TierSetting } from '@/api/types';
 import { safeImage, workTitle } from './format';
+import { exportableImage } from './http';
 
 const TIER_COLORS: Record<string, string> = {
   S: '#f87171',
@@ -14,16 +15,15 @@ const TIER_COLORS: Record<string, string> = {
 async function loadCover(url: string | undefined, signal?: AbortSignal) {
   if (!url) return undefined;
   try {
-    const response = await fetch(url, {
-      mode: 'cors',
-      credentials: 'omit',
+    const response = await fetch(exportableImage(url), {
+      credentials: 'include',
       signal: signal
         ? AbortSignal.any([signal, AbortSignal.timeout(8000)])
         : AbortSignal.timeout(8000),
     });
     return response.ok ? await createImageBitmap(await response.blob()) : undefined;
   } catch {
-    return undefined; // Capa sem CORS: desenha o título no lugar.
+    return undefined; // Capa indisponível: desenha o título no lugar.
   }
 }
 

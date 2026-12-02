@@ -307,7 +307,16 @@ export type FeedItem =
       franchise: { id: number; title: string; image?: string | null };
       status?: ListStatus | null;
     })
-  | (FeedBase & { type: 'character_review_update'; character: Character });
+  | (FeedBase & { type: 'character_review_update'; character: Character })
+  | {
+      type: 'challenge_entry';
+      id: number;
+      user: { id: number; name: string; username?: string | null };
+      challenge: Pick<Challenge, 'slug' | 'title' | 'group_size'>;
+      picks: Pick<ChallengePick, 'position' | 'characters'>[];
+      caption: string | null;
+      updated_at: string;
+    };
 
 export type LibrarySort = 'title' | 'status' | 'score' | 'created_at' | 'updated_at' | 'tier';
 
@@ -333,6 +342,8 @@ export interface ChallengeEntry {
   visibility: Visibility;
   updated_at: string;
   picks: ChallengePick[];
+  /** Na lista de Tops de um perfil. */
+  challenge?: Pick<Challenge, 'id' | 'slug' | 'title' | 'group_size' | 'max_picks' | 'is_open'>;
 }
 
 export type ChallengeStatus = 'suggested' | 'active' | 'closed' | 'rejected';
@@ -375,3 +386,7 @@ export interface ChallengeRanking {
   participants: number;
   rows: ChallengeRankingRow[];
 }
+
+/** Itens do feed que são notas e resenhas (e não votos em desafios). */
+export type ReviewFeedItem = Exclude<FeedItem, { type: 'challenge_entry' }>;
+export type ChallengeFeedItem = Extract<FeedItem, { type: 'challenge_entry' }>;

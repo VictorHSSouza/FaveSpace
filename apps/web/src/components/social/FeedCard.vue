@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { FeedItem } from '@/api/types';
+import type { ReviewFeedItem } from '@/api/types';
 import { formatDate, timeAgo, workTitle } from '@/lib/format';
 import { characterRoute, entryRoute } from '@/lib/library';
 import CoverImage from '@/components/ui/CoverImage.vue';
@@ -10,7 +10,7 @@ import StatusPill from '@/components/ui/StatusPill.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import ReviewActions from './ReviewActions.vue';
 
-const props = defineProps<{ item: FeedItem }>();
+const props = defineProps<{ item: ReviewFeedItem }>();
 
 /** O que aconteceu, em uma frase, e para onde o assunto leva. */
 const subject = computed(() => {

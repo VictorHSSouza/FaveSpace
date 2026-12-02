@@ -13,9 +13,11 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import ChallengeRanking from '@/components/challenge/ChallengeRanking.vue';
 import TopEditor from '@/components/challenge/TopEditor.vue';
+import ShareTopDialog from '@/components/challenge/ShareTopDialog.vue';
 
 const props = defineProps<{ slug: string }>();
-const { isVerified } = useSession();
+const { isVerified, user } = useSession();
+const sharing = ref(false);
 const toast = useToast();
 
 const challenge = useAsync((signal) => challengeApi.show(props.slug, signal), {
@@ -132,11 +134,26 @@ const meta = computed(() => {
             <template v-else-if="entry">
               <div class="flex flex-wrap items-end justify-between gap-3">
                 <h2 class="text-2xl font-bold">Meu Top</h2>
-                <div v-if="challenge.data.value.is_open" class="flex gap-2">
-                  <BaseButton icon="pencil" variant="outline" size="sm" @click="editing = true">
+                <div class="flex flex-wrap gap-2">
+                  <BaseButton icon="download" size="sm" @click="sharing = true">
+                    Criar imagem
+                  </BaseButton>
+                  <BaseButton
+                    v-if="challenge.data.value.is_open"
+                    icon="pencil"
+                    variant="outline"
+                    size="sm"
+                    @click="editing = true"
+                  >
                     Editar
                   </BaseButton>
-                  <BaseButton variant="ghost" size="sm" :loading="removing" @click="removeVote">
+                  <BaseButton
+                    v-if="challenge.data.value.is_open"
+                    variant="ghost"
+                    size="sm"
+                    :loading="removing"
+                    @click="removeVote"
+                  >
                     Apagar voto
                   </BaseButton>
                 </div>
@@ -198,6 +215,16 @@ const meta = computed(() => {
           </div>
         </div>
       </template>
+      <ShareTopDialog
+        v-if="challenge.data.value && entry"
+        :open="sharing"
+        :slug="slug"
+        :title="challenge.data.value.title"
+        :picks="entry.picks"
+        :caption="entry.caption"
+        :author="user?.username ? `@${user.username}` : (user?.name ?? '')"
+        @close="sharing = false"
+      />
     </AsyncState>
   </section>
 </template>

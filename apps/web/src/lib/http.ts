@@ -7,6 +7,12 @@ import type { Page } from '@/api/types';
 const ORIGIN = (import.meta.env.VITE_API_ORIGIN || '').replace(/\/$/, '');
 const API = `${ORIGIN}/api/v1`;
 
+/**
+ * Endereço de uma imagem do catálogo servida pela própria API: o CDN do AniList não manda
+ * CORS, e sem isso o canvas não consegue desenhar a imagem (para baixar/compartilhar).
+ */
+export const exportableImage = (url: string) => `${API}/media/image?url=${encodeURIComponent(url)}`;
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

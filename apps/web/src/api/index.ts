@@ -289,6 +289,9 @@ export const challengeApi = {
     body: { picks: { character_ids: number[] }[]; caption?: string | null },
   ) => (await http.put<{ data: ChallengeEntry }>(`/challenges/${slug}/entry`, body)).data,
   remove: (slug: string) => http.delete(`/challenges/${slug}/entry`),
+  /** Os Tops de uma pessoa que eu posso ver. */
+  userEntries: (userId: number, signal?: AbortSignal) =>
+    getPage<ChallengeEntry>(`/users/${userId}/challenge-entries`, {}, signal),
   ranking: (slug: string, scope: 'all' | 'following', signal?: AbortSignal) =>
     getResource<ChallengeRanking>(`/challenges/${slug}/ranking`, { scope }, signal),
   suggest: async (body: { title: string; description?: string | null; group_size: number }) =>
