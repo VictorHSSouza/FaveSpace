@@ -14137,6 +14137,88 @@
         ]
       }
     },
+    "/api/v1/seasons/current/friends": {
+      "get": {
+        "operationId": "get_api_v1_seasons_current_friends",
+        "tags": [
+          "Social"
+        ],
+        "summary": "SeasonFriendsController@index",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Animes of the season (current by date unless season/year are given) that people the viewer follows are watching or completed, from lists the viewer can see: {mode, season, year, items: [{anime {id, franchise_id, title, title_english, image, season, season_year}, people_count, average_score, people (up to 5)}]}, most people first, up to 12. When the current season has nothing, mode=watching lists what followed people are watching now, from any season.",
+        "parameters": [
+          {
+            "name": "season",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WINTER",
+                "SPRING",
+                "SUMMER",
+                "FALL"
+              ]
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/challenges": {
       "get": {
         "operationId": "get_challenges",

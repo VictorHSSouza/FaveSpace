@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\ReviewInteractionController;
+use App\Http\Controllers\Api\SeasonFriendsController;
 use App\Http\Controllers\Api\TierController;
 use App\Http\Controllers\Api\TierShareController;
 use App\Http\Controllers\Api\UserBlockController;
@@ -96,6 +97,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
         Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');
         Route::get('/media/image', [ImageProxyController::class, 'show'])->middleware('throttle:read');
+        Route::get('/seasons/current/friends', [SeasonFriendsController::class, 'index']);
         Route::get('/challenges', [ChallengeController::class, 'index']);
         Route::get('/challenges/{challenge}', [ChallengeController::class, 'show']);
         Route::get('/challenges/{challenge}/ranking', [ChallengeController::class, 'ranking']);
