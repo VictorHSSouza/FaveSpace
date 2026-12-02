@@ -2,6 +2,10 @@
 import { ApiError, csrf, getPage, getResource, http } from '@/lib/http';
 import type {
   Anime,
+  Challenge,
+  ChallengeEntry,
+  ChallengeRanking,
+  ChallengeStatus,
   AppNotification,
   Character,
   CharacterEntry,
@@ -265,4 +269,39 @@ export const privacyApi = {
     getPage<CloseFriend>('/me/close-friends', { page }, signal),
   addCloseFriend: (userId: number) => http.post(`/users/${userId}/close-friends`),
   removeCloseFriend: (membershipId: number) => http.delete(`/close-friends/${membershipId}`),
+};
+
+/** Desafios: listar, votar (o Top inteiro de uma vez), ranking e sugerir. */
+export const challengeApi = {
+  list: (
+    query: { status?: 'active' | 'closed'; participated?: boolean; page?: number } = {},
+    signal?: AbortSignal,
+  ) =>
+    getPage<Challenge>(
+      '/challenges',
+      { ...query, participated: query.participated ? 1 : undefined },
+      signal,
+    ),
+  show: (slug: string, signal?: AbortSignal) =>
+    getResource<Challenge>(`/challenges/${slug}`, undefined, signal),
+  save: async (
+    slug: string,
+    body: { picks: { character_ids: number[] }[]; caption?: string | null },
+  ) => (await http.put<{ data: ChallengeEntry }>(`/challenges/${slug}/entry`, body)).data,
+  remove: (slug: string) => http.delete(`/challenges/${slug}/entry`),
+  ranking: (slug: string, scope: 'all' | 'following', signal?: AbortSignal) =>
+    getResource<ChallengeRanking>(`/challenges/${slug}/ranking`, { scope }, signal),
+  suggest: async (body: { title: string; description?: string | null; group_size: number }) =>
+    (await http.post<{ data: Challenge }>('/challenge-suggestions', body)).data,
+};
+
+/** Desafios na moderação (só administradores). */
+export const challengeAdminApi = {
+  list: (status: ChallengeStatus | undefined, page = 1, signal?: AbortSignal) =>
+    getPage<Challenge>('/moderation/challenges', { status, page }, signal),
+  create: async (body: Partial<Challenge>) =>
+    (await http.post<{ data: Challenge }>('/moderation/challenges', body)).data,
+  update: async (id: number, body: Partial<Challenge>) =>
+    (await http.patch<{ data: Challenge }>(`/moderation/challenges/${id}`, body)).data,
+  remove: (id: number) => http.delete(`/moderation/challenges/${id}`),
 };

@@ -129,6 +129,25 @@ export const router = createRouter({
       meta: { title: 'Notificações' },
     },
     {
+      path: '/desafios',
+      name: 'challenges',
+      component: () => import('@/pages/ChallengesPage.vue'),
+      meta: { title: 'Desafios' },
+    },
+    {
+      path: '/desafios/:slug',
+      name: 'challenge',
+      component: () => import('@/pages/ChallengePage.vue'),
+      props: true,
+      meta: { title: 'Desafio' },
+    },
+    {
+      path: '/admin/desafios',
+      name: 'admin-challenges',
+      component: () => import('@/pages/ChallengesAdminPage.vue'),
+      meta: { title: 'Moderar desafios', admin: true },
+    },
+    {
       path: '/admin/citacoes',
       name: 'admin-quotes',
       component: () => import('@/pages/QuotesAdminPage.vue'),

@@ -6,7 +6,9 @@ import { useAsync } from '@/composables/useAsync';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 
-defineProps<{ id: string; error?: string }>();
+withDefaults(defineProps<{ id: string; error?: string; label?: string }>(), {
+  label: 'Personagem',
+});
 /** Personagem escolhido (nome e imagem para mostrar; o formulário usa o `id`). */
 const model = defineModel<Pick<Character, 'id' | 'name' | 'name_kanji' | 'image'> | null>({
   required: true,
@@ -34,7 +36,7 @@ function pick(character: Character) {
 <!-- Busca no catálogo e escolha de um personagem; depois de escolhido vira um "chip". -->
 <template>
   <div class="flex flex-col gap-2">
-    <label :for="id" class="text-sm text-muted">Personagem</label>
+    <label :for="id" class="text-sm text-muted">{{ label }}</label>
     <div v-if="model" class="flex items-center gap-3 border-b border-line py-2">
       <CoverImage :src="model.image" :alt="model.name" class="h-12 w-8 rounded text-xs" />
       <div class="min-w-0 flex-1">

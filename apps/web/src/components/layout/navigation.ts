@@ -16,7 +16,9 @@ export const mainNavigation: NavItem[] = [
   { label: 'Personagens', to: '/personagens', icon: 'user' },
   { label: 'Feed', to: '/feed', icon: 'feed' },
   { label: 'Tier List', to: '/tiers', icon: 'tiers' },
+  { label: 'Desafios', to: '/desafios', icon: 'trophy' },
   { label: 'Citações', to: '/admin/citacoes', icon: 'quote', admin: true },
+  { label: 'Moderar desafios', to: '/admin/desafios', icon: 'trophy', admin: true },
 ];
 
 export const footerLinks: NavItem[] = [

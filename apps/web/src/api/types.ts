@@ -319,3 +319,59 @@ export interface LibraryQuery {
   sort?: LibrarySort;
   order?: 'asc' | 'desc';
 }
+
+/** Uma posição do Top num desafio: 1 personagem, um casal, um trio… */
+export interface ChallengePick {
+  position: number;
+  group_key: string;
+  characters: Character[];
+}
+
+export interface ChallengeEntry {
+  id: number;
+  caption: string | null;
+  visibility: Visibility;
+  updated_at: string;
+  picks: ChallengePick[];
+}
+
+export type ChallengeStatus = 'suggested' | 'active' | 'closed' | 'rejected';
+
+/** Desafio ("Melhor casal"): `group_size` personagens por escolha, até `max_picks` escolhas. */
+export interface Challenge {
+  id: number;
+  slug: string;
+  title: string;
+  description: string | null;
+  group_size: number;
+  max_picks: number;
+  scope: { franchise_ids?: number[] } | null;
+  status: ChallengeStatus;
+  featured: boolean;
+  is_open: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  entries_count?: number;
+  viewer_participated?: boolean;
+  suggested_by?: PersonSummary | null;
+  viewer_entry?: ChallengeEntry | null;
+  created_at: string;
+}
+
+export interface ChallengeRankingRow {
+  rank: number;
+  group_key: string;
+  characters: Character[];
+  points: number;
+  votes: number;
+  first_places: number;
+  /** % dos participantes que colocaram esse grupo no Top. */
+  share: number;
+  /** Onde eu coloquei esse grupo (ou nulo). */
+  viewer_position: number | null;
+}
+
+export interface ChallengeRanking {
+  participants: number;
+  rows: ChallengeRankingRow[];
+}
