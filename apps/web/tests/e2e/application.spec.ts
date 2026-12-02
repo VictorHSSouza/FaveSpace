@@ -9,7 +9,8 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
   const login = page.waitForRequest((request) => request.url().endsWith('/api/v1/login'));
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   expect((await login).headers()['x-xsrf-token']).toBeTruthy();
-  await expect(page).toHaveURL((url) => url.pathname === '/');
+  // O primeiro login acorda o servidor PHP recém-iniciado (hash da senha, caches): pode passar de 5 s.
+  await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
   expect((await context.cookies()).some((cookie) => cookie.name === 'XSRF-TOKEN')).toBe(true);
   await page.reload();
   await expect(page).toHaveURL((url) => url.pathname === '/');
