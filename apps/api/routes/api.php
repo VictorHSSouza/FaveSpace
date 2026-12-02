@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AccountSecurityController;
 use App\Http\Controllers\Api\AccountSuspensionController;
+use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\AnimeController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
@@ -91,6 +92,8 @@ Route::group(['prefix' => 'v1'], function () {
 
         Route::get('/me/tier-shares', [TierShareController::class, 'index']);
         Route::get('/me/quote-suggestions', [CharacterQuoteController::class, 'mine']);
+        Route::post('/me/achievements/check', [AchievementController::class, 'unseen']);
+        Route::get('/users/{user}/achievements', [AchievementController::class, 'show'])->whereNumber('user');
         Route::post('/me/tier-shares/{category}', [TierShareController::class, 'store'])->where('category', 'franchise|character')->middleware('throttle:social');
         Route::delete('/me/tier-shares/{category}', [TierShareController::class, 'destroy'])->where('category', 'franchise|character');
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
