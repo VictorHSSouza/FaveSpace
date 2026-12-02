@@ -44,7 +44,7 @@ class ReviewInteractionController extends Controller
     {
         $review = $this->access->resolve($request->user(), $kind, $reviewId);
         $comments = $review->comments()->visibleTo($request->user())->withSavedState($request->user())
-            ->with('user:id,name,username')->orderBy('id')->paginate(25);
+            ->with('user:id,name,username,avatar')->orderBy('id')->paginate(25);
 
         return ReviewCommentResource::collection($comments);
     }
@@ -79,7 +79,7 @@ class ReviewInteractionController extends Controller
             return $comment;
         });
 
-        return (new ReviewCommentResource($comment->load('user:id,name,username')))->response()->setStatusCode(201);
+        return (new ReviewCommentResource($comment->load('user:id,name,username,avatar')))->response()->setStatusCode(201);
     }
 
     public function update(Request $request, ReviewComment $comment): ReviewCommentResource
@@ -90,7 +90,7 @@ class ReviewInteractionController extends Controller
         $data = $request->validate(['body' => ['required', 'string', 'max:2000'], 'contains_spoilers' => ['sometimes', 'boolean']]);
         $comment->update($data);
 
-        return new ReviewCommentResource($comment->load('user:id,name,username'));
+        return new ReviewCommentResource($comment->load('user:id,name,username,avatar'));
     }
 
     public function destroy(Request $request, ReviewComment $comment): JsonResponse

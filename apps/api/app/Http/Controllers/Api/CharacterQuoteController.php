@@ -13,6 +13,9 @@ use Illuminate\Validation\Rule;
 
 class CharacterQuoteController extends Controller
 {
+    /** Sugestões por pessoa a cada 24 horas. */
+    private const DAILY_SUGGESTIONS = 5;
+
     public function catalog(Request $request): JsonResponse
     {
         $query = $this->catalogQuery($request);
@@ -29,6 +32,29 @@ class CharacterQuoteController extends Controller
         return response()->json(['data' => $quote]);
     }
 
+    /**
+     * Citações mais curtidas: `period=week` conta só as curtidas dos últimos 7 dias.
+     */
+    public function ranking(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('character.view'), 403);
+        $data = $request->validate([
+            'period' => ['sometimes', 'in:week,all'],
+            'limit' => ['sometimes', 'integer', 'between:1,50'],
+        ]);
+        $since = ($data['period'] ?? 'all') === 'week' ? now()->subDays(7) : null;
+        $likes = fn (Builder $query) => $query->whereHas('user', fn (Builder $users) => $users->active())
+            ->when($since, fn (Builder $recent) => $recent->where('quote_likes.created_at', '>=', $since));
+
+        $quotes = $this->withDetails($this->availableQuotes(), $request)
+            ->withCount(['likes as period_likes' => $likes])
+            ->whereHas('likes', $likes)
+            ->orderByDesc('period_likes')->orderByDesc('likes_count')->orderByDesc('id')
+            ->limit($data['limit'] ?? 10)->get();
+
+        return response()->json(['data' => $quotes]);
+    }
+
     private function catalogQuery(Request $request): Builder
     {
         abort_unless($request->user()->can('character.view'), 403);
@@ -40,9 +66,7 @@ class CharacterQuoteController extends Controller
             'is_spoiler' => ['sometimes', Rule::in(['0', '1', 'true', 'false'])],
         ]);
 
-        $query = $this->availableQuotes()
-            ->select(['id', 'character_id', 'text', 'language', 'is_spoiler', 'created_at', 'updated_at'])
-            ->with('character:id,name,name_kanji');
+        $query = $this->withDetails($this->availableQuotes(), $request);
 
         foreach (['character_id', 'language'] as $field) {
             if (isset($filters[$field])) {
@@ -61,9 +85,27 @@ class CharacterQuoteController extends Controller
         return $query;
     }
 
-    private function availableQuotes(): Builder
+    /** Colunas públicas, personagem com imagem e origem, quem sugeriu e as curtidas. */
+    private function withDetails(Builder $query, Request $request): Builder
+    {
+        return $query
+            ->select(['character_quotes.id', 'character_id', 'text', 'language', 'is_spoiler', 'submitted_by', 'character_quotes.created_at', 'character_quotes.updated_at'])
+            ->with([
+                'character' => fn ($characters) => $characters->select('id', 'name', 'name_kanji')->withImage()->withOrigin(),
+                'submitter:id,name,username',
+            ])
+            ->withLikeState($request->user());
+    }
+
+    /** Citações de personagens válidos (provedor ativo, sem conteúdo adulto), em qualquer status. */
+    private function quotesOfAvailableCharacters(): Builder
     {
         return CharacterQuote::whereHas('character', fn (Builder $characters) => $characters->forActiveProvider()->withoutAdultOnly());
+    }
+
+    private function availableQuotes(): Builder
+    {
+        return $this->quotesOfAvailableCharacters()->approved();
     }
 
     public function index(Request $request, Character $character): JsonResponse
@@ -71,7 +113,55 @@ class CharacterQuoteController extends Controller
         abort_unless($request->user()->can('character.view'), 403);
         Character::forActiveProvider()->withoutAdultOnly()->findOrFail($character->id);
 
-        return response()->json($character->quotes()->orderByDesc('created_at')->orderByDesc('id')->paginate(25));
+        return response()->json($character->quotes()->approved()->with('submitter:id,name,username')
+            ->withLikeState($request->user())->orderByDesc('created_at')->orderByDesc('id')->paginate(25));
+    }
+
+    /** Qualquer pessoa sugere uma citação; ela entra na fila da moderação. */
+    public function suggest(Request $request): JsonResponse
+    {
+        abort_unless($request->user()->can('character.view'), 403);
+        $data = $request->validate([
+            'character_id' => ['required', 'integer', 'min:1'],
+            'text' => ['required', 'string', 'min:3', 'max:500'],
+            'language' => ['sometimes', 'string', 'in:pt-BR,en,ja,es'],
+            'is_spoiler' => ['sometimes', 'boolean'],
+        ]);
+        Character::forActiveProvider()->withoutAdultOnly()->findOrFail($data['character_id']);
+        $user = $request->user();
+        $recent = CharacterQuote::where('submitted_by', $user->id)->where('created_at', '>=', now()->subDay())->count();
+        abort_if($recent >= self::DAILY_SUGGESTIONS, 429, 'Você já sugeriu '.self::DAILY_SUGGESTIONS.' citações nas últimas 24 horas.');
+        $quote = CharacterQuote::create($data + [
+            'language' => 'pt-BR', 'is_spoiler' => false, 'status' => 'pending', 'submitted_by' => $user->id,
+        ]);
+
+        return response()->json(['data' => $quote->load('character:id,name')], 201);
+    }
+
+    /** As citações que eu sugeri, com o status de cada uma. */
+    public function mine(Request $request): JsonResponse
+    {
+        $quotes = CharacterQuote::where('submitted_by', $request->user()->id)
+            ->with(['character' => fn ($characters) => $characters->select('id', 'name', 'name_kanji')->withImage()->withOrigin()])
+            ->withLikeState($request->user())
+            ->orderByDesc('created_at')->orderByDesc('id')->paginate(25);
+
+        return response()->json($quotes);
+    }
+
+    public function like(Request $request, CharacterQuote $quote): JsonResponse
+    {
+        abort_unless($this->availableQuotes()->whereKey($quote->id)->exists(), 404);
+        $quote->likes()->firstOrCreate(['user_id' => $request->user()->id]);
+
+        return response()->json(['data' => ['likes_count' => $quote->likes()->count(), 'viewer_liked' => true]]);
+    }
+
+    public function unlike(Request $request, CharacterQuote $quote): JsonResponse
+    {
+        $quote->likes()->where('user_id', $request->user()->id)->delete();
+
+        return response()->json(['data' => ['likes_count' => $quote->likes()->count(), 'viewer_liked' => false]]);
     }
 
     private function authorizeAdmin(Request $request): void
@@ -79,11 +169,20 @@ class CharacterQuoteController extends Controller
         abort_unless($request->user()->can('character.quotes.manage'), 403);
     }
 
+    /** Moderação: todas as citações, filtráveis por `status` (a fila é `status=pending`). */
     public function adminIndex(Request $request): JsonResponse
     {
         $this->authorizeAdmin($request);
+        $data = $request->validate(['status' => ['sometimes', Rule::in(CharacterQuote::STATUSES)]]);
 
-        return response()->json($this->availableQuotes()->orderByDesc('created_at')->orderByDesc('id')->paginate(25));
+        return response()->json($this->quotesOfAvailableCharacters()
+            ->when($data['status'] ?? null, fn (Builder $query, string $status) => $query->where('status', $status))
+            ->with([
+                'character' => fn ($characters) => $characters->select('id', 'name', 'name_kanji')->withImage()->withOrigin(),
+                'submitter:id,name,username',
+            ])
+            ->withLikeState($request->user())
+            ->orderByDesc('created_at')->orderByDesc('id')->paginate(25)->withQueryString());
     }
 
     public function store(Request $request): JsonResponse
@@ -99,12 +198,21 @@ class CharacterQuoteController extends Controller
     private function save(Request $request, ?CharacterQuote $quote = null): JsonResponse
     {
         $this->authorizeAdmin($request);
-        $data = $request->validate(['character_id' => [$quote ? 'sometimes' : 'required', 'integer', 'min:1'], 'text' => [$quote ? 'sometimes' : 'required', 'string', 'max:2000'], 'language' => ['sometimes', 'string', 'max:20'], 'is_spoiler' => ['sometimes', 'boolean']]);
+        $data = $request->validate([
+            'character_id' => [$quote ? 'sometimes' : 'required', 'integer', 'min:1'],
+            'text' => [$quote ? 'sometimes' : 'required', 'string', 'max:2000'],
+            'language' => ['sometimes', 'string', 'max:20'],
+            'is_spoiler' => ['sometimes', 'boolean'],
+            'status' => ['sometimes', Rule::in(CharacterQuote::STATUSES)],
+        ]);
         Character::forActiveProvider()->withoutAdultOnly()->findOrFail($data['character_id'] ?? $quote->character_id);
+        if (isset($data['status']) && $data['status'] !== $quote?->status) {
+            $data['reviewed_at'] = now();
+        }
         if ($quote) {
             $quote->update($data);
         } else {
-            $quote = CharacterQuote::create($data + ['language' => 'pt-BR', 'is_spoiler' => false]);
+            $quote = CharacterQuote::create($data + ['language' => 'pt-BR', 'is_spoiler' => false, 'status' => 'approved']);
         }
 
         return response()->json(['data' => $quote], $quote->wasRecentlyCreated ? 201 : 200);

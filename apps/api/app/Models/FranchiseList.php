@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\HasCatalogFavorites;
 use App\Models\Concerns\HasReviewPublication;
 use App\Models\Concerns\HasVisibility;
+use App\Models\Concerns\TracksWatchDates;
 use App\Services\AudienceAccess;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -18,6 +19,7 @@ class FranchiseList extends Model
     use HasFactory;
     use HasReviewPublication;
     use HasVisibility;
+    use TracksWatchDates;
 
     protected $fillable = [
         'user_id',
@@ -36,7 +38,14 @@ class FranchiseList extends Model
             'is_public' => 'boolean',
             'score' => 'float',
             'progress' => 'integer',
+            'started_at' => 'datetime',
+            'completed_at' => 'datetime',
         ];
+    }
+
+    protected function tracksStartDate(): bool
+    {
+        return true;
     }
 
     public function user(): BelongsTo

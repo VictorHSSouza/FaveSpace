@@ -17,7 +17,7 @@ class CharacterListResource extends JsonResource
             'history_visibility' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->history_visibility),
             'reviews' => $this->whenLoaded('reviews', fn () => $this->reviews->map(fn ($review) => [
                 'id' => $review->id, 'review' => $review->review, 'visibility' => $review->visibility, 'review_publication_id' => $review->review_publication_id, 'version_number' => (int) $review->version_number, 'is_current' => (bool) $review->is_current,
-                'comments_count' => (int) $review->comments_count, 'likes_count' => (int) $review->likes_count, 'shares_count' => (int) $review->shares_count, 'viewer_favorited' => (bool) $review->viewer_favorited, 'favorite_id' => $review->favorite_id, 'created_at' => $review->created_at,
+                'comments_count' => (int) $review->comments_count, 'likes_count' => (int) $review->likes_count, 'shares_count' => (int) $review->shares_count, 'viewer_favorited' => (bool) $review->viewer_favorited, 'viewer_liked' => (bool) $review->viewer_liked, 'favorite_id' => $review->favorite_id, 'created_at' => $review->created_at,
             ])), 'created_at' => $this->created_at, 'updated_at' => $this->updated_at,
         ];
     }

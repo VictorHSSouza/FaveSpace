@@ -2,27 +2,38 @@
 
 use App\Http\Controllers\Api\AccountSecurityController;
 use App\Http\Controllers\Api\AccountSuspensionController;
+use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\AnimeController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogFilterController;
+use App\Http\Controllers\Api\ChallengeController;
+use App\Http\Controllers\Api\ChallengeModerationController;
 use App\Http\Controllers\Api\CharacterController;
 use App\Http\Controllers\Api\CharacterListController;
 use App\Http\Controllers\Api\CharacterQuoteController;
 use App\Http\Controllers\Api\CloseFriendController;
+use App\Http\Controllers\Api\CollectionController;
+use App\Http\Controllers\Api\CompatibilityController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
 use App\Http\Controllers\Api\FeedController;
 use App\Http\Controllers\Api\FollowController;
 use App\Http\Controllers\Api\FollowRequestController;
+use App\Http\Controllers\Api\FollowSuggestionController;
 use App\Http\Controllers\Api\FranchiseController;
 use App\Http\Controllers\Api\FranchiseListController;
+use App\Http\Controllers\Api\ImageProxyController;
 use App\Http\Controllers\Api\ImportRunController;
 use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\RecapController;
 use App\Http\Controllers\Api\ReviewInteractionController;
+use App\Http\Controllers\Api\SeasonFriendsController;
 use App\Http\Controllers\Api\TierController;
+use App\Http\Controllers\Api\TierShareController;
 use App\Http\Controllers\Api\UserBlockController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
@@ -38,6 +49,10 @@ Route::group(['prefix' => 'v1'], function () {
         ->middleware('throttle:auth');
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:auth');
+    Route::middleware('throttle:read')->group(function () {
+        Route::get('/public/tier-shares/{token}', [TierShareController::class, 'show'])->where('token', '[A-Za-z0-9]{20}');
+        Route::get('/public/tier-shares/{token}/image', [TierShareController::class, 'image'])->where('token', '[A-Za-z0-9]{20}');
+    });
 
     Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnforceApiLimits::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
@@ -52,14 +67,18 @@ Route::group(['prefix' => 'v1'], function () {
 
         Route::get('/profile/me', [ProfileController::class, 'me']);
         Route::put('/profile/me', [ProfileController::class, 'update']);
+        Route::get('/me/privacy', [PrivacyController::class, 'show']);
+        Route::patch('/me/privacy', [PrivacyController::class, 'update']);
         Route::get('/profile/{user}', [ProfileController::class, 'show']);
 
         Route::get('/users/search', [ProfileController::class, 'search']);
         Route::post('/users/{user}/follow', [FollowController::class, 'follow']);
         Route::delete('/users/{user}/follow', [FollowController::class, 'unfollow']);
+        Route::get('/users/{user}/compatibility', [CompatibilityController::class, 'show'])->whereNumber('user');
         Route::get('/users/{user}/followers', [FollowController::class, 'followers']);
         Route::get('/users/{user}/following', [FollowController::class, 'following']);
 
+        Route::get('/me/suggestions', [FollowSuggestionController::class, 'index']);
         Route::get('/me/follow-requests', [FollowRequestController::class, 'index']);
         Route::middleware(['verified', 'throttle:social'])->group(function (): void {
             Route::patch('/follow-requests/{followRequest}', [FollowRequestController::class, 'update'])->whereNumber('followRequest');
@@ -73,9 +92,48 @@ Route::group(['prefix' => 'v1'], function () {
             Route::delete('/close-friends/{membership}', [CloseFriendController::class, 'destroy'])->whereNumber('membership');
         });
 
+        Route::get('/me/tier-shares', [TierShareController::class, 'index']);
+        Route::get('/me/quote-suggestions', [CharacterQuoteController::class, 'mine']);
+        Route::post('/me/achievements/check', [AchievementController::class, 'unseen']);
+        Route::get('/me/recap/{year}', [RecapController::class, 'show'])->whereNumber('year');
+        Route::get('/users/{user}/achievements', [AchievementController::class, 'show'])->whereNumber('user');
+        Route::post('/me/tier-shares/{category}', [TierShareController::class, 'store'])->where('category', 'franchise|character')->middleware('throttle:social');
+        Route::delete('/me/tier-shares/{category}', [TierShareController::class, 'destroy'])->where('category', 'franchise|character');
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
         Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
         Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');
+        Route::get('/media/image', [ImageProxyController::class, 'show'])->middleware('throttle:read');
+        Route::get('/seasons/current/friends', [SeasonFriendsController::class, 'index']);
+        Route::get('/collections', [CollectionController::class, 'index']);
+        Route::get('/collections/{collection}', [CollectionController::class, 'show'])->whereNumber('collection');
+        Route::get('/collections/{collection}/comments', [CollectionController::class, 'comments'])->whereNumber('collection');
+        Route::get('/users/{user}/collections', [CollectionController::class, 'userIndex'])->whereNumber('user');
+        Route::middleware(['verified', 'throttle:social'])->group(function () {
+            Route::post('/collections', [CollectionController::class, 'store']);
+            Route::patch('/collections/{collection}', [CollectionController::class, 'update'])->whereNumber('collection');
+            Route::delete('/collections/{collection}', [CollectionController::class, 'destroy'])->whereNumber('collection');
+            Route::post('/collections/{collection}/items', [CollectionController::class, 'addItem'])->whereNumber('collection');
+            Route::put('/collections/{collection}/items/order', [CollectionController::class, 'reorder'])->whereNumber('collection');
+            Route::patch('/collections/{collection}/items/{item}', [CollectionController::class, 'updateItem'])->whereNumber('collection')->whereNumber('item');
+            Route::delete('/collections/{collection}/items/{item}', [CollectionController::class, 'removeItem'])->whereNumber('collection')->whereNumber('item');
+            Route::post('/collections/{collection}/follow', [CollectionController::class, 'follow'])->whereNumber('collection');
+            Route::delete('/collections/{collection}/follow', [CollectionController::class, 'unfollow'])->whereNumber('collection');
+            Route::post('/collections/{collection}/comments', [CollectionController::class, 'comment'])->whereNumber('collection');
+            Route::delete('/collection-comments/{comment}', [CollectionController::class, 'deleteComment'])->whereNumber('comment');
+        });
+        Route::get('/challenges', [ChallengeController::class, 'index']);
+        Route::get('/challenges/{challenge}', [ChallengeController::class, 'show']);
+        Route::get('/challenges/{challenge}/ranking', [ChallengeController::class, 'ranking']);
+        Route::get('/users/{user}/challenge-entries', [ChallengeController::class, 'userEntries'])->whereNumber('user');
+        Route::middleware(['verified', 'throttle:social'])->group(function () {
+            Route::put('/challenges/{challenge}/entry', [ChallengeController::class, 'saveEntry']);
+            Route::delete('/challenges/{challenge}/entry', [ChallengeController::class, 'destroyEntry']);
+            Route::post('/challenge-suggestions', [ChallengeController::class, 'suggest']);
+        });
+        Route::get('/moderation/challenges', [ChallengeModerationController::class, 'index']);
+        Route::post('/moderation/challenges', [ChallengeModerationController::class, 'store']);
+        Route::patch('/moderation/challenges/{challenge}', [ChallengeModerationController::class, 'update'])->whereNumber('challenge');
+        Route::delete('/moderation/challenges/{challenge}', [ChallengeModerationController::class, 'destroy'])->whereNumber('challenge');
         Route::get('/moderation/character-quotes', [CharacterQuoteController::class, 'adminIndex']);
         Route::post('/moderation/character-quotes', [CharacterQuoteController::class, 'store']);
         Route::patch('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'update'])->whereNumber('quote');
@@ -101,6 +159,8 @@ Route::group(['prefix' => 'v1'], function () {
         Route::post('/users/{user}/block', [UserBlockController::class, 'store'])->middleware('throttle:social');
         Route::delete('/users/{user}/block', [UserBlockController::class, 'destroy']);
         Route::get('/notifications', [NotificationController::class, 'index']);
+        Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
+        Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
         Route::patch('/notifications/{notification}', [NotificationController::class, 'update'])->whereUuid('notification');
         Route::get('/moderation/reports', [ModerationController::class, 'index'])->middleware('verified');
         Route::get('/moderation/events', [ModerationController::class, 'events'])->middleware('verified');
@@ -151,6 +211,7 @@ Route::group(['prefix' => 'v1'], function () {
 
             Route::get('/', [AnimeController::class, 'index']);
             Route::get('/search', [AnimeController::class, 'search']);
+            Route::get('/random', [AnimeController::class, 'random']);
             Route::get('/all', [AnimeController::class, 'all']);
             Route::post('/import', [ImportRunController::class, 'anime'])
                 ->middleware(['permission:anime.import', 'throttle:import']);
@@ -189,6 +250,12 @@ Route::group(['prefix' => 'v1'], function () {
             Route::delete('/lists/{characterList}/reviews/{review}', [CharacterListController::class, 'deleteReview'])->whereNumber('characterList')->whereNumber('review');
             Route::get('/quotes', [CharacterQuoteController::class, 'catalog']);
             Route::get('/quotes/random', [CharacterQuoteController::class, 'random']);
+            Route::get('/quotes/ranking', [CharacterQuoteController::class, 'ranking']);
+            Route::middleware(['verified', 'throttle:social'])->group(function () {
+                Route::post('/quotes', [CharacterQuoteController::class, 'suggest']);
+                Route::post('/quotes/{quote}/like', [CharacterQuoteController::class, 'like'])->whereNumber('quote');
+                Route::delete('/quotes/{quote}/like', [CharacterQuoteController::class, 'unlike'])->whereNumber('quote');
+            });
             Route::get('/{character}/quotes', [CharacterQuoteController::class, 'index'])->whereNumber('character');
             Route::get('/filters', [CatalogFilterController::class, 'characters']);
             Route::get('/', [CharacterController::class, 'index']);

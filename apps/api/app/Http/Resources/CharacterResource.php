@@ -15,6 +15,12 @@ class CharacterResource extends JsonResource
             'about' => $this->about, 'birth_date' => $this->birth_date?->toDateString(),
             'gender' => $this->gender, 'age' => $this->age, 'blood_type' => $this->blood_type,
             'favourites' => $this->favourites, 'url' => $this->url,
+            'image' => $this->image,
+            $this->mergeWhen(array_key_exists('origin_franchise_id', $this->resource->getAttributes()), fn () => [
+                'origin_franchise_id' => $this->origin_franchise_id,
+                'origin_title' => $this->origin_title,
+                'origin_title_english' => $this->origin_title_english,
+            ]),
         ];
     }
 }
