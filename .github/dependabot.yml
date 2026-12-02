@@ -1,0 +1,26 @@
+# Atualizações semanais de dependências. Patches e minors vêm agrupados num único PR por
+# ecossistema; correções de segurança chegam assim que o alerta é publicado.
+version: 2
+updates:
+  - package-ecosystem: composer
+    directory: /apps/api
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      api-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /apps/web
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

@@ -80,6 +80,17 @@ jobs:
         env:
           PAO_DISABLE: '1'
           FAVESPACE_TEST_POSTGRES: '1'
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.5'
+          coverage: none
+      # Falha com qualquer alerta de segurança publicado para as versões do composer.lock.
+      - run: composer audit --locked --no-interaction
   format:
     name: Pint
     runs-on: ubuntu-latest

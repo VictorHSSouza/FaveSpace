@@ -1,0 +1,15 @@
+# Banco de dados
+
+Migrations são a fonte do esquema, incluindo os CHECKs e triggers. PostgreSQL é o banco da aplicação. SQLite em memória cobre testes rápidos. Para migrations de integridade, valide ambos em bancos isolados e confira conversão com dados existentes.
+
+| Área | Relações e invariantes |
+| --- | --- |
+| Catálogo | Franquia agrupa animes e tem representante. Anime ↔ personagem é muitos-para-muitos; o papel pertence a esse vínculo, pois varia por obra. IDs do provider são associados à fonte e diferem dos IDs internos. |
+| Biblioteca e tiers | Lista de franquia possui entradas de temporadas; coleção de personagens é única por usuário/personagem. Escala é por proprietário/categoria. Respeite proprietário, categoria e revisão da escala ao escrever; serialize alterações concorrentes. |
+| Reviews | Uma publicação estável por entrada aponta para a versão atual. Preserve IDs de versões e referências sociais, inclusive quando uma versão sair da posição atual. |
+| Interações e moderação | FKs explícitas e CHECKs garantem o alvo permitido; unicidade impede reações duplicadas. Filhos da review são removidos em cascata. Denúncias usam referências anuláveis e identidade histórica separada, sem cópia automática do texto. Notificações sociais usam referências explícitas para consultas; `notifiable` do Laravel e relacionamento do Sanctum permanecem polimórficos. |
+| Relacionamentos | `follows` contém só vínculos efetivos; `follow_requests` guarda pedidos pendentes. Amigos próximos dependem do follow efetivo e saem em cascata. |
+| Favoritos | Favoritos de catálogo e salvamentos de reviews/comentários são dados distintos. Pastas privadas organizam favoritos de listas; apagar pasta mantém o favorito. |
+| Importação | `import_runs.id` identifica a execução. A identidade do anime/personagem no provider é outro dado. Filas de importação e registros de execução não são o catálogo. |
+
+Adicione migrations novas para mudanças de esquema. Preserve dados, índices, FKs e triggers especialmente em reconstruções SQLite. Recuse reversão que descartaria dados novos. Use seeders operacionais separados das fixtures.
