@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { characterApi, favoritesApi, libraryApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
-import { originTitle } from '@/lib/format';
-import { characterRoute, entryView } from '@/lib/library';
+import { originTitle, workTitle } from '@/lib/format';
+import { characterRoute, entryRoute, entryView } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import { bannerYear } from '@/lib/recap';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -22,10 +22,24 @@ import RecapBanner from '@/components/recap/RecapBanner.vue';
 const top = useAsync((signal) => libraryApi.list(1, { sort: 'score', order: 'desc' }, signal));
 const favorites = useAsync(favoritesApi.catalog);
 const perfect = useAsync((signal) => libraryApi.count({ score_min: 10, score_max: 10 }, signal));
+const entriesByFranchise = computed(
+  () => new Map(top.data.value?.data.map((entry) => [entry.franchise_id, entry])),
+);
 const favoriteCards = computed(() =>
-  (favorites.data.value?.data ?? []).flatMap(({ id, type, target }) =>
-    type !== 'list' && target ? [{ ...target, key: id }] : [],
-  ),
+  (favorites.data.value?.data ?? []).flatMap(({ id, type, target }) => {
+    if (!target || type === 'list') return [];
+    const entry = type === 'franchise' ? entriesByFranchise.value.get(target.id) : undefined;
+    const title = entry ? workTitle(entry.franchise) : target.title;
+    return [
+      {
+        ...target,
+        key: id,
+        title,
+        score: entry?.score,
+        to: entry ? entryRoute(entry.id) : { name: 'explore', query: { q: title, aba: 'animes' } },
+      },
+    ];
+  }),
 );
 const characters = useAsync((signal) =>
   characterApi.library(1, { sort: 'score', order: 'desc' }, signal),
@@ -110,7 +124,14 @@ const counters = computed(() => [
           :item-key="(entry) => entry.key"
           label="Animes favoritos"
         >
-          <CoverCard v-reveal="index" :title="entry.title" :image="entry.image" />
+          <CoverCard
+            v-reveal="index"
+            :title="entry.title"
+            :image="entry.image"
+            :to="entry.to"
+            :score="entry.score"
+            score-label="Minha nota"
+          />
         </CoverCarousel>
       </AsyncState>
     </div>

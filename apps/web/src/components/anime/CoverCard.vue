@@ -8,6 +8,7 @@ defineProps<{
   image?: string | null;
   to?: RouteLocationRaw;
   score?: number | null;
+  scoreLabel?: string;
   subtitle?: string;
   text?: string;
 }>();
@@ -17,17 +18,20 @@ defineProps<{
 <template>
   <article
     :tabindex="to ? undefined : 0"
-    class="group relative aspect-2/3 overflow-hidden rounded-xl border-2 border-line bg-hover"
+    class="group relative aspect-2/3 overflow-hidden rounded-xl border-2 border-line bg-hover hover:border-brand motion-safe:transition-[translate,border-color,box-shadow] motion-safe:duration-300 motion-safe:hover:-translate-y-1 motion-safe:hover:shadow-lg"
   >
     <CoverImage
       :src="image"
       :alt="title"
-      class="size-full text-3xl transition-transform duration-300 group-hover:scale-105"
+      class="size-full text-3xl motion-safe:transition-[scale] motion-safe:duration-300 motion-safe:group-focus-within:scale-105 motion-safe:group-hover:scale-105"
     />
     <div
-      class="absolute inset-0 flex flex-col justify-end gap-1 bg-linear-to-t from-black via-black/70 to-transparent p-3 text-white transition-opacity duration-300 sm:gap-2 sm:p-4 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
+      class="absolute inset-0 flex flex-col justify-end gap-1 bg-linear-to-t from-black via-black/70 to-transparent p-3 text-white motion-safe:transition-opacity motion-safe:duration-300 sm:gap-2 sm:p-4 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
     >
-      <ScoreBadge v-if="score != null" :score="score" class="text-sm text-brand!" />
+      <div v-if="score != null" class="flex flex-wrap items-baseline gap-x-2">
+        <ScoreBadge :score="score" class="text-sm text-brand!" />
+        <span v-if="scoreLabel" class="text-xs text-gray-300">{{ scoreLabel }}</span>
+      </div>
       <h3 class="line-clamp-2 text-sm font-bold sm:text-lg">
         <RouterLink v-if="to" :to="to" class="after:absolute after:inset-0 focus:outline-none">
           {{ title }}
@@ -35,7 +39,7 @@ defineProps<{
         <template v-else>{{ title }}</template>
       </h3>
       <p v-if="subtitle" class="text-xs text-gray-300">{{ subtitle }}</p>
-      <p v-if="text" class="line-clamp-4 text-sm text-gray-100 max-sm:hidden">{{ text }}</p>
+      <p v-if="text" class="line-clamp-4 text-xs text-gray-100 sm:text-sm">{{ text }}</p>
       <div v-if="$slots.default" class="relative z-10 pt-1"><slot /></div>
     </div>
     <span

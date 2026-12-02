@@ -1,8 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { seedBrowser } from './setup';
+import { browserOrigin } from './environment';
 
 test('favoritos independentes e sorteio mantém a última citação', async ({ page }) => {
-  seedBrowser();
+  const fixtures = seedBrowser();
   await page.route('**/api/v1/me/favorites/catalog*', (route) =>
     route.fulfill({
       json: {
@@ -51,6 +52,10 @@ test('favoritos independentes e sorteio mantém a última citação', async ({ p
   const favorites = page.getByRole('region', { name: 'Animes favoritos' });
   await expect(favorites.getByRole('heading', { name: 'Favorito de teste' })).toBeVisible();
   await expect(favorites.getByRole('heading', { level: 3 })).toHaveCount(1);
+  await expect(favorites.getByRole('link', { name: 'Favorito de teste' })).toHaveAttribute(
+    'href',
+    /\/explorar\?q=Favorito(?:\+|%20)de(?:\+|%20)teste&aba=animes/,
+  );
   await expect(
     page.getByText('Nenhuma citação em português sem spoiler disponível.'),
   ).toBeVisible();
@@ -66,4 +71,32 @@ test('favoritos independentes e sorteio mantém a última citação', async ({ p
   await expect(next).toBeEnabled();
   await next.click();
   await expect(page.getByText('Segunda citação de teste')).toBeVisible();
+  const response = await page.request.get(`/api/v1/anime/lists/${fixtures.list_id}`, {
+    headers: { Accept: 'application/json', Origin: browserOrigin },
+  });
+  expect(response.ok()).toBe(true);
+  const { data: entry } = await response.json();
+  await page.route('**/api/v1/me/favorites/catalog*', (route) =>
+    route.fulfill({
+      json: {
+        data: [{ id: 2, type: 'franchise', target: entry.franchise }],
+        meta: { total: 1, current_page: 1, last_page: 1, per_page: 25 },
+      },
+    }),
+  );
+  await page.reload();
+  await expect(favorites.getByRole('heading', { level: 3 })).toHaveCount(1);
+  await expect(favorites.getByRole('heading', { level: 3 }).getByRole('link')).toHaveAttribute(
+    'href',
+    `/biblioteca/${fixtures.list_id}`,
+  );
+  for (const theme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme: theme });
+    for (const width of [320, 390, 768, 1024]) {
+      await page.setViewportSize({ width, height: 900 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    }
+  }
 });
