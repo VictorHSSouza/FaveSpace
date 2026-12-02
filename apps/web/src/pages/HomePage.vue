@@ -14,6 +14,7 @@ import CoverCard from '@/components/anime/CoverCard.vue';
 import CharacterCard from '@/components/anime/CharacterCard.vue';
 import QuoteCard from '@/components/anime/QuoteCard.vue';
 import HeroShowcase, { type Slide } from '@/components/anime/HeroShowcase.vue';
+import SeasonFriendsCarousel from '@/components/anime/SeasonFriendsCarousel.vue';
 
 // Requisições independentes: cada bloco carrega e falha sozinho.
 const top = useAsync((signal) => libraryApi.list(1, { sort: 'score', order: 'desc' }, signal));
@@ -77,6 +78,9 @@ const counters = computed(() => [
 
       <HeroShowcase :featured="featured" :loading="top.loading.value" />
     </div>
+
+    <!-- O que a turma está vendo (some se ninguém que você segue estiver vendo nada) -->
+    <SeasonFriendsCarousel class="py-8" />
 
     <!-- Animes mais bem avaliados -->
     <div class="flex flex-col gap-8 py-8 md:gap-12">

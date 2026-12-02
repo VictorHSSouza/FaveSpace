@@ -408,3 +408,22 @@ export interface TierShare {
   updated_at: string;
   owner?: PersonSummary;
 }
+
+/** Um anime da temporada entre quem eu sigo. */
+export interface SeasonFriendsItem {
+  anime: Pick<Anime, 'id' | 'title' | 'title_english' | 'season' | 'season_year'> & {
+    franchise_id: number | null;
+    image: string | null;
+  };
+  people_count: number;
+  average_score: number | null;
+  people: PersonSummary[];
+}
+
+/** `season`: a temporada pedida; `watching`: ela estava vazia e vale o "assistindo agora". */
+export interface SeasonFriends {
+  mode: 'season' | 'watching';
+  season: string;
+  year: number;
+  items: SeasonFriendsItem[];
+}

@@ -24,6 +24,7 @@ import type {
   Review,
   ReviewComment,
   ReviewKind,
+  SeasonFriends,
   Suggestion,
   TierSetting,
   TierShare,
@@ -338,4 +339,10 @@ export const tierShareApi = {
   remove: (category: TierShare['category']) => http.delete(`/me/tier-shares/${category}`),
   show: (token: string, signal?: AbortSignal) =>
     getResource<TierShare>(`/public/tier-shares/${token}`, undefined, signal),
+};
+
+/** O que quem eu sigo está vendo na temporada (ou agora, se a temporada estiver vazia). */
+export const seasonApi = {
+  friends: (signal?: AbortSignal) =>
+    getResource<SeasonFriends>('/seasons/current/friends', undefined, signal),
 };
