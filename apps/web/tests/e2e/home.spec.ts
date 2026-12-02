@@ -84,19 +84,39 @@ test('favoritos independentes e sorteio mantém a última citação', async ({ p
       },
     }),
   );
+  await page.route('**/api/v1/anime/lists?*', (route) =>
+    new URL(route.request().url()).searchParams.has('score_min')
+      ? route.fallback()
+      : route.fulfill({ json: { data: [{ ...entry, score: 8 }] } }),
+  );
   await page.reload();
   await expect(favorites.getByRole('heading', { level: 3 })).toHaveCount(1);
   await expect(favorites.getByRole('heading', { level: 3 }).getByRole('link')).toHaveAttribute(
     'href',
     `/biblioteca/${fixtures.list_id}`,
   );
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const cover = favorites.locator('article').first();
+  const image = cover.locator('[class*="group-hover:scale-105"]');
+  await cover.hover();
+  await expect.poll(() => image.evaluate((el) => getComputedStyle(el).scale)).toBe('1.05');
+  await expect(cover.getByRole('heading', { level: 3 })).toBeVisible();
+  const featured = page.locator('[class*="animate-slow-zoom"]').first();
+  await expect
+    .poll(() => featured.evaluate((el) => getComputedStyle(el).animationName))
+    .toBe('slow-zoom');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect
+    .poll(() => featured.evaluate((el) => getComputedStyle(el).animationName))
+    .toBe('none');
   for (const theme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     for (const width of [320, 390, 768, 1024]) {
       await page.setViewportSize({ width, height: 900 });
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
-        width,
-      );
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
     }
   }
 });

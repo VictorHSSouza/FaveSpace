@@ -131,7 +131,7 @@ onBeforeUnmount(() => {
 
       <div
         v-tilt
-        class="relative aspect-2/3 ease-out motion-safe:rotate-4 motion-safe:transition-transform motion-safe:duration-300"
+        class="relative aspect-2/3 rotate-4 transition-transform duration-300 ease-out motion-reduce:transition-none"
       >
         <Transition
           :enter-from-class="motion.enterFrom"
@@ -151,7 +151,7 @@ onBeforeUnmount(() => {
               <CoverImage
                 :src="slide.image"
                 :alt="slide.title"
-                class="size-full text-5xl motion-safe:animate-slow-zoom"
+                class="size-full animate-slow-zoom text-5xl motion-reduce:animate-none"
                 :class="hovered && '[animation-play-state:paused]'"
               />
             </div>

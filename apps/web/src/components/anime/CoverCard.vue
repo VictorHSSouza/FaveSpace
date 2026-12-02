@@ -23,10 +23,10 @@ defineProps<{
     <CoverImage
       :src="image"
       :alt="title"
-      class="size-full text-3xl motion-safe:transition-[scale] motion-safe:duration-300 motion-safe:group-focus-within:scale-105 motion-safe:group-hover:scale-105"
+      class="size-full text-3xl transition-transform duration-300 group-focus-within:scale-105 group-hover:scale-105 motion-reduce:scale-none motion-reduce:transition-none"
     />
     <div
-      class="absolute inset-0 flex flex-col justify-end gap-1 bg-linear-to-t from-black via-black/70 to-transparent p-3 text-white motion-safe:transition-opacity motion-safe:duration-300 sm:gap-2 sm:p-4 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100"
+      class="absolute inset-0 flex flex-col justify-end gap-1 bg-linear-to-t from-black via-black/70 to-transparent p-3 text-white transition-opacity duration-300 motion-reduce:transition-none sm:gap-2 sm:p-4 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
     >
       <div v-if="score != null" class="flex flex-wrap items-baseline gap-x-2">
         <ScoreBadge :score="score" class="text-sm text-brand!" />
