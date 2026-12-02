@@ -97,6 +97,8 @@ export const libraryApi = {
     http.patch<{ data: LibraryEntry }>(`/anime/lists/${id}`, body),
   remove: (id: number, keepalive = false) => http.delete(`/anime/lists/${id}`, { keepalive }),
   /** Todas as versões da resenha (a atual e as anteriores), da mais nova para a mais antiga. */
+  removeReview: (id: number, reviewId: number) =>
+    http.delete(`/anime/lists/${id}/reviews/${reviewId}`),
   reviewHistory: (id: number, page: number, signal?: AbortSignal) =>
     getPage<Review>(`/anime/lists/${id}/history/reviews`, { page }, signal),
   /** Total de entradas que atendem aos filtros (usa só a primeira página). */

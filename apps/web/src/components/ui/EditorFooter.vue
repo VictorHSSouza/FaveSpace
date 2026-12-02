@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseButton from './BaseButton.vue';
 
-defineProps<{ saving?: boolean; removeLabel?: string; error?: string }>();
+defineProps<{ saving?: boolean; saveDisabled?: boolean; removeLabel?: string; error?: string }>();
 const emit = defineEmits<{ cancel: []; remove: [] }>();
 </script>
 
@@ -19,7 +19,7 @@ const emit = defineEmits<{ cancel: []; remove: [] }>();
     </button>
     <div class="ms-auto flex items-center gap-2">
       <BaseButton variant="ghost" @click="emit('cancel')">Cancelar</BaseButton>
-      <BaseButton type="submit" :loading="saving">Salvar</BaseButton>
+      <BaseButton type="submit" :loading="saving" :disabled="saveDisabled">Salvar</BaseButton>
     </div>
   </div>
 </template>
