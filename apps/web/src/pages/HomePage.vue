@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { characterApi, favoritesApi, libraryApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
-import { originTitle, workTitle } from '@/lib/format';
-import { characterRoute, entryRoute, entryView } from '@/lib/library';
+import { originTitle } from '@/lib/format';
+import { characterRoute, entryView } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import { bannerYear } from '@/lib/recap';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -13,38 +13,25 @@ import AsyncState from '@/components/ui/AsyncState.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import CoverCard from '@/components/anime/CoverCard.vue';
 import CharacterCard from '@/components/anime/CharacterCard.vue';
-import RandomQuote from '@/components/anime/RandomQuote.vue';
+import QuoteCard from '@/components/anime/QuoteCard.vue';
 import HeroShowcase, { type Slide } from '@/components/anime/HeroShowcase.vue';
 import SeasonFriendsCarousel from '@/components/anime/SeasonFriendsCarousel.vue';
 import RecapBanner from '@/components/recap/RecapBanner.vue';
 
 // Requisições independentes: cada bloco carrega e falha sozinho.
 const top = useAsync((signal) => libraryApi.list(1, { sort: 'score', order: 'desc' }, signal));
-const favorites = useAsync(favoritesApi.catalog);
-const perfect = useAsync((signal) => libraryApi.count({ score_min: 10, score_max: 10 }, signal));
-const entriesByFranchise = computed(
-  () => new Map(top.data.value?.data.map((entry) => [entry.franchise_id, entry])),
-);
-const favoriteCards = computed(() =>
-  (favorites.data.value?.data ?? []).flatMap(({ id, type, target }) => {
-    if (!target || type === 'list') return [];
-    const entry = type === 'franchise' ? entriesByFranchise.value.get(target.id) : undefined;
-    const title = entry ? workTitle(entry.franchise) : target.title;
-    return [
-      {
-        ...target,
-        key: id,
-        title,
-        score: entry?.score,
-        to: entry ? entryRoute(entry.id) : { name: 'explore', query: { q: title, aba: 'animes' } },
-      },
-    ];
-  }),
-);
+const stats = useAsync(async (signal) => {
+  const [favorites, perfect] = await Promise.all([
+    favoritesApi.count(signal),
+    libraryApi.count({ score_min: 10, score_max: 10 }, signal),
+  ]);
+  return { favorites, perfect };
+});
 const characters = useAsync((signal) =>
   characterApi.library(1, { sort: 'score', order: 'desc' }, signal),
 );
 const showRecap = bannerYear() !== null;
+const quote = useAsync((signal) => characterApi.randomQuote(signal));
 
 const rated = computed(() =>
   (top.data.value?.data ?? [])
@@ -57,18 +44,18 @@ const featured = computed<Slide | undefined>(() => {
 });
 const counters = computed(() => [
   { value: top.data.value?.meta.total, label: 'animes salvos' },
-  { value: favorites.data.value?.meta.total, label: 'favoritos' },
-  { value: perfect.data.value, label: 'notas 10' },
+  { value: stats.data.value?.favorites, label: 'favoritos' },
+  { value: stats.data.value?.perfect, label: 'notas 10' },
 ]);
 </script>
 
 <template>
-  <section class="@container flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
     <!-- Hero -->
     <div
-      class="flex flex-col-reverse items-center justify-around gap-12 pb-16 @min-[680px]:flex-row @min-[680px]:gap-16"
+      class="flex flex-col-reverse items-center justify-around gap-12 pb-16 md:flex-row md:gap-16"
     >
-      <div class="flex max-w-[400px] min-w-0 flex-col gap-8 lg:max-w-[550px] 2xl:max-w-[700px]">
+      <div class="flex max-w-[400px] flex-col gap-8 lg:max-w-[550px] 2xl:max-w-[700px]">
         <div class="flex flex-col gap-3">
           <p class="text-sm font-bold text-accent">✦ seu espaço para favoritos</p>
           <h1 class="text-4xl font-bold md:text-5xl lg:text-6xl xl:text-7xl">
@@ -101,36 +88,37 @@ const counters = computed(() => [
     <!-- O que a turma está vendo (some se ninguém que você segue estiver vendo nada) -->
     <SeasonFriendsCarousel class="py-8" />
 
-    <!-- Favoritos do catálogo -->
+    <!-- Animes mais bem avaliados -->
     <div class="flex flex-col gap-8 py-8 md:gap-12">
-      <SectionHeader title="Animes Favoritos" />
+      <SectionHeader title="Animes Favoritos" to="/biblioteca" />
       <AsyncState
-        :loading="favorites.loading.value"
-        :error="favorites.error.value"
-        :empty="!favoriteCards.length"
-        @retry="favorites.reload"
+        :loading="top.loading.value"
+        :error="top.error.value"
+        :empty="!rated.length"
+        @retry="top.reload"
       >
         <template #loading><SkeletonGrid :count="5" /></template>
         <template #empty>
-          Você ainda não favoritou animes.
+          Você ainda não deu notas.
           <RouterLink to="/explorar" class="font-semibold text-accent hover:underline">
             Explore animes
           </RouterLink>
-          e encontre seus favoritos.
+          e comece sua biblioteca.
         </template>
         <CoverCarousel
           v-slot="{ item: entry, index }"
-          :items="favoriteCards.slice(0, 15)"
-          :item-key="(entry) => entry.key"
+          :items="rated.slice(0, 15)"
+          :item-key="(entry) => entry.id"
           label="Animes favoritos"
         >
           <CoverCard
             v-reveal="index"
+            :to="entry.to"
             :title="entry.title"
             :image="entry.image"
-            :to="entry.to"
             :score="entry.score"
-            score-label="Minha nota"
+            :subtitle="entry.meta"
+            :text="entry.review"
           />
         </CoverCarousel>
       </AsyncState>
@@ -164,7 +152,7 @@ const counters = computed(() => [
           </div>
         </AsyncState>
         <div>
-          <RandomQuote v-reveal="3" />
+          <QuoteCard v-if="quote.data.value" v-reveal="3" :quote="quote.data.value" />
         </div>
       </div>
     </div>

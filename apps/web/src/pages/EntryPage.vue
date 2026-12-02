@@ -117,13 +117,6 @@ function onSaved(updated: LibraryEntry) {
   toast.success('Avaliação salva.');
 }
 
-const deleteReview = useAction(async () => {
-  if (!review.value || !window.confirm('Excluir esta versão da resenha?')) return;
-  await libraryApi.removeReview(Number(props.id), review.value.id);
-  await entry.reload();
-  if (history.data.value) await history.reload();
-});
-
 const favorite = useAction(async () => {
   const details = franchise.data.value;
   if (!details) return;
@@ -336,19 +329,8 @@ function remove() {
                 >
                   Editar
                 </button>
-                <button
-                  type="button"
-                  class="underline-offset-4 hover:underline"
-                  :disabled="deleteReview.pending.value"
-                  @click="deleteReview.run()"
-                >
-                  Excluir resenha
-                </button>
               </template>
             </ReviewBlock>
-            <p v-if="deleteReview.error.value" role="alert" class="text-sm text-red-600">
-              {{ deleteReview.error.value }}
-            </p>
             <ReviewActions
               v-if="review"
               class="mt-6"

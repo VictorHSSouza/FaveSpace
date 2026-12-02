@@ -4,7 +4,6 @@ import type {
   Recap,
   Achievement,
   Anime,
-  CatalogFavorite,
   Challenge,
   ChallengeEntry,
   ChallengeRanking,
@@ -97,8 +96,6 @@ export const libraryApi = {
     http.patch<{ data: LibraryEntry }>(`/anime/lists/${id}`, body),
   remove: (id: number, keepalive = false) => http.delete(`/anime/lists/${id}`, { keepalive }),
   /** Todas as versões da resenha (a atual e as anteriores), da mais nova para a mais antiga. */
-  removeReview: (id: number, reviewId: number) =>
-    http.delete(`/anime/lists/${id}/reviews/${reviewId}`),
   reviewHistory: (id: number, page: number, signal?: AbortSignal) =>
     getPage<Review>(`/anime/lists/${id}/history/reviews`, { page }, signal),
   /** Total de entradas que atendem aos filtros (usa só a primeira página). */
@@ -243,8 +240,8 @@ export const quoteAdminApi = {
 };
 
 export const favoritesApi = {
-  catalog: (signal?: AbortSignal) =>
-    getPage<CatalogFavorite>('/me/favorites/catalog', { page: 1 }, signal),
+  count: async (signal?: AbortSignal) =>
+    (await getPage<unknown>('/me/favorites/catalog', {}, signal)).meta.total,
 };
 
 export const tierApi = {

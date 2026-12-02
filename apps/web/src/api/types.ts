@@ -514,9 +514,3 @@ export interface Recap {
   /** Comparação com quem você segue; `null` se você não segue ninguém. */
   following: { count: number; percent_above: number; average: number } | null;
 }
-
-export interface CatalogFavorite {
-  id: number;
-  type: 'anime' | 'franchise' | 'list';
-  target: { id: number; title: string; image: string | null } | null;
-}

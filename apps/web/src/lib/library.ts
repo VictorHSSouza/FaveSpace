@@ -19,7 +19,7 @@ export const characterRoute = (id: number, userId?: number): RouteLocationRaw =>
  * Com `userId`, os links levam à entrada dentro do perfil dessa pessoa.
  */
 export function entryView(entry: LibraryEntry, options: { userId?: number } = {}) {
-  const review = entry.reviews?.find((item) => item.is_current);
+  const review = entry.reviews?.find((item) => item.is_current) ?? entry.reviews?.[0];
   const seasons = entry.seasons?.length ?? 0;
   return {
     id: entry.id,
