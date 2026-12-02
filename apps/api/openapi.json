@@ -11788,6 +11788,77 @@
         "description": "My published tier list links."
       }
     },
+    "/api/v1/me/quote-suggestions": {
+      "get": {
+        "operationId": "get_me_quote_suggestions",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "CharacterQuoteController@mine",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Quotes I suggested, any status, newest first.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/me/tier-shares/{category}": {
       "post": {
         "operationId": "post_me_tier_shares_category",
@@ -13360,7 +13431,111 @@
             }
           }
         },
-        "description": "List quotes from available characters in the active catalog. Requires character.view. Returns 25 quotes per page, newest first, with ID as a tie-breaker."
+        "description": "List quotes from available characters in the active catalog. Requires character.view. Returns 25 quotes per page, newest first, with ID as a tie-breaker. Only approved quotes; items include submitter {id, name, username}, likes_count and viewer_liked."
+      },
+      "post": {
+        "operationId": "post_character_quotes",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "CharacterQuoteController@suggest",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Suggests a quote for moderation (status pending, submitted_by = viewer). At most 5 per user every 24 hours (429).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "character_id",
+                  "text"
+                ],
+                "properties": {
+                  "character_id": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "language": {
+                    "type": "string",
+                    "enum": [
+                      "pt-BR",
+                      "en",
+                      "ja",
+                      "es"
+                    ]
+                  },
+                  "is_spoiler": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/character/quotes/random": {
@@ -13546,6 +13721,248 @@
           }
         },
         "description": "Draw one matching quote from an available character in the active catalog. Requires character.view. A draw may repeat a previous result."
+      }
+    },
+    "/api/v1/character/quotes/ranking": {
+      "get": {
+        "operationId": "get_character_quotes_ranking",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "CharacterQuoteController@ranking",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Most liked approved quotes. period=week counts only likes from the last 7 days (period_likes); quotes without likes in the period are left out. limit 1-50, default 10.",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/character/quotes/{quote}/like": {
+      "post": {
+        "operationId": "post_character_quotes_quote_like",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "CharacterQuoteController@like",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Likes an approved quote (once per user). Returns {likes_count, viewer_liked}.",
+        "parameters": [
+          {
+            "name": "quote",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      },
+      "delete": {
+        "operationId": "delete_character_quotes_quote_like",
+        "tags": [
+          "Character quotes"
+        ],
+        "summary": "CharacterQuoteController@unlike",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Removes the like.",
+        "parameters": [
+          {
+            "name": "quote",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
       }
     },
     "/api/v1/character/{character}/quotes": {
@@ -14723,6 +15140,18 @@
               "minimum": 1,
               "default": 1
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending",
+                "approved",
+                "rejected"
+              ]
+            }
           }
         ],
         "responses": {
@@ -14777,7 +15206,7 @@
             }
           }
         },
-        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder."
+        "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder. Filter by status=pending|approved|rejected (the review queue is status=pending); items include submitter."
       },
       "post": {
         "operationId": "post_api_v1_moderation_character_quotes",

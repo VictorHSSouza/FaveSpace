@@ -89,6 +89,7 @@ Route::group(['prefix' => 'v1'], function () {
         });
 
         Route::get('/me/tier-shares', [TierShareController::class, 'index']);
+        Route::get('/me/quote-suggestions', [CharacterQuoteController::class, 'mine']);
         Route::post('/me/tier-shares/{category}', [TierShareController::class, 'store'])->where('category', 'franchise|character')->middleware('throttle:social');
         Route::delete('/me/tier-shares/{category}', [TierShareController::class, 'destroy'])->where('category', 'franchise|character');
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
@@ -224,6 +225,12 @@ Route::group(['prefix' => 'v1'], function () {
             Route::delete('/lists/{characterList}/reviews/{review}', [CharacterListController::class, 'deleteReview'])->whereNumber('characterList')->whereNumber('review');
             Route::get('/quotes', [CharacterQuoteController::class, 'catalog']);
             Route::get('/quotes/random', [CharacterQuoteController::class, 'random']);
+            Route::get('/quotes/ranking', [CharacterQuoteController::class, 'ranking']);
+            Route::middleware(['verified', 'throttle:social'])->group(function () {
+                Route::post('/quotes', [CharacterQuoteController::class, 'suggest']);
+                Route::post('/quotes/{quote}/like', [CharacterQuoteController::class, 'like'])->whereNumber('quote');
+                Route::delete('/quotes/{quote}/like', [CharacterQuoteController::class, 'unlike'])->whereNumber('quote');
+            });
             Route::get('/{character}/quotes', [CharacterQuoteController::class, 'index'])->whereNumber('character');
             Route::get('/filters', [CatalogFilterController::class, 'characters']);
             Route::get('/', [CharacterController::class, 'index']);
