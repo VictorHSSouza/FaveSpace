@@ -4,6 +4,7 @@ import type {
   Recap,
   Achievement,
   Anime,
+  CatalogFavorite,
   Challenge,
   ChallengeEntry,
   ChallengeRanking,
@@ -240,8 +241,8 @@ export const quoteAdminApi = {
 };
 
 export const favoritesApi = {
-  count: async (signal?: AbortSignal) =>
-    (await getPage<unknown>('/me/favorites/catalog', {}, signal)).meta.total,
+  catalog: (signal?: AbortSignal) =>
+    getPage<CatalogFavorite>('/me/favorites/catalog', { page: 1 }, signal),
 };
 
 export const tierApi = {

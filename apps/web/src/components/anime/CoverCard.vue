@@ -16,6 +16,7 @@ defineProps<{
 <!-- Capa 2:3 com detalhes revelados no hover/foco (sempre visíveis em telas touch). -->
 <template>
   <article
+    :tabindex="to ? undefined : 0"
     class="group relative aspect-2/3 overflow-hidden rounded-xl border-2 border-line bg-hover"
   >
     <CoverImage

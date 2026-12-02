@@ -13,25 +13,24 @@ import AsyncState from '@/components/ui/AsyncState.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import CoverCard from '@/components/anime/CoverCard.vue';
 import CharacterCard from '@/components/anime/CharacterCard.vue';
-import QuoteCard from '@/components/anime/QuoteCard.vue';
+import RandomQuote from '@/components/anime/RandomQuote.vue';
 import HeroShowcase, { type Slide } from '@/components/anime/HeroShowcase.vue';
 import SeasonFriendsCarousel from '@/components/anime/SeasonFriendsCarousel.vue';
 import RecapBanner from '@/components/recap/RecapBanner.vue';
 
 // Requisições independentes: cada bloco carrega e falha sozinho.
 const top = useAsync((signal) => libraryApi.list(1, { sort: 'score', order: 'desc' }, signal));
-const stats = useAsync(async (signal) => {
-  const [favorites, perfect] = await Promise.all([
-    favoritesApi.count(signal),
-    libraryApi.count({ score_min: 10, score_max: 10 }, signal),
-  ]);
-  return { favorites, perfect };
-});
+const favorites = useAsync(favoritesApi.catalog);
+const perfect = useAsync((signal) => libraryApi.count({ score_min: 10, score_max: 10 }, signal));
+const favoriteCards = computed(() =>
+  (favorites.data.value?.data ?? []).flatMap(({ id, type, target }) =>
+    type !== 'list' && target ? [{ ...target, key: id }] : [],
+  ),
+);
 const characters = useAsync((signal) =>
   characterApi.library(1, { sort: 'score', order: 'desc' }, signal),
 );
 const showRecap = bannerYear() !== null;
-const quote = useAsync((signal) => characterApi.randomQuote(signal));
 
 const rated = computed(() =>
   (top.data.value?.data ?? [])
@@ -44,8 +43,8 @@ const featured = computed<Slide | undefined>(() => {
 });
 const counters = computed(() => [
   { value: top.data.value?.meta.total, label: 'animes salvos' },
-  { value: stats.data.value?.favorites, label: 'favoritos' },
-  { value: stats.data.value?.perfect, label: 'notas 10' },
+  { value: favorites.data.value?.meta.total, label: 'favoritos' },
+  { value: perfect.data.value, label: 'notas 10' },
 ]);
 </script>
 
@@ -88,38 +87,30 @@ const counters = computed(() => [
     <!-- O que a turma está vendo (some se ninguém que você segue estiver vendo nada) -->
     <SeasonFriendsCarousel class="py-8" />
 
-    <!-- Animes mais bem avaliados -->
+    <!-- Favoritos do catálogo -->
     <div class="flex flex-col gap-8 py-8 md:gap-12">
-      <SectionHeader title="Animes Favoritos" to="/biblioteca" />
+      <SectionHeader title="Animes Favoritos" />
       <AsyncState
-        :loading="top.loading.value"
-        :error="top.error.value"
-        :empty="!rated.length"
-        @retry="top.reload"
+        :loading="favorites.loading.value"
+        :error="favorites.error.value"
+        :empty="!favoriteCards.length"
+        @retry="favorites.reload"
       >
         <template #loading><SkeletonGrid :count="5" /></template>
         <template #empty>
-          Você ainda não deu notas.
+          Você ainda não favoritou animes.
           <RouterLink to="/explorar" class="font-semibold text-accent hover:underline">
             Explore animes
           </RouterLink>
-          e comece sua biblioteca.
+          e encontre seus favoritos.
         </template>
         <CoverCarousel
           v-slot="{ item: entry, index }"
-          :items="rated.slice(0, 15)"
-          :item-key="(entry) => entry.id"
+          :items="favoriteCards.slice(0, 15)"
+          :item-key="(entry) => entry.key"
           label="Animes favoritos"
         >
-          <CoverCard
-            v-reveal="index"
-            :to="entry.to"
-            :title="entry.title"
-            :image="entry.image"
-            :score="entry.score"
-            :subtitle="entry.meta"
-            :text="entry.review"
-          />
+          <CoverCard v-reveal="index" :title="entry.title" :image="entry.image" />
         </CoverCarousel>
       </AsyncState>
     </div>
@@ -152,7 +143,7 @@ const counters = computed(() => [
           </div>
         </AsyncState>
         <div>
-          <QuoteCard v-if="quote.data.value" v-reveal="3" :quote="quote.data.value" />
+          <RandomQuote v-reveal="3" />
         </div>
       </div>
     </div>
