@@ -1,5 +1,6 @@
 import { onScopeDispose, ref } from 'vue';
 import { notificationApi } from '@/api';
+import { checkAchievements } from './useAchievements';
 
 /** Contador de não lidas, compartilhado entre o sininho e a página de notificações. */
 const unread = ref(0);
@@ -7,6 +8,7 @@ let watchers = 0;
 let timer: number | undefined;
 
 async function refresh() {
+  void checkAchievements();
   try {
     unread.value = await notificationApi.unreadCount();
   } catch {

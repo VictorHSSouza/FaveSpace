@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import { useSession } from '@/composables/useSession';
+import { checkAchievements } from '@/composables/useAchievements';
 import { useAdmin } from '@/composables/useAdmin';
 
 declare module 'vue-router' {
@@ -182,8 +183,14 @@ export const router = createRouter({
       meta: { title: 'Página não encontrada' },
     },
   ],
-  scrollBehavior(to, from, saved) {
+  async scrollBehavior(to, from, saved) {
     if (saved) return saved;
+    // Âncora (#conquistas): a seção só existe depois que a página carrega os dados.
+    if (to.hash) {
+      for (let tries = 0; tries < 30 && !document.querySelector(to.hash); tries++)
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      if (document.querySelector(to.hash)) return { el: to.hash, top: 80 };
+    }
     if (to.path !== from.path || to.query.page !== from.query.page) return { top: 0 };
   },
 });
@@ -207,6 +214,8 @@ router.beforeEach(async (to) => {
 
 router.afterEach((to) => {
   document.title = to.meta.title ? `${to.meta.title} · FaveSpace` : 'FaveSpace';
+  // Conquistas novas (primeiro anime, primeira resenha…) aparecem como aviso ao navegar.
+  if (useSession().isAuthenticated.value && !to.meta.public) void checkAchievements();
 });
 
 // Sessão expirada ou conta suspensa em qualquer requisição: volta para o login.

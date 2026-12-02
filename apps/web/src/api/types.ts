@@ -427,3 +427,14 @@ export interface SeasonFriends {
   year: number;
   items: SeasonFriendsItem[];
 }
+
+/** Conquista do perfil; `progress` só vem para quem pode ver o conteúdo do perfil. */
+export interface Achievement {
+  key: string;
+  name: string;
+  description: string;
+  icon: string;
+  target: number;
+  progress?: number;
+  earned_at: string | null;
+}

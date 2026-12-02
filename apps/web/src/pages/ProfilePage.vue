@@ -17,6 +17,7 @@ import CoverCard from '@/components/anime/CoverCard.vue';
 import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import CharacterGrid from '@/components/character/CharacterGrid.vue';
 import ChallengeHighlights from '@/components/challenge/ChallengeHighlights.vue';
+import AchievementBadges from '@/components/social/AchievementBadges.vue';
 import CompatibilityBadge from '@/components/social/CompatibilityBadge.vue';
 import FollowButton from '@/components/social/FollowButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
@@ -195,7 +196,7 @@ const onFollowChanged = () =>
               você →
             </RouterLink>
           </div>
-          <div class="flex gap-3">
+          <div class="flex shrink-0 flex-wrap gap-3 sm:flex-col sm:items-stretch">
             <BaseButton
               v-if="isMe"
               variant="outline"
@@ -211,6 +212,12 @@ const onFollowChanged = () =>
             <FollowButton v-else :profile="profile.data.value" @changed="onFollowChanged" />
           </div>
         </header>
+
+        <AchievementBadges
+          :user-id="profile.data.value.id"
+          :is-me="isMe"
+          class="border-t border-line py-8"
+        />
 
         <p v-if="!canView" class="py-12 text-muted">
           <template v-if="profile.data.value.viewer_follow_requested">

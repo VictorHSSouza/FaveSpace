@@ -1,6 +1,7 @@
 /** Endpoints da API agrupados por domínio. As telas só falam com a API por aqui. */
 import { ApiError, csrf, getPage, getResource, http } from '@/lib/http';
 import type {
+  Achievement,
   Anime,
   Challenge,
   ChallengeEntry,
@@ -345,4 +346,21 @@ export const tierShareApi = {
 export const seasonApi = {
   friends: (signal?: AbortSignal) =>
     getResource<SeasonFriends>('/seasons/current/friends', undefined, signal),
+};
+
+/** Conquistas: as de um perfil e o aviso das recém-ganhas. */
+export const achievementApi = {
+  list: async (userId: number, signal?: AbortSignal) =>
+    await http.get<{ data: Achievement[]; meta: { earned: number; total: number } }>(
+      `/users/${userId}/achievements`,
+      undefined,
+      signal,
+    ),
+  /** Grava as recém-alcançadas e devolve as que eu ainda não vi (só uma vez). */
+  check: async () =>
+    (
+      await http.post<{ data: Pick<Achievement, 'key' | 'name' | 'description' | 'icon'>[] }>(
+        '/me/achievements/check',
+      )
+    ).data,
 };
