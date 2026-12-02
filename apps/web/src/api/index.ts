@@ -26,6 +26,7 @@ import type {
   ReviewKind,
   Suggestion,
   TierSetting,
+  TierShare,
   User,
   Visibility,
 } from './types';
@@ -307,4 +308,17 @@ export const challengeAdminApi = {
   update: async (id: number, body: Partial<Challenge>) =>
     (await http.patch<{ data: Challenge }>(`/moderation/challenges/${id}`, body)).data,
   remove: (id: number) => http.delete(`/moderation/challenges/${id}`),
+};
+
+/** Tier list compartilhada por link: publicar a imagem, desativar e abrir a pública. */
+export const tierShareApi = {
+  mine: (signal?: AbortSignal) => getResource<TierShare[]>('/me/tier-shares', undefined, signal),
+  publish: async (category: TierShare['category'], image: Blob) => {
+    const body = new FormData();
+    body.append('image', image, 'tierlist.png');
+    return (await http.post<{ data: TierShare }>(`/me/tier-shares/${category}`, body)).data;
+  },
+  remove: (category: TierShare['category']) => http.delete(`/me/tier-shares/${category}`),
+  show: (token: string, signal?: AbortSignal) =>
+    getResource<TierShare>(`/public/tier-shares/${token}`, undefined, signal),
 };

@@ -390,3 +390,16 @@ export interface ChallengeRanking {
 /** Itens do feed que são notas e resenhas (e não votos em desafios). */
 export type ReviewFeedItem = Exclude<FeedItem, { type: 'challenge_entry' }>;
 export type ChallengeFeedItem = Extract<FeedItem, { type: 'challenge_entry' }>;
+
+/** Tier list publicada por link (`/me/tier-shares`). */
+export interface TierShare {
+  category: 'franchise' | 'character';
+  token: string;
+  /** Link para as redes (com prévia); leva à página pública. */
+  share_url: string;
+  app_url: string;
+  image_url: string;
+  views: number;
+  updated_at: string;
+  owner?: PersonSummary;
+}

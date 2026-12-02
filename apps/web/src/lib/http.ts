@@ -66,7 +66,9 @@ async function request<T>(
   };
   const xsrf = readCookie('XSRF-TOKEN');
   if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
-  if (options.body !== undefined) headers['Content-Type'] = 'application/json';
+  // FormData (upload de arquivo) vai como está: o navegador monta o multipart.
+  const form = options.body instanceof FormData;
+  if (options.body !== undefined && !form) headers['Content-Type'] = 'application/json';
 
   const response = await fetch(`${API}${path}${buildQuery(options.query)}`, {
     method,
@@ -74,7 +76,12 @@ async function request<T>(
     credentials: 'include',
     signal: options.signal,
     keepalive: options.keepalive,
-    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    body:
+      options.body === undefined
+        ? undefined
+        : form
+          ? (options.body as FormData)
+          : JSON.stringify(options.body),
   });
 
   if (response.status === 419 && !retried) {

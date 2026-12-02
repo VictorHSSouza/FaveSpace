@@ -154,6 +154,14 @@ export const router = createRouter({
       meta: { title: 'Citações', admin: true },
     },
     {
+      // Tier list compartilhada por link: aberta sem login.
+      path: '/t/:token([A-Za-z0-9]{20})',
+      name: 'tier-share',
+      component: () => import('@/pages/TierSharePage.vue'),
+      props: true,
+      meta: { title: 'Tier list', public: true },
+    },
+    {
       path: '/entrar',
       name: 'auth',
       component: () => import('@/pages/AuthPage.vue'),

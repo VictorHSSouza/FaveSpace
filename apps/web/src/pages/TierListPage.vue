@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
-import { characterApi, libraryApi, tierApi } from '@/api';
-import type { Tier } from '@/api/types';
+import { characterApi, libraryApi, tierApi, tierShareApi } from '@/api';
+import type { Tier, TierShare } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { useOwner } from '@/composables/useOwner';
 import { characterRoute, entryView } from '@/lib/library';
@@ -12,6 +12,7 @@ import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import PageHero from '@/components/ui/PageHero.vue';
+import ShareTierDialog from '@/components/tier/ShareTierDialog.vue';
 
 /** Sem `id`: a minha tier list. Com `id`: a de outra pessoa (só leitura). */
 const props = defineProps<{ id?: string }>();
@@ -101,6 +102,37 @@ const rows = computed(() => {
   ].filter((row) => isMe.value || row.items.length);
 });
 
+// Link público da tier list (só a minha): o que está publicado e o diálogo para publicar.
+const shares = useAsync(
+  (signal) => (isMe.value ? tierShareApi.mine(signal) : Promise.resolve([])),
+  {
+    watch: [isMe],
+  },
+);
+const shareCategory = computed<TierShare['category']>(() =>
+  tab.value === 'characters' ? 'character' : 'franchise',
+);
+const changedShares = ref(new Map<TierShare['category'], TierShare | null>());
+const currentShare = computed(() =>
+  changedShares.value.has(shareCategory.value)
+    ? changedShares.value.get(shareCategory.value)
+    : (shares.data.value?.find((share) => share.category === shareCategory.value) ?? null),
+);
+function onShareChanged(share: TierShare | null) {
+  changedShares.value = new Map(changedShares.value).set(shareCategory.value, share);
+}
+const sharing = ref(false);
+const shareBoard = computed(() => ({
+  heading: `Minha TierList · ${tab.value === 'characters' ? 'Personagens' : 'Animes'}`,
+  tiers: board.data.value?.tiers ?? [],
+  items: (board.data.value?.items ?? []).map((item) => ({
+    id: item.id,
+    title: item.title,
+    image: item.image,
+    tierId: item.tierId,
+  })),
+}));
+
 const emptyText = computed(() => {
   const what = tab.value === 'characters' ? 'personagens' : 'animes';
   return isMe.value
@@ -121,6 +153,14 @@ const emptyText = computed(() => {
       "
     >
       <template #actions>
+        <BaseButton
+          v-if="isMe"
+          icon="sparkles"
+          :disabled="!board.data.value?.items.length"
+          @click="sharing = true"
+        >
+          {{ currentShare ? 'Link compartilhado' : 'Compartilhar' }}
+        </BaseButton>
         <BaseButton
           v-if="isMe"
           :to="tab === 'characters' ? '/personagens' : '/biblioteca'"
@@ -190,5 +230,14 @@ const emptyText = computed(() => {
         </ol>
       </AsyncState>
     </div>
+    <ShareTierDialog
+      v-if="isMe"
+      :open="sharing"
+      :category="shareCategory"
+      :board="shareBoard"
+      :share="currentShare"
+      @changed="onShareChanged"
+      @close="sharing = false"
+    />
   </section>
 </template>

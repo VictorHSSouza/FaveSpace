@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   const proxy = {
     '/api': { target, changeOrigin: true },
     '/sanctum': { target, changeOrigin: true },
+    // Link público da tier list: a API serve a página com a prévia (Open Graph).
+    '/share': { target, changeOrigin: true },
   };
 
   return {
