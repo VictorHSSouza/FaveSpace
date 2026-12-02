@@ -15,11 +15,16 @@ import CoverImage from '@/components/ui/CoverImage.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import ReviewActions from '@/components/social/ReviewActions.vue';
+import QuoteLikeButton from '@/components/quote/QuoteLikeButton.vue';
+import SuggestQuoteDialog from '@/components/quote/SuggestQuoteDialog.vue';
 import CharacterEditor from '@/components/character/CharacterEditor.vue';
 
 /** `userId` vem da rota dentro de um perfil: mostra a nota e a resenha dessa pessoa. */
 const props = defineProps<{ id: string; userId?: string }>();
 const { isVerified, user } = useSession();
+const suggesting = ref(false);
+// Citações com spoiler ficam escondidas até a pessoa pedir.
+const revealed = ref(new Set<number>());
 const { ownerId, isMe, name } = useOwner(() => props.userId);
 const toast = useToast();
 
@@ -191,22 +196,62 @@ function remove() {
         </section>
 
         <!-- Citações -->
-        <section v-if="quotes.data.value?.data.length" class="flex flex-col gap-6">
-          <h2 class="text-2xl font-bold">Citações</h2>
-          <ul class="grid gap-4 md:grid-cols-2">
+        <section class="flex flex-col gap-6">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <h2 class="text-2xl font-bold">Citações</h2>
+            <BaseButton
+              icon="quote"
+              variant="outline"
+              size="sm"
+              :disabled="!isVerified"
+              :title="isVerified ? undefined : 'Confirme seu e-mail para sugerir'"
+              @click="suggesting = true"
+            >
+              Sugerir citação
+            </BaseButton>
+          </div>
+          <p v-if="!quotes.data.value?.data.length" class="text-muted">
+            Nenhuma citação ainda. Conhece uma frase marcante de {{ character.data.value?.name }}?
+          </p>
+          <ul v-else class="grid gap-4 md:grid-cols-2">
             <li
               v-for="(quote, index) in quotes.data.value.data"
               :key="quote.id"
               v-reveal="index"
-              class="card px-6 py-5"
+              class="flex flex-col gap-3 card px-6 py-5"
             >
-              <blockquote class="font-serif text-lg leading-snug whitespace-pre-line">
+              <button
+                v-if="quote.is_spoiler && !revealed.has(quote.id)"
+                type="button"
+                class="self-start rounded-md bg-hover px-3 py-1.5 text-sm text-muted hover:text-ink"
+                @click="revealed = new Set(revealed).add(quote.id)"
+              >
+                Contém spoiler · mostrar
+              </button>
+              <blockquote v-else class="font-serif text-lg leading-snug whitespace-pre-line">
                 <span class="me-1 font-serif text-3xl leading-none text-accent" aria-hidden="true"
                   >“</span
                 >{{ quote.text }}
               </blockquote>
+              <div class="mt-auto flex items-center justify-between gap-3 text-xs text-muted">
+                <span v-if="quote.submitter">Sugerida por {{ quote.submitter.name }}</span>
+                <span v-else />
+                <QuoteLikeButton
+                  :quote-id="quote.id"
+                  :count="quote.likes_count"
+                  :liked="quote.viewer_liked"
+                  class="-me-2"
+                />
+              </div>
             </li>
           </ul>
+          <SuggestQuoteDialog
+            v-if="character.data.value"
+            :open="suggesting"
+            :character-id="character.data.value.id"
+            :character-name="character.data.value.name"
+            @close="suggesting = false"
+          />
         </section>
 
         <!-- Sobre -->

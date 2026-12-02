@@ -4,6 +4,7 @@ import type { Quote } from '@/api/types';
 import { originTitle } from '@/lib/format';
 import { characterRoute } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
+import QuoteLikeButton from '@/components/quote/QuoteLikeButton.vue';
 
 const props = defineProps<{ quote: Quote }>();
 const origin = computed(() => originTitle(props.quote.character));
@@ -22,7 +23,7 @@ const origin = computed(() => originTitle(props.quote.character));
         aria-hidden="true"
         >“</span
       >
-      <div>
+      <div class="min-w-0 flex-1">
         <blockquote v-reveal="7" class="mb-3 font-serif text-xl leading-tight whitespace-pre-line">
           {{ quote.text }}
         </blockquote>
@@ -37,6 +38,16 @@ const origin = computed(() => originTitle(props.quote.character));
             em <span class="text-ink">{{ origin }}</span>
           </template>
         </figcaption>
+        <div v-reveal="11" class="mt-3 flex items-center justify-between gap-3 text-xs text-muted">
+          <span v-if="quote.submitter">Sugerida por {{ quote.submitter.name }}</span>
+          <span v-else />
+          <QuoteLikeButton
+            :quote-id="quote.id"
+            :count="quote.likes_count"
+            :liked="quote.viewer_liked"
+            class="-me-2"
+          />
+        </div>
       </div>
     </figure>
     <span

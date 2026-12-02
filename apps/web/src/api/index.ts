@@ -138,6 +138,23 @@ export const characterApi = {
     getPage<Quote>('/character/quotes', { page, q: q || undefined }, signal),
   quotes: (id: number, signal?: AbortSignal) =>
     getPage<Omit<Quote, 'character'>>(`/character/${id}/quotes`, {}, signal),
+  /** Sugere uma citação; ela só aparece depois que a moderação aprovar. */
+  suggestQuote: (body: {
+    character_id: number;
+    text: string;
+    language: string;
+    is_spoiler: boolean;
+  }) => http.post<{ data: Quote }>('/character/quotes', body),
+  likeQuote: async (id: number, on: boolean) =>
+    (
+      await (on
+        ? http.post<{ data: { likes_count: number } }>(`/character/quotes/${id}/like`)
+        : http.delete<{ data: { likes_count: number } }>(`/character/quotes/${id}/like`))
+    ).data,
+  /** Mais curtidas na semana (ou desde sempre). */
+  quoteRanking: (period: 'week' | 'all', limit = 6, signal?: AbortSignal) =>
+    getResource<Quote[]>('/character/quotes/ranking', { period, limit }, signal),
+  mySuggestions: (signal?: AbortSignal) => getPage<Quote>('/me/quote-suggestions', {}, signal),
   /** Todos os personagens avaliados (para a tier list). */
   all: (query: CharacterQuery, signal?: AbortSignal, userId?: number) =>
     allPages((page) => characterApi.library(page, query, signal, userId)),
@@ -205,8 +222,8 @@ export const feedApi = {
 
 /** Citações (só administradores). */
 export const quoteAdminApi = {
-  list: (page: number, signal?: AbortSignal) =>
-    getPage<Quote>('/moderation/character-quotes', { page }, signal),
+  list: (page: number, signal?: AbortSignal, status?: 'pending' | 'approved' | 'rejected') =>
+    getPage<Quote>('/moderation/character-quotes', { page, status }, signal),
   save: (body: Record<string, unknown>, id?: number) =>
     id
       ? http.patch<{ data: Quote }>(`/moderation/character-quotes/${id}`, body)

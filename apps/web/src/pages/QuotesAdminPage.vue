@@ -6,7 +6,9 @@ import { useAction, useAsync } from '@/composables/useAsync';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
 import { plural } from '@/lib/format';
+import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
 import EditorFooter from '@/components/ui/EditorFooter.vue';
 import PageHero from '@/components/ui/PageHero.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
@@ -22,12 +24,50 @@ const languages = [
   { value: 'ja', label: 'Japonês' },
 ];
 
-// Lista: o catálogo público já traz o personagem; a escrita usa as rotas de moderação.
+// Lista: "Publicadas" usa o catálogo público; "Pendentes" é a fila das sugestões da
+// comunidade, que vêm da rota de moderação.
+type Tab = 'published' | 'pending';
+const tab = ref<Tab>('published');
 const page = ref(1);
 const search = ref('');
-const quotes = useAsync((signal) => characterApi.allQuotes(page.value, search.value, signal), {
-  watch: [page, search],
-});
+const quotes = useAsync(
+  (signal) =>
+    tab.value === 'pending'
+      ? quoteAdminApi.list(page.value, signal, 'pending')
+      : characterApi.allQuotes(page.value, search.value, signal),
+  { watch: [tab, page, search] },
+);
+const pendingCount = useAsync(
+  async (signal) => (await quoteAdminApi.list(1, signal, 'pending')).meta.total,
+);
+const tabs = computed(() => [
+  { value: 'published' as const, label: 'Publicadas' },
+  {
+    value: 'pending' as const,
+    label: pendingCount.data.value ? `Sugestões (${pendingCount.data.value})` : 'Sugestões',
+  },
+]);
+function switchTab(value: Tab) {
+  tab.value = value;
+  page.value = 1;
+  hidden.clear();
+}
+
+// Aprovar ou rejeitar uma sugestão: some da fila na hora.
+const reviewing = reactive(new Set<number>());
+async function review(quote: Quote, status: 'approved' | 'rejected') {
+  reviewing.add(quote.id);
+  try {
+    await quoteAdminApi.save({ status }, quote.id);
+    hidden.add(quote.id);
+    if (pendingCount.data.value) pendingCount.data.value -= 1;
+    toast.success(status === 'approved' ? 'Citação publicada.' : 'Sugestão rejeitada.');
+  } catch (error) {
+    toast.error(errorMessage(error));
+  } finally {
+    reviewing.delete(quote.id);
+  }
+}
 const hidden = reactive(new Set<number>());
 const visible = computed(() =>
   (quotes.data.value?.data ?? []).filter((quote) => !hidden.has(quote.id)),
@@ -160,8 +200,10 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
 
       <!-- Lista -->
       <div class="flex flex-col gap-6">
+        <AppTabs :model-value="tab" :tabs="tabs" @update:model-value="switchTab" />
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
           <SearchField
+            v-if="tab === 'published'"
             :model-value="search"
             quiet
             placeholder="Buscar no texto das citações…"
@@ -181,7 +223,11 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
           :loading="quotes.loading.value && !quotes.data.value"
           :error="quotes.error.value"
           :empty="!visible.length"
-          empty-text="Nenhuma citação cadastrada."
+          :empty-text="
+            tab === 'pending'
+              ? 'Nenhuma sugestão esperando revisão.'
+              : 'Nenhuma citação cadastrada.'
+          "
           @retry="quotes.reload"
         >
           <ul class="flex flex-col">
@@ -208,6 +254,10 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
                     {{ quote.character.name }}
                   </RouterLink>
                   <span>{{ quote.language }}</span>
+                  <span v-if="quote.submitter">sugerida por {{ quote.submitter.name }}</span>
+                  <span v-if="tab === 'published' && quote.likes_count">
+                    ♥ {{ quote.likes_count }}
+                  </span>
                   <span
                     v-if="quote.is_spoiler"
                     class="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-700 dark:text-amber-300"
@@ -216,7 +266,31 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
                   </span>
                 </p>
               </div>
-              <div class="flex shrink-0 flex-col items-end gap-2 text-sm">
+              <div v-if="tab === 'pending'" class="flex shrink-0 flex-col items-end gap-2">
+                <BaseButton
+                  size="sm"
+                  :loading="reviewing.has(quote.id)"
+                  @click="review(quote, 'approved')"
+                >
+                  Aprovar
+                </BaseButton>
+                <BaseButton
+                  size="sm"
+                  variant="ghost"
+                  :disabled="reviewing.has(quote.id)"
+                  @click="review(quote, 'rejected')"
+                >
+                  Rejeitar
+                </BaseButton>
+                <button
+                  type="button"
+                  class="text-xs text-muted underline-offset-4 hover:text-ink hover:underline"
+                  @click="edit(quote)"
+                >
+                  Corrigir antes
+                </button>
+              </div>
+              <div v-else class="flex shrink-0 flex-col items-end gap-2 text-sm">
                 <button
                   type="button"
                   class="text-muted underline-offset-4 hover:text-ink hover:underline"

@@ -196,6 +196,11 @@ export interface Quote {
     image?: string | null;
   } & CharacterOrigin;
   created_at?: string;
+  /** Citações sugeridas pela comunidade passam pela moderação. */
+  status?: 'pending' | 'approved' | 'rejected';
+  submitter?: PersonSummary | null;
+  likes_count?: number;
+  viewer_liked?: boolean;
 }
 
 /** Perfil público (UserProfileResource). Campos de conteúdo somem quando o perfil é fechado. */
