@@ -149,6 +149,8 @@ class FranchiseListService
             return;
         }
 
-        $list->seasons()->update(['status_id' => $completedId]);
+        $list->seasons()
+            ->where(fn ($seasons) => $seasons->whereNull('status_id')->orWhere('status_id', '!=', $completedId)->orWhereNull('completed_at'))
+            ->update(['status_id' => $completedId, 'completed_at' => now()]);
     }
 }

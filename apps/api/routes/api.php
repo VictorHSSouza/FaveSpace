@@ -29,6 +29,7 @@ use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\RecapController;
 use App\Http\Controllers\Api\ReviewInteractionController;
 use App\Http\Controllers\Api\SeasonFriendsController;
 use App\Http\Controllers\Api\TierController;
@@ -94,6 +95,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/me/tier-shares', [TierShareController::class, 'index']);
         Route::get('/me/quote-suggestions', [CharacterQuoteController::class, 'mine']);
         Route::post('/me/achievements/check', [AchievementController::class, 'unseen']);
+        Route::get('/me/recap/{year}', [RecapController::class, 'show'])->whereNumber('year');
         Route::get('/users/{user}/achievements', [AchievementController::class, 'show'])->whereNumber('user');
         Route::post('/me/tier-shares/{category}', [TierShareController::class, 'store'])->where('category', 'franchise|character')->middleware('throttle:social');
         Route::delete('/me/tier-shares/{category}', [TierShareController::class, 'destroy'])->where('category', 'franchise|character');

@@ -17214,6 +17214,78 @@
         "description": "Public: the shared tier list PNG, cacheable for an hour.",
         "security": []
       }
+    },
+    "/api/v1/me/recap/{year}": {
+      "get": {
+        "operationId": "get_me_recap_year",
+        "tags": [
+          "Achievements"
+        ],
+        "summary": "Year in review",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "The signed-in user's year in review: completed and started franchises (from completed_at / started_at), episodes and estimated hours (24 min per episode), completions per month, top 3 genres, top 5 completed franchises by score, top character rated that year, reviews published, #1 pick in each challenge voted that year, and how many of the people followed completed fewer (only content visible to the viewer). 404 for years before 2000 or in the future.",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Year, from 2000 to the current year."
+          }
+        ]
+      }
     }
   },
   "components": {
