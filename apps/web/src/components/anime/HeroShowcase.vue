@@ -129,7 +129,10 @@ onBeforeUnmount(() => {
         aria-hidden="true"
       />
 
-      <div v-tilt class="relative aspect-2/3 rotate-4 transition-transform duration-300 ease-out">
+      <div
+        v-tilt
+        class="relative aspect-2/3 ease-out motion-safe:rotate-4 motion-safe:transition-transform motion-safe:duration-300"
+      >
         <Transition
           :enter-from-class="motion.enterFrom"
           :leave-to-class="motion.leaveTo"
@@ -148,15 +151,10 @@ onBeforeUnmount(() => {
               <CoverImage
                 :src="slide.image"
                 :alt="slide.title"
-                class="size-full animate-slow-zoom text-5xl"
+                class="size-full text-5xl motion-safe:animate-slow-zoom"
                 :class="hovered && '[animation-play-state:paused]'"
               />
             </div>
-            <ScoreBadge
-              v-if="slide.score != null"
-              :score="slide.score"
-              class="absolute -right-4 bottom-[5%] rounded-xl bg-gray-800 px-4 py-2 text-brand! sm:-right-8 xl:text-lg 2xl:text-xl"
-            />
           </RouterLink>
           <div
             v-else-if="loading"
@@ -175,6 +173,11 @@ onBeforeUnmount(() => {
           />
         </div>
       </div>
+      <ScoreBadge
+        v-if="slide?.score != null"
+        :score="slide.score"
+        class="absolute -right-4 bottom-[5%] rounded-xl bg-gray-800 px-4 py-2 text-brand! sm:-right-8 xl:text-lg 2xl:text-xl"
+      />
     </div>
 
     <p v-if="slide" class="min-w-0 pt-2 text-xs" aria-live="polite">

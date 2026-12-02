@@ -63,12 +63,12 @@ const counters = computed(() => [
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="@container flex flex-col divide-y divide-line page-x py-12 md:py-16">
     <!-- Hero -->
     <div
-      class="flex flex-col-reverse items-center justify-around gap-12 pb-16 md:flex-row md:gap-16"
+      class="flex flex-col-reverse items-center justify-around gap-12 pb-16 @min-[680px]:flex-row @min-[680px]:gap-16"
     >
-      <div class="flex max-w-[400px] flex-col gap-8 lg:max-w-[550px] 2xl:max-w-[700px]">
+      <div class="flex max-w-[400px] min-w-0 flex-col gap-8 lg:max-w-[550px] 2xl:max-w-[700px]">
         <div class="flex flex-col gap-3">
           <p class="text-sm font-bold text-accent">✦ seu espaço para favoritos</p>
           <h1 class="text-4xl font-bold md:text-5xl lg:text-6xl xl:text-7xl">
