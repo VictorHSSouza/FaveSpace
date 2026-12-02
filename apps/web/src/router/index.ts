@@ -130,6 +130,13 @@ export const router = createRouter({
       meta: { title: 'Notificações' },
     },
     {
+      path: '/retrospectiva/:year(\\d{4})?',
+      name: 'recap',
+      component: () => import('@/pages/RecapPage.vue'),
+      props: true,
+      meta: { title: 'Retrospectiva' },
+    },
+    {
       path: '/colecoes',
       name: 'collections',
       component: () => import('@/pages/CollectionsPage.vue'),

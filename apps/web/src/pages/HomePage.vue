@@ -5,6 +5,7 @@ import { useAsync } from '@/composables/useAsync';
 import { originTitle } from '@/lib/format';
 import { characterRoute, entryView } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
+import { bannerYear } from '@/lib/recap';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
@@ -15,6 +16,7 @@ import CharacterCard from '@/components/anime/CharacterCard.vue';
 import QuoteCard from '@/components/anime/QuoteCard.vue';
 import HeroShowcase, { type Slide } from '@/components/anime/HeroShowcase.vue';
 import SeasonFriendsCarousel from '@/components/anime/SeasonFriendsCarousel.vue';
+import RecapBanner from '@/components/recap/RecapBanner.vue';
 
 // Requisições independentes: cada bloco carrega e falha sozinho.
 const top = useAsync((signal) => libraryApi.list(1, { sort: 'score', order: 'desc' }, signal));
@@ -28,6 +30,7 @@ const stats = useAsync(async (signal) => {
 const characters = useAsync((signal) =>
   characterApi.library(1, { sort: 'score', order: 'desc' }, signal),
 );
+const showRecap = bannerYear() !== null;
 const quote = useAsync((signal) => characterApi.randomQuote(signal));
 
 const rated = computed(() =>
@@ -78,6 +81,9 @@ const counters = computed(() => [
 
       <HeroShowcase :featured="featured" :loading="top.loading.value" />
     </div>
+
+    <!-- Retrospectiva do ano (só em dezembro e janeiro) -->
+    <div v-if="showRecap" class="py-8"><RecapBanner /></div>
 
     <!-- O que a turma está vendo (some se ninguém que você segue estiver vendo nada) -->
     <SeasonFriendsCarousel class="py-8" />

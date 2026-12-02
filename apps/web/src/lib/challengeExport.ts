@@ -60,7 +60,7 @@ export function rowLayout(format: TopFormat, count: number, header: number, foot
   }));
 }
 
-async function loadImage(url: string | undefined, signal?: AbortSignal) {
+export async function loadImage(url: string | undefined, signal?: AbortSignal) {
   if (!url) return undefined;
   try {
     const response = await fetch(exportableImage(url), {
@@ -76,7 +76,7 @@ async function loadImage(url: string | undefined, signal?: AbortSignal) {
 }
 
 /** Desenha a imagem cobrindo o retângulo (como `object-fit: cover`), com cantos arredondados. */
-function drawCover(
+export function drawCover(
   ctx: CanvasRenderingContext2D,
   image: ImageBitmap | undefined,
   x: number,

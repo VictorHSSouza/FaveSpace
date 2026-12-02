@@ -26,4 +26,5 @@ export const footerLinks: NavItem[] = [
   { label: 'Explorar animes', to: '/explorar', icon: 'search' },
   { label: 'Minha biblioteca', to: '/biblioteca', icon: 'list' },
   { label: 'Minha tier list', to: '/tiers', icon: 'tiers' },
+  { label: 'Minha retrospectiva', to: '/retrospectiva', icon: 'sparkles' },
 ];

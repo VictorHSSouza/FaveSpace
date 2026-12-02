@@ -478,3 +478,39 @@ export interface CollectionComment {
   user: PersonSummary;
   created_at: string;
 }
+
+/** Retrospectiva do ano (só de quem está logado). */
+export interface Recap {
+  year: number;
+  completed_count: number;
+  started_count: number;
+  episodes: number;
+  /** Estimativa: 24 minutos por episódio. */
+  hours: number;
+  /** Concluídos por mês, de janeiro a dezembro. */
+  months: number[];
+  top_genres: { name: string; count: number }[];
+  top_animes: {
+    id: number;
+    franchise_id: number;
+    title: string;
+    title_english: string | null;
+    image: string | null;
+    score: number;
+  }[];
+  top_character: {
+    id: number;
+    name: string;
+    image: string | null;
+    origin_title: string | null;
+    origin_title_english: string | null;
+    score: number;
+  } | null;
+  reviews_count: number;
+  challenges: {
+    challenge: { slug: string; title: string };
+    characters: { id: number; name: string; image: string | null }[];
+  }[];
+  /** Comparação com quem você segue; `null` se você não segue ninguém. */
+  following: { count: number; percent_above: number; average: number } | null;
+}

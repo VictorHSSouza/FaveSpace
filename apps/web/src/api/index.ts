@@ -1,6 +1,7 @@
 /** Endpoints da API agrupados por domínio. As telas só falam com a API por aqui. */
 import { ApiError, csrf, getPage, getResource, http } from '@/lib/http';
 import type {
+  Recap,
   Achievement,
   Anime,
   Challenge,
@@ -367,6 +368,12 @@ export const achievementApi = {
         '/me/achievements/check',
       )
     ).data,
+};
+
+/** Retrospectiva do ano. */
+export const recapApi = {
+  get: (year: number, signal?: AbortSignal) =>
+    getResource<Recap>(`/me/recap/${year}`, undefined, signal),
 };
 
 type CollectionBody = Partial<
