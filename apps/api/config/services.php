@@ -18,6 +18,8 @@ return [
         'provider' => env('ANIME_PROVIDER', 'jikan'),
         'limit' => max(1, min(25, (int) env('ANIME_IMPORT_LIMIT', 10))),
         'bulk_import_enabled' => (bool) env('ANIME_BULK_IMPORT_ENABLED', false),
+        // CDNs de imagens do catálogo que o proxy pode buscar (sem CORS para gerar imagens no canvas).
+        'image_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('ANIME_IMAGE_HOSTS', 's4.anilist.co,img.anili.st,cdn.myanimelist.net'))))),
     ],
 
     'jikan' => [

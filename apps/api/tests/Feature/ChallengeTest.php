@@ -162,6 +162,33 @@ class ChallengeTest extends TestCase
         $this->assertDatabaseCount('challenge_entries', 0);
     }
 
+    public function test_profiles_list_visible_tops_and_the_feed_shows_them(): void
+    {
+        $challenge = $this->challenge(['title' => 'Melhor vilão']);
+        $secret = $this->challenge(['title' => 'Segredo']);
+        [$a, $b] = Character::factory()->count(2)->create()->all();
+        [$me, $friend, $stranger] = [$this->user(), $this->user(), $this->user()];
+        $me->following()->attach($friend->id);
+
+        $this->vote($friend, $challenge, [[$a->id], [$b->id]], ['caption' => 'Sem discussão'])->assertCreated();
+        $this->vote($friend, $secret, [[$b->id]], ['visibility' => 'private'])->assertCreated();
+        $this->vote($stranger, $challenge, [[$b->id]])->assertCreated();
+
+        $this->actingAs($me, 'sanctum')->getJson("/api/v1/users/{$friend->id}/challenge-entries")->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.challenge.title', 'Melhor vilão')
+            ->assertJsonPath('data.0.picks.0.characters.0.id', $a->id)
+            ->assertJsonPath('data.0.caption', 'Sem discussão');
+        $this->actingAs($friend, 'sanctum')->getJson("/api/v1/users/{$friend->id}/challenge-entries")->assertJsonCount(2, 'data');
+
+        $feed = $this->actingAs($me, 'sanctum')->getJson('/api/v1/feed')->assertOk();
+        $items = collect($feed->json('data'))->where('type', 'challenge_entry')->values();
+        $this->assertCount(1, $items);
+        $this->assertSame($friend->id, $items[0]['user']['id']);
+        $this->assertSame($challenge->slug, $items[0]['challenge']['slug']);
+        $this->assertSame([1, 2], array_column($items[0]['picks'], 'position'));
+    }
+
     public function test_seeder_creates_the_official_pack_once(): void
     {
         $this->seed(ChallengeSeeder::class);

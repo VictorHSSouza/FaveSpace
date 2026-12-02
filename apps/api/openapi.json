@@ -5013,7 +5013,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at."
+        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at. Also includes challenge_entry items (a followed user voted in a challenge): {challenge {slug, title, group_size}, picks [{position, characters}], caption}."
       }
     },
     "/api/v1/imports/{importRun}": {
@@ -7749,6 +7749,96 @@
           }
         },
         "description": "Taste compatibility with another user, from the effective scores of franchises both rated (only entries visible to the viewer). percent = 50 + (similarity - 50) * min(1, common/10), where similarity = 100 - mean |difference| * 10; null with fewer than 3 in common. Returns {percent, common_count, agreements: up to 3 {franchise, my_score, their_score, difference}, disagreement (difference >= 2) or null}. 404 for yourself, suspended or blocked users."
+      }
+    },
+    "/api/v1/users/{user}/challenge-entries": {
+      "get": {
+        "operationId": "get_api_v1_users_user_challenge_entries",
+        "tags": [
+          "Challenges"
+        ],
+        "summary": "ChallengeController@userEntries",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, restricted, blocked or private resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "A user's challenge Tops the viewer can see (published challenges, active author, no block, entry audience), newest first, 24 per page. Each item has challenge {id, slug, title, group_size, max_picks, is_open}, picks with characters and caption."
       }
     },
     "/api/v1/users/{user}/followers": {
@@ -13320,6 +13410,88 @@
           }
         },
         "description": "Authenticated active account required. Writes require verified email and existing rate limits. Collections use 25 items with stable ordering. Character content follows parent entry/profile audience, blocks, suspension, provider and adult restrictions. Administrative writes/read require character.quotes.manage. text is manually maintained; is_spoiler is presentation metadata. Initial Subaru quote (AniList 88573) has spoiler disabled. No provider calls or stub character are created by the seeder."
+      }
+    },
+    "/api/v1/media/image": {
+      "get": {
+        "operationId": "get_api_v1_media_image",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "ImageProxyController@show",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The image bytes.",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Relays a catalog image (HTTPS, configured CDN hosts only: services.anime.image_hosts) from the API origin so the web app can draw it on a canvas for exports. No redirects, image/* only (not SVG), up to 5 MB, cached privately for a day. 422 for other hosts, 502 when the origin fails.",
+        "parameters": [
+          {
+            "name": "url",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            }
+          }
+        ]
       }
     },
     "/api/v1/challenges": {

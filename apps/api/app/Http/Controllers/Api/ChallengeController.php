@@ -80,6 +80,16 @@ class ChallengeController extends Controller
         return response()->json(['data' => $this->challenges->ranking($challenge, $request->user(), ($data['scope'] ?? 'all') === 'following')]);
     }
 
+    /** Os Tops de uma pessoa (os que o leitor pode ver), do mais recente ao mais antigo. */
+    public function userEntries(Request $request, User $user): AnonymousResourceCollection
+    {
+        $entries = ChallengeEntry::visibleTo($request->user())->where('challenge_entries.user_id', $user->id)
+            ->with(['challenge', 'picks.characters' => fn ($characters) => $characters->withImage()->withOrigin()])
+            ->orderByDesc('challenge_entries.updated_at')->orderByDesc('challenge_entries.id')->paginate(24);
+
+        return ChallengeEntryResource::collection($entries);
+    }
+
     public function suggest(SuggestChallengeRequest $request): JsonResponse
     {
         $user = $request->user();

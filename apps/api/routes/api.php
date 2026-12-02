@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\FollowRequestController;
 use App\Http\Controllers\Api\FollowSuggestionController;
 use App\Http\Controllers\Api\FranchiseController;
 use App\Http\Controllers\Api\FranchiseListController;
+use App\Http\Controllers\Api\ImageProxyController;
 use App\Http\Controllers\Api\ImportRunController;
 use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
@@ -85,9 +86,11 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
         Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
         Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');
+        Route::get('/media/image', [ImageProxyController::class, 'show'])->middleware('throttle:read');
         Route::get('/challenges', [ChallengeController::class, 'index']);
         Route::get('/challenges/{challenge}', [ChallengeController::class, 'show']);
         Route::get('/challenges/{challenge}/ranking', [ChallengeController::class, 'ranking']);
+        Route::get('/users/{user}/challenge-entries', [ChallengeController::class, 'userEntries'])->whereNumber('user');
         Route::middleware(['verified', 'throttle:social'])->group(function () {
             Route::put('/challenges/{challenge}/entry', [ChallengeController::class, 'saveEntry']);
             Route::delete('/challenges/{challenge}/entry', [ChallengeController::class, 'destroyEntry']);
