@@ -2958,6 +2958,87 @@
         "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
       }
     },
+    "/api/v1/anime/users/{user}/stats": {
+      "get": {
+        "operationId": "get_api_v1_anime_users_user_stats",
+        "tags": [
+          "Anime"
+        ],
+        "summary": "LibraryStatsController@show",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, restricted, blocked or private resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "All-time statistics of a user's anime library, computed only from franchise entries visible to the viewer (audience, blocks, suspension, active provider and adult restriction apply, as in /anime/users/{user}/lists). Scores are effective (manual, else the rounded mean of the seasons). Returns {total, scored_count, average_score (2 decimals) or null, perfect_count (score 10), score_histogram: 10 buckets {score 1-10, count} by floor of the score, statuses: [{id or null, name or null, count}], genres: up to 12 {id, name, count, average_score} from the union of the franchise's catalog genres (hentai excluded), ordered by count then name, top_genre or null}. A private profile the viewer does not follow yields empty stats. 404 for suspended or blocked users."
+      }
+    },
     "/api/v1/anime/videos": {
       "get": {
         "operationId": "get_api_v1_anime_videos",
