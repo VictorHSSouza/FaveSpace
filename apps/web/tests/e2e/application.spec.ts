@@ -26,4 +26,12 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
   await page.reload();
   await page.getByTitle('Editar avaliação').click();
   await expect(score).toHaveValue('0.1');
+  await page.keyboard.press('Escape');
+
+  // As estatísticas refletem a nota salva: 0,1 cai na faixa da nota 1.
+  await page.goto('/perfil/estatisticas');
+  await expect(page.getByRole('heading', { name: 'Estatísticas' })).toBeVisible();
+  const average = page.locator('dl > div', { hasText: 'nota média' });
+  await expect(average.locator('dd')).toHaveText('0.1');
+  await expect(page.getByRole('img', { name: /Animes por nota: 1: 1,/ })).toBeVisible();
 });

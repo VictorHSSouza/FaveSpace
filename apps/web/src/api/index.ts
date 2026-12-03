@@ -17,6 +17,7 @@ import type {
   CollectionDetail,
   CollectionItem,
   Compatibility,
+  LibraryStats,
   FeedItem,
   FollowRequest,
   Franchise,
@@ -218,6 +219,9 @@ export const profileApi = {
     getPage<FollowRequest>('/me/follow-requests', { direction, page }, signal),
   decide: (requestId: number, decision: 'accepted' | 'declined') =>
     http.patch(`/follow-requests/${requestId}`, { decision }),
+  /** Estatísticas da biblioteca de anime (as minhas ou as que a pessoa deixa eu ver). */
+  stats: (id: number, signal?: AbortSignal) =>
+    getResource<LibraryStats>(`/anime/users/${id}/stats`, undefined, signal),
   /** Biblioteca pública de outro usuário (só o que ele deixou visível). */
   library: (id: number, signal?: AbortSignal) =>
     getPage<LibraryEntry>(`/anime/users/${id}/lists`, { sort: 'score', order: 'desc' }, signal),
