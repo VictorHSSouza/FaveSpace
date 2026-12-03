@@ -5,7 +5,7 @@ import { libraryApi } from '@/api';
 import type { LibraryQuery, LibrarySort } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { useStoredRef } from '@/lib/storage';
-import { entryView } from '@/lib/library';
+import { entryView, isWatchSort } from '@/lib/library';
 import { plural, statusLabel } from '@/lib/format';
 import PageHero from '@/components/ui/PageHero.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -49,6 +49,13 @@ const sorts: { value: LibrarySort; label: string }[] = [
   { value: 'tier', label: 'tier' },
   { value: 'title', label: 'título' },
   { value: 'created_at', label: 'adicionados recentemente' },
+  { value: 'started_at', label: 'data de início' },
+  { value: 'completed_at', label: 'data de conclusão' },
+];
+// Nas datas, a pessoa escolhe a direção: do primeiro assistido (#1) ao mais recente, ou o contrário.
+const directions: { value: 'asc' | 'desc'; label: string }[] = [
+  { value: 'asc', label: 'mais antigos primeiro' },
+  { value: 'desc', label: 'mais recentes primeiro' },
 ];
 
 // Filtros vivem na URL: dá para recarregar, voltar e compartilhar a busca.
@@ -64,6 +71,11 @@ const sort = computed<LibrarySort>(() =>
     ? (text('sort') as LibrarySort)
     : 'updated_at',
 );
+const watchSort = computed(() => isWatchSort(sort.value));
+const order = computed<'asc' | 'desc'>(() => {
+  if (watchSort.value) return text('order') === 'desc' ? 'desc' : 'asc';
+  return sort.value === 'title' || sort.value === 'tier' ? 'asc' : 'desc';
+});
 
 function setQuery(patch: Record<string, string | number | undefined>) {
   const merged: Record<string, unknown> = { ...route.query, page: undefined, ...patch };
@@ -77,7 +89,7 @@ const filters = computed<LibraryQuery>(() => ({
   q: search.value || undefined,
   status_id: status.value ? (status.value === 'none' ? 'none' : Number(status.value)) : undefined,
   sort: sort.value,
-  order: sort.value === 'title' || sort.value === 'tier' ? 'asc' : 'desc',
+  order: order.value,
 }));
 
 const statuses = useAsync((signal) => libraryApi.statuses(signal));
@@ -100,7 +112,7 @@ onBeforeUnmount(removal.onRemoved(() => void library.reload()));
 const entries = computed(() =>
   (library.data.value?.data ?? [])
     .filter((entry) => !removal.hidden.has(entry.id))
-    .map((entry) => entryView(entry, { userId: ownerId.value })),
+    .map((entry) => entryView(entry, { userId: ownerId.value, sort: sort.value })),
 );
 const meta = computed(() => {
   const value = library.data.value?.meta;
@@ -183,13 +195,21 @@ const download = useTierDownload();
             class="sm:max-w-sm"
             @update:model-value="setQuery({ q: $event })"
           />
-          <QuietSelect
-            :model-value="sort"
-            :options="sorts"
-            label="Ordenar por"
-            class="self-start sm:self-auto"
-            @update:model-value="setQuery({ sort: $event })"
-          />
+          <div class="flex flex-wrap items-center gap-1 self-start sm:self-auto">
+            <QuietSelect
+              :model-value="sort"
+              :options="sorts"
+              label="Ordenar por"
+              @update:model-value="setQuery({ sort: $event, order: undefined })"
+            />
+            <QuietSelect
+              v-if="watchSort"
+              :model-value="order"
+              :options="directions"
+              label="Ordem"
+              @update:model-value="setQuery({ order: $event })"
+            />
+          </div>
         </div>
         <FilterPills
           :model-value="status"
@@ -233,7 +253,7 @@ const download = useTierDownload();
             v-for="(entry, index) in entries"
             :key="entry.id"
             :entry="entry"
-            :position="offset + index + 1"
+            :position="entry.numbered ? offset + index + 1 : undefined"
           >
             <template v-if="isMe" #actions>
               <EntryActions

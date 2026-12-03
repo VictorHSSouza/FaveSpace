@@ -5,7 +5,8 @@ import CoverImage from '@/components/ui/CoverImage.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
 import EntryLink from './EntryLink.vue';
 
-defineProps<{ entry: EntryView; position: number }>();
+/** Sem `position`, a linha fica sem número (entradas sem a data da ordenação). */
+defineProps<{ entry: EntryView; position?: number }>();
 </script>
 
 <template>
@@ -13,7 +14,7 @@ defineProps<{ entry: EntryView; position: number }>();
     class="relative isolate flex items-center gap-4 rounded-md border-b border-line px-2 py-3 transition-colors duration-200 hover:bg-hover has-[[aria-expanded=true]]:z-40"
   >
     <EntryLink :to="entry.to" :title="entry.title" />
-    <span class="w-6 shrink-0 text-sm text-muted">{{ pad(position) }}</span>
+    <span class="w-6 shrink-0 text-sm text-muted">{{ position ? pad(position) : '–' }}</span>
     <CoverImage
       :src="entry.image"
       :alt="entry.title"

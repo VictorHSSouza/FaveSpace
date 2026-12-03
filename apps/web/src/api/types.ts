@@ -146,6 +146,9 @@ export interface LibraryEntry {
   seasons?: SeasonEntry[];
   favorites_count?: number;
   viewer_favorited?: boolean;
+  /** Quando começou e terminou de assistir (AAAA-MM-DD). */
+  started_at?: string | null;
+  completed_at?: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -338,7 +341,15 @@ export type FeedItem =
       updated_at: string;
     };
 
-export type LibrarySort = 'title' | 'status' | 'score' | 'created_at' | 'updated_at' | 'tier';
+export type LibrarySort =
+  | 'title'
+  | 'status'
+  | 'score'
+  | 'started_at'
+  | 'completed_at'
+  | 'created_at'
+  | 'updated_at'
+  | 'tier';
 
 export interface LibraryQuery {
   q?: string;
