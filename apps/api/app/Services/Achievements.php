@@ -1,0 +1,91 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Conquistas leves para incentivar quem está começando. Cada uma é uma meta sobre algo que
+ * já fica registrado (biblioteca, resenhas, desafios…), então são calculadas na hora e só a
+ * data em que foram alcançadas é guardada. Uma vez ganha, a conquista não se perde.
+ */
+class Achievements
+{
+    /**
+     * @var array<string, array{name: string, description: string, icon: string, metric: string, target: int}>
+     */
+    public const CATALOG = [
+        'first_anime' => ['name' => 'Primeiro passo', 'description' => 'Adicionou o primeiro anime à biblioteca.', 'icon' => 'list', 'metric' => 'library', 'target' => 1],
+        'library_10' => ['name' => 'Maratonista', 'description' => '10 animes na biblioteca.', 'icon' => 'list', 'metric' => 'library', 'target' => 10],
+        'library_50' => ['name' => 'Otaku de carteirinha', 'description' => '50 animes na biblioteca.', 'icon' => 'star', 'metric' => 'library', 'target' => 50],
+        'library_100' => ['name' => 'Lenda da biblioteca', 'description' => '100 animes na biblioteca.', 'icon' => 'trophy', 'metric' => 'library', 'target' => 100],
+        'first_review' => ['name' => 'Crítico estreante', 'description' => 'Escreveu a primeira resenha.', 'icon' => 'pencil', 'metric' => 'reviews', 'target' => 1],
+        'reviews_10' => ['name' => 'Voz da comunidade', 'description' => '10 resenhas escritas.', 'icon' => 'diary', 'metric' => 'reviews', 'target' => 10],
+        'characters_10' => ['name' => 'Fã de carteirinha', 'description' => '10 personagens avaliados.', 'icon' => 'user', 'metric' => 'characters', 'target' => 10],
+        'tier_complete' => ['name' => 'Tier list completa', 'description' => 'Pelo menos 10 animes, todos com tier.', 'icon' => 'tiers', 'metric' => 'tier_complete', 'target' => 1],
+        'first_challenge' => ['name' => 'Primeiro desafio', 'description' => 'Montou o primeiro Top num desafio.', 'icon' => 'trophy', 'metric' => 'challenges', 'target' => 1],
+        'challenges_5' => ['name' => 'Juiz de plantão', 'description' => 'Votou em 5 desafios.', 'icon' => 'trophy', 'metric' => 'challenges', 'target' => 5],
+        'quote_approved' => ['name' => 'Memória afiada', 'description' => 'Teve uma citação sugerida aprovada.', 'icon' => 'quote', 'metric' => 'quotes', 'target' => 1],
+        'followers_10' => ['name' => 'Influente', 'description' => '10 pessoas seguem você.', 'icon' => 'heart', 'metric' => 'followers', 'target' => 10],
+    ];
+
+    /**
+     * Calcula o progresso, grava as conquistas recém-alcançadas e devolve tudo, na ordem do
+     * catálogo: {key, name, description, icon, target, progress, earned_at, seen_at}.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function sync(User $user): array
+    {
+        $metrics = $this->metrics($user);
+        $earned = DB::table('user_achievements')->where('user_id', $user->id)->get()->keyBy('key');
+        $new = [];
+        foreach (self::CATALOG as $key => $achievement) {
+            if (! $earned->has($key) && $metrics[$achievement['metric']] >= $achievement['target']) {
+                $new[] = ['user_id' => $user->id, 'key' => $key, 'earned_at' => now()];
+            }
+        }
+        if ($new !== []) {
+            DB::table('user_achievements')->insertOrIgnore($new);
+            $earned = DB::table('user_achievements')->where('user_id', $user->id)->get()->keyBy('key');
+        }
+
+        return collect(self::CATALOG)->map(fn (array $achievement, string $key) => [
+            'key' => $key,
+            'name' => $achievement['name'],
+            'description' => $achievement['description'],
+            'icon' => $achievement['icon'],
+            'target' => $achievement['target'],
+            'progress' => min($achievement['target'], $metrics[$achievement['metric']]),
+            'earned_at' => $earned->get($key)?->earned_at,
+            'seen_at' => $earned->get($key)?->seen_at,
+        ])->values()->all();
+    }
+
+    /**
+     * @return array<string, int>
+     */
+    private function metrics(User $user): array
+    {
+        $lists = DB::table('franchise_lists')->where('user_id', $user->id);
+        $libraryCount = (clone $lists)->count();
+        $listIds = (clone $lists)->select('id');
+        $characterIds = DB::table('character_lists')->where('user_id', $user->id)->select('id');
+        $seasonIds = DB::table('anime_lists')->whereIn('franchise_list_id', $listIds)->select('id');
+        $reviews = DB::table('franchise_list_reviews')->whereIn('franchise_list_id', $listIds)->distinct()->count('review_publication_id')
+            + DB::table('anime_list_reviews')->whereIn('anime_list_id', $seasonIds)->distinct()->count('review_publication_id')
+            + DB::table('character_list_reviews')->whereIn('character_list_id', $characterIds)->distinct()->count('review_publication_id');
+
+        return [
+            'library' => $libraryCount,
+            // Cada resenha conta uma vez, mesmo com várias versões.
+            'reviews' => $reviews,
+            'characters' => DB::table('character_lists')->where('user_id', $user->id)->whereNotNull('score')->count(),
+            'tier_complete' => (int) ($libraryCount >= 10 && ! (clone $lists)->whereNull('tier_id')->exists()),
+            'challenges' => DB::table('challenge_entries')->where('user_id', $user->id)->count(),
+            'quotes' => DB::table('character_quotes')->where('submitted_by', $user->id)->where('status', 'approved')->count(),
+            'followers' => DB::table('follows')->where('following_id', $user->id)->count(),
+        ];
+    }
+}

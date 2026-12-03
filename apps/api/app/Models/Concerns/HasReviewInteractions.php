@@ -50,7 +50,10 @@ trait HasReviewInteractions
     {
         $mine = fn ($interactions) => $interactions->where('user_id', $viewer->id)->where('kind', ReviewInteractionKind::Favorite);
 
-        return $query->withExists(['interactions as viewer_favorited' => $mine])->withMax(['interactions as favorite_id' => $mine], 'id');
+        $liked = fn ($interactions) => $interactions->where('user_id', $viewer->id)->where('kind', ReviewInteractionKind::Like);
+
+        return $query->withExists(['interactions as viewer_favorited' => $mine, 'interactions as viewer_liked' => $liked])
+            ->withMax(['interactions as favorite_id' => $mine], 'id');
     }
 
     public static function bootHasReviewInteractions(): void

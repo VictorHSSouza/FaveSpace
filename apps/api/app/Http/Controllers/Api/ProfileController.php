@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\SearchUserRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserProfileResource;
 use App\Models\User;
 use App\Services\ProfilePrivacyService;
+use App\Services\QueryFilters;
 use Illuminate\Http\Request;
 
 class ProfileController extends Controller
@@ -16,6 +18,21 @@ class ProfileController extends Controller
         $user = User::withAudienceState($request->user())->withCount(['followers', 'following'])->findOrFail($user->id);
 
         return new UserProfileResource($user);
+    }
+
+    /**
+     * Finds other accounts by name or @username. Private profiles are listed too (only
+     * their public card), so people can find them and send a follow request.
+     */
+    public function search(SearchUserRequest $request)
+    {
+        $viewer = $request->user();
+        $users = User::query()->active()->whereKeyNot($viewer->id)->whereNotIn('users.id', $viewer->blockedUserIds())
+            ->tap(fn ($query) => QueryFilters::text($query, ['users.name', 'users.username'], ltrim($request->validated('q'), '@')))
+            ->withAudienceState($viewer)->withCount(['followers', 'following'])
+            ->orderBy('users.name')->orderBy('users.id')->paginate(20)->withQueryString();
+
+        return UserProfileResource::collection($users);
     }
 
     public function me(Request $request)

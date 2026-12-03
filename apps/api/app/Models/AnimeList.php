@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasReviewPublication;
+use App\Models\Concerns\TracksWatchDates;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +13,7 @@ class AnimeList extends Model
 {
     use HasFactory;
     use HasReviewPublication;
+    use TracksWatchDates;
 
     protected $fillable = [
         'franchise_list_id',
@@ -26,6 +28,7 @@ class AnimeList extends Model
         return [
             'score' => 'float',
             'progress' => 'integer',
+            'completed_at' => 'datetime',
         ];
     }
 

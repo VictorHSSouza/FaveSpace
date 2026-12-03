@@ -17,11 +17,12 @@ class FranchiseListService
     {
         return DB::transaction(function () use ($data, $userId) {
             $owner = ContentVisibility::lockOwner($userId);
-            ContentVisibility::validate($owner, ReviewVersionService::visibility($data, default: 'private'));
+            $visibility = ReviewVersionService::visibility($data, default: $owner->defaultContentVisibility());
+            ContentVisibility::validate($owner, $visibility);
             $list = FranchiseList::create([
                 ...collect($data)->only(['franchise_id', 'status_id', 'progress', 'score', 'favorite'])->all(),
                 'user_id' => $userId,
-                'visibility' => ReviewVersionService::visibility($data, default: 'private'),
+                'visibility' => $visibility,
             ]);
             $list->load('status');
             $list->recordScoreHistory($data['score'] ?? null);
@@ -94,7 +95,7 @@ class FranchiseListService
             $list->touch();
 
             return $season->fresh()->load([
-                'tier', 'anime', 'status', 'reviewPublication',
+                'tier', 'anime.genres', 'status', 'reviewPublication',
                 'reviews' => fn ($reviews) => $reviews->current()->visibleTo($list->user)->withInteractionCounts($list->user)->withSavedState($list->user),
                 'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             ]);
@@ -106,10 +107,10 @@ class FranchiseListService
         $viewer = $list->user;
 
         return $list->fresh()->load([
-            'tier', 'seasons.tier', 'franchise.representative.images', 'status', 'reviewPublication', 'seasons.reviewPublication',
+            'tier', 'seasons.tier', 'franchise.representative.images', 'franchise.representative.genres', 'status', 'reviewPublication', 'seasons.reviewPublication',
             'reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'scores' => fn ($scores) => $scores->latest('id')->limit(10),
-            'seasons.anime', 'seasons.status',
+            'seasons.anime.genres', 'seasons.status',
             'seasons.reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'seasons.scores' => fn ($scores) => $scores->latest('id')->limit(10),
         ]);
@@ -148,6 +149,8 @@ class FranchiseListService
             return;
         }
 
-        $list->seasons()->update(['status_id' => $completedId]);
+        $list->seasons()
+            ->where(fn ($seasons) => $seasons->whereNull('status_id')->orWhere('status_id', '!=', $completedId)->orWhereNull('completed_at'))
+            ->update(['status_id' => $completedId, 'completed_at' => now()]);
     }
 }

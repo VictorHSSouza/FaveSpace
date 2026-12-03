@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Challenge;
+use App\Models\ChallengeEntry;
+use App\Models\Character;
+use App\Models\CharacterQuote;
+use App\Models\FranchiseList;
+use App\Models\User;
+use App\Services\Achievements;
+use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+class AchievementTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(RolesAndPermissionsSeeder::class);
+    }
+
+    public function test_progress_and_earned_achievements_come_from_what_already_exists(): void
+    {
+        $user = $this->user();
+        $lists = FranchiseList::factory()->count(3)->create(['user_id' => $user->id]);
+        $lists[0]->reviews()->create(['review' => 'Ótimo', 'visibility' => 'private']);
+        $lists[0]->reviews()->create(['review' => 'Ótimo, versão 2', 'visibility' => 'private']);
+        $challenge = Challenge::create(['slug' => 'melhor-vilao', 'title' => 'Melhor vilão', 'group_size' => 1, 'max_picks' => 5, 'status' => 'active']);
+        ChallengeEntry::create(['challenge_id' => $challenge->id, 'user_id' => $user->id, 'visibility' => 'public']);
+        CharacterQuote::create(['character_id' => Character::factory()->create()->id, 'text' => 'Frase', 'language' => 'pt-BR', 'is_spoiler' => false, 'status' => 'approved', 'submitted_by' => $user->id]);
+
+        $response = $this->actingAs($user, 'sanctum')->getJson("/api/v1/users/{$user->id}/achievements")->assertOk()
+            ->assertJsonPath('meta.total', count(Achievements::CATALOG))
+            ->assertJsonPath('meta.earned', 4);
+        $items = collect($response->json('data'))->keyBy('key');
+        $this->assertNotNull($items['first_anime']['earned_at']);
+        $this->assertNotNull($items['first_review']['earned_at']);
+        $this->assertNotNull($items['first_challenge']['earned_at']);
+        $this->assertNotNull($items['quote_approved']['earned_at']);
+        $this->assertNull($items['library_10']['earned_at']);
+        $this->assertSame(3, $items['library_10']['progress']);
+        $this->assertSame(1, $items['reviews_10']['progress'], 'Versões da mesma resenha contam uma vez.');
+    }
+
+    public function test_tier_list_complete_needs_ten_animes_all_with_a_tier(): void
+    {
+        $user = $this->user();
+        $lists = FranchiseList::factory()->count(10)->create(['user_id' => $user->id]);
+        $this->actingAs($user, 'sanctum');
+        $complete = fn () => collect($this->getJson("/api/v1/users/{$user->id}/achievements")->json('data'))->firstWhere('key', 'tier_complete')['earned_at'];
+
+        $this->assertNull($complete());
+        $tier = $this->getJson('/api/v1/me/tier-settings/franchise')->assertOk()->json('data.tiers.0.id');
+        FranchiseList::whereKey($lists->pluck('id'))->update(['tier_id' => $tier]);
+        $this->assertNotNull($complete());
+
+        FranchiseList::whereKey($lists[0]->id)->update(['tier_id' => null]);
+        $this->assertNotNull($complete(), 'Conquista ganha não se perde.');
+    }
+
+    public function test_new_achievements_are_reported_once(): void
+    {
+        $user = $this->user();
+        FranchiseList::factory()->create(['user_id' => $user->id]);
+        $this->actingAs($user, 'sanctum');
+
+        $this->postJson('/api/v1/me/achievements/check')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.key', 'first_anime');
+        $this->postJson('/api/v1/me/achievements/check')->assertOk()->assertJsonCount(0, 'data');
+    }
+
+    public function test_private_profiles_show_only_earned_achievements_to_strangers(): void
+    {
+        $owner = $this->user(['visibility' => 'private']);
+        FranchiseList::factory()->create(['user_id' => $owner->id]);
+        $stranger = $this->user();
+
+        $response = $this->actingAs($stranger, 'sanctum')->getJson("/api/v1/users/{$owner->id}/achievements")->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.key', 'first_anime');
+        $this->assertArrayNotHasKey('progress', $response->json('data.0'));
+
+        DB::table('user_blocks')->insert(['blocker_id' => $owner->id, 'blocked_id' => $stranger->id]);
+        $this->getJson("/api/v1/users/{$owner->id}/achievements")->assertNotFound();
+    }
+
+    private function user(array $attributes = []): User
+    {
+        $user = User::factory()->create($attributes);
+        $user->assignRole('user');
+
+        return $user;
+    }
+}

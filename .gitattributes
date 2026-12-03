@@ -1,0 +1,17 @@
+# Finais de linha LF em qualquer sistema: evita diffs falsos e avisos do Prettier no Windows
+# (core.autocrlf=true convertia os arquivos para CRLF na cópia de trabalho).
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.sqlite binary

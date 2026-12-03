@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\CharacterListReview;
 use App\Models\CharacterQuote;
+use App\Models\Franchise;
 use App\Models\User;
 use Database\Seeders\CharacterQuoteSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -122,6 +123,7 @@ class CharacterReviewTest extends TestCase
     public function test_quote_catalog_filters_before_pagination_and_keeps_filters_in_links(): void
     {
         $character = Character::factory()->create();
+        $image = $character->characterImages()->create(['image_url' => 'https://example.test/character.jpg']);
         $this->freezeTime();
         $first = $character->quotes()->create(['text' => 'Take courage', 'language' => 'en']);
         for ($index = 0; $index < 25; $index++) {
@@ -143,6 +145,7 @@ class CharacterReviewTest extends TestCase
         $this->getJson($url.'&page=2')->assertOk()->assertJsonCount(1, 'data')
             ->assertJsonPath('data.0.id', $first->id)
             ->assertJsonPath('data.0.character.name', $character->name)
+            ->assertJsonPath('data.0.character.image', $image->image_url)
             ->assertJsonPath('prev_page_url', fn (string $link): bool => str_contains($link, 'is_spoiler=false'));
     }
 
@@ -164,9 +167,34 @@ class CharacterReviewTest extends TestCase
         $this->actingAs($this->user(), 'sanctum');
         $this->getJson($url.'?language=en')->assertOk()->assertJsonPath('total', 1)
             ->assertJsonPath('data.0.id', $available->id);
-        $this->getJson($url.'/random?language=en')->assertOk()->assertJsonPath('data.id', $available->id);
+        $this->getJson($url.'/random?language=en')->assertOk()->assertJsonPath('data.id', $available->id)
+            ->assertJsonPath('data.character.image', null);
         $this->getJson($url.'/random?character_id='.$otherProvider->id)->assertNotFound();
         $this->getJson($url.'/random?is_spoiler=maybe')->assertUnprocessable()->assertJsonValidationErrors('is_spoiler');
+    }
+
+    public function test_quotes_and_characters_report_the_franchise_the_character_comes_from(): void
+    {
+        $older = Franchise::factory()->create(['title' => 'Older Show']);
+        $main = Franchise::factory()->create(['title' => 'Main Show']);
+        $lead = Character::factory()->create();
+        $lead->animes()->attach(Anime::factory()->create(['franchise_id' => $older->id, 'start_date' => '2001-01-01']), ['role' => 'SUPPORTING']);
+        $lead->animes()->attach(Anime::factory()->create(['franchise_id' => $main->id, 'start_date' => '2010-01-01']), ['role' => 'MAIN']);
+        $guest = Character::factory()->create();
+        $guest->animes()->attach(Anime::factory()->create(['franchise_id' => $main->id, 'start_date' => '2010-01-01']), ['role' => 'SUPPORTING']);
+        $guest->animes()->attach(Anime::factory()->create(['franchise_id' => $older->id, 'start_date' => '2001-01-01']), ['role' => 'SUPPORTING']);
+        $main->forceFill(['title_english' => 'Main Show EN'])->saveQuietly();
+        $lead->quotes()->create(['text' => 'Lead line', 'language' => 'en']);
+        $unknown = Character::factory()->create();
+        $unknown->quotes()->create(['text' => 'No origin', 'language' => 'pt-BR']);
+
+        $this->actingAs($this->user(), 'sanctum');
+        $this->getJson('/api/v1/character/quotes/random?language=en')->assertOk()
+            ->assertJsonPath('data.character.origin_franchise_id', $main->id)
+            ->assertJsonPath('data.character.origin_title', 'Main Show')
+            ->assertJsonPath('data.character.origin_title_english', 'Main Show EN');
+        $this->getJson('/api/v1/character/quotes?language=pt-BR')->assertOk()->assertJsonPath('data.0.character.origin_title', null);
+        $this->getJson("/api/v1/character/{$guest->id}")->assertOk()->assertJsonPath('data.origin_title', 'Older Show');
     }
 
     public function test_historical_versions_and_saved_texts_respect_visibility_changes_and_moderation(): void

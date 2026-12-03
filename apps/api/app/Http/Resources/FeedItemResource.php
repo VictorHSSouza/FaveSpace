@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Models\ChallengeEntry;
 use App\Models\CharacterList;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -14,6 +15,25 @@ class FeedItemResource extends JsonResource
     public function toArray(Request $request): array
     {
         $latestReview = $this->relationLoaded('currentReview') ? $this->currentReview : null;
+        $social = $latestReview ? [
+            'review_comments_count' => (int) $latestReview->comments_count,
+            'review_likes_count' => (int) $latestReview->likes_count,
+            'review_viewer_liked' => (bool) $latestReview->viewer_liked,
+            'review_viewer_saved' => (bool) $latestReview->viewer_favorited,
+        ] : [];
+
+        if ($this->resource instanceof ChallengeEntry) {
+            return [
+                'id' => $this->id, 'type' => 'challenge_entry',
+                'user' => ['id' => $this->user->id, 'name' => $this->user->name, 'username' => $this->user->username],
+                'challenge' => ['slug' => $this->challenge->slug, 'title' => $this->challenge->title, 'group_size' => $this->challenge->group_size],
+                'picks' => $this->picks->map(fn ($pick) => [
+                    'position' => $pick->position,
+                    'characters' => CharacterResource::collection($pick->characters)->resolve(),
+                ])->values(),
+                'caption' => $this->caption, 'updated_at' => $this->updated_at,
+            ];
+        }
 
         if ($this->resource instanceof CharacterList) {
             return [
@@ -21,7 +41,7 @@ class FeedItemResource extends JsonResource
                 'user' => ['id' => $this->user->id, 'name' => $this->user->name, 'username' => $this->user->username],
                 'character' => new CharacterResource($this->character), 'score' => $this->score,
                 'review' => $latestReview?->review, 'review_id' => $latestReview?->id, 'review_publication_id' => $latestReview?->review_publication_id,
-                'version_number' => $latestReview?->version_number, 'updated_at' => $this->review_updated_at,
+                'version_number' => $latestReview?->version_number, 'updated_at' => $this->review_updated_at, ...$social,
             ];
         }
 
@@ -54,6 +74,7 @@ class FeedItemResource extends JsonResource
             'review_id' => $latestReview?->id,
             'review_publication_id' => $latestReview?->review_publication_id,
             'version_number' => $latestReview?->version_number,
+            ...$social,
             'updated_at' => $this->updated_at,
         ];
     }
