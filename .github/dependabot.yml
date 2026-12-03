@@ -1,9 +1,11 @@
 # Atualizações semanais de dependências. Patches e minors vêm agrupados num único PR por
-# ecossistema; correções de segurança chegam assim que o alerta é publicado.
+# ecossistema; correções de segurança chegam assim que o alerta é publicado. Cada ecossistema
+# abre PRs no branch de desenvolvimento da sua área (backend ou frontend), nunca direto na main.
 version: 2
 updates:
   - package-ecosystem: composer
     directory: /apps/api
+    target-branch: backend
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -13,14 +15,23 @@ updates:
 
   - package-ecosystem: npm
     directory: /apps/web
+    target-branch: frontend
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
     groups:
       web-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # Os tipos acompanham o Node usado no CI (24); sobem junto com ele, à mão.
+      - dependency-name: '@types/node'
+        update-types: [version-update:semver-major]
+      # typescript-eslint 8 exige typescript <6.1; reavaliar quando ele aceitar a nova major.
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
 
   - package-ecosystem: github-actions
     directory: /
+    target-branch: frontend
     schedule:
       interval: monthly
