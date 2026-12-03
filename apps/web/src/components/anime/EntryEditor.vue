@@ -18,7 +18,14 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; saved: [entry: LibraryEntry]; remove: [] }>();
 
 const currentReview = computed(() => props.entry.reviews?.find((review) => review.is_current));
-const form = reactive({ status_id: '', score: '', review: '', started_at: '', completed_at: '' });
+const form = reactive({
+  status_id: '',
+  score: '',
+  review: '',
+  spoiler: false,
+  started_at: '',
+  completed_at: '',
+});
 // A data de conclusão só existe com o status Completo; sem ela, a API grava o dia de hoje.
 const completedId = computed(() => props.statuses.find((s) => s.status === 'Completed')?.id);
 const isCompleted = computed(
@@ -43,6 +50,7 @@ watch(
     form.status_id = props.entry.status_id ? String(props.entry.status_id) : '';
     form.score = props.entry.score != null ? String(props.entry.score) : '';
     form.review = currentReview.value?.review ?? '';
+    form.spoiler = !!currentReview.value?.contains_spoilers;
     form.started_at = props.entry.started_at ?? '';
     form.completed_at = props.entry.completed_at ?? '';
   },
@@ -58,6 +66,10 @@ const save = useAction(async () => {
   if (form.review.trim() !== (currentReview.value?.review ?? '')) {
     body.review = form.review.trim() || null;
     body.expected_review_id = currentReview.value?.id ?? null;
+  }
+  // O aviso vale para a versão atual: mudar só ele não cria versão nova da resenha.
+  if (form.spoiler !== !!currentReview.value?.contains_spoilers) {
+    body.review_contains_spoilers = form.spoiler;
   }
   // Datas só seguem quando mudaram, para não reescrever o que a API preencheu sozinha.
   if (form.started_at !== (props.entry.started_at ?? '')) body.started_at = form.started_at || null;
@@ -138,6 +150,15 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
         hint="Obrigatório para marcar como Completo."
         :error="errorOf('review')"
       />
+      <label class="-mt-4 flex items-center gap-2 text-sm text-muted">
+        <input
+          id="entry-spoiler"
+          v-model="form.spoiler"
+          type="checkbox"
+          class="size-4 accent-lime-600"
+        />
+        Contém spoiler — quem lê vê um aviso antes do texto
+      </label>
 
       <EditorFooter
         :saving="save.pending.value"

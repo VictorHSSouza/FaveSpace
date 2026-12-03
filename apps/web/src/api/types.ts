@@ -14,6 +14,8 @@ export interface User {
   avatar?: string | null;
   email: string;
   email_verified_at: string | null;
+  /** Mostrar resenhas marcadas como spoiler sem o aviso. */
+  show_spoilers?: boolean;
 }
 
 export interface Named {
@@ -87,6 +89,8 @@ export interface Review {
   visibility: Visibility;
   version_number: number;
   is_current: boolean;
+  /** O autor marcou o texto como spoiler: quem lê vê um aviso antes. */
+  contains_spoilers?: boolean;
   likes_count?: number;
   comments_count?: number;
   viewer_liked?: boolean;
@@ -270,6 +274,7 @@ export interface PrivacySettings {
   visibility: 'public' | 'private';
   default_visibility: Visibility;
   allowed_visibilities: Visibility[];
+  show_spoilers: boolean;
 }
 
 /** Alguém nos meus amigos próximos (`/me/close-friends`). */
@@ -315,6 +320,7 @@ interface FeedBase {
   score: number | null;
   review: string | null;
   review_id: number | null;
+  review_contains_spoilers?: boolean;
   version_number: number | null;
   review_likes_count?: number;
   review_comments_count?: number;

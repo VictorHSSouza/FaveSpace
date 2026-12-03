@@ -293,6 +293,7 @@ export const privacyApi = {
     visibility?: 'public' | 'private';
     default_visibility?: Visibility;
     apply_to_existing?: boolean;
+    show_spoilers?: boolean;
   }) => (await http.patch<{ data: PrivacySettings }>('/me/privacy', body)).data,
   closeFriends: (page = 1, signal?: AbortSignal) =>
     getPage<CloseFriend>('/me/close-friends', { page }, signal),

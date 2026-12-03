@@ -78,7 +78,13 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
               :status="item.status.status"
             />
           </div>
-          <ReviewBlock v-if="item.review" :text="item.review" class="[&_p]:line-clamp-6" />
+          <ReviewBlock
+            v-if="item.review"
+            :text="item.review"
+            :spoiler="item.review_contains_spoilers"
+            :owner-id="item.user.id"
+            class="[&_p]:line-clamp-6"
+          />
           <ReviewActions
             v-if="item.review && item.review_id"
             :kind="item.type === 'character_review_update' ? 'character' : 'franchise'"

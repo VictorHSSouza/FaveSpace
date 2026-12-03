@@ -79,6 +79,27 @@ async function save() {
   }
 }
 
+// Leitura: salva na hora, fora do formulário de audiência. A sessão guarda a preferência
+// para os avisos de spoiler do site inteiro.
+const savingSpoilers = ref(false);
+async function toggleSpoilers(event: Event) {
+  const input = event.target as HTMLInputElement;
+  savingSpoilers.value = true;
+  try {
+    const saved = await privacyApi.update({ show_spoilers: input.checked });
+    if (settings.data.value) settings.data.value.show_spoilers = saved.show_spoilers;
+    if (user.value) user.value = { ...user.value, show_spoilers: saved.show_spoilers };
+    toast.success(
+      saved.show_spoilers ? 'Spoilers aparecem sem aviso.' : 'Spoilers voltam a ter aviso.',
+    );
+  } catch (error) {
+    input.checked = !input.checked;
+    toast.error(errorMessage(error));
+  } finally {
+    savingSpoilers.value = false;
+  }
+}
+
 // Amigos próximos: escolhidos entre quem já segue você.
 const friends = useAsync((signal) => privacyApi.closeFriends(1, signal));
 const members = ref<CloseFriend[]>([]);
@@ -214,6 +235,26 @@ const choice =
         </div>
       </form>
     </AsyncState>
+
+    <section v-if="settings.data.value" class="flex max-w-3xl flex-col gap-3 py-8">
+      <h2 class="text-xl font-bold">Leitura</h2>
+      <label class="flex items-start gap-3 text-sm">
+        <input
+          type="checkbox"
+          class="mt-0.5 accent-lime-600"
+          :checked="settings.data.value.show_spoilers"
+          :disabled="savingSpoilers"
+          @change="toggleSpoilers"
+        />
+        <span>
+          Mostrar spoilers sem aviso
+          <span class="block text-muted">
+            Resenhas, comentários e citações marcados como spoiler aparecem direto, sem o botão
+            “mostrar”.
+          </span>
+        </span>
+      </label>
+    </section>
 
     <section class="flex max-w-3xl flex-col gap-4 py-10">
       <header class="flex flex-wrap items-end justify-between gap-4">

@@ -3,6 +3,7 @@ import type { EntryView } from '@/lib/library';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
 import TierBadge from '@/components/ui/TierBadge.vue';
+import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
 import EntryLink from './EntryLink.vue';
 
 defineProps<{ entry: EntryView; position?: number }>();
@@ -22,9 +23,11 @@ defineProps<{ entry: EntryView; position?: number }>();
           <ScoreBadge :score="entry.score" />
           <TierBadge :tier="entry.tier" prefix class="text-xs" />
         </p>
-        <p class="line-clamp-3 text-sm break-words text-slate-600 italic dark:text-gray-300">
-          {{ entry.review || 'Nenhuma resenha publicada.' }}
-        </p>
+        <SpoilerGuard :spoiler="entry.reviewSpoiler" :owner-id="entry.ownerId">
+          <p class="line-clamp-3 text-sm break-words text-slate-600 italic dark:text-gray-300">
+            {{ entry.review || 'Nenhuma resenha publicada.' }}
+          </p>
+        </SpoilerGuard>
       </div>
     </div>
     <div

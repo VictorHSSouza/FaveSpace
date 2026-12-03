@@ -47,6 +47,9 @@ export function entryView(
     status: entry.status?.status ?? null,
     favorite: entry.favorite || !!entry.viewer_favorited,
     review: review?.review ?? '',
+    /** Resenha marcada como spoiler e quem a escreveu (que a vê sem o aviso). */
+    reviewSpoiler: !!review?.contains_spoilers,
+    ownerId: entry.user_id,
     addedAt: formatDate(entry.created_at),
     /** Linha de metadados: status pessoal e temporadas acompanhadas. */
     meta: [

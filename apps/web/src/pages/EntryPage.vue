@@ -21,6 +21,7 @@ import RecordStrip from '@/components/ui/RecordStrip.vue';
 import EntryEditor from '@/components/anime/EntryEditor.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
+import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
 import ReviewActions from '@/components/social/ReviewActions.vue';
 import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog.vue';
 
@@ -315,6 +316,8 @@ function remove() {
             <ReviewBlock
               v-if="review"
               :text="review.review"
+              :spoiler="review.contains_spoilers"
+              :owner-id="isMe ? user?.id : ownerId"
               :meta="`Escrita em ${formatDate(review.created_at, 'long')}${
                 entry.data.value.score != null
                   ? ` · nota ${formatScore(entry.data.value.score)}`
@@ -373,9 +376,16 @@ function remove() {
                     Versão {{ item.version_number }} ·
                     {{ formatDate(item.created_at, 'long') }}
                   </p>
-                  <p class="leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-400">
-                    {{ item.review }}
-                  </p>
+                  <SpoilerGuard
+                    :spoiler="item.contains_spoilers"
+                    :owner-id="isMe ? user?.id : ownerId"
+                  >
+                    <p
+                      class="leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-400"
+                    >
+                      {{ item.review }}
+                    </p>
+                  </SpoilerGuard>
                 </li>
               </ol>
               <PaginationBar

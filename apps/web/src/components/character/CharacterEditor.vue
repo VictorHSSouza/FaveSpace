@@ -18,7 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; saved: [entry: CharacterEntry]; remove: [] }>();
 
 const currentReview = computed(() => props.entry?.reviews?.find((review) => review.is_current));
-const form = reactive({ score: '', review: '' });
+const form = reactive({ score: '', review: '', spoiler: false });
 
 watch(
   () => props.open,
@@ -26,6 +26,7 @@ watch(
     if (!open) return;
     form.score = props.entry?.score != null ? String(props.entry.score) : '';
     form.review = currentReview.value?.review ?? '';
+    form.spoiler = !!currentReview.value?.contains_spoilers;
   },
   { immediate: true },
 );
@@ -38,6 +39,10 @@ const save = useAction(async () => {
   if (form.review.trim() !== (currentReview.value?.review ?? '')) {
     body.review = form.review.trim() || null;
     body.expected_review_id = currentReview.value?.id ?? null;
+  }
+  // O aviso vale para a versão atual: mudar só ele não cria versão nova da resenha.
+  if (form.spoiler !== !!currentReview.value?.contains_spoilers) {
+    body.review_contains_spoilers = form.spoiler;
   }
   return (await characterApi.save(body, props.entry?.id)).data;
 });
@@ -66,6 +71,15 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
         placeholder="Uma cena, uma fala, por que esse personagem ficou com você…"
         :error="errorOf('review')"
       />
+      <label class="-mt-4 flex items-center gap-2 text-sm text-muted">
+        <input
+          id="character-spoiler"
+          v-model="form.spoiler"
+          type="checkbox"
+          class="size-4 accent-lime-600"
+        />
+        Contém spoiler — quem lê vê um aviso antes do texto
+      </label>
       <EditorFooter
         :saving="save.pending.value"
         :error="save.error.value"
