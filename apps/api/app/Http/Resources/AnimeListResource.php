@@ -54,6 +54,7 @@ class AnimeListResource extends JsonResource
             ])),
             'review_publication_id' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->id),
             'history_visibility' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->history_visibility),
+            'completed_at' => $this->completed_at?->toDateString(),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

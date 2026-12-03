@@ -522,6 +522,8 @@ As três etapas são independentes entre si: não compartilham migrations, endpo
 
 **Testes:** Feature de ordenação/paginação estável com nulos e empates; validação das datas; Vitest para o rótulo `#N`; Playwright: trocar a ordenação e ver a numeração.
 
+**Execução (03/12/2026):** `started_at`/`completed_at` entram em `LIST_SORTS` (e `completed_at` em `SEASON_SORTS`), com nulos ao final e desempate por id na mesma direção. Os Resources expõem as datas como AAAA-MM-DD. Criação e edição aceitam as duas datas (formato AAAA-MM-DD, sem futuro); `completed_at` exige o status Completed resultante e não pode anteceder o início, validado no `FranchiseListService`. O `TracksWatchDates` mantém uma data enviada junto da mudança de status, e as temporadas concluídas em lote recebem a mesma data da franquia. Sem migration. Web: opções "data de início" e "data de conclusão" com escolha de direção (padrão: mais antigos primeiro), número `#N` só para quem tem a data, data nos metadados e campos "Comecei em"/"Terminei em" no editor. `formatDate` passou a ler AAAA-MM-DD como dia local (antes voltava um dia no fuso do Brasil). Validação: 4 testes Feature (suíte completa 363 aprovados, 58 pulados), 5 testes Vitest, Playwright concluindo com data antiga e ordenando pela conclusão, conferência visual na prévia.
+
 ### Etapa 3 — Spoiler nas reviews
 
 **Objetivo:** como no site antigo, onde a descrição só aparecia após "Habilitar Comentários", permitir que o autor marque a review como spoiler e que o leitor decida se vê spoilers.

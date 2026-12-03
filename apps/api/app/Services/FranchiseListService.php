@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\AnimeList;
 use App\Models\AnimeListStatus;
 use App\Models\FranchiseList;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,11 +20,13 @@ class FranchiseListService
             $owner = ContentVisibility::lockOwner($userId);
             $visibility = ReviewVersionService::visibility($data, default: $owner->defaultContentVisibility());
             ContentVisibility::validate($owner, $visibility);
-            $list = FranchiseList::create([
+            $list = new FranchiseList([
                 ...collect($data)->only(['franchise_id', 'status_id', 'progress', 'score', 'favorite'])->all(),
                 'user_id' => $userId,
                 'visibility' => $visibility,
             ]);
+            $this->applyWatchDates($list, $data);
+            $list->save();
             $list->load('status');
             $list->recordScoreHistory($data['score'] ?? null);
             $this->versions->apply($list, $data, creating: true);
@@ -46,6 +49,7 @@ class FranchiseListService
             $list = FranchiseList::whereKey($list->id)->lockForUpdate()->firstOrFail();
             $previousScore = $list->score;
             $list->fill(collect($data)->only(['status_id', 'progress', 'score', 'favorite'])->all());
+            $this->applyWatchDates($list, $data);
             if (($visibility = ReviewVersionService::visibility($data)) !== null) {
                 $list->visibility = $visibility;
             }
@@ -68,6 +72,29 @@ class FranchiseListService
 
             return $this->loadForOwner($list);
         });
+    }
+
+    /**
+     * Datas de início e conclusão informadas pela pessoa (para corrigir o histórico). A conclusão
+     * exige o status Completed no resultado e não pode vir antes do início.
+     */
+    private function applyWatchDates(FranchiseList $list, array $data): void
+    {
+        if (! array_key_exists('started_at', $data) && ! array_key_exists('completed_at', $data)) {
+            return;
+        }
+        foreach (['started_at', 'completed_at'] as $field) {
+            if (array_key_exists($field, $data)) {
+                $list->{$field} = $data[$field] !== null ? Carbon::parse($data[$field])->startOfDay() : null;
+            }
+        }
+        $completedId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
+        if (($data['completed_at'] ?? null) !== null && (int) $list->status_id !== (int) $completedId) {
+            throw ValidationException::withMessages(['completed_at' => 'A completion date requires the Completed status.']);
+        }
+        if ($list->started_at !== null && $list->completed_at !== null && $list->completed_at->lt($list->started_at)) {
+            throw ValidationException::withMessages(['completed_at' => 'The completion date cannot be before the start date.']);
+        }
     }
 
     public function updateSeason(FranchiseList $list, AnimeList $season, array $data): AnimeList
@@ -151,6 +178,6 @@ class FranchiseListService
 
         $list->seasons()
             ->where(fn ($seasons) => $seasons->whereNull('status_id')->orWhere('status_id', '!=', $completedId)->orWhereNull('completed_at'))
-            ->update(['status_id' => $completedId, 'completed_at' => now()]);
+            ->update(['status_id' => $completedId, 'completed_at' => $list->completed_at ?? now()]);
     }
 }
