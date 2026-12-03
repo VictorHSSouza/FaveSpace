@@ -6437,7 +6437,7 @@
             }
           }
         },
-        "description": "Updates profile visibility and/or the default audience for new library and character entries. The default must be allowed for the resulting profile (public profiles cannot use followers; private profiles cannot use public). apply_to_existing=true sets that audience on every list, review, review history and video the user owns.",
+        "description": "Updates profile visibility and/or the default audience for new library and character entries. The default must be allowed for the resulting profile (public profiles cannot use followers; private profiles cannot use public). apply_to_existing=true sets that audience on every list, review, review history and video the user owns. show_spoilers stores the reader preference to show spoiler-marked reviews without the warning; GET and PATCH return it.",
         "requestBody": {
           "required": true,
           "content": {
@@ -6464,6 +6464,10 @@
                   },
                   "apply_to_existing": {
                     "type": "boolean"
+                  },
+                  "show_spoilers": {
+                    "type": "boolean",
+                    "description": "Show reviews marked as spoilers without the warning."
                   }
                 }
               }
@@ -17430,6 +17434,10 @@
           },
           "visibility": {
             "$ref": "#/components/schemas/ProfileVisibility"
+          },
+          "show_spoilers": {
+            "type": "boolean",
+            "description": "Show reviews marked as spoilers without the warning."
           }
         }
       },
@@ -17825,6 +17833,10 @@
             "type": "integer",
             "nullable": true,
             "minimum": 1
+          },
+          "review_contains_spoilers": {
+            "type": "boolean",
+            "description": "Marks the review text as containing spoilers. A new review version keeps the current flag unless this is sent; sending only this flag updates the current version without creating a new one or requiring expected_review_id."
           }
         }
       },
@@ -18444,6 +18456,10 @@
           "is_public": {
             "type": "boolean",
             "deprecated": true
+          },
+          "contains_spoilers": {
+            "type": "boolean",
+            "description": "Readers see a spoiler warning before the text unless they are the author or enabled show_spoilers."
           }
         }
       },
@@ -18797,6 +18813,10 @@
             "type": "integer",
             "nullable": true,
             "minimum": 1
+          },
+          "review_contains_spoilers": {
+            "type": "boolean",
+            "description": "Marks the review text as containing spoilers. A new review version keeps the current flag unless this is sent; sending only this flag updates the current version without creating a new one or requiring expected_review_id."
           }
         }
       },

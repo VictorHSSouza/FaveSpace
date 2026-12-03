@@ -79,6 +79,8 @@ class BackendMigrationTest extends TestCase
             foreach (glob(database_path('migrations/2026_11_30_*.php')) as $latest) {
                 (require $latest)->up();
             }
+            // O código atual grava o aviso de spoiler em toda versão nova de review.
+            (require database_path('migrations/2026_12_03_120000_add_spoiler_flags.php'))->up();
             $this->seed(RolesAndPermissionsSeeder::class);
             config(['services.anime.provider' => 'jikan']);
             $viewer = User::factory()->create();

@@ -31,7 +31,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'username',
         'bio',
-        'avatar', 'visibility', 'default_visibility',
+        'avatar', 'visibility', 'default_visibility', 'show_spoilers',
     ];
 
     protected $hidden = [
@@ -48,6 +48,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'suspended_at' => 'datetime',
             'password' => 'hashed',
+            'show_spoilers' => 'boolean',
         ];
     }
 

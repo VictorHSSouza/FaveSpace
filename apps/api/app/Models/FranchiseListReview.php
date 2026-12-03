@@ -16,14 +16,14 @@ class FranchiseListReview extends Model
 
     protected $fillable = [
         'franchise_list_id',
-        'review',
+        'review', 'contains_spoilers',
         'is_public', 'visibility',
     ];
 
     protected function casts(): array
     {
         return [
-            'is_public' => 'boolean',
+            'is_public' => 'boolean', 'contains_spoilers' => 'boolean',
             'hidden_at' => 'datetime',
         ];
     }

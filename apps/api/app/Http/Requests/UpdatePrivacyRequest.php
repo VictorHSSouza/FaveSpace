@@ -26,6 +26,7 @@ class UpdatePrivacyRequest extends FormRequest
             'visibility' => ['sometimes', Rule::enum(ProfileVisibility::class)],
             'default_visibility' => ['sometimes', Rule::enum(Visibility::class)],
             'apply_to_existing' => ['sometimes', 'boolean'],
+            'show_spoilers' => ['sometimes', 'boolean'],
         ];
     }
 }
