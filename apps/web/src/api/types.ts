@@ -1,0 +1,516 @@
+/** Contratos da API (apps/api/app/Http/Resources). */
+
+export interface Page<T> {
+  data: T[];
+  meta: { current_page: number; last_page: number; total: number; per_page: number };
+}
+
+export type Visibility = 'public' | 'followers' | 'friends' | 'close_friends' | 'private';
+
+export interface User {
+  id: number;
+  name: string;
+  username?: string | null;
+  avatar?: string | null;
+  email: string;
+  email_verified_at: string | null;
+}
+
+export interface Named {
+  id: number;
+  name: string;
+}
+
+export interface Studio extends Named {
+  is_main?: boolean;
+}
+
+export interface Anime {
+  id: number;
+  franchise_id: number;
+  title: string;
+  title_english?: string | null;
+  title_japanese?: string | null;
+  type?: string | null;
+  episodes?: number | null;
+  status?: string | null;
+  score?: number | null;
+  synopsis?: string | null;
+  season?: string | null;
+  season_year?: number | null;
+  start_date?: string | null;
+  image?: string | null;
+  genres?: Named[];
+  studios?: Studio[];
+}
+
+export interface Franchise {
+  id: number;
+  title: string;
+  title_english?: string | null;
+  title_japanese?: string | null;
+  synopsis?: string | null;
+  image?: string | null;
+  seasons_count?: number | null;
+  episodes_total?: number | null;
+  score_average?: number | null;
+  year_start?: number | null;
+  year_end?: number | null;
+  genres?: Named[];
+  studios?: Studio[];
+  seasons?: Anime[];
+  favorites_count?: number;
+  viewer_favorited?: boolean;
+}
+
+export interface Tier {
+  id: number;
+  name: string;
+  minimum_score: number;
+  rank: number;
+}
+
+export interface TierSetting {
+  id: number;
+  revision: number;
+  tiers: Tier[];
+}
+
+export interface ListStatus {
+  id: number;
+  status: string;
+}
+
+export interface Review {
+  id: number;
+  review: string;
+  visibility: Visibility;
+  version_number: number;
+  is_current: boolean;
+  likes_count?: number;
+  comments_count?: number;
+  viewer_liked?: boolean;
+  viewer_favorited?: boolean;
+  created_at: string;
+}
+
+/** Tipo de resenha nas rotas `/reviews/{kind}/{id}`. */
+export type ReviewKind = 'franchise' | 'anime' | 'character';
+
+/** Curtidas, comentários e o que eu já fiz numa resenha. */
+export interface ReviewSocial {
+  likes: number;
+  comments: number;
+  liked: boolean;
+  saved: boolean;
+}
+
+export interface ReviewComment {
+  id: number;
+  parent_id: number | null;
+  body: string;
+  contains_spoilers: boolean;
+  user: PersonSummary;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface SeasonEntry {
+  id: number;
+  anime_id: number;
+  anime: Anime;
+  status_id: number | null;
+  status?: ListStatus | null;
+  progress: number | null;
+  score: number | null;
+  tier?: Tier | null;
+}
+
+/** Entrada da biblioteca (FranchiseList). */
+export interface LibraryEntry {
+  id: number;
+  user_id: number;
+  franchise_id: number;
+  franchise: Pick<Franchise, 'id' | 'title' | 'title_english' | 'image'>;
+  status_id: number | null;
+  status?: ListStatus | null;
+  progress: number | null;
+  score: number | null;
+  favorite: boolean;
+  visibility: Visibility;
+  needs_review?: boolean;
+  tier_id?: number | null;
+  tier_mode?: 'automatic' | 'manual';
+  tier?: Tier | null;
+  reviews?: Review[];
+  seasons?: SeasonEntry[];
+  favorites_count?: number;
+  viewer_favorited?: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Character {
+  id: number;
+  name: string;
+  name_kanji?: string | null;
+  about?: string | null;
+  image?: string | null;
+  favourites?: number | null;
+  role?: string | null;
+  gender?: string | null;
+  age?: string | null;
+  blood_type?: string | null;
+  birth_date?: string | null;
+  /** Obra de origem (onde é protagonista, senão a mais antiga). */
+  origin_franchise_id?: number | null;
+  origin_title?: string | null;
+  origin_title_english?: string | null;
+}
+
+export type CharacterOrigin = Pick<
+  Character,
+  'origin_franchise_id' | 'origin_title' | 'origin_title_english'
+>;
+
+export interface CharacterEntry {
+  id: number;
+  user_id?: number;
+  character_id: number;
+  character: Character;
+  score: number | null;
+  tier?: Tier | null;
+  reviews?: Review[];
+}
+
+export interface Quote {
+  id: number;
+  character_id?: number;
+  text: string;
+  language: string;
+  is_spoiler: boolean;
+  character: {
+    id: number;
+    name: string;
+    name_kanji?: string | null;
+    image?: string | null;
+  } & CharacterOrigin;
+  created_at?: string;
+  /** Citações sugeridas pela comunidade passam pela moderação. */
+  status?: 'pending' | 'approved' | 'rejected';
+  submitter?: PersonSummary | null;
+  likes_count?: number;
+  viewer_liked?: boolean;
+}
+
+/** Perfil público (UserProfileResource). Campos de conteúdo somem quando o perfil é fechado. */
+export interface Profile {
+  id: number;
+  name: string;
+  username?: string | null;
+  bio?: string | null;
+  avatar?: string | null;
+  followers_count?: number;
+  following_count?: number;
+  visibility: string;
+  can_view_content: boolean;
+  viewer_follows: boolean;
+  viewer_follow_requested: boolean;
+  follows_viewer: boolean;
+}
+
+/** Pessoa resumida (pedidos para seguir trazem só isto). */
+export type PersonSummary = Pick<Profile, 'id' | 'name' | 'username' | 'avatar'>;
+
+/** Um anime que as duas pessoas avaliaram. */
+export interface SharedScore {
+  franchise: Pick<Franchise, 'id' | 'title' | 'title_english'> & { image: string | null };
+  my_score: number;
+  their_score: number;
+  difference: number;
+}
+
+/** Compatibilidade de gosto (`/users/{id}/compatibility`); `percent` nulo = poucos em comum. */
+export interface Compatibility {
+  percent: number | null;
+  common_count: number;
+  agreements: SharedScore[];
+  disagreement: SharedScore | null;
+}
+
+/** Sugestão de quem seguir (`/me/suggestions`) e o porquê. */
+export interface Suggestion extends Profile {
+  reason: {
+    type: 'follows_you' | 'mutuals' | 'popular';
+    mutual_count: number;
+    mutuals: { id: number; name: string }[];
+  };
+}
+
+/** Configurações de privacidade (`/me/privacy`). */
+export interface PrivacySettings {
+  visibility: 'public' | 'private';
+  default_visibility: Visibility;
+  allowed_visibilities: Visibility[];
+}
+
+/** Alguém nos meus amigos próximos (`/me/close-friends`). */
+export interface CloseFriend {
+  id: number;
+  member: PersonSummary;
+  created_at: string;
+}
+
+/** Pedido para seguir um perfil privado (`/me/follow-requests`). */
+export interface FollowRequest {
+  id: number;
+  requester: PersonSummary;
+  target: PersonSummary;
+  created_at: string;
+}
+
+/** Notificação (`/notifications`): quem fez, o quê e para onde levar. */
+export type NotificationKind =
+  | 'review_like'
+  | 'review_share'
+  | 'review_comment'
+  | 'list_favorite'
+  | 'follow_requested'
+  | 'follow_accepted'
+  | 'close_friend_invitation';
+
+export interface AppNotification {
+  id: string;
+  kind: NotificationKind | null;
+  action: string | null;
+  read_at: string | null;
+  created_at: string;
+  actor: PersonSummary | null;
+  target: { type: 'entry' | 'character' | 'profile'; id: number; owner_id: number | null } | null;
+  excerpt: string | null;
+  follow_request_id: number | null;
+}
+
+interface FeedBase {
+  id: number;
+  user: { id: number; name: string; username?: string | null };
+  score: number | null;
+  review: string | null;
+  review_id: number | null;
+  version_number: number | null;
+  review_likes_count?: number;
+  review_comments_count?: number;
+  review_viewer_liked?: boolean;
+  review_viewer_saved?: boolean;
+  updated_at: string;
+}
+
+/** Item do feed: atualização de anime ou resenha de personagem de quem você segue. */
+export type FeedItem =
+  | (FeedBase & {
+      type: 'franchise_list_update';
+      franchise: { id: number; title: string; image?: string | null };
+      status?: ListStatus | null;
+    })
+  | (FeedBase & { type: 'character_review_update'; character: Character })
+  | {
+      type: 'challenge_entry';
+      id: number;
+      user: { id: number; name: string; username?: string | null };
+      challenge: Pick<Challenge, 'slug' | 'title' | 'group_size'>;
+      picks: Pick<ChallengePick, 'position' | 'characters'>[];
+      caption: string | null;
+      updated_at: string;
+    };
+
+export type LibrarySort = 'title' | 'status' | 'score' | 'created_at' | 'updated_at' | 'tier';
+
+export interface LibraryQuery {
+  q?: string;
+  status_id?: number | 'none';
+  score_min?: number;
+  score_max?: number;
+  sort?: LibrarySort;
+  order?: 'asc' | 'desc';
+}
+
+/** Uma posição do Top num desafio: 1 personagem, um casal, um trio… */
+export interface ChallengePick {
+  position: number;
+  group_key: string;
+  characters: Character[];
+}
+
+export interface ChallengeEntry {
+  id: number;
+  caption: string | null;
+  visibility: Visibility;
+  updated_at: string;
+  picks: ChallengePick[];
+  /** Na lista de Tops de um perfil. */
+  challenge?: Pick<Challenge, 'id' | 'slug' | 'title' | 'group_size' | 'max_picks' | 'is_open'>;
+}
+
+export type ChallengeStatus = 'suggested' | 'active' | 'closed' | 'rejected';
+
+/** Desafio ("Melhor casal"): `group_size` personagens por escolha, até `max_picks` escolhas. */
+export interface Challenge {
+  id: number;
+  slug: string;
+  title: string;
+  description: string | null;
+  group_size: number;
+  max_picks: number;
+  scope: { franchise_ids?: number[] } | null;
+  status: ChallengeStatus;
+  featured: boolean;
+  is_open: boolean;
+  starts_at: string | null;
+  ends_at: string | null;
+  entries_count?: number;
+  viewer_participated?: boolean;
+  suggested_by?: PersonSummary | null;
+  viewer_entry?: ChallengeEntry | null;
+  created_at: string;
+}
+
+export interface ChallengeRankingRow {
+  rank: number;
+  group_key: string;
+  characters: Character[];
+  points: number;
+  votes: number;
+  first_places: number;
+  /** % dos participantes que colocaram esse grupo no Top. */
+  share: number;
+  /** Onde eu coloquei esse grupo (ou nulo). */
+  viewer_position: number | null;
+}
+
+export interface ChallengeRanking {
+  participants: number;
+  rows: ChallengeRankingRow[];
+}
+
+/** Itens do feed que são notas e resenhas (e não votos em desafios). */
+export type ReviewFeedItem = Exclude<FeedItem, { type: 'challenge_entry' }>;
+export type ChallengeFeedItem = Extract<FeedItem, { type: 'challenge_entry' }>;
+
+/** Tier list publicada por link (`/me/tier-shares`). */
+export interface TierShare {
+  category: 'franchise' | 'character';
+  token: string;
+  /** Link para as redes (com prévia); leva à página pública. */
+  share_url: string;
+  app_url: string;
+  image_url: string;
+  views: number;
+  updated_at: string;
+  owner?: PersonSummary;
+}
+
+/** Um anime da temporada entre quem eu sigo. */
+export interface SeasonFriendsItem {
+  anime: Pick<Anime, 'id' | 'title' | 'title_english' | 'season' | 'season_year'> & {
+    franchise_id: number | null;
+    image: string | null;
+  };
+  people_count: number;
+  average_score: number | null;
+  people: PersonSummary[];
+}
+
+/** `season`: a temporada pedida; `watching`: ela estava vazia e vale o "assistindo agora". */
+export interface SeasonFriends {
+  mode: 'season' | 'watching';
+  season: string;
+  year: number;
+  items: SeasonFriendsItem[];
+}
+
+/** Conquista do perfil; `progress` só vem para quem pode ver o conteúdo do perfil. */
+export interface Achievement {
+  key: string;
+  name: string;
+  description: string;
+  icon: string;
+  target: number;
+  progress?: number;
+  earned_at: string | null;
+}
+
+/** Coleção temática ("Animes para chorar"): cartão das listas e cabeçalho da página. */
+export interface CollectionCard {
+  id: number;
+  title: string;
+  description: string | null;
+  kind: 'anime' | 'character';
+  visibility: Visibility;
+  items_count: number;
+  followers_count: number;
+  comments_count: number;
+  viewer_follows: boolean;
+  is_mine: boolean;
+  owner: PersonSummary;
+  /** Capas dos 4 primeiros itens (só nas listas). */
+  covers?: { title: string; image: string | null }[];
+  /** Em "minhas coleções" com `contains`: se o item já está nela. */
+  contains_item?: boolean | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CollectionItem {
+  id: number;
+  position: number;
+  note: string | null;
+  franchise: (Pick<Franchise, 'id' | 'title' | 'title_english'> & { image: string | null }) | null;
+  character: Character | null;
+}
+
+export interface CollectionDetail extends CollectionCard {
+  items: CollectionItem[];
+}
+
+export interface CollectionComment {
+  id: number;
+  body: string;
+  user: PersonSummary;
+  created_at: string;
+}
+
+/** Retrospectiva do ano (só de quem está logado). */
+export interface Recap {
+  year: number;
+  completed_count: number;
+  started_count: number;
+  episodes: number;
+  /** Estimativa: 24 minutos por episódio. */
+  hours: number;
+  /** Concluídos por mês, de janeiro a dezembro. */
+  months: number[];
+  top_genres: { name: string; count: number }[];
+  top_animes: {
+    id: number;
+    franchise_id: number;
+    title: string;
+    title_english: string | null;
+    image: string | null;
+    score: number;
+  }[];
+  top_character: {
+    id: number;
+    name: string;
+    image: string | null;
+    origin_title: string | null;
+    origin_title_english: string | null;
+    score: number;
+  } | null;
+  reviews_count: number;
+  challenges: {
+    challenge: { slug: string; title: string };
+    characters: { id: number; name: string; image: string | null }[];
+  }[];
+  /** Comparação com quem você segue; `null` se você não segue ninguém. */
+  following: { count: number; percent_above: number; average: number } | null;
+}

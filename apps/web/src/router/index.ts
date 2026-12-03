@@ -1,0 +1,247 @@
+import { createRouter, createWebHistory } from 'vue-router';
+import { useSession } from '@/composables/useSession';
+import { checkAchievements } from '@/composables/useAchievements';
+import { useAdmin } from '@/composables/useAdmin';
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?: string;
+    /** Rotas públicas não exigem login (ex.: tela de entrada). */
+    public?: boolean;
+    /** Só administradores (a API confirma; quem não é volta para a Home). */
+    admin?: boolean;
+  }
+}
+
+export const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/',
+      name: 'home',
+      component: () => import('@/pages/HomePage.vue'),
+      meta: { title: 'Home' },
+    },
+    {
+      path: '/explorar',
+      name: 'explore',
+      component: () => import('@/pages/ExplorePage.vue'),
+      meta: { title: 'Explorar' },
+    },
+    {
+      path: '/biblioteca',
+      name: 'library',
+      component: () => import('@/pages/LibraryPage.vue'),
+      meta: { title: 'Minha biblioteca' },
+    },
+    {
+      path: '/biblioteca/:id(\\d+)',
+      name: 'entry',
+      component: () => import('@/pages/EntryPage.vue'),
+      props: true,
+      meta: { title: 'Anime' },
+    },
+    {
+      path: '/tiers',
+      name: 'tiers',
+      component: () => import('@/pages/TierListPage.vue'),
+      meta: { title: 'Tier List' },
+    },
+    {
+      path: '/personagens',
+      name: 'characters',
+      component: () => import('@/pages/CharactersPage.vue'),
+      meta: { title: 'Personagens' },
+    },
+    {
+      path: '/personagens/:id(\\d+)',
+      name: 'character',
+      component: () => import('@/pages/CharacterPage.vue'),
+      props: true,
+      meta: { title: 'Personagem' },
+    },
+    {
+      path: '/feed',
+      name: 'feed',
+      component: () => import('@/pages/FeedPage.vue'),
+      meta: { title: 'Feed' },
+    },
+    {
+      path: '/perfil/:id(\\d+)?',
+      name: 'profile',
+      component: () => import('@/pages/ProfilePage.vue'),
+      props: true,
+      meta: { title: 'Perfil' },
+    },
+    // O que outra pessoa deixou visível: as mesmas telas, só leitura.
+    {
+      path: '/perfil/:id(\\d+)/biblioteca',
+      name: 'user-library',
+      component: () => import('@/pages/LibraryPage.vue'),
+      props: true,
+      meta: { title: 'Biblioteca' },
+    },
+    {
+      path: '/perfil/:userId(\\d+)/biblioteca/:id(\\d+)',
+      name: 'user-entry',
+      component: () => import('@/pages/EntryPage.vue'),
+      props: true,
+      meta: { title: 'Anime' },
+    },
+    {
+      path: '/perfil/:id(\\d+)/tiers',
+      name: 'user-tiers',
+      component: () => import('@/pages/TierListPage.vue'),
+      props: true,
+      meta: { title: 'Tier List' },
+    },
+    {
+      path: '/perfil/:id(\\d+)/personagens',
+      name: 'user-characters',
+      component: () => import('@/pages/CharactersPage.vue'),
+      props: true,
+      meta: { title: 'Personagens' },
+    },
+    {
+      path: '/perfil/:userId(\\d+)/personagens/:id(\\d+)',
+      name: 'user-character',
+      component: () => import('@/pages/CharacterPage.vue'),
+      props: true,
+      meta: { title: 'Personagem' },
+    },
+    {
+      // ?aba=seguidores|seguindo|pedidos (pedidos só no próprio perfil)
+      path: '/perfil/:id(\\d+)?/conexoes',
+      name: 'connections',
+      component: () => import('@/pages/ConnectionsPage.vue'),
+      props: true,
+      meta: { title: 'Conexões' },
+    },
+    {
+      path: '/configuracoes/privacidade',
+      name: 'privacy',
+      component: () => import('@/pages/PrivacyPage.vue'),
+      meta: { title: 'Privacidade' },
+    },
+    {
+      path: '/notificacoes',
+      name: 'notifications',
+      component: () => import('@/pages/NotificationsPage.vue'),
+      meta: { title: 'Notificações' },
+    },
+    {
+      path: '/retrospectiva/:year(\\d{4})?',
+      name: 'recap',
+      component: () => import('@/pages/RecapPage.vue'),
+      props: true,
+      meta: { title: 'Retrospectiva' },
+    },
+    {
+      path: '/colecoes',
+      name: 'collections',
+      component: () => import('@/pages/CollectionsPage.vue'),
+      meta: { title: 'Coleções' },
+    },
+    {
+      path: '/colecoes/:id(\\d+)',
+      name: 'collection',
+      component: () => import('@/pages/CollectionPage.vue'),
+      props: true,
+      meta: { title: 'Coleção' },
+    },
+    {
+      path: '/desafios',
+      name: 'challenges',
+      component: () => import('@/pages/ChallengesPage.vue'),
+      meta: { title: 'Desafios' },
+    },
+    {
+      path: '/desafios/:slug',
+      name: 'challenge',
+      component: () => import('@/pages/ChallengePage.vue'),
+      props: true,
+      meta: { title: 'Desafio' },
+    },
+    {
+      path: '/admin/desafios',
+      name: 'admin-challenges',
+      component: () => import('@/pages/ChallengesAdminPage.vue'),
+      meta: { title: 'Moderar desafios', admin: true },
+    },
+    {
+      path: '/admin/citacoes',
+      name: 'admin-quotes',
+      component: () => import('@/pages/QuotesAdminPage.vue'),
+      meta: { title: 'Citações', admin: true },
+    },
+    {
+      // Tier list compartilhada por link: aberta sem login.
+      path: '/t/:token([A-Za-z0-9]{20})',
+      name: 'tier-share',
+      component: () => import('@/pages/TierSharePage.vue'),
+      props: true,
+      meta: { title: 'Tier list', public: true },
+    },
+    {
+      path: '/entrar',
+      name: 'auth',
+      component: () => import('@/pages/AuthPage.vue'),
+      meta: { title: 'Entrar', public: true },
+    },
+    {
+      // A API monta o link do e-mail como /reset-password (ver AppServiceProvider).
+      path: '/redefinir-senha',
+      alias: '/reset-password',
+      name: 'reset-password',
+      component: () => import('@/pages/ResetPasswordPage.vue'),
+      meta: { title: 'Nova senha', public: true },
+    },
+    {
+      path: '/:pathMatch(.*)*',
+      name: 'not-found',
+      component: () => import('@/pages/NotFoundPage.vue'),
+      meta: { title: 'Página não encontrada' },
+    },
+  ],
+  async scrollBehavior(to, from, saved) {
+    if (saved) return saved;
+    // Âncora (#conquistas): a seção só existe depois que a página carrega os dados.
+    if (to.hash) {
+      for (let tries = 0; tries < 30 && !document.querySelector(to.hash); tries++)
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      if (document.querySelector(to.hash)) return { el: to.hash, top: 80 };
+    }
+    if (to.path !== from.path || to.query.page !== from.query.page) return { top: 0 };
+  },
+});
+
+router.beforeEach(async (to) => {
+  const session = useSession();
+  try {
+    await session.restore();
+  } catch {
+    // API indisponível: segue como visitante; as telas mostram o erro.
+  }
+  if (!to.meta.public && !session.isAuthenticated.value)
+    return { name: 'auth', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
+  if (to.name === 'auth' && session.isAuthenticated.value) return { path: '/' };
+  if (to.meta.admin) {
+    const admin = useAdmin();
+    await admin.ready();
+    if (!admin.isAdmin.value) return { path: '/' };
+  }
+});
+
+router.afterEach((to) => {
+  document.title = to.meta.title ? `${to.meta.title} · FaveSpace` : 'FaveSpace';
+  // Conquistas novas (primeiro anime, primeira resenha…) aparecem como aviso ao navegar.
+  if (useSession().isAuthenticated.value && !to.meta.public) void checkAchievements();
+});
+
+// Sessão expirada ou conta suspensa em qualquer requisição: volta para o login.
+window.addEventListener('favespace:session-expired', () => {
+  useSession().clear();
+  const current = router.currentRoute.value;
+  if (!current.meta.public)
+    void router.replace({ name: 'auth', query: { redirect: current.fullPath } });
+});

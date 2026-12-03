@@ -1,2 +1,10 @@
+node_modules/
+dist/
 .env
-/node_modules
+.env.local
+.env.*.local
+playwright-report/
+test-results/
+coverage/
+.local/
+.vite/

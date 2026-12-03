@@ -1,0 +1,425 @@
+/** Endpoints da API agrupados por domínio. As telas só falam com a API por aqui. */
+import { ApiError, csrf, getPage, getResource, http } from '@/lib/http';
+import type {
+  Recap,
+  Achievement,
+  Anime,
+  Challenge,
+  ChallengeEntry,
+  ChallengeRanking,
+  ChallengeStatus,
+  AppNotification,
+  Character,
+  CharacterEntry,
+  CloseFriend,
+  CollectionCard,
+  CollectionComment,
+  CollectionDetail,
+  CollectionItem,
+  Compatibility,
+  FeedItem,
+  FollowRequest,
+  Franchise,
+  LibraryEntry,
+  LibraryQuery,
+  Page,
+  ListStatus,
+  PrivacySettings,
+  Profile,
+  Quote,
+  Review,
+  ReviewComment,
+  ReviewKind,
+  SeasonFriends,
+  Suggestion,
+  TierSetting,
+  TierShare,
+  User,
+  Visibility,
+} from './types';
+
+export const authApi = {
+  me: () => http.get<User>('/user'),
+  async login(body: { email: string; password: string }) {
+    await csrf();
+    return http.post<{ user: User }>('/login', body);
+  },
+  async register(body: {
+    name: string;
+    email: string;
+    password: string;
+    password_confirmation: string;
+  }) {
+    await csrf();
+    return http.post<{ user: User }>('/register', body);
+  },
+  logout: () => http.post('/logout'),
+  resendVerification: () => http.post('/email/verification-notification'),
+  async forgotPassword(email: string) {
+    await csrf();
+    return http.post('/password/forgot', { email });
+  },
+  async resetPassword(body: {
+    email: string;
+    token: string;
+    password: string;
+    password_confirmation: string;
+  }) {
+    await csrf();
+    return http.post('/password/reset', body);
+  },
+};
+
+/** Lê todas as páginas de uma listagem, com limite de segurança. */
+async function allPages<T>(load: (page: number) => Promise<Page<T>>, maxPages = 20) {
+  const first = await load(1);
+  const pages = Math.min(first.meta.last_page, maxPages);
+  const rest = await Promise.all(Array.from({ length: pages - 1 }, (_, i) => load(i + 2)));
+  return [first, ...rest].flatMap((page) => page.data);
+}
+
+export const libraryApi = {
+  /** Biblioteca do usuário logado ou, com `userId`, a parte visível da de outra pessoa. */
+  list: (page: number, query: LibraryQuery = {}, signal?: AbortSignal, userId?: number) =>
+    getPage<LibraryEntry>(
+      userId ? `/anime/users/${userId}/lists` : '/anime/lists',
+      { page, ...query },
+      signal,
+    ),
+  show: (id: number, signal?: AbortSignal) =>
+    getResource<LibraryEntry>(`/anime/lists/${id}`, undefined, signal),
+  statuses: (signal?: AbortSignal) =>
+    getResource<ListStatus[]>('/anime/lists/statuses', undefined, signal),
+  add: (franchiseId: number) =>
+    http.post<{ data: LibraryEntry }>('/anime/lists', { franchise_id: franchiseId }),
+  update: (id: number, body: Record<string, unknown>) =>
+    http.patch<{ data: LibraryEntry }>(`/anime/lists/${id}`, body),
+  remove: (id: number, keepalive = false) => http.delete(`/anime/lists/${id}`, { keepalive }),
+  /** Todas as versões da resenha (a atual e as anteriores), da mais nova para a mais antiga. */
+  reviewHistory: (id: number, page: number, signal?: AbortSignal) =>
+    getPage<Review>(`/anime/lists/${id}/history/reviews`, { page }, signal),
+  /** Total de entradas que atendem aos filtros (usa só a primeira página). */
+  count: async (query: LibraryQuery = {}, signal?: AbortSignal) =>
+    (await libraryApi.list(1, query, signal)).meta.total,
+  /** Todas as páginas (para a tier list), com limite de segurança. */
+  all: (query: LibraryQuery, signal?: AbortSignal, userId?: number) =>
+    allPages((page) => libraryApi.list(page, query, signal, userId)),
+};
+
+export const catalogApi = {
+  /** Anime sorteado pela API (sempre com imagem). */
+  randomAnime: (signal?: AbortSignal) => getResource<Anime>('/anime/random', undefined, signal),
+  franchises: (page: number, q: string, signal?: AbortSignal) =>
+    getPage<Franchise>(q ? '/anime/franchises/search' : '/anime/franchises', { page, q }, signal),
+  franchise: (id: number, signal?: AbortSignal) =>
+    getResource<Franchise>(`/anime/franchises/${id}`, undefined, signal),
+  async favoriteFranchise(id: number, active: boolean) {
+    const path = `/anime/franchises/${id}/favorite`;
+    type Result = { data: { viewer_favorited: boolean; favorites_count?: number } };
+    return (active ? await http.delete<Result>(path) : await http.post<Result>(path)).data;
+  },
+  characters: (franchiseId: number, page: number, signal?: AbortSignal) =>
+    getPage<Character>('/character', { franchise_id: franchiseId, page }, signal),
+};
+
+type CharacterQuery = { q?: string; sort?: string; order?: 'asc' | 'desc' };
+
+export const characterApi = {
+  /** Personagens avaliados por um usuário (o próprio, se `userId` não vier). */
+  library: (page: number, query: CharacterQuery, signal?: AbortSignal, userId?: number) =>
+    getPage<CharacterEntry>(
+      userId ? `/character/users/${userId}/lists` : '/character/lists',
+      { page, ...query },
+      signal,
+    ),
+  catalog: (page: number, q: string, signal?: AbortSignal) =>
+    getPage<Character>(
+      q ? '/character/search' : '/character',
+      { page, q: q || undefined, sort: q ? undefined : 'favourites', order: 'desc' },
+      signal,
+    ),
+  show: (id: number, signal?: AbortSignal) =>
+    getResource<Character>(`/character/${id}`, undefined, signal),
+  /** Catálogo de citações (já vem com o personagem), filtrável por texto. */
+  allQuotes: (page: number, q: string, signal?: AbortSignal) =>
+    getPage<Quote>('/character/quotes', { page, q: q || undefined }, signal),
+  quotes: (id: number, signal?: AbortSignal) =>
+    getPage<Omit<Quote, 'character'>>(`/character/${id}/quotes`, {}, signal),
+  /** Sugere uma citação; ela só aparece depois que a moderação aprovar. */
+  suggestQuote: (body: {
+    character_id: number;
+    text: string;
+    language: string;
+    is_spoiler: boolean;
+  }) => http.post<{ data: Quote }>('/character/quotes', body),
+  likeQuote: async (id: number, on: boolean) =>
+    (
+      await (on
+        ? http.post<{ data: { likes_count: number } }>(`/character/quotes/${id}/like`)
+        : http.delete<{ data: { likes_count: number } }>(`/character/quotes/${id}/like`))
+    ).data,
+  /** Mais curtidas na semana (ou desde sempre). */
+  quoteRanking: (period: 'week' | 'all', limit = 6, signal?: AbortSignal) =>
+    getResource<Quote[]>('/character/quotes/ranking', { period, limit }, signal),
+  mySuggestions: (signal?: AbortSignal) => getPage<Quote>('/me/quote-suggestions', {}, signal),
+  /** Todos os personagens avaliados (para a tier list). */
+  all: (query: CharacterQuery, signal?: AbortSignal, userId?: number) =>
+    allPages((page) => characterApi.library(page, query, signal, userId)),
+  /** A API não filtra a lista por personagem: busca pelo nome e confere o ID. */
+  async entryFor(character: Character, signal?: AbortSignal, userId?: number) {
+    const page = await characterApi.library(1, { q: character.name }, signal, userId);
+    return page.data.find((entry) => entry.character_id === character.id) ?? null;
+  },
+  save: (body: Record<string, unknown>, entryId?: number) =>
+    entryId
+      ? http.patch<{ data: CharacterEntry }>(`/character/lists/${entryId}`, body)
+      : http.post<{ data: CharacterEntry }>('/character/lists', body),
+  remove: (entryId: number) => http.delete(`/character/lists/${entryId}`),
+  async randomQuote(signal?: AbortSignal): Promise<Quote | null> {
+    try {
+      return await getResource<Quote>(
+        '/character/quotes/random',
+        { language: 'pt-BR', is_spoiler: '0' },
+        signal,
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
+};
+
+export const profileApi = {
+  show: (id?: number, signal?: AbortSignal) =>
+    getResource<Profile>(id ? `/profile/${id}` : '/profile/me', undefined, signal),
+  update: (body: { name?: string; username?: string | null; bio?: string | null }) =>
+    http.put<{ data: Profile }>('/profile/me', body),
+  /** Perfil público: segue na hora (`following`). Privado: cria um único pedido (`requested`). */
+  follow: (id: number) =>
+    http.post<{ data: { status: 'following' | 'requested' } }>(`/users/${id}/follow`),
+  /** Deixa de seguir ou cancela o pedido pendente. */
+  unfollow: (id: number) => http.delete(`/users/${id}/follow`),
+  /** Pessoas por nome ou @usuário (perfis privados aparecem só com o cartão público). */
+  search: (q: string, page = 1, signal?: AbortSignal) =>
+    getPage<Profile>('/users/search', { q, page }, signal),
+  followers: (id: number, page = 1, signal?: AbortSignal) =>
+    getPage<Profile>(`/users/${id}/followers`, { page }, signal),
+  following: (id: number, page = 1, signal?: AbortSignal) =>
+    getPage<Profile>(`/users/${id}/following`, { page }, signal),
+  /** Quão parecido é o meu gosto com o dessa pessoa. */
+  compatibility: (id: number, signal?: AbortSignal) =>
+    getResource<Compatibility>(`/users/${id}/compatibility`, undefined, signal),
+  /** Até 12 pessoas para seguir, cada uma com o motivo. */
+  suggestions: (signal?: AbortSignal) =>
+    getResource<Suggestion[]>('/me/suggestions', undefined, signal),
+  /** Tira alguém dos meus seguidores. */
+  removeFollower: (id: number) => http.delete(`/me/followers/${id}`),
+  requests: (direction: 'received' | 'sent', page = 1, signal?: AbortSignal) =>
+    getPage<FollowRequest>('/me/follow-requests', { direction, page }, signal),
+  decide: (requestId: number, decision: 'accepted' | 'declined') =>
+    http.patch(`/follow-requests/${requestId}`, { decision }),
+  /** Biblioteca pública de outro usuário (só o que ele deixou visível). */
+  library: (id: number, signal?: AbortSignal) =>
+    getPage<LibraryEntry>(`/anime/users/${id}/lists`, { sort: 'score', order: 'desc' }, signal),
+};
+
+export const feedApi = {
+  list: (page: number, signal?: AbortSignal) => getPage<FeedItem>('/feed', { page }, signal),
+};
+
+/** Citações (só administradores). */
+export const quoteAdminApi = {
+  list: (page: number, signal?: AbortSignal, status?: 'pending' | 'approved' | 'rejected') =>
+    getPage<Quote>('/moderation/character-quotes', { page, status }, signal),
+  save: (body: Record<string, unknown>, id?: number) =>
+    id
+      ? http.patch<{ data: Quote }>(`/moderation/character-quotes/${id}`, body)
+      : http.post<{ data: Quote }>('/moderation/character-quotes', body),
+  remove: (id: number, keepalive = false) =>
+    http.delete(`/moderation/character-quotes/${id}`, { keepalive }),
+};
+
+export const favoritesApi = {
+  count: async (signal?: AbortSignal) =>
+    (await getPage<unknown>('/me/favorites/catalog', {}, signal)).meta.total,
+};
+
+export const tierApi = {
+  settings: (category: 'franchise' | 'anime' | 'character', signal?: AbortSignal) =>
+    getResource<TierSetting>(`/me/tier-settings/${category}`, undefined, signal),
+};
+
+export const notificationApi = {
+  list: (page = 1, signal?: AbortSignal) =>
+    getPage<AppNotification>('/notifications', { page }, signal),
+  unreadCount: async (signal?: AbortSignal) =>
+    (await http.get<{ data: { unread: number } }>('/notifications/unread-count', undefined, signal))
+      .data.unread,
+  read: (id: string) => http.patch(`/notifications/${id}`),
+  readAll: () => http.post('/notifications/read-all'),
+};
+
+/** Curtir, salvar e comentar resenhas (de anime ou de personagem). */
+export const reviewApi = {
+  like: (kind: ReviewKind, id: number, on: boolean) =>
+    on
+      ? http.post<{ data: { count: number } }>(`/reviews/${kind}/${id}/like`)
+      : http.delete(`/reviews/${kind}/${id}/like`),
+  save: (kind: ReviewKind, id: number, on: boolean) =>
+    on
+      ? http.post(`/reviews/${kind}/${id}/favorite`)
+      : http.delete(`/reviews/${kind}/${id}/favorite`),
+  comments: (kind: ReviewKind, id: number, page = 1, signal?: AbortSignal) =>
+    getPage<ReviewComment>(`/reviews/${kind}/${id}/comments`, { page }, signal),
+  comment: async (
+    kind: ReviewKind,
+    id: number,
+    body: { body: string; parent_id?: number | null; contains_spoilers?: boolean },
+  ) => (await http.post<{ data: ReviewComment }>(`/reviews/${kind}/${id}/comments`, body)).data,
+  deleteComment: (id: number) => http.delete(`/comments/${id}`),
+  report: (kind: ReviewKind, id: number, reason: string) =>
+    http.post(`/reviews/${kind}/${id}/reports`, { reason }),
+  reportComment: (id: number, reason: string) => http.post(`/comments/${id}/reports`, { reason }),
+};
+
+/** Privacidade do perfil, audiência padrão dos itens novos e amigos próximos. */
+export const privacyApi = {
+  get: (signal?: AbortSignal) => getResource<PrivacySettings>('/me/privacy', undefined, signal),
+  update: async (body: {
+    visibility?: 'public' | 'private';
+    default_visibility?: Visibility;
+    apply_to_existing?: boolean;
+  }) => (await http.patch<{ data: PrivacySettings }>('/me/privacy', body)).data,
+  closeFriends: (page = 1, signal?: AbortSignal) =>
+    getPage<CloseFriend>('/me/close-friends', { page }, signal),
+  addCloseFriend: (userId: number) => http.post(`/users/${userId}/close-friends`),
+  removeCloseFriend: (membershipId: number) => http.delete(`/close-friends/${membershipId}`),
+};
+
+/** Desafios: listar, votar (o Top inteiro de uma vez), ranking e sugerir. */
+export const challengeApi = {
+  list: (
+    query: { status?: 'active' | 'closed'; participated?: boolean; page?: number } = {},
+    signal?: AbortSignal,
+  ) =>
+    getPage<Challenge>(
+      '/challenges',
+      { ...query, participated: query.participated ? 1 : undefined },
+      signal,
+    ),
+  show: (slug: string, signal?: AbortSignal) =>
+    getResource<Challenge>(`/challenges/${slug}`, undefined, signal),
+  save: async (
+    slug: string,
+    body: { picks: { character_ids: number[] }[]; caption?: string | null },
+  ) => (await http.put<{ data: ChallengeEntry }>(`/challenges/${slug}/entry`, body)).data,
+  remove: (slug: string) => http.delete(`/challenges/${slug}/entry`),
+  /** Os Tops de uma pessoa que eu posso ver. */
+  userEntries: (userId: number, signal?: AbortSignal) =>
+    getPage<ChallengeEntry>(`/users/${userId}/challenge-entries`, {}, signal),
+  ranking: (slug: string, scope: 'all' | 'following', signal?: AbortSignal) =>
+    getResource<ChallengeRanking>(`/challenges/${slug}/ranking`, { scope }, signal),
+  suggest: async (body: { title: string; description?: string | null; group_size: number }) =>
+    (await http.post<{ data: Challenge }>('/challenge-suggestions', body)).data,
+};
+
+/** Desafios na moderação (só administradores). */
+export const challengeAdminApi = {
+  list: (status: ChallengeStatus | undefined, page = 1, signal?: AbortSignal) =>
+    getPage<Challenge>('/moderation/challenges', { status, page }, signal),
+  create: async (body: Partial<Challenge>) =>
+    (await http.post<{ data: Challenge }>('/moderation/challenges', body)).data,
+  update: async (id: number, body: Partial<Challenge>) =>
+    (await http.patch<{ data: Challenge }>(`/moderation/challenges/${id}`, body)).data,
+  remove: (id: number) => http.delete(`/moderation/challenges/${id}`),
+};
+
+/** Tier list compartilhada por link: publicar a imagem, desativar e abrir a pública. */
+export const tierShareApi = {
+  mine: (signal?: AbortSignal) => getResource<TierShare[]>('/me/tier-shares', undefined, signal),
+  publish: async (category: TierShare['category'], image: Blob) => {
+    const body = new FormData();
+    body.append('image', image, 'tierlist.png');
+    return (await http.post<{ data: TierShare }>(`/me/tier-shares/${category}`, body)).data;
+  },
+  remove: (category: TierShare['category']) => http.delete(`/me/tier-shares/${category}`),
+  show: (token: string, signal?: AbortSignal) =>
+    getResource<TierShare>(`/public/tier-shares/${token}`, undefined, signal),
+};
+
+/** O que quem eu sigo está vendo na temporada (ou agora, se a temporada estiver vazia). */
+export const seasonApi = {
+  friends: (signal?: AbortSignal) =>
+    getResource<SeasonFriends>('/seasons/current/friends', undefined, signal),
+};
+
+/** Conquistas: as de um perfil e o aviso das recém-ganhas. */
+export const achievementApi = {
+  list: async (userId: number, signal?: AbortSignal) =>
+    await http.get<{ data: Achievement[]; meta: { earned: number; total: number } }>(
+      `/users/${userId}/achievements`,
+      undefined,
+      signal,
+    ),
+  /** Grava as recém-alcançadas e devolve as que eu ainda não vi (só uma vez). */
+  check: async () =>
+    (
+      await http.post<{ data: Pick<Achievement, 'key' | 'name' | 'description' | 'icon'>[] }>(
+        '/me/achievements/check',
+      )
+    ).data,
+};
+
+/** Retrospectiva do ano. */
+export const recapApi = {
+  get: (year: number, signal?: AbortSignal) =>
+    getResource<Recap>(`/me/recap/${year}`, undefined, signal),
+};
+
+type CollectionBody = Partial<
+  Pick<CollectionCard, 'title' | 'description' | 'kind' | 'visibility'>
+>;
+
+/** Coleções temáticas: listar, montar, seguir e comentar. */
+export const collectionApi = {
+  list: (
+    query: {
+      scope?: 'popular' | 'following' | 'mine';
+      kind?: 'anime' | 'character';
+      q?: string;
+      contains?: number;
+      page?: number;
+    },
+    signal?: AbortSignal,
+  ) => getPage<CollectionCard>('/collections', query, signal),
+  ofUser: (userId: number, signal?: AbortSignal) =>
+    getPage<CollectionCard>(`/users/${userId}/collections`, {}, signal),
+  show: (id: number, signal?: AbortSignal) =>
+    getResource<CollectionDetail>(`/collections/${id}`, undefined, signal),
+  create: async (body: CollectionBody) =>
+    (await http.post<{ data: CollectionCard }>('/collections', body)).data,
+  update: async (id: number, body: CollectionBody) =>
+    (await http.patch<{ data: CollectionCard }>(`/collections/${id}`, body)).data,
+  remove: (id: number) => http.delete(`/collections/${id}`),
+  addItem: async (
+    id: number,
+    body: { franchise_id?: number; character_id?: number; note?: string | null },
+  ) => (await http.post<{ data: CollectionItem }>(`/collections/${id}/items`, body)).data,
+  updateItem: async (id: number, itemId: number, note: string | null) =>
+    (await http.patch<{ data: CollectionItem }>(`/collections/${id}/items/${itemId}`, { note }))
+      .data,
+  removeItem: (id: number, itemId: number) => http.delete(`/collections/${id}/items/${itemId}`),
+  reorder: (id: number, itemIds: number[]) =>
+    http.put(`/collections/${id}/items/order`, { item_ids: itemIds }),
+  follow: async (id: number, on: boolean) =>
+    (
+      await (on
+        ? http.post<{ data: { followers_count: number } }>(`/collections/${id}/follow`)
+        : http.delete<{ data: { followers_count: number } }>(`/collections/${id}/follow`))
+    ).data,
+  comments: (id: number, page = 1, signal?: AbortSignal) =>
+    getPage<CollectionComment>(`/collections/${id}/comments`, { page }, signal),
+  comment: async (id: number, body: string) =>
+    (await http.post<{ data: CollectionComment }>(`/collections/${id}/comments`, { body })).data,
+  deleteComment: (commentId: number) => http.delete(`/collection-comments/${commentId}`),
+};

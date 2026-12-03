@@ -1,35 +1,26 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="style.css">
-</head>
-<body>
-    
-    <form action="/api/v1/register" method="post">
-        <input type="text" name="name" placeholder="Name">
-        <input type="email" name="email" placeholder="Email">
-        <input type="password" name="password" placeholder="Password">
-        <input type="password" name="password_confirmation" placeholder="Password Confirmation">
-        <input type="submit" value="Register">
-    </form>
-
-    <form action="/api/v1/login" method="post">
-        <input type="email" name="email" placeholder="Email">
-        <input type="password" name="password" placeholder="Password">
-        <input type="submit" value="Login">
-    </form>
-
-    <form action="/api/v1/logout" method="post">
-        <input type="submit" value="Logout">
-    </form>
-
-    <form action="/api/v1/user" method="get">
-        <input type="submit" value="User">
-    </form>
-
-    <script src="script.js" defer></script>
-</body>
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#bef264" />
+    <meta
+      name="description"
+      content="Monte sua biblioteca de animes, dê notas, crie tiers e escreva reviews no FaveSpace."
+    />
+    <title>FaveSpace</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+    <script>
+      // Aplica o tema antes da renderização para evitar o flash de tema incorreto.
+      try {
+        const saved = localStorage.getItem('favespace.theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
 </html>

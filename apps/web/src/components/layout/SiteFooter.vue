@@ -1,0 +1,43 @@
+<script setup lang="ts">
+import AppIcon from '@/components/ui/AppIcon.vue';
+import BrandLogo from './BrandLogo.vue';
+import { footerLinks } from './navigation';
+
+const year = new Date().getFullYear();
+</script>
+
+<template>
+  <footer class="border-t border-line bg-neutral-50 page-x pt-12 pb-6 dark:bg-neutral-950">
+    <div class="grid grid-cols-1 gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr]">
+      <div class="flex flex-col gap-4">
+        <BrandLogo class="w-fit text-3xl" />
+        <p class="text-sm font-medium">O que você ama fala por você.</p>
+        <p class="max-w-sm text-sm text-muted">
+          Seu espaço para descobrir, avaliar e compartilhar seus animes e personagens favoritos.
+        </p>
+      </div>
+      <div class="flex flex-col gap-4">
+        <h3 class="text-sm font-semibold text-ink-strong">Plataforma</h3>
+        <nav class="flex flex-col gap-3 text-sm text-muted">
+          <RouterLink
+            v-for="link in footerLinks"
+            :key="link.to"
+            :to="link.to"
+            class="w-fit transition-colors duration-200 hover:text-accent"
+          >
+            {{ link.label }}
+          </RouterLink>
+        </nav>
+      </div>
+    </div>
+    <div
+      class="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-xs text-muted"
+    >
+      <p>&copy; {{ year }} FaveSpace. Todos os direitos reservados.</p>
+      <p class="flex items-center gap-2">
+        <AppIcon name="heart" class="size-4 text-accent" />
+        Feito para fãs, por fãs.
+      </p>
+    </div>
+  </footer>
+</template>
