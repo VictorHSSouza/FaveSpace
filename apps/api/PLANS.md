@@ -477,3 +477,83 @@ OpenAPI, opções de filtros, Resources, README, coleção Postman e checks Post
 **Pendência operacional:** aplicar as duas novas migrations ao banco da aplicação somente em operação separada, com backup e coordenação dos escritores/workers. Não foi alterado o banco da aplicação. Frontend fora desta entrega; integração por PR backend → main após checks e sincronização das branches permanentes.
 
 Validação Docker: imagem runtime construída; migrations e DatabaseSeeder executados em PostgreSQL/volumes/rede descartáveis; aviso esperado com Subaru ausente, seeder operacional presente e integração ausente na imagem. API/FPM, worker, scheduler e banco saudáveis. Teste HTTP real aprovado em 19 verificações, incluindo cadastro, verificação por SMTP no Mailpit pelo worker, cookies/CSRF e PATCH. Pint aprovado. O projeto Docker temporário foi removido após os testes.
+
+
+## Recursos herdados do ListaAnimes — plano de 03/12/2026
+
+**Origem:** comparação com o site antigo `ListaAnimes` (Firebase, uso pessoal). Três recursos dele não têm equivalente no FaveSpace: estatísticas com gráficos, ordem assistida numerada e aviso de spoiler nas reviews. Representações, versões de descrição e temporadas já foram cobertas por desafios, histórico de reviews e franquias. A lista adulta "Outros" fica fora por decisão de produto. Este registro autoriza só o planejamento; cada etapa é implementada após aprovação, com API na `backend` e web na `frontend`.
+
+As três etapas são independentes entre si: não compartilham migrations, endpoints nem telas, e podem ir em PRs separados.
+
+### Etapa 1 — Estatísticas do perfil
+
+**Objetivo:** um painel "de todos os tempos" no perfil, substituindo a página `estatisticas` antiga: total de animes, nota média, gênero mais comum, quantidade de notas 10, distribuição de notas, nota média por gênero e quantidade por gênero.
+
+**API:**
+- `GET /users/{user}/stats` (e o próprio via `/me/stats` ou `{user}` = viewer). Serviço `LibraryStats` com agregações em SQL sobre `franchise_lists` acessíveis ao viewer (mesmos escopos de `LibrarySearch::lists`: audiência, bloqueio, suspensão, provider e restrição adulta).
+- Resposta: `total`, `scored_count`, `average_score` (1 casa), `perfect_count`, `score_histogram` (faixas 1–10 inteiras, nota efetiva arredondada para baixo), `genres[]` com `{id, name, count, average_score}` ordenado por count, limitado a 12, e `status_counts`.
+- Cache curto por par viewer/dono, invalidado pelo `updated_at` máximo da biblioteca do dono, como em `TasteCompatibility`.
+- Arquivos: `app/Services/LibraryStats.php`, `app/Http/Controllers/Api/LibraryStatsController.php`, `app/Http/Resources/LibraryStatsResource.php`, `routes/api.php`, `openapi.json`, coleção Postman.
+
+**Web:**
+- Aba ou seção "Estatísticas" em `ProfilePage.vue` (rota `/perfil/:id/estatisticas` para link direto), com cartões numéricos e gráficos de barras em SVG/CSS próprios, sem nova dependência. Componentes em `components/ui` (`StatTile`, `BarChart`) reaproveitáveis pela retrospectiva.
+- `statsApi` em `src/api/index.ts`; estados com `AsyncState`.
+
+**Aceite:** números batem com uma contagem manual em fixture; itens privados para o viewer não entram; perfil privado sem follow retorna o mesmo 403/404 do perfil; perfil vazio mostra estado vazio sem gráfico.
+
+**Testes:** Feature de API para agregação, nota efetiva de franquia, audiências (público/seguidores/amigos próximos/privado), bloqueio e adulto; SQLite e PostgreSQL. Vitest para normalização do gráfico (escala, faixas vazias). Playwright: abrir estatísticas do próprio perfil no seed.
+
+**Execução (03/12/2026):** implementada como `GET /anime/users/{user}/stats` (`LibraryStats`, `LibraryStatsController`), ao lado de `/anime/users/{user}/lists` e com o mesmo filtro de acesso. Perfil privado sem follow devolve estatísticas vazias, como a biblioteca; bloqueio e suspensão dão 404 pelo middleware. Gêneros vêm da união dos gêneros das temporadas da franquia no catálogo. Sem cache: as consultas são poucas e limitadas à biblioteca de uma pessoa. Web: página `/perfil/:id?/estatisticas` com link no perfil, componentes `BarList` e `ColumnChart` e funções puras em `lib/stats.ts`. Validação: 6 testes Feature (suíte completa 359 aprovados, 58 pulados), 6 testes Vitest, Playwright com a nota salva refletida no gráfico, e conferência visual em desktop, celular e modo escuro. Postman fora: a coleção não cobre os endpoints sociais recentes.
+
+### Etapa 2 — Ordem assistida
+
+**Objetivo:** recuperar a ordem cronológica numerada ("#12 — Nome") da lista antiga, usando as datas já existentes em `franchise_lists` e `anime_lists` (`started_at`, `completed_at`, migration `2026_12_02_120000_add_watch_dates_to_library`).
+
+**API:**
+- Incluir `started_at` e `completed_at` em `LibrarySearch::LIST_SORTS` e `SEASON_SORTS`, com nulos ao final e desempate por id, nas duas direções.
+- Permitir editar as datas no formulário (`StoreFranchiseListRequest`/`UpdateFranchiseListRequest` e equivalentes de temporada): `started_at`/`completed_at` opcionais, `completed_at >= started_at`, sem datas futuras. Hoje são preenchidas só pela mudança de status; a edição permite corrigir o passado.
+- Expor as datas nos Resources da biblioteca, se ainda não expostas.
+
+**Web:**
+- Duas opções em `LibraryPage.vue`: "data de início" (`started_at`) e "data de conclusão" (`completed_at`), cada uma em ordem crescente ou decrescente. Na ordem crescente, o card mostra o número `#N` (posição global = offset + índice, já calculado no componente); itens sem a data escolhida ficam no fim, sem número.
+- Campos de data no formulário de entrada da biblioteca.
+
+**Aceite:** ordenar por data de conclusão devolve os concluídos na ordem em que terminaram e por data de início na ordem em que começaram, com os itens sem data depois; editar a data reordena; datas inválidas retornam 422.
+
+**Testes:** Feature de ordenação/paginação estável com nulos e empates; validação das datas; Vitest para o rótulo `#N`; Playwright: trocar a ordenação e ver a numeração.
+
+### Etapa 3 — Spoiler nas reviews
+
+**Objetivo:** como no site antigo, onde a descrição só aparecia após "Habilitar Comentários", permitir que o autor marque a review como spoiler e que o leitor decida se vê spoilers.
+
+**API:**
+- Migration aditiva: `contains_spoilers` boolean default false em `franchise_list_reviews`, `anime_list_reviews` e `character_list_reviews` (o nome segue `review_comments.contains_spoilers`). Sem reescrever migrations antigas.
+- Campo opcional `review_contains_spoilers` nos formulários de lista (franquia, temporada, personagem); a flag acompanha a versão publicada, então mudar só a flag não cria nova versão nem atividade no feed.
+- Resources de review, feed e histórico expõem `contains_spoilers`.
+- Preferência do leitor: `users.show_spoilers` boolean default false, em `PATCH /me/privacy` ou endpoint de preferências; exposta em `/me`.
+
+**Web:**
+- Checkbox "Contém spoilers" no formulário de review.
+- Componente `SpoilerGuard` em `components/ui`: oculta o texto com "Cuidado, spoiler" e botão "Mostrar", salvo se a preferência estiver ligada. Usado em `FeedPage`, `EntryPage`, `CharacterPage`, perfil e comentários (substituindo o tratamento atual de `ReviewComments`, se for equivalente).
+- Alternância "Mostrar spoilers" nas configurações.
+
+**Aceite:** review marcada aparece oculta para leitores com a preferência desligada, inclusive no feed e no histórico; o autor vê a própria review sem bloqueio; reviews antigas ficam sem marcação.
+
+**Testes:** Feature da flag (criação, edição só da flag sem nova versão, histórico, feed, permissões); migration em SQLite e PostgreSQL; Vitest do `SpoilerGuard`; Playwright: marcar spoiler, ver oculto com outra conta, revelar.
+
+### Decisões tomadas
+
+1. **Ordem assistida:** a biblioteca oferece as duas ordenações, por data de início e por data de conclusão.
+2. **Visibilidade das estatísticas:** segue a audiência de cada item; não há opção própria.
+3. **Preferência de spoilers:** salva na conta (`users.show_spoilers`), válida em todos os dispositivos.
+
+### Futuro — importação do ListaAnimes
+
+Confirmada para uma entrega futura, ainda não planejada em detalhe nem implementada. Leitura de teste em 03/12/2026 pela API REST do Firestore (projeto `listaanimes-ace11`), sem salvar dados:
+- `animes`: 100 documentos legíveis sem login, com `ordem`, `nome`, `nota`, `generos`, `descricao`, `dataInsercao` em todos; `descricoes` (histórico) em 94; `mal_id` em 76; `imagem` em 89; `temporadas` em 2 e `personagens` em 22.
+- `representacoes`: 4 documentos legíveis (`titulo`, `posicoes`, `dataCriacao`).
+- `outros` e `personagens`: as regras exigem login do admin; ler essas coleções exige autenticar com a conta Google do dono ou exportar pelo console do Firebase.
+
+Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 restantes por nome com revisão manual; `ordem` alimenta `started_at`/`completed_at` só se o dono informar datas (senão, a ordem fica preservada numa posição ou nota); `descricoes` viram versões de review; a lista adulta `outros` continua fora pela restrição de conteúdo adulto.
+
+**Operação:** a etapa 3 traz migration; aplicá-la em banco da aplicação é operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.

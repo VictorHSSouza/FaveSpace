@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\FranchiseController;
 use App\Http\Controllers\Api\FranchiseListController;
 use App\Http\Controllers\Api\ImageProxyController;
 use App\Http\Controllers\Api\ImportRunController;
+use App\Http\Controllers\Api\LibraryStatsController;
 use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\PrivacyController;
@@ -208,6 +209,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::get('/tags', [CatalogFilterController::class, 'related'])->defaults('kind', 'tags');
             Route::get('/studios', [CatalogFilterController::class, 'related'])->defaults('kind', 'studios');
             Route::get('/users/{user}/lists', [FranchiseListController::class, 'publicIndex']);
+            Route::get('/users/{user}/stats', [LibraryStatsController::class, 'show'])->whereNumber('user');
 
             Route::get('/', [AnimeController::class, 'index']);
             Route::get('/search', [AnimeController::class, 'search']);
