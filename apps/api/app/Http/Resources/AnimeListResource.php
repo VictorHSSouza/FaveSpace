@@ -34,6 +34,7 @@ class AnimeListResource extends JsonResource
                         'id' => $review->id, 'visibility' => $review->visibility,
                         'review_publication_id' => $review->review_publication_id, 'version_number' => (int) $review->version_number, 'is_current' => (bool) $review->is_current,
                         'review' => $review->review,
+                        'contains_spoilers' => (bool) $review->contains_spoilers,
                         ...(isset($review->viewer_favorited) ? [
                             'viewer_favorited' => (bool) $review->viewer_favorited,
                             'viewer_liked' => (bool) $review->viewer_liked,

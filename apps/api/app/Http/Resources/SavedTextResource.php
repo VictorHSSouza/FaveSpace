@@ -26,7 +26,7 @@ class SavedTextResource extends JsonResource
                     'review_publication_id' => $target->review_publication_id, 'version_number' => (int) $target->version_number, 'is_current' => (bool) $target->is_current,
                 ]),
                 'text' => $target instanceof ReviewComment ? $target->body : $target->review,
-                'contains_spoilers' => $target instanceof ReviewComment ? $target->contains_spoilers : false,
+                'contains_spoilers' => (bool) $target->contains_spoilers,
             ] : null,
         ];
     }

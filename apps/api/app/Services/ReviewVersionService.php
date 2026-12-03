@@ -38,13 +38,21 @@ class ReviewVersionService
         if ($visibility !== null) {
             ContentVisibility::validate($owner, $visibility, 'review_visibility');
         }
+        // O aviso de spoiler vale por versão: o texto novo herda o da versão atual se não vier outro.
+        $spoilers = array_key_exists('review_contains_spoilers', $data) ? (bool) $data['review_contains_spoilers'] : null;
         $text = isset($data['review']) ? trim($data['review']) : '';
         if ($text !== '' && (! $current || $text !== $current->review)) {
             ContentVisibility::validate($owner, $visibility ?? $current?->visibility ?? $parent->visibility, 'review_visibility');
-            $target->reviews()->create(['review' => $text, 'visibility' => $visibility ?? $current?->visibility ?? $parent->visibility]);
-        } elseif ($current && $visibility !== null) {
-            ContentVisibility::validate($owner, $visibility, 'review_visibility');
-            $current->update(['visibility' => $visibility]);
+            $target->reviews()->create([
+                'review' => $text,
+                'visibility' => $visibility ?? $current?->visibility ?? $parent->visibility,
+                'contains_spoilers' => $spoilers ?? $current?->contains_spoilers ?? false,
+            ]);
+        } elseif ($current && ($visibility !== null || $spoilers !== null)) {
+            if ($visibility !== null) {
+                ContentVisibility::validate($owner, $visibility, 'review_visibility');
+            }
+            $current->update(array_filter(['visibility' => $visibility, 'contains_spoilers' => $spoilers], fn ($value) => $value !== null));
         }
     }
 

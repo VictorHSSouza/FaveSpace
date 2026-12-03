@@ -34,6 +34,7 @@ class ProfilePrivacyService
 
     /**
      * Perfil, audiência padrão dos itens novos e, se pedido, a mesma audiência em tudo que já existe.
+     * Também guarda a preferência de ver spoilers sem o aviso.
      */
     public function updateSettings(User $user, array $data): User
     {
@@ -46,6 +47,9 @@ class ProfilePrivacyService
             ContentVisibility::validate($user, $audience, 'default_visibility');
             if (array_key_exists('default_visibility', $data)) {
                 $user->forceFill(['default_visibility' => $audience])->save();
+            }
+            if (array_key_exists('show_spoilers', $data)) {
+                $user->forceFill(['show_spoilers' => (bool) $data['show_spoilers']])->save();
             }
             if ($data['apply_to_existing'] ?? false) {
                 $this->convertContent($user->id, null, $audience);

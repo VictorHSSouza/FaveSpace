@@ -18,6 +18,7 @@ trait ValidatesVisibility
                 'review_is_public' => ['sometimes', 'boolean'],
                 'history_visibility' => ['sometimes', Rule::enum(Visibility::class)],
                 'expected_review_id' => ['present_with:review', 'nullable', 'integer', 'min:1'],
+                'review_contains_spoilers' => ['sometimes', 'boolean'],
             ];
         }
 
