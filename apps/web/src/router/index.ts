@@ -110,6 +110,13 @@ export const router = createRouter({
       meta: { title: 'Personagem' },
     },
     {
+      path: '/perfil/:id(\\d+)?/estatisticas',
+      name: 'stats',
+      component: () => import('@/pages/StatsPage.vue'),
+      props: true,
+      meta: { title: 'Estatísticas' },
+    },
+    {
       // ?aba=seguidores|seguindo|pedidos (pedidos só no próprio perfil)
       path: '/perfil/:id(\\d+)?/conexoes',
       name: 'connections',

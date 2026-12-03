@@ -82,6 +82,11 @@ const shelfLinks = computed(() => [
   { label: 'Biblioteca', icon: 'list' as const, to: shelves.value.library },
   { label: 'Tier list', icon: 'tiers' as const, to: shelves.value.tiers },
   { label: 'Personagens', icon: 'user' as const, to: shelves.value.characters },
+  {
+    label: 'Estatísticas',
+    icon: 'chart' as const,
+    to: { name: 'stats', params: isMe.value ? {} : { id: userId.value } },
+  },
 ]);
 
 const connections = (aba: string) => ({

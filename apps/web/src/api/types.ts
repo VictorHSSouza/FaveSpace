@@ -238,6 +238,21 @@ export interface Compatibility {
   disagreement: SharedScore | null;
 }
 
+/** Estatísticas de todos os tempos da biblioteca (`/anime/users/{id}/stats`), só com o que o leitor vê. */
+export interface LibraryStats {
+  total: number;
+  scored_count: number;
+  average_score: number | null;
+  perfect_count: number;
+  /** Dez faixas, da nota 1 à 10 (8,5 conta como 8). */
+  score_histogram: { score: number; count: number }[];
+  /** `id`/`name` nulos = entradas sem status. */
+  statuses: { id: number | null; name: string | null; count: number }[];
+  /** Até 12 gêneros, dos mais frequentes para os menos. */
+  genres: { id: number; name: string; count: number; average_score: number | null }[];
+  top_genre: string | null;
+}
+
 /** Sugestão de quem seguir (`/me/suggestions`) e o porquê. */
 export interface Suggestion extends Profile {
   reason: {
