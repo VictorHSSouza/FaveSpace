@@ -4,12 +4,15 @@ namespace App\Providers;
 
 use App\Contracts\AnimeProvider;
 use App\Contracts\CharacterProvider;
+use App\Models\Anime;
+use App\Models\Character;
 use App\Notifications\Channels\SocialDatabaseChannel;
 use App\Services\AniListClient;
 use App\Services\JikanClient;
 use App\Services\MyAnimeListClient;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Support\Facades\Http;
@@ -55,6 +58,13 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Apelidos curtos no tipo das descrições, sem nomes de classe no banco. Sem
+        // enforceMorphMap: as permissões do Spatie já guardam o nome da classe do usuário.
+        Relation::morphMap([
+            'anime' => Anime::class,
+            'character' => Character::class,
+        ]);
+
         $caBundle = base_path('cacert.pem');
 
         if (is_file($caBundle)) {

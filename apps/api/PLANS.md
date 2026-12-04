@@ -561,3 +561,94 @@ Confirmada para uma entrega futura, ainda não planejada em detalhe nem implemen
 Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 restantes por nome com revisão manual; `ordem` alimenta `started_at`/`completed_at` só se o dono informar datas (senão, a ordem fica preservada numa posição ou nota); `descricoes` viram versões de review; a lista adulta `outros` continua fora pela restrição de conteúdo adulto.
 
 **Operação:** a etapa 3 traz migration; aplicá-la em banco da aplicação é operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
+
+## Descrições multilíngues — plano de 04/12/2026
+
+**Origem:** as sinopses (`animes.synopsis`) e as descrições de personagens (`characters.about`) vêm do AniList/Jikan em inglês, num site em pt-BR. Muitas são cópias de terceiros (no preview, 28 de 44 sinopses terminam em "(Source: IMDB/AniDB/…)"), e as descrições trazem spoilers `~!…!~` (251 de 1686) e markdown (~600), hoje limpos só no front por `cleanAbout` (`apps/web/src/lib/format.ts`); a sinopse aparece sem tratamento. Traduzir automaticamente não resolve os direitos autorais sozinho, mas cobre o catálogo até haver textos revisados. Decisão do usuário: uma **tabela de descrições com idioma**, para permitir textos próprios do FaveSpace em pt-BR e outros idiomas no futuro. Este registro autoriza só o planejamento; cada etapa é implementada após aprovação, com API na `backend` e web na `frontend`.
+
+### Etapa 1 — Tabela e migração dos dados
+
+**Objetivo:** guardar descrições por item e idioma, separando o texto do provedor dos textos do FaveSpace e da comunidade.
+
+**API:**
+- Migration aditiva `descriptions`: `id`, `describable_type` (apelido curto `anime`/`character`, registrado com `Relation::enforceMorphMap`; hoje o projeto não usa morph map), `describable_id`, `language` (BCP 47, ex.: `pt-BR`, `en`, mesmo padrão de `character_quotes.language`), `text`, `origin` (`provider`/`favespace`/`community`/`machine`), `provider` (`anilist`/`jikan`, só quando `origin = provider`), `source_credit` (nulo), `has_spoilers` (default false), `status` (`pending`/`approved`/`rejected`/`replaced`; `replaced` guarda a tradução automática substituída por um texto revisado), `submitted_by` e `reviewed_by` (FK `users`, `nullOnDelete`), `reviewed_at` e timestamps.
+- Índice (`describable_type`, `describable_id`, `language`, `status`) e índice único parcial garantindo **uma descrição aprovada por item e idioma** (`WHERE status = 'approved'`, suportado por PostgreSQL e SQLite). Sugestões pendentes podem ser várias.
+- Modelo `Description` e relação `morphMany` em `Anime` e `Character`.
+- Normalizador `DescriptionText` no servidor: remove `~!…!~` (marcando `has_spoilers`), markdown, links e `<br>`, e extrai "(Source: X)" para `source_credit`.
+- Importação (`AniListClient`, `JikanClient`, `CharacterService` e comandos `Import*`): grava ou atualiza só a linha `origin = provider` em `en`; nunca altera descrições de outra origem.
+- Migração de dados idempotente: copia `synopsis`/`about` existentes para `descriptions` (`en`, `provider`, `approved`), já normalizados.
+- **Remoção das colunas antigas (decidido):** uma segunda migration remove `animes.synopsis` e `characters.about` depois da cópia. O `down` recria as colunas e as preenche com a linha `en`/`provider`, sem perda. DTOs (`AnimeData`, `CharacterData`) e clientes passam a entregar o texto ao serviço de descrições, não mais ao modelo.
+- Compatibilidade nesta etapa: `AnimeResource`, `CharacterResource` e `FranchiseResource` continuam expondo `synopsis`/`about`, agora lidos da descrição `en` do provedor (eager loading), para a web atual seguir funcionando até a etapa 2.
+- Arquivos: migrations novas, `app/Models/Description.php`, `app/Services/DescriptionText.php`, `app/Services/DescriptionService.php` (gravação pela importação), `AppServiceProvider` (morph map), `Anime.php`, `Character.php`, DTOs, clientes e comandos de importação, Resources.
+
+**Aceite:** reimportar não altera textos `favespace`/`community`/`machine`; nunca há duas aprovadas no mesmo idioma; dados existentes copiados antes da remoção das colunas; rollback devolve os textos às colunas; contrato atual inalterado.
+
+**Testes:** Feature do normalizador (spoiler, markdown, crédito), importação idempotente, migração de dados com up/down e índice parcial em SQLite e PostgreSQL; `BackendMigrationTest` atualizado para as novas migrations.
+
+**Execução (04/12/2026):** migrations `2026_12_04_120000_create_descriptions_table` (tabela, índice e único parcial `descriptions_one_approved_per_language`; o `down` recusa apagar a tabela se houver texto que não seja do provedor) e `2026_12_04_120100_move_catalog_texts_to_descriptions` (copia `synopsis`/`about` limpos, sem duplicar quem já tem a descrição do provedor, e remove as colunas; o `down` recria as colunas com o texto guardado). `DescriptionText::normalize` porta a limpeza de `cleanAbout`, decodifica entidades HTML e separa o crédito final "(Source: X)" ou "[Written by X]". `DescriptionService::syncProviderText` grava só a linha `provider`/`en`, chamada por `AnimeService::upsertAnime` e `CharacterService`; sem texto no provedor, a linha do provedor sai. `Anime` e `Character` usam o trait `HasDescriptions`, carregam `providerDescription` por padrão (`$with`, uma consulta por lote, sem N+1) e respondem `synopsis`/`about` por accessor, então o contrato da API ficou igual, agora com o texto limpo. Diferenças do plano: (1) `Relation::morphMap` sem `enforceMorphMap`, porque as permissões do Spatie guardam o nome da classe do usuário; (2) os trechos `~!…!~` do provedor são removidos, como fazia `cleanAbout`, e `has_spoilers` fica `false` nessas linhas, reservado aos textos escritos para o FaveSpace; (3) a `AnimeListFactory` consulta o anime sem a descrição, para servir também aos testes de migrations antigas. Validação: 3 testes Unit do normalizador e 5 Feature (importação preservando outras origens, endpoint de personagem, único parcial, migração up/down, recusa do rollback); suíte completa com PostgreSQL isolado: 433 aprovados, 1 pulado. Pint aprovado. As migrations não foram aplicadas a nenhum banco da aplicação; na VM, aplicar com backup e escritores parados.
+
+### Etapa 2 — Leitura na API e na web
+
+**Depende de:** 1.
+
+**API:**
+- Resolução de idioma por `?lang=` ou `Accept-Language`, com cadeia: idioma pedido → `pt-BR` → `en`. Uma futura preferência na conta entra no topo sem mudar o contrato. Serviço `DescriptionResolver` com eager loading, sem N+1 em listas.
+- `AnimeResource`, `CharacterResource` e `FranchiseResource` (pelo representante) ganham `description: {text, language, origin, provider, source_credit, has_spoilers, author}` e `description_languages`. `synopsis`/`about` saem do contrato no `openapi.json`, no mesmo par de PRs que atualiza a web.
+
+**Web:**
+- `EntryPage.vue`, `CharacterPage.vue` e `FranchiseGrid.vue` passam a usar `description`.
+- Selo por origem: "Original em inglês · Fonte: AniList" (com `source_credit` quando houver), "Tradução automática", "Sugerida por …"/"FaveSpace" reaproveitando `quoteAuthor`. `SpoilerGuard` quando `has_spoilers`. Convite "Escrever em português" quando o texto exibido não estiver em pt-BR.
+- `cleanAbout` deixa de ser necessário e sai após a migração.
+
+**Aceite:** a pt-BR aprovada aparece quando existe; senão, o inglês com selo; idioma desconhecido cai na cadeia.
+
+**Testes:** Feature da cadeia de idiomas e do contrato; Vitest do selo; Playwright na página do Subaru.
+
+### Etapa 3 — Sugestão e moderação
+
+**Depende de:** 1 (a web depende também da 2).
+
+**API:**
+- `POST /anime/{id}/descriptions` e `POST /characters/{id}/descriptions` (e-mail verificado, rate limit, uma pendente por usuário/item/idioma), `GET /me/description-suggestions` e moderação em `/moderation/descriptions` com a permissão nova `descriptions.manage`, inicialmente só de administradores.
+- Aprovar substitui, em transação, a aprovada anterior do mesmo idioma; se ela for uma tradução automática, passa a `replaced`. Mesmo desenho de `CharacterQuoteController` (`suggest`, `mine`, `adminIndex`, `update`).
+
+**Web:**
+- Diálogo "Escrever em português" a partir de `SuggestQuoteDialog.vue`; fila de moderação como aba em `QuotesAdminPage.vue` ou página irmã.
+
+**Aceite:** sugestão não aparece antes de aprovada; a aprovação troca o texto exibido; o autor é creditado.
+
+**Testes:** Feature de permissões, limites e concorrência da aprovação; Vitest; Playwright sugerir → aprovar → ver.
+
+### Etapa 4 — Tradução automática com Claude
+
+**Depende de:** 1 (o selo na web depende da 2).
+
+**Objetivo:** cobrir o catálogo em pt-BR já no início, com tradução automática publicada com selo, substituída quando um texto revisado for aprovado.
+
+**API:**
+- SDK oficial `anthropic-ai/sdk` (PHP). Serviço `DescriptionTranslator` atrás de uma interface, para os testes usarem um fake e nunca chamarem a API.
+- Modelo configurável por `DESCRIPTION_TRANSLATION_MODEL`, padrão `claude-opus-5-5`, com `effort` baixo e saída estruturada (`output_config.format`) devolvendo só o texto traduzido. Tratar `stop_reason = refusal` (descrição fica em inglês e o caso é registrado) e usar `fallbacks: "default"` (beta `server-side-fallback-2026-07-01`).
+- Prompt: traduzir para pt-BR sem acrescentar nem resumir conteúdo, mantendo nomes próprios, títulos e termos japoneses como no original.
+- **Liga/desliga:** `DESCRIPTION_TRANSLATION_ENABLED` (padrão `false`) em `config/services.php`. Desligado, nada é enviado à API, os jobs terminam sem efeito e o comando avisa. Chave em `ANTHROPIC_API_KEY` só no `.env`, nunca versionada; `.env.example` documenta as variáveis sem valores.
+- Disparo: quando a importação cria ou muda a descrição `en` do provedor, enfileira `TranslateDescription` (fila de banco, retentativas limitadas, rate limit próprio). Só grava se o item não tiver pt-BR aprovada de outra origem; se a atual for `machine`, é retraduzida.
+- Retroativo: comando `descriptions:translate {--limit=} {--dry-run}` para o catálogo existente, priorizando os itens mais adicionados/favoritados. Para volumes grandes, avaliar a Message Batches API (metade do custo, assíncrona).
+- Resultado: linha `pt-BR`, `origin = machine`, `status = approved`, com `has_spoilers` e `source_credit` herdados do original.
+- Só texto de catálogo é enviado ao provedor de IA; nenhum dado de usuário.
+
+**Web:** selo "Tradução automática" (da etapa 2) com link para ver o original em inglês e o convite para escrever uma versão revisada.
+
+**Aceite:** com a chave desligada, nenhuma chamada e nenhuma linha `machine`; ligada, a importação gera a pt-BR com selo; texto revisado aprovado substitui a tradução, que vira `replaced`; reimportar sem mudança no original não retraduz.
+
+**Testes:** Feature com tradutor fake (liga/desliga, recusa, retradução, não sobrescrever texto revisado, comando com `--dry-run`/`--limit`); nenhum teste chama a API real.
+
+### Decisões tomadas
+
+1. As colunas `synopsis`/`about` são removidas na etapa 1, depois da cópia, com rollback que as restaura.
+2. Tradução automática com Claude, publicada com selo "Tradução automática" e com uma configuração para ligar e desligar.
+
+### Decisões pendentes
+
+1. Idiomas aceitos além de `pt-BR` e `en` (lista configurável), numa entrega futura.
+
+**Operação:** a migration e a cópia dos dados no banco da aplicação são operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.

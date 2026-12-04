@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\DB;
 class CharacterService
 {
     public function __construct(
-        private readonly CharacterProvider $characterProvider
+        private readonly CharacterProvider $characterProvider,
+        private readonly DescriptionService $descriptions,
     ) {}
 
     /**
@@ -94,7 +95,6 @@ class CharacterService
             'source' => $character->source,
             'name' => $character->name,
             'name_kanji' => $character->nameKanji,
-            'about' => $character->about,
             'birth_date' => $character->birthDate,
             'gender' => $character->gender,
             'age' => $character->age,
@@ -108,6 +108,7 @@ class CharacterService
             $payload,
         );
 
+        $this->descriptions->syncProviderText($characterModel, $character->about, $character->source);
         $this->syncRelations($characterModel, $character, $anime);
     }
 

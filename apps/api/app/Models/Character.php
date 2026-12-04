@@ -2,15 +2,21 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasDescriptions;
 use App\Services\CatalogSearch;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Character extends Model
 {
+    use HasDescriptions;
     use HasFactory;
+
+    /** O texto do provedor responde pelo antigo campo `about` da API. */
+    protected $with = ['providerDescription'];
 
     protected $fillable = [
         'external_id',
@@ -18,7 +24,6 @@ class Character extends Model
         'source',
         'name',
         'name_kanji',
-        'about',
         'birth_date',
         'gender',
         'age',
@@ -33,6 +38,12 @@ class Character extends Model
         'birth_date' => 'date',
         'favourites' => 'integer',
     ];
+
+    /** Texto do provedor, guardado em `descriptions`; a coluna `about` saiu da tabela. */
+    protected function about(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->providerDescriptionText());
+    }
 
     public function scopeForActiveProvider(Builder $query): Builder
     {

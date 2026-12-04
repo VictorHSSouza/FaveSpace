@@ -3,8 +3,10 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasCatalogFavorites;
+use App\Models\Concerns\HasDescriptions;
 use App\Services\CatalogSearch;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -14,7 +16,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Anime extends Model
 {
     use HasCatalogFavorites;
+    use HasDescriptions;
     use HasFactory;
+
+    /** O texto do provedor responde pelo antigo campo `synopsis` da API. */
+    protected $with = ['providerDescription'];
 
     protected $fillable = [
         'external_id',
@@ -27,7 +33,6 @@ class Anime extends Model
         'status',
         'score',
         'popularity',
-        'synopsis',
         'season',
         'season_year',
         'start_date',
@@ -49,6 +54,12 @@ class Anime extends Model
         'is_adult' => 'boolean',
         'franchise_id' => 'integer',
     ];
+
+    /** Texto do provedor, guardado em `descriptions`; a coluna `synopsis` saiu da tabela. */
+    protected function synopsis(): Attribute
+    {
+        return Attribute::get(fn (): ?string => $this->providerDescriptionText());
+    }
 
     protected static function booted(): void
     {

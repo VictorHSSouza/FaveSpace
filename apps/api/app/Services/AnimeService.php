@@ -17,7 +17,8 @@ use Illuminate\Support\Str;
 class AnimeService
 {
     public function __construct(
-        private AnimeProvider $provider
+        private AnimeProvider $provider,
+        private DescriptionService $descriptions,
     ) {}
 
     public function search(string $query): ?AnimeData
@@ -62,6 +63,7 @@ class AnimeService
                 $payload['studios'],
                 $payload['tags'],
                 $payload['staff'],
+                $payload['synopsis'],
             );
 
             $animeModel = Anime::query()->updateOrCreate(
@@ -69,6 +71,7 @@ class AnimeService
                 $payload,
             );
 
+            $this->descriptions->syncProviderText($animeModel, $anime->synopsis, $anime->source);
             $this->syncCatalogRelations($animeModel, $anime);
 
             return $animeModel->refresh();
