@@ -496,9 +496,10 @@ O proxy preserva Host com a porta, Origin, cookies e CSRF sem reescrever `/api` 
 Antes de atualizar, faça backup do banco, do ambiente com APP_KEY e dos arquivos no volume application_storage. Exemplo de dump do banco, na raiz do repositório:
 
 ```bash
-umask 077
-docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "favespace-staging-$(date +%Y%m%d-%H%M%S).dump"
+(umask 077 && docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "favespace-staging-$(date +%Y%m%d-%H%M%S).dump")
 ```
+
+Os parênteses limitam o `umask 077` ao dump. Se ele valesse para a sessão inteira, o `git pull` seguinte gravaria os arquivos atualizados só com leitura para o dono; o build Docker preserva essas permissões, e o PHP, que roda como `www-data`, deixa de ler a configuração (`Failed opening required .../config/services.php`). Para corrigir um checkout afetado, na raiz do repositório: `umask 022`, `git ls-files -z | xargs -0 chmod a+r`, `find apps -type d ! -perm -o=x -exec chmod a+rx {} +` e reconstruir as imagens. Os arquivos não versionados, como `.env.staging` e os dumps, continuam protegidos.
 
 Pare os escritores antes de migrations: pause o frontend/acesso de testes e execute `stop api php worker scheduler` neste Compose. Atualize o checkout com fast-forward e reconstrua `php api db`, sem remover volumes. Execute as migrations e os seeders controlados pelo serviço Artisan, então recrie `php api worker scheduler` com `up -d --wait --force-recreate`. Reiniciar os processos recarrega código e configurações. Confirme os healthchecks, jobs falhos e os fluxos de autenticação. Um rollback de imagem não desfaz migrations; preserve o dump e siga a compatibilidade das migrations.
 
