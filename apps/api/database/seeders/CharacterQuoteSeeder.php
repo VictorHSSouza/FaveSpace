@@ -17,5 +17,6 @@ class CharacterQuoteSeeder extends Seeder
             return;
         }
         CharacterQuote::firstOrCreate(['seed_key' => 'subaru-protect-you-pt-BR'], ['character_id' => $character->id, 'text' => "Então eu morro, se for para você viver.\nEu sofro, se for para você não sofrer.", 'language' => 'pt-BR', 'is_spoiler' => false]);
+        CharacterQuote::firstOrCreate(['seed_key' => 'subaru-know-hell-pt-BR'], ['character_id' => $character->id, 'text' => 'Não se engane, eu conheço bem o inferno!', 'language' => 'pt-BR', 'is_spoiler' => false]);
     }
 }
