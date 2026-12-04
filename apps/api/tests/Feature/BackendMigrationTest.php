@@ -81,6 +81,9 @@ class BackendMigrationTest extends TestCase
             }
             // O código atual grava o aviso de spoiler em toda versão nova de review.
             (require database_path('migrations/2026_12_03_120000_add_spoiler_flags.php'))->up();
+            // Os modelos de anime e personagem leem a descrição na tabela nova.
+            (require database_path('migrations/2026_12_04_120000_create_descriptions_table.php'))->up();
+            (require database_path('migrations/2026_12_04_120100_move_catalog_texts_to_descriptions.php'))->up();
             $this->seed(RolesAndPermissionsSeeder::class);
             config(['services.anime.provider' => 'jikan']);
             $viewer = User::factory()->create();

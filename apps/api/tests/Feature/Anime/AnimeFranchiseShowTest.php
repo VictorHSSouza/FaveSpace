@@ -3,6 +3,7 @@
 namespace Tests\Feature\Anime;
 
 use App\Models\Anime;
+use App\Models\Description;
 use App\Models\Genre;
 use App\Models\Studio;
 use App\Models\Tag;
@@ -38,9 +39,9 @@ class AnimeFranchiseShowTest extends TestCase
             'episodes' => 12,
             'score' => 8.0,
             'popularity' => 1000,
-            'synopsis' => 'Root synopsis',
             'is_adult' => false,
         ]);
+        Description::factory()->for($s1, 'describable')->create(['text' => 'Root synopsis']);
         $s2 = Anime::factory()->create([
             'title' => 'Franchise S2',
             'external_id' => 101,
