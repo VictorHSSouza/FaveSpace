@@ -679,6 +679,8 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 
 **Aceite:** os 76 com `mal_id` casam sem intervenção (ou são importados do provedor); os 24 restantes têm candidato revisado; nada é gravado na biblioteca nesta etapa.
 
+**Execução (04/12/2026):** comando `listaanimes:match {file} {--out=} {--force}` com o serviço `ListaAnimesMatcher`, só leitura. Desvio do plano: sem busca no provedor, porque o catálogo local já tem os 76 `mal_id` (todos com franquia); um `mal_id` ausente cai na busca por nome. A busca por nome compara título, inglês e japonês sem acentos, caixa e pontuação: só um título idêntico e único é escolhido sozinho (`name_exact`); os demais recebem até 3 candidatos pela proporção de palavras em comum, desempatados pela popularidade. Títulos em outra escrita ficam fora da comparação, porque ao virar ASCII se reduzem a fragmentos (o japonês de Shippuuden virava "naruto"). A saída já existente não é sobrescrita sem `--force`, para não perder escolhas feitas à mão. No arquivo real: 76 pelo `mal_id`, 17 por nome idêntico e 9 para escolher; nenhuma franquia repetida. Validação: 3 testes Feature (suíte completa com PostgreSQL 436 aprovados, 1 pulado).
+
 ### Etapa 2 — Importação na biblioteca
 
 **Objetivo:** criar a biblioteca do dono a partir dos dois arquivos, preservando as datas reais.
