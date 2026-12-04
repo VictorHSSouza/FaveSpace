@@ -6,7 +6,7 @@ import { useAsync } from '@/composables/useAsync';
 import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
-import { cleanAbout, formatDate, originTitle } from '@/lib/format';
+import { cleanAbout, formatDate, originTitle, quoteAuthor } from '@/lib/format';
 import { characterRoute, reviewSocial } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -246,8 +246,7 @@ function remove() {
                 </blockquote>
               </SpoilerGuard>
               <div class="mt-auto flex items-center justify-between gap-3 text-xs text-muted">
-                <span v-if="quote.submitter">Sugerida por {{ quote.submitter.name }}</span>
-                <span v-else />
+                <span>Sugerida por {{ quoteAuthor(quote) }}</span>
                 <QuoteLikeButton
                   :quote-id="quote.id"
                   :count="quote.likes_count"
