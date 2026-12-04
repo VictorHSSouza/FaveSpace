@@ -15,7 +15,7 @@ const origin = computed(() => originTitle(props.quote.character));
   O card inteiro leva à página do personagem (mesmo hover dos cards de personagem).
 -->
 <template>
-  <div class="group @container relative flex h-full lift items-center card px-8 py-10">
+  <div class="group @container relative flex lift items-center card px-8 py-10">
     <figure class="flex w-full flex-col items-start gap-4 @md:flex-row @md:gap-6">
       <span
         v-reveal="5"
