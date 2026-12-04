@@ -3,7 +3,7 @@ import { computed, reactive, watch } from 'vue';
 import { libraryApi } from '@/api';
 import type { LibraryEntry, ListStatus } from '@/api/types';
 import { useAction } from '@/composables/useAsync';
-import { statusLabel } from '@/lib/format';
+import { pad, statusLabel } from '@/lib/format';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import EditorFooter from '@/components/ui/EditorFooter.vue';
 import ReviewField from '@/components/ui/ReviewField.vue';
@@ -18,7 +18,23 @@ const props = defineProps<{
 const emit = defineEmits<{ close: []; saved: [entry: LibraryEntry]; remove: [] }>();
 
 const currentReview = computed(() => props.entry.reviews?.find((review) => review.is_current));
-const form = reactive({ status_id: '', score: '', review: '' });
+const form = reactive({
+  status_id: '',
+  score: '',
+  review: '',
+  spoiler: false,
+  started_at: '',
+  completed_at: '',
+});
+// A data de conclusão só existe com o status Completo; sem ela, a API grava o dia de hoje.
+const completedId = computed(() => props.statuses.find((s) => s.status === 'Completed')?.id);
+const isCompleted = computed(
+  () => !!completedId.value && form.status_id === String(completedId.value),
+);
+const today = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
 const statusOptions = computed(() => [
   ...props.statuses.map((status) => ({
     value: String(status.id),
@@ -34,6 +50,9 @@ watch(
     form.status_id = props.entry.status_id ? String(props.entry.status_id) : '';
     form.score = props.entry.score != null ? String(props.entry.score) : '';
     form.review = currentReview.value?.review ?? '';
+    form.spoiler = !!currentReview.value?.contains_spoilers;
+    form.started_at = props.entry.started_at ?? '';
+    form.completed_at = props.entry.completed_at ?? '';
   },
   { immediate: true },
 );
@@ -47,6 +66,15 @@ const save = useAction(async () => {
   if (form.review.trim() !== (currentReview.value?.review ?? '')) {
     body.review = form.review.trim() || null;
     body.expected_review_id = currentReview.value?.id ?? null;
+  }
+  // O aviso vale para a versão atual: mudar só ele não cria versão nova da resenha.
+  if (form.spoiler !== !!currentReview.value?.contains_spoilers) {
+    body.review_contains_spoilers = form.spoiler;
+  }
+  // Datas só seguem quando mudaram, para não reescrever o que a API preencheu sozinha.
+  if (form.started_at !== (props.entry.started_at ?? '')) body.started_at = form.started_at || null;
+  if (isCompleted.value && form.completed_at !== (props.entry.completed_at ?? '')) {
+    body.completed_at = form.completed_at || null;
   }
   return (await libraryApi.update(props.entry.id, body)).data;
 });
@@ -78,6 +106,42 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
         </p>
       </div>
 
+      <fieldset class="grid gap-4 sm:grid-cols-2">
+        <legend class="sr-only">Quando você assistiu</legend>
+        <div class="flex flex-col gap-2">
+          <label for="entry-started" class="text-sm text-muted">Comecei em</label>
+          <input
+            id="entry-started"
+            v-model="form.started_at"
+            type="date"
+            :max="today()"
+            class="field-quiet"
+          />
+          <p v-if="errorOf('started_at')" class="text-xs text-red-600 dark:text-red-400">
+            {{ errorOf('started_at') }}
+          </p>
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="entry-completed" class="text-sm text-muted">Terminei em</label>
+          <input
+            id="entry-completed"
+            v-model="form.completed_at"
+            type="date"
+            :min="form.started_at || undefined"
+            :max="today()"
+            :disabled="!isCompleted"
+            :aria-describedby="isCompleted ? undefined : 'entry-completed-hint'"
+            class="field-quiet disabled:cursor-not-allowed disabled:opacity-50"
+          />
+          <p v-if="!isCompleted" id="entry-completed-hint" class="text-xs text-muted">
+            Disponível com o status Completo.
+          </p>
+          <p v-else-if="errorOf('completed_at')" class="text-xs text-red-600 dark:text-red-400">
+            {{ errorOf('completed_at') }}
+          </p>
+        </div>
+      </fieldset>
+
       <ScoreField id="entry-score" v-model="form.score" :error="errorOf('score')" />
 
       <ReviewField
@@ -86,6 +150,15 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
         hint="Obrigatório para marcar como Completo."
         :error="errorOf('review')"
       />
+      <label class="-mt-4 flex items-center gap-2 text-sm text-muted">
+        <input
+          id="entry-spoiler"
+          v-model="form.spoiler"
+          type="checkbox"
+          class="size-4 accent-lime-600"
+        />
+        Contém spoiler — quem lê vê um aviso antes do texto
+      </label>
 
       <EditorFooter
         :saving="save.pending.value"

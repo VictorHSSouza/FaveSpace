@@ -5,7 +5,8 @@ import CoverImage from '@/components/ui/CoverImage.vue';
 import TierBadge from '@/components/ui/TierBadge.vue';
 import EntryLink from './EntryLink.vue';
 
-defineProps<{ entry: EntryView; position: number }>();
+/** Sem `position`, a linha fica sem número (entradas sem a data da ordenação). */
+defineProps<{ entry: EntryView; position?: number }>();
 </script>
 
 <template>
@@ -19,7 +20,9 @@ defineProps<{ entry: EntryView; position: number }>();
       class="w-20 shrink-0 rounded-s-[10px] sm:w-24"
     />
     <div class="flex min-w-0 flex-1 flex-col justify-center gap-2 py-4">
-      <p class="text-xs text-muted">{{ pad(position) }} · {{ entry.meta }}</p>
+      <p class="text-xs text-muted">
+        <template v-if="position">{{ pad(position) }} · </template>{{ entry.meta }}
+      </p>
       <h3 class="text-lg font-bold text-ink-strong sm:text-xl">{{ entry.title }}</h3>
       <p v-if="entry.favorite" class="text-xs text-muted">
         <span class="text-red-500">♥</span> Favorito

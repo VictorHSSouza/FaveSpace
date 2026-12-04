@@ -14,6 +14,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
+import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
 import ReviewActions from '@/components/social/ReviewActions.vue';
 import QuoteLikeButton from '@/components/quote/QuoteLikeButton.vue';
 import SuggestQuoteDialog from '@/components/quote/SuggestQuoteDialog.vue';
@@ -25,8 +26,6 @@ const props = defineProps<{ id: string; userId?: string }>();
 const { isVerified, user } = useSession();
 const suggesting = ref(false);
 const collecting = ref(false);
-// Citações com spoiler ficam escondidas até a pessoa pedir.
-const revealed = ref(new Set<number>());
 const { ownerId, isMe, name } = useOwner(() => props.userId);
 const toast = useToast();
 
@@ -193,6 +192,8 @@ function remove() {
           <ReviewBlock
             :text="review.review"
             :meta="`Escrita em ${formatDate(review.created_at, 'long')}`"
+            :spoiler="review.contains_spoilers"
+            :owner-id="isMe ? user?.id : ownerId"
           >
             <template v-if="isMe && isVerified" #actions>
               <button
@@ -237,19 +238,13 @@ function remove() {
               v-reveal="index"
               class="flex flex-col gap-3 card px-6 py-5"
             >
-              <button
-                v-if="quote.is_spoiler && !revealed.has(quote.id)"
-                type="button"
-                class="self-start rounded-md bg-hover px-3 py-1.5 text-sm text-muted hover:text-ink"
-                @click="revealed = new Set(revealed).add(quote.id)"
-              >
-                Contém spoiler · mostrar
-              </button>
-              <blockquote v-else class="font-serif text-lg leading-snug whitespace-pre-line">
-                <span class="me-1 font-serif text-3xl leading-none text-accent" aria-hidden="true"
-                  >“</span
-                >{{ quote.text }}
-              </blockquote>
+              <SpoilerGuard :spoiler="quote.is_spoiler">
+                <blockquote class="font-serif text-lg leading-snug whitespace-pre-line">
+                  <span class="me-1 font-serif text-3xl leading-none text-accent" aria-hidden="true"
+                    >“</span
+                  >{{ quote.text }}
+                </blockquote>
+              </SpoilerGuard>
               <div class="mt-auto flex items-center justify-between gap-3 text-xs text-muted">
                 <span v-if="quote.submitter">Sugerida por {{ quote.submitter.name }}</span>
                 <span v-else />

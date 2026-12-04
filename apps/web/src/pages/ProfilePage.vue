@@ -22,6 +22,7 @@ import CollectionsShelf from '@/components/collection/CollectionsShelf.vue';
 import CompatibilityBadge from '@/components/social/CompatibilityBadge.vue';
 import FollowButton from '@/components/social/FollowButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
+import { hidesSpoiler } from '@/lib/spoiler';
 
 /** Sem `id` é o próprio perfil (/perfil); com `id`, o de outra pessoa (/perfil/:id). */
 const props = defineProps<{ id?: string }>();
@@ -266,6 +267,7 @@ const onFollowChanged = () =>
                   :score="entry.score"
                   :subtitle="entry.meta"
                   :text="entry.review"
+                  :spoiler="hidesSpoiler(entry.reviewSpoiler, entry.ownerId, session.user.value)"
                 />
               </CoverCarousel>
             </AsyncState>

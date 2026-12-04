@@ -84,7 +84,9 @@ export const plural = (count: number, one: string, many: string) =>
 
 export function formatDate(value?: string | null, style: 'short' | 'long' = 'short') {
   if (!value) return '';
-  const date = new Date(value);
+  // "2024-03-01" sem hora é um dia do calendário: lido como UTC, viraria 29/02 no Brasil.
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : new Date(value);
   if (Number.isNaN(date.getTime())) return '';
   return new Intl.DateTimeFormat(
     'pt-BR',

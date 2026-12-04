@@ -34,4 +34,40 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
   const average = page.locator('dl > div', { hasText: 'nota média' });
   await expect(average.locator('dd')).toHaveText('0.1');
   await expect(page.getByRole('img', { name: /Animes por nota: 1: 1,/ })).toBeVisible();
+
+  // Ordem assistida: concluir com uma data antiga e ordenar pela conclusão.
+  await page.goto(entryPath);
+  await page.getByTitle('Editar avaliação').click();
+  await page.locator('#entry-status').selectOption({ label: 'Completo' });
+  await page.locator('#entry-completed').fill('2024-03-01');
+  const review = page.locator('#entry-review');
+  if (!(await review.inputValue()).trim()) await review.fill('Terminei e gostei.');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+
+  await page.goto('/biblioteca?sort=completed_at');
+  await expect(page.getByText('Terminou em 01/03/2024')).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Ordem mais antigos primeiro' })).toHaveValue(
+    'asc',
+  );
+
+  // Spoiler: a marcação fica salva e o autor continua vendo a própria resenha sem aviso.
+  await page.goto(entryPath);
+  await page.getByTitle('Editar avaliação').click();
+  await page.locator('#entry-spoiler').check();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Contém spoiler · mostrar' })).toHaveCount(0);
+  await page.getByTitle('Editar avaliação').click();
+  await expect(page.locator('#entry-spoiler')).toBeChecked();
+  await page.keyboard.press('Escape');
+
+  // A preferência de leitura fica na conta.
+  await page.goto('/configuracoes/privacidade');
+  const spoilers = page.getByRole('checkbox', { name: /Mostrar spoilers sem aviso/ });
+  await spoilers.check();
+  await expect(page.getByText('Spoilers aparecem sem aviso.')).toBeVisible();
+  await page.reload();
+  await expect(spoilers).toBeChecked();
 });

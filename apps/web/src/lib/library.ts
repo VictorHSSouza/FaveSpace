@@ -1,5 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { LibraryEntry, ReviewSocial } from '@/api/types';
+import type { LibraryEntry, LibrarySort, ReviewSocial } from '@/api/types';
 import { formatDate, plural, statusLabel, workTitle } from './format';
 
 /**
@@ -14,13 +14,30 @@ export const characterRoute = (id: number, userId?: number): RouteLocationRaw =>
     ? { name: 'user-character', params: { userId, id } }
     : { name: 'character', params: { id } };
 
+/** Ordenações pela data em que a pessoa começou ou terminou de assistir. */
+export const isWatchSort = (sort?: LibrarySort): sort is 'started_at' | 'completed_at' =>
+  sort === 'started_at' || sort === 'completed_at';
+
+/** "Começou em 10/01/2024" / "Terminou em 01/03/2024", ou vazio sem a data. */
+export function watchDateLabel(entry: LibraryEntry, sort: 'started_at' | 'completed_at') {
+  const date = formatDate(entry[sort]);
+  if (!date) return '';
+  return `${sort === 'started_at' ? 'Começou' : 'Terminou'} em ${date}`;
+}
+
 /**
  * Dados de apresentação de uma entrada da biblioteca, compartilhados pelos três modos.
- * Com `userId`, os links levam à entrada dentro do perfil dessa pessoa.
+ * Com `userId`, os links levam à entrada dentro do perfil dessa pessoa. Com `sort` por data,
+ * a linha de metadados traz a data e `numbered` diz se a entrada entra na contagem "#N".
  */
-export function entryView(entry: LibraryEntry, options: { userId?: number } = {}) {
+export function entryView(
+  entry: LibraryEntry,
+  options: { userId?: number; sort?: LibrarySort } = {},
+) {
   const review = entry.reviews?.find((item) => item.is_current) ?? entry.reviews?.[0];
   const seasons = entry.seasons?.length ?? 0;
+  const watchSort = isWatchSort(options.sort) ? options.sort : null;
+  const watched = watchSort ? watchDateLabel(entry, watchSort) : '';
   return {
     id: entry.id,
     title: workTitle(entry.franchise),
@@ -30,14 +47,20 @@ export function entryView(entry: LibraryEntry, options: { userId?: number } = {}
     status: entry.status?.status ?? null,
     favorite: entry.favorite || !!entry.viewer_favorited,
     review: review?.review ?? '',
+    /** Resenha marcada como spoiler e quem a escreveu (que a vê sem o aviso). */
+    reviewSpoiler: !!review?.contains_spoilers,
+    ownerId: entry.user_id,
     addedAt: formatDate(entry.created_at),
     /** Linha de metadados: status pessoal e temporadas acompanhadas. */
     meta: [
       statusLabel(entry.status?.status),
+      watched,
       seasons ? plural(seasons, 'temporada', 'temporadas') : '',
     ]
       .filter(Boolean)
       .join(' · '),
+    /** Sem a data da ordenação escolhida, a entrada fica no fim e sem número. */
+    numbered: !watchSort || !!watched,
     to: entryRoute(entry.id, options.userId),
   };
 }

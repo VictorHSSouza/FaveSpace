@@ -10,6 +10,8 @@ defineProps<{
   score?: number | null;
   subtitle?: string;
   text?: string;
+  /** O texto é uma resenha com spoiler que quem vê não escolheu ler: só o aviso aparece. */
+  spoiler?: boolean;
 }>();
 </script>
 
@@ -34,7 +36,10 @@ defineProps<{
         <template v-else>{{ title }}</template>
       </h3>
       <p v-if="subtitle" class="text-xs text-gray-300">{{ subtitle }}</p>
-      <p v-if="text" class="line-clamp-4 text-sm text-gray-100 max-sm:hidden">{{ text }}</p>
+      <p v-if="text && spoiler" class="text-sm text-gray-300 italic max-sm:hidden">
+        Resenha com spoiler
+      </p>
+      <p v-else-if="text" class="line-clamp-4 text-sm text-gray-100 max-sm:hidden">{{ text }}</p>
       <div v-if="$slots.default" class="relative z-10 pt-1"><slot /></div>
     </div>
     <span

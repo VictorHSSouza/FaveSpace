@@ -8,6 +8,7 @@ import { timeAgo } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
+import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
 import ReportDialog from './ReportDialog.vue';
 
 const props = defineProps<{ kind: ReviewKind; reviewId: number }>();
@@ -93,10 +94,6 @@ async function remove(comment: ReviewComment) {
   }
 }
 
-// Spoilers ficam borrados até a pessoa pedir para ver.
-const revealed = ref(new Set<number>());
-const reveal = (id: number) => (revealed.value = new Set(revealed.value).add(id));
-
 const reporting = ref<ReviewComment>();
 const reportPending = ref(false);
 async function report(reason: string) {
@@ -149,17 +146,11 @@ async function report(reason: string) {
                   {{ timeAgo(item.created_at) }}
                 </span>
               </p>
-              <button
-                v-if="item.contains_spoilers && !revealed.has(item.id) && item.user.id !== user?.id"
-                type="button"
-                class="mt-1 rounded-md bg-hover px-3 py-1.5 text-sm text-muted hover:text-ink"
-                @click="reveal(item.id)"
-              >
-                Contém spoiler · mostrar
-              </button>
-              <p v-else class="mt-1 text-sm leading-relaxed whitespace-pre-line">
-                {{ item.body }}
-              </p>
+              <div class="mt-1 flex flex-col">
+                <SpoilerGuard :spoiler="item.contains_spoilers" :owner-id="item.user.id">
+                  <p class="text-sm leading-relaxed whitespace-pre-line">{{ item.body }}</p>
+                </SpoilerGuard>
+              </div>
               <div class="mt-1 flex gap-3 text-xs text-muted">
                 <button
                   v-if="!item.parent_id && isVerified"
