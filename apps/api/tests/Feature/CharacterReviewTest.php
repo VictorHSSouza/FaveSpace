@@ -99,7 +99,7 @@ class CharacterReviewTest extends TestCase
         $this->seed(CharacterQuoteSeeder::class);
         $this->assertDatabaseCount('character_quotes', 2);
         $hell = CharacterQuote::where('seed_key', 'subaru-know-hell-pt-BR')->firstOrFail();
-        $this->assertSame('Não se engane. Eu conheço bem o inferno', $hell->text);
+        $this->assertSame('Não se engane, eu conheço bem o inferno!', $hell->text);
         $this->assertSame($subaru->id, $hell->character_id);
         $quote = CharacterQuote::where('seed_key', 'subaru-protect-you-pt-BR')->firstOrFail();
         $this->assertSame("Então eu morro, se for para você viver.\nEu sofro, se for para você não sofrer.", $quote->text);
