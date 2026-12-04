@@ -1,4 +1,4 @@
-import type { Anime, CharacterOrigin, Franchise, Visibility } from '@/api/types';
+import type { Anime, CharacterOrigin, Franchise, Quote, Visibility } from '@/api/types';
 
 /** Nota com uma casa decimal ("10.0", "8.5"). */
 export function formatScore(score: number | string | null | undefined) {
@@ -181,3 +181,7 @@ export function compatibilityLabel(percent: number) {
   if (percent >= 55) return 'Algumas afinidades';
   return 'Gostos bem diferentes';
 }
+
+/** Citação sem autor veio da curadoria (seeder ou moderação): o crédito é do próprio FaveSpace. */
+export const quoteAuthor = (quote: Pick<Quote, 'submitter'>) =>
+  quote.submitter?.name ?? 'FaveSpace';

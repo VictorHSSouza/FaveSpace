@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { Quote } from '@/api/types';
-import { originTitle } from '@/lib/format';
+import { originTitle, quoteAuthor } from '@/lib/format';
 import { characterRoute } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import QuoteLikeButton from '@/components/quote/QuoteLikeButton.vue';
@@ -39,8 +39,7 @@ const origin = computed(() => originTitle(props.quote.character));
           </template>
         </figcaption>
         <div v-reveal="11" class="mt-3 flex items-center justify-between gap-3 text-xs text-muted">
-          <span v-if="quote.submitter">Sugerida por {{ quote.submitter.name }}</span>
-          <span v-else />
+          <span>Sugerida por {{ quoteAuthor(quote) }}</span>
           <QuoteLikeButton
             :quote-id="quote.id"
             :count="quote.likes_count"

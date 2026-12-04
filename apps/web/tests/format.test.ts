@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   compatibilityLabel,
   formatScore,
+  quoteAuthor,
   safeImage,
   seasonLabel,
   statusLabel,
@@ -111,5 +112,13 @@ describe('compatibilityLabel', () => {
     expect(compatibilityLabel(70)).toBe('Combinam bastante');
     expect(compatibilityLabel(59)).toBe('Algumas afinidades');
     expect(compatibilityLabel(30)).toBe('Gostos bem diferentes');
+  });
+});
+
+describe('quoteAuthor', () => {
+  it('credita a curadoria ao FaveSpace e mantém quem sugeriu', () => {
+    expect(quoteAuthor({ submitter: null })).toBe('FaveSpace');
+    expect(quoteAuthor({})).toBe('FaveSpace');
+    expect(quoteAuthor({ submitter: { id: 3, name: 'Yudie', username: 'yudie' } })).toBe('Yudie');
   });
 });
