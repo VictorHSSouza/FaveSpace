@@ -52,6 +52,7 @@ class FranchiseListResource extends JsonResource
                         'id' => $review->id, 'visibility' => $review->visibility,
                         'review_publication_id' => $review->review_publication_id, 'version_number' => (int) $review->version_number, 'is_current' => (bool) $review->is_current,
                         'review' => $review->review,
+                        'contains_spoilers' => (bool) $review->contains_spoilers,
                         ...(isset($review->viewer_favorited) ? [
                             'viewer_favorited' => (bool) $review->viewer_favorited,
                             'viewer_liked' => (bool) $review->viewer_liked,
@@ -77,6 +78,8 @@ class FranchiseListResource extends JsonResource
             ]),
             'review_publication_id' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->id),
             'history_visibility' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->history_visibility),
+            'started_at' => $this->started_at?->toDateString(),
+            'completed_at' => $this->completed_at?->toDateString(),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

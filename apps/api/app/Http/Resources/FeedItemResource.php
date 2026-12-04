@@ -40,7 +40,7 @@ class FeedItemResource extends JsonResource
                 'id' => $this->id, 'type' => 'character_review_update',
                 'user' => ['id' => $this->user->id, 'name' => $this->user->name, 'username' => $this->user->username],
                 'character' => new CharacterResource($this->character), 'score' => $this->score,
-                'review' => $latestReview?->review, 'review_id' => $latestReview?->id, 'review_publication_id' => $latestReview?->review_publication_id,
+                'review' => $latestReview?->review, 'review_contains_spoilers' => (bool) $latestReview?->contains_spoilers, 'review_id' => $latestReview?->id, 'review_publication_id' => $latestReview?->review_publication_id,
                 'version_number' => $latestReview?->version_number, 'updated_at' => $this->review_updated_at, ...$social,
             ];
         }
@@ -71,6 +71,7 @@ class FeedItemResource extends JsonResource
             'progress' => $this->progress,
             'favorite' => (bool) $this->favorite,
             'review' => $latestReview?->review,
+            'review_contains_spoilers' => (bool) $latestReview?->contains_spoilers,
             'review_id' => $latestReview?->id,
             'review_publication_id' => $latestReview?->review_publication_id,
             'version_number' => $latestReview?->version_number,

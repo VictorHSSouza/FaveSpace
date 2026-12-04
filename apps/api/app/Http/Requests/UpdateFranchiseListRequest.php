@@ -29,6 +29,8 @@ class UpdateFranchiseListRequest extends FormRequest
             'is_public' => ['sometimes', 'boolean'],
             'review' => ['nullable', 'string', 'max:1000'],
             'review_is_public' => ['sometimes', 'boolean'],
+            'started_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'completed_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
         ];
     }
 }

@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Builder;
 
 class LibrarySearch
 {
-    public const LIST_SORTS = ['tier', 'title', 'status', 'score', 'created_at', 'updated_at'];
+    public const LIST_SORTS = ['tier', 'title', 'status', 'score', 'started_at', 'completed_at', 'created_at', 'updated_at'];
 
-    public const SEASON_SORTS = ['tier', 'title', 'status', 'score', 'progress', 'created_at', 'updated_at'];
+    public const SEASON_SORTS = ['tier', 'title', 'status', 'score', 'progress', 'completed_at', 'created_at', 'updated_at'];
 
     public static function lists(User $viewer, int $ownerId, array $filters): Builder
     {
@@ -43,6 +43,7 @@ class LibrarySearch
             'title' => '(SELECT franchises.title FROM franchises WHERE franchises.id = franchise_lists.franchise_id)',
             'status' => '(SELECT anime_list_status.status FROM anime_list_status WHERE anime_list_status.id = franchise_lists.status_id)',
             'score' => $score, 'created_at' => 'franchise_lists.created_at', 'updated_at' => 'franchise_lists.updated_at',
+            'started_at' => 'franchise_lists.started_at', 'completed_at' => 'franchise_lists.completed_at',
         ], $filters, 'updated_at', 'desc');
     }
 
@@ -79,7 +80,7 @@ class LibrarySearch
         return QueryFilters::order($query, [
             'title' => '(SELECT animes.title FROM animes WHERE animes.id = anime_lists.anime_id)',
             'status' => '(SELECT anime_list_status.status FROM anime_list_status WHERE anime_list_status.id = anime_lists.status_id)',
-            'score' => 'anime_lists.score', 'progress' => 'anime_lists.progress',
+            'score' => 'anime_lists.score', 'progress' => 'anime_lists.progress', 'completed_at' => 'anime_lists.completed_at',
             'created_at' => 'anime_lists.created_at', 'updated_at' => 'anime_lists.updated_at',
         ], $filters, 'updated_at', 'desc');
     }

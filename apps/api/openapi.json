@@ -1236,6 +1236,8 @@
                 "title",
                 "status",
                 "score",
+                "started_at",
+                "completed_at",
                 "created_at",
                 "updated_at",
                 "tier"
@@ -2877,6 +2879,8 @@
                 "title",
                 "status",
                 "score",
+                "started_at",
+                "completed_at",
                 "created_at",
                 "updated_at",
                 "tier"
@@ -6433,7 +6437,7 @@
             }
           }
         },
-        "description": "Updates profile visibility and/or the default audience for new library and character entries. The default must be allowed for the resulting profile (public profiles cannot use followers; private profiles cannot use public). apply_to_existing=true sets that audience on every list, review, review history and video the user owns.",
+        "description": "Updates profile visibility and/or the default audience for new library and character entries. The default must be allowed for the resulting profile (public profiles cannot use followers; private profiles cannot use public). apply_to_existing=true sets that audience on every list, review, review history and video the user owns. show_spoilers stores the reader preference to show spoiler-marked reviews without the warning; GET and PATCH return it.",
         "requestBody": {
           "required": true,
           "content": {
@@ -6460,6 +6464,10 @@
                   },
                   "apply_to_existing": {
                     "type": "boolean"
+                  },
+                  "show_spoilers": {
+                    "type": "boolean",
+                    "description": "Show reviews marked as spoilers without the warning."
                   }
                 }
               }
@@ -11002,6 +11010,7 @@
                 "status",
                 "score",
                 "progress",
+                "completed_at",
                 "created_at",
                 "updated_at",
                 "tier"
@@ -11215,6 +11224,7 @@
                 "status",
                 "score",
                 "progress",
+                "completed_at",
                 "created_at",
                 "updated_at",
                 "tier"
@@ -17424,6 +17434,10 @@
           },
           "visibility": {
             "$ref": "#/components/schemas/ProfileVisibility"
+          },
+          "show_spoilers": {
+            "type": "boolean",
+            "description": "Show reviews marked as spoilers without the warning."
           }
         }
       },
@@ -17791,6 +17805,18 @@
           "history_visibility": {
             "$ref": "#/components/schemas/Visibility"
           },
+          "started_at": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "When the person started watching (YYYY-MM-DD, not in the future). Filled automatically on Watching/Completed when omitted."
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "When the person finished (YYYY-MM-DD, not in the future, not before started_at). Requires the resulting status Completed; filled with today when completing without it."
+          },
           "expected_review_id": {
             "type": "integer",
             "nullable": true,
@@ -17807,6 +17833,10 @@
             "type": "integer",
             "nullable": true,
             "minimum": 1
+          },
+          "review_contains_spoilers": {
+            "type": "boolean",
+            "description": "Marks the review text as containing spoilers. A new review version keeps the current flag unless this is sent; sending only this flag updates the current version without creating a new one or requiring expected_review_id."
           }
         }
       },
@@ -18426,6 +18456,10 @@
           "is_public": {
             "type": "boolean",
             "deprecated": true
+          },
+          "contains_spoilers": {
+            "type": "boolean",
+            "description": "Readers see a spoiler warning before the text unless they are the author or enabled show_spoilers."
           }
         }
       },
@@ -18779,6 +18813,10 @@
             "type": "integer",
             "nullable": true,
             "minimum": 1
+          },
+          "review_contains_spoilers": {
+            "type": "boolean",
+            "description": "Marks the review text as containing spoilers. A new review version keeps the current flag unless this is sent; sending only this flag updates the current version without creating a new one or requiring expected_review_id."
           }
         }
       },

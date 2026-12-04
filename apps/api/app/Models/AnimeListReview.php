@@ -13,12 +13,12 @@ class AnimeListReview extends Model
     use HasReviewInteractions;
     use HasVisibility;
 
-    protected $fillable = ['anime_list_id', 'review', 'is_public', 'visibility'];
+    protected $fillable = ['anime_list_id', 'review', 'is_public', 'visibility', 'contains_spoilers'];
 
     protected function casts(): array
     {
         return [
-            'is_public' => 'boolean',
+            'is_public' => 'boolean', 'contains_spoilers' => 'boolean',
             'hidden_at' => 'datetime',
         ];
     }
