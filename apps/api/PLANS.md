@@ -556,7 +556,7 @@ As três etapas são independentes entre si: não compartilham migrations, endpo
 Confirmada para uma entrega futura, ainda não planejada em detalhe nem implementada. Leitura de teste em 03/12/2026 pela API REST do Firestore (projeto `listaanimes-ace11`), sem salvar dados:
 - `animes`: 100 documentos legíveis sem login, com `ordem`, `nome`, `nota`, `generos`, `descricao`, `dataInsercao` em todos; `descricoes` (histórico) em 94; `mal_id` em 76; `imagem` em 89; `temporadas` em 2 e `personagens` em 22.
 - `representacoes`: 4 documentos legíveis (`titulo`, `posicoes`, `dataCriacao`).
-- `outros` e `personagens`: as regras exigem login do admin; ler essas coleções exige autenticar com a conta Google do dono ou exportar pelo console do Firebase.
+- `outros` e `personagens`: as regras exigem login do admin; ler essas coleções exige autenticar com a conta Google do dono ou exportar pelo console do Firebase. Correção (04/12/2026): o site antigo não usa a coleção `personagens`; os personagens ficam em `personagens_grandes` (cache do MAL) e no campo `personagens` de cada anime. Nenhum dos dois entra na importação (ver "Importação do ListaAnimes").
 
 Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 restantes por nome com revisão manual; `ordem` alimenta `started_at`/`completed_at` só se o dono informar datas (senão, a ordem fica preservada numa posição ou nota); `descricoes` viram versões de review; a lista adulta `outros` continua fora pela restrição de conteúdo adulto.
 
@@ -652,3 +652,64 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 1. Idiomas aceitos além de `pt-BR` e `en` (lista configurável), numa entrega futura.
 
 **Operação:** a migration e a cópia dos dados no banco da aplicação são operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Importação do ListaAnimes — plano de 04/12/2026
+
+**Origem:** levar para a biblioteca do dono no FaveSpace os 100 animes do site antigo `ListaAnimes` (Firebase), com status, datas de início e conclusão, nota, histórico de notas e histórico de resenhas. É uma importação única, de uso pessoal, feita por comando. Este registro autoriza só o planejamento; a implementação é feita após aprovação, na `backend`.
+
+**Dados pessoais fora do repositório:** o export do Firebase, as decisões do dono e o arquivo normalizado ficam numa pasta local fora do repo e nunca são versionados nem copiados para fixtures. O comando recebe os caminhos por opção. Os testes usam dados inventados.
+
+**Fora da importação (decisão do dono):** `representacoes`, a coleção `personagens`, `personagens_grandes`, o campo `personagens` de cada anime, imagens, links do animefire, gêneros (vêm do catálogo), as temporadas de Pokémon (a modelagem de temporadas ainda vai mudar) e as notas antigas da planilha do Google.
+
+### Entrada: arquivo normalizado
+
+As decisões do dono (status, modo e data/hora de cada anime, mais as correções por anime) já foram consolidadas num arquivo `listaanimes-importacao.json`, gerado fora do repo e revisado com o dono. O comando lê só esse arquivo; não interpreta o export bruto nem as observações em texto livre. Formato:
+- `timezone`: `America/Sao_Paulo`; todas as datas vêm em ISO 8601 com deslocamento e são gravadas em UTC.
+- `entries[]`: `ordem`, `listaanimes_id`, `nome`, `mal_id` (nulo em 24), `status` (`Completed`, `On Hold`, `Watching`), `started_at`, `completed_at`, `progress`, `score` (nota final; nula quando não houve nota) e:
+  - `events[]` em ordem cronológica: `{at, score, text}`. Com `text`, é uma versão da resenha; com `text` nulo, é só uma mudança de nota (a resenha continua a mesma).
+  - `extra_entries[]`: outras entradas da mesma franquia (um filme e um especial), com `nome`, `mal_id`, `status`, `completed_at`, `score` e `review`.
+
+### Etapa 1 — Correspondência com o catálogo
+
+**Objetivo:** cada entrada (e cada `extra_entries`) apontar para um `animes.id` do catálogo local, com revisão do dono antes de gravar qualquer coisa na biblioteca.
+
+- Comando `listaanimes:match {file} {--out=}`: com `mal_id`, procura o anime local pelo id do MAL; se não existir, importa pelo fluxo já usado em `ImportAnimes`. Sem `mal_id`, busca por nome (títulos romaji/inglês/sinônimos no catálogo, e no provedor se faltar) e propõe até 3 candidatos.
+- Saída: `listaanimes-correspondencias.json` (fora do repo) com `ordem → anime_id` e a confiança; casos ambíguos ficam sem escolha e o dono preenche. A importação recusa rodar enquanto houver entrada sem `anime_id`.
+- Também lista quando duas entradas caem na mesma franquia, porque viram uma franquia só com várias temporadas.
+
+**Aceite:** os 76 com `mal_id` casam sem intervenção (ou são importados do provedor); os 24 restantes têm candidato revisado; nada é gravado na biblioteca nesta etapa.
+
+### Etapa 2 — Importação na biblioteca
+
+**Objetivo:** criar a biblioteca do dono a partir dos dois arquivos, preservando as datas reais.
+
+- Comando `listaanimes:import {user} {file} {matches} {--dry-run}`; `--dry-run` mostra o que seria criado e as validações, sem gravar.
+- Para cada entrada, em transação por entrada: `FranchiseList` da franquia do anime (status, `started_at`, `completed_at`, `score`), `AnimeList` da temporada casada (status, `progress`, `completed_at`, `score`) e as `extra_entries` como outras `AnimeList` da mesma franquia, com a própria nota e resenha.
+- Histórico: cada evento com `text` vira uma versão de `FranchiseListReview` na mesma `ReviewPublication`, com `created_at`/`updated_at` = `at`; a última vira a atual. Cada evento com nota gera `FranchiseListScore` com a data do evento (e `AnimeListScore` na temporada). Evento só de nota não cria versão de resenha.
+- Sem efeitos sociais: a importação não gera notificações, itens de feed nem atividade de review (grava pelos modelos com as datas originais, sem passar pelo fluxo do formulário que publica atividade). Não altera `updated_at` de outras entradas.
+- Visibilidade das resenhas e do histórico: a padrão da conta do dono (ver Decisões pendentes).
+- Conflitos: se o dono já tiver a franquia na biblioteca, a entrada é pulada e listada no relatório; não sobrescreve nada. Rodar duas vezes não duplica.
+- Validação antes de gravar: conclusão não anterior ao início, `Completed` com `completed_at`, notas na escala do site (0 a 10, uma casa decimal, como no `StoreFranchiseListRequest`) ou nulas, eventos em ordem.
+- Relatório final: criados, pulados (com motivo) e a ordem assistida resultante (`#N` por `completed_at`) para conferir com a `ordem` 1–100 do ListaAnimes.
+
+**Aceite:**
+- A ordem por data de conclusão reproduz a ordem do ListaAnimes, com as correções combinadas: Black Clover depois de Wistoria (conclusão em 01/01/2026) e os itens em pausa ou assistindo fora da numeração.
+- O histórico de resenhas mostra as versões nas datas reais, e o histórico de notas mostra as mudanças só de nota.
+- Nenhuma notificação ou item de feed é criado.
+- Reexecutar não muda nada.
+
+**Testes:** Feature com arquivo inventado: criação com histórico e datas, evento só de nota, `extra_entries` na mesma franquia, entrada sem nota, pausa com progresso e sem conclusão, conflito com franquia existente, `--dry-run` sem gravação, idempotência, ausência de notificações/feed e recusa com correspondência pendente; SQLite e PostgreSQL.
+
+### Decisões tomadas
+
+1. Datas: a maioria como data de conclusão; em pausa e assistindo usam a data registrada como início. Empate de data/hora segue a `ordem` do ListaAnimes.
+2. Resenhas sem data entram na data de inserção no ListaAnimes, ou na data escolhida pelo dono quando ela é anterior (itens 1 a 7).
+3. Representações, personagens e temporadas de Pokémon não entram; o filme e o especial citados pelo dono entram como temporadas da franquia.
+4. As 10 notas antigas da planilha do Google não entram no histórico.
+
+### Decisões pendentes
+
+1. Visibilidade das resenhas importadas e do histórico: a padrão da conta ou uma escolhida no comando.
+2. Ambiente: importar primeiro no banco de homologação da VM e conferir, antes de qualquer outro.
+
+**Operação:** a Etapa 2 grava no banco da aplicação; rodar com backup antes e sem outros escritores, primeiro com `--dry-run`. Integração por PR `backend` → `main` com merge commit, sincronizando as branches permanentes.
