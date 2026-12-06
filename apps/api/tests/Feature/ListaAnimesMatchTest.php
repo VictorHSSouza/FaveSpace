@@ -46,7 +46,7 @@ class ListaAnimesMatchTest extends TestCase
         ]);
 
         [$fma, $rent, $shield, $naruto, $missing] = $out['entries'];
-        $this->assertSame(['mal_id', $byMal->id, $byMal->franchise_id], [$fma['method'], $fma['anime_id'], $fma['franchise_id']]);
+        $this->assertSame(['mal_id', $byMal->id, $byMal->franchise_id, $byMal->source, $byMal->external_id], [$fma['method'], $fma['anime_id'], $fma['franchise_id'], $fma['source'], $fma['external_id']]);
         $this->assertSame(['name_exact', $movie->id], [$fma['extra_entries'][0]['method'], $fma['extra_entries'][0]['anime_id']]);
         $this->assertSame(['name_exact', $byName->id], [$rent['method'], $rent['anime_id']]);
 

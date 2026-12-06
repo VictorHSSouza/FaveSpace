@@ -689,7 +689,7 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 - Para cada entrada, em transação por entrada: `FranchiseList` da franquia do anime (status, `started_at`, `completed_at`, `score`), `AnimeList` da temporada casada (status, `progress`, `completed_at`, `score`) e as `extra_entries` como outras `AnimeList` da mesma franquia, com a própria nota e resenha.
 - Histórico: cada evento com `text` vira uma versão de `FranchiseListReview` na mesma `ReviewPublication`, com `created_at`/`updated_at` = `at`; a última vira a atual. Cada evento com nota gera `FranchiseListScore` com a data do evento (e `AnimeListScore` na temporada). Evento só de nota não cria versão de resenha.
 - Sem efeitos sociais: a importação não gera notificações, itens de feed nem atividade de review (grava pelos modelos com as datas originais, sem passar pelo fluxo do formulário que publica atividade). Não altera `updated_at` de outras entradas.
-- Visibilidade das resenhas e do histórico: a padrão da conta do dono (ver Decisões pendentes).
+- Visibilidade das resenhas e do histórico: a padrão da conta do dono (decisão 5).
 - Conflitos: se o dono já tiver a franquia na biblioteca, a entrada é pulada e listada no relatório; não sobrescreve nada. Rodar duas vezes não duplica.
 - Validação antes de gravar: conclusão não anterior ao início, `Completed` com `completed_at`, notas na escala do site (0 a 10, uma casa decimal, como no `StoreFranchiseListRequest`) ou nulas, eventos em ordem.
 - Relatório final: criados, pulados (com motivo) e a ordem assistida resultante (`#N` por `completed_at`) para conferir com a `ordem` 1–100 do ListaAnimes.
@@ -702,16 +702,17 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 
 **Testes:** Feature com arquivo inventado: criação com histórico e datas, evento só de nota, `extra_entries` na mesma franquia, entrada sem nota, pausa com progresso e sem conclusão, conflito com franquia existente, `--dry-run` sem gravação, idempotência, ausência de notificações/feed e recusa com correspondência pendente; SQLite e PostgreSQL.
 
+**Execução (05/12/2026):** comando `listaanimes:import {user} {file} {matches} {--dry-run}` com o serviço `ListaAnimesImporter`. Primeiro confere os dois arquivos inteiros (status, datas ISO com fuso, conclusão só em Completed e não antes do início, notas de 0 a 10 com uma casa, eventos em ordem, resenha obrigatória em concluído como no formulário, extras na mesma franquia, franquia repetida) e não grava nada se houver erro. Depois grava cada entrada numa transação: a franquia com a visibilidade padrão da conta, as temporadas como no formulário (concluir a franquia conclui todas, na data da franquia; em pausa ou assistindo, só a temporada escolhida recebe status e progresso), as versões de resenha e o histórico de notas com as datas dos eventos (a nota só entra quando muda, como em `recordScoreHistory`) e as extras como temporadas com nota, resenha e conclusão próprias. Datas são gravadas no fuso da aplicação (`America/Sao_Paulo`). A franquia fica com `created_at` na primeira atividade e `updated_at` na última, então o feed não a sobe. `--dry-run` roda tudo numa transação desfeita. Desvios do plano: a temporada casada não recebe nota nem resenha própria (ficam na franquia, para não duplicar), e as correspondências passaram a levar `source` + `external_id`, usados antes do `anime_id`, que só vale no banco onde foram geradas. Validação: 4 testes Feature (suíte completa com PostgreSQL 440 aprovados, 1 pulado).
+
+**Primeira importação (05/12/2026):** no PostgreSQL local (catálogo completo, a prévia SQLite tem só 44 animes), na conta do dono, depois de `pg_dump` em `Documents/Testes/site/backups/` e das 10 migrations pendentes desse banco. Simulação e importação: 100 criadas, 0 puladas; 125 versões de resenha, 123 notas no histórico, nenhuma notificação; a ordem assistida só muda no Black Clover, como combinado. Depois da conferência (06/12/2026), o dono passou Iruma-kun para "assistindo" (início na primeira resenha, só a primeira temporada assistindo); o arquivo de importação foi corrigido igual, para a importação na VM.
+
 ### Decisões tomadas
 
 1. Datas: a maioria como data de conclusão; em pausa e assistindo usam a data registrada como início. Empate de data/hora segue a `ordem` do ListaAnimes.
 2. Resenhas sem data entram na data de inserção no ListaAnimes, ou na data escolhida pelo dono quando ela é anterior (itens 1 a 7).
 3. Representações, personagens e temporadas de Pokémon não entram; o filme e o especial citados pelo dono entram como temporadas da franquia.
 4. As 10 notas antigas da planilha do Google não entram no histórico.
-
-### Decisões pendentes
-
-1. Visibilidade das resenhas importadas e do histórico: a padrão da conta ou uma escolhida no comando.
-2. Ambiente: importar primeiro no banco de homologação da VM e conferir, antes de qualquer outro.
+5. Visibilidade das resenhas importadas e do histórico: a padrão da conta do dono (04/12/2026).
+6. Ambiente: primeiro no banco descartável da prévia local, para conferência na tela; depois na VM de homologação, com backup e `--dry-run` antes (04/12/2026).
 
 **Operação:** a Etapa 2 grava no banco da aplicação; rodar com backup antes e sem outros escritores, primeiro com `--dry-run`. Integração por PR `backend` → `main` com merge commit, sincronizando as branches permanentes.

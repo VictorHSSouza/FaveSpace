@@ -45,11 +45,11 @@ class ListaAnimesMatcher
     }
 
     /**
-     * @return array{nome: string, mal_id: ?int, method: ?string, anime_id: ?int, franchise_id: ?int, title: ?string, candidates: list<array<string, mixed>>}
+     * @return array{nome: string, mal_id: ?int, method: ?string, anime_id: ?int, source: ?string, external_id: ?int, franchise_id: ?int, title: ?string, candidates: list<array<string, mixed>>}
      */
     private function matchOne(string $name, mixed $malId): array
     {
-        $result = ['nome' => trim($name), 'mal_id' => $malId === null ? null : (int) $malId, 'method' => null, 'anime_id' => null, 'franchise_id' => null, 'title' => null, 'candidates' => []];
+        $result = ['nome' => trim($name), 'mal_id' => $malId === null ? null : (int) $malId, 'method' => null, 'anime_id' => null, 'source' => null, 'external_id' => null, 'franchise_id' => null, 'title' => null, 'candidates' => []];
 
         if ($malId !== null) {
             $anime = $this->animes()->where('mal_id', (int) $malId)->orderByDesc('popularity')->orderBy('id')->first();
@@ -61,6 +61,8 @@ class ListaAnimesMatcher
         $candidates = $this->candidates($name);
         $result['candidates'] = $candidates->map(fn (array $candidate): array => [
             'anime_id' => $candidate['anime']->id,
+            'source' => $candidate['anime']->source,
+            'external_id' => $candidate['anime']->external_id,
             'franchise_id' => $candidate['anime']->franchise_id,
             'title' => $candidate['anime']->title,
             'title_english' => $candidate['anime']->title_english,
@@ -83,7 +85,7 @@ class ListaAnimesMatcher
      */
     private function choose(array $result, Anime $anime, string $method): array
     {
-        return array_merge($result, ['method' => $method, 'anime_id' => $anime->id, 'franchise_id' => $anime->franchise_id, 'title' => $anime->title]);
+        return array_merge($result, ['method' => $method, 'anime_id' => $anime->id, 'source' => $anime->source, 'external_id' => $anime->external_id, 'franchise_id' => $anime->franchise_id, 'title' => $anime->title]);
     }
 
     /**
@@ -173,7 +175,7 @@ class ListaAnimesMatcher
     private function animes(): Builder
     {
         return Anime::query()->without('providerDescription')
-            ->select(['id', 'franchise_id', 'mal_id', 'title', 'title_english', 'title_japanese', 'type', 'season_year', 'popularity']);
+            ->select(['id', 'source', 'external_id', 'franchise_id', 'mal_id', 'title', 'title_english', 'title_japanese', 'type', 'season_year', 'popularity']);
     }
 
     /**
