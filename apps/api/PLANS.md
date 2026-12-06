@@ -716,3 +716,40 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 6. Ambiente: primeiro no banco descartável da prévia local, para conferência na tela; depois na VM de homologação, com backup e `--dry-run` antes (04/12/2026).
 
 **Operação:** a Etapa 2 grava no banco da aplicação; rodar com backup antes e sem outros escritores, primeiro com `--dry-run`. Integração por PR `backend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Anime principal das franquias — plano de 06/12/2026
+
+**Origem:** a franquia mostra capa, título e sinopse do seu anime principal (`franchises.representative_anime_id`), escolhido em `FranchiseService::pickRepresentative` a cada `anime:rebuild-franchises` (agendado a cada 15 minutos). A regra atual pega, entre os membros sem `PREQUEL`, o de estreia mais antiga, sem olhar o tipo. Por isso especiais, comerciais e filmes viram o principal: o Black Clover aparece como "Black Clover: Jump Festa 2016 Special" (especial de 2016, antes da série de TV de 2017), e o Jujutsu Kaisen como "Jujutsu Kaisen 0", porque o filme é o `PREQUEL` da série. No catálogo local, 389 franquias que têm série de TV têm outro tipo como principal; 11 delas estão na biblioteca importada do ListaAnimes (Horimiya, Dungeon Meshi, Tokyo Ghoul, Kanojo Okarishimasu, Black Clover, entre outras). Este registro autoriza só o planejamento; a implementação é na `backend` e, na Etapa 2, também na `frontend`.
+
+### Etapa 1 — Regra automática por tipo
+
+**Objetivo:** o principal ser a primeira temporada de TV sempre que a franquia tiver uma.
+
+- `pickRepresentative` escolhe primeiro o grupo de tipo mais forte presente na franquia: (1) `TV` e `TV_SHORT`; (2) `ONA` e `MOVIE`; (3) `OVA`, `SPECIAL`, `MUSIC` e sem tipo.
+- Dentro do grupo, vale a regra de hoje restrita ao grupo: os membros sem `PREQUEL` dentro do mesmo grupo, pela estreia mais antiga, depois `external_id` e `id`. Assim o filme 0 não tira a série do Jujutsu Kaisen. Se nenhum membro do grupo estiver livre de `PREQUEL`, vale a estreia mais antiga do grupo.
+- A consulta dos membros passa a trazer `type`. O título e o título em inglês da franquia continuam seguindo o principal; o recálculo já atualiza os dois.
+- Nada muda nas bibliotecas: `franchise_lists` e as temporadas apontam para a franquia, não para o principal. Mudam a capa, o título e a sinopse mostrados.
+- Relatório do recálculo: quantas franquias trocaram de principal.
+
+**Aceite:** Black Clover mostra "Black Clover" (TV 2017) com título da franquia "Black Clover"; Jujutsu Kaisen mostra a série de 2020; franquias só com filmes ou só com OVAs continuam com o mais antigo do grupo; um segundo recálculo não troca nada.
+
+**Testes:** Feature do `anime:rebuild-franchises` com franquias inventadas: especial antes da TV, filme `PREQUEL` da TV, franquia só de filmes, franquia sem tipo e reexecução estável; SQLite e PostgreSQL. Os testes atuais de recálculo (`FranchiseRebuildFavoritesTest` e os que usam `representative_anime_id`) continuam passando.
+
+### Etapa 2 — Escolha manual pela moderação (depende da 1)
+
+**Objetivo:** corrigir as exceções que a regra não acerta, sem que o recálculo de 15 em 15 minutos desfaça a correção.
+
+- Migration aditiva em `franchises`: `representative_locked_at` e `representative_locked_by` (FK de usuários, `nullOnDelete`). Com trava, o recálculo mantém o principal escolhido enquanto ele continuar na franquia; se o anime sair da franquia, a trava é desfeita e a regra automática volta a valer.
+- `PATCH /moderation/franchises/{franchise}/representative` com `anime_id` (precisa ser membro) ou `null` para destravar; permissão nova `franchises.manage`, inicialmente só administradores. Contrato no `openapi.json`.
+- Web: na página da franquia, para quem tem a permissão, uma ação "Definir como principal" em cada temporada e "Voltar ao automático" quando travado.
+
+**Aceite:** a escolha manual aparece logo e sobrevive ao recálculo; destravar volta à regra; sem permissão, 403.
+
+**Testes:** Feature da permissão, do recálculo respeitando a trava e da trava desfeita quando o anime sai da franquia; Vitest da ação; Playwright escolher → recalcular → continua.
+
+### Decisões pendentes
+
+1. Agrupamento dos tipos: `ONA` junto com `MOVIE` no segundo grupo, ou `ONA` junto com a TV (séries lançadas só na internet).
+2. Se a Etapa 2 entra agora ou fica para quando aparecer uma exceção real depois da Etapa 1.
+
+**Operação:** a Etapa 1 não tem migration; o próprio recálculo agendado aplica a regra nova após o deploy. A Etapa 2 tem migration aditiva, aplicada no banco da aplicação como operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
