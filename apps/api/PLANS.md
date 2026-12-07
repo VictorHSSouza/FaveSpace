@@ -725,7 +725,7 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 
 **Objetivo:** o principal ser a primeira temporada de TV sempre que a franquia tiver uma.
 
-- `pickRepresentative` escolhe primeiro o grupo de tipo mais forte presente na franquia: (1) `TV` e `TV_SHORT`; (2) `ONA` e `MOVIE`; (3) `OVA`, `SPECIAL`, `MUSIC` e sem tipo.
+- `pickRepresentative` escolhe primeiro o grupo de tipo mais forte presente na franquia: (1) `TV` e `TV_SHORT`; (2) `ONA`; (3) `MOVIE`; (4) `OVA`, `SPECIAL`, `MUSIC` e sem tipo.
 - Dentro do grupo, vale a regra de hoje restrita ao grupo: os membros sem `PREQUEL` dentro do mesmo grupo, pela estreia mais antiga, depois `external_id` e `id`. Assim o filme 0 não tira a série do Jujutsu Kaisen. Se nenhum membro do grupo estiver livre de `PREQUEL`, vale a estreia mais antiga do grupo.
 - A consulta dos membros passa a trazer `type`. O título e o título em inglês da franquia continuam seguindo o principal; o recálculo já atualiza os dois.
 - Nada muda nas bibliotecas: `franchise_lists` e as temporadas apontam para a franquia, não para o principal. Mudam a capa, o título e a sinopse mostrados.
@@ -734,6 +734,8 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 **Aceite:** Black Clover mostra "Black Clover" (TV 2017) com título da franquia "Black Clover"; Jujutsu Kaisen mostra a série de 2020; franquias só com filmes ou só com OVAs continuam com o mais antigo do grupo; um segundo recálculo não troca nada.
 
 **Testes:** Feature do `anime:rebuild-franchises` com franquias inventadas: especial antes da TV, filme `PREQUEL` da TV, franquia só de filmes, franquia sem tipo e reexecução estável; SQLite e PostgreSQL. Os testes atuais de recálculo (`FranchiseRebuildFavoritesTest` e os que usam `representative_anime_id`) continuam passando.
+
+**Execução (06/12/2026):** `pickRepresentative` usa os grupos `REPRESENTATIVE_TYPE_GROUPS` e considera só os `PREQUEL` dentro do grupo escolhido; o recálculo informa quantas franquias trocaram de principal. Desvio da decisão 1: o dono pediu ONA junto com a TV, mas no recálculo do banco local isso manteve comerciais e extras curtos (Dungeon Meshi CM, Kanojo Okarishimasu: Date Movie, Arifureta Picture Drama) como principais, porque o tipo ONA também cobre esses vídeos e eles estreiam antes da série. Ficou TV e TV_SHORT, depois ONA, depois filme: uma série só da internet continua passando na frente dos filmes, e a TV passa na frente dos extras. No PostgreSQL local (backup antes em `Documents/Testes/site/backups/`), nenhum anime mudou de franquia; nenhuma franquia com série de TV ficou com outro tipo como principal; na biblioteca do dono sobraram 4 principais fora da TV, todas franquias sem TV (3 séries ONA e o filme Koe no Katachi). Validação: 3 testes Feature (suíte completa com PostgreSQL 443 aprovados, 1 pulado).
 
 ### Etapa 2 — Escolha manual pela moderação (depende da 1)
 
@@ -747,9 +749,12 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 
 **Testes:** Feature da permissão, do recálculo respeitando a trava e da trava desfeita quando o anime sai da franquia; Vitest da ação; Playwright escolher → recalcular → continua.
 
+### Decisões tomadas
+
+1. Tipos: ONA conta como série, à frente dos filmes (06/12/2026); na execução ficou logo atrás da TV (ver Execução da Etapa 1).
+
 ### Decisões pendentes
 
-1. Agrupamento dos tipos: `ONA` junto com `MOVIE` no segundo grupo, ou `ONA` junto com a TV (séries lançadas só na internet).
-2. Se a Etapa 2 entra agora ou fica para quando aparecer uma exceção real depois da Etapa 1.
+1. Se a Etapa 2 entra agora ou fica para quando aparecer uma exceção real depois da Etapa 1.
 
 **Operação:** a Etapa 1 não tem migration; o próprio recálculo agendado aplica a regra nova após o deploy. A Etapa 2 tem migration aditiva, aplicada no banco da aplicação como operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.

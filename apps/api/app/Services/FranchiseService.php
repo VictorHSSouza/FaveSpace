@@ -25,6 +25,19 @@ class FranchiseService
     ];
 
     /**
+     * Grupos de tipo na escolha do anime principal, do mais forte ao mais fraco: séries de TV, depois
+     * séries lançadas só na internet (antes dos filmes; atrás da TV porque o tipo também cobre
+     * comerciais e extras curtos), depois filmes; OVAs, especiais, clipes e sem tipo ficam por último.
+     *
+     * @var list<list<string>>
+     */
+    private const REPRESENTATIVE_TYPE_GROUPS = [
+        ['TV', 'TV_SHORT'],
+        ['ONA'],
+        ['MOVIE'],
+    ];
+
+    /**
      * Rebuild franchises for a source. Franchise IDs stay stable when possible.
      *
      * Uses query-builder rows (not Eloquent) to keep memory low on large catalogs.
@@ -48,7 +61,7 @@ class FranchiseService
         $progress = $onProgress ?? static fn (string $message) => null;
 
         $progress('Loading animes...');
-        /** @var array<int, object{id:int,external_id:?int,start_date:?string,title:?string,title_english:?string,franchise_id:?int}> $byId */
+        /** @var array<int, object{id:int,external_id:?int,type:?string,start_date:?string,title:?string,title_english:?string,franchise_id:?int}> $byId */
         $byId = [];
         $ids = [];
         $memberCountByFranchise = [];
@@ -57,7 +70,7 @@ class FranchiseService
             DB::table('animes')
                 ->where('source', $source)
                 ->orderBy('id')
-                ->select(['id', 'external_id', 'start_date', 'title', 'title_english', 'franchise_id'])
+                ->select(['id', 'external_id', 'type', 'start_date', 'title', 'title_english', 'franchise_id'])
                 ->cursor() as $row
         ) {
             $id = (int) $row->id;
@@ -96,7 +109,8 @@ class FranchiseService
         };
 
         $progress('Loading continuity relations...');
-        $prequelTargets = [];
+        /** @var array<int, list<int>> $prequelsOf anime => seus PREQUELs */
+        $prequelsOf = [];
         foreach (
             DB::table('anime_relations as r')
                 ->join('animes as a', 'a.id', '=', 'r.anime_id')
@@ -112,7 +126,7 @@ class FranchiseService
             }
             $union($from, $to);
             if ($edge->relation_type === 'PREQUEL') {
-                $prequelTargets[$from] = true;
+                $prequelsOf[$from][] = $to;
             }
         }
         unset($idSet);
@@ -144,6 +158,7 @@ class FranchiseService
         }
 
         $updates = 0;
+        $representativeChanges = 0;
         $touchedFranchiseIds = [];
         $now = now();
         $franchiseMetaUpdates = [];
@@ -156,7 +171,7 @@ class FranchiseService
         }
 
         foreach ($components as $component => $members) {
-            $representativeId = $this->pickRepresentative($members, $byId, $prequelTargets);
+            $representativeId = $this->pickRepresentative($members, $byId, $prequelsOf);
             $representative = $byId[$representativeId] ?? null;
 
             $existingFranchiseIds = [];
@@ -201,6 +216,9 @@ class FranchiseService
                 $franchiseId = (int) $franchise->id;
                 $newTitle = $representative->title ?? $franchise->title;
                 $newTitleEnglish = $representative->title_english ?? $franchise->title_english;
+                if ((int) $franchise->representative_anime_id !== $representativeId) {
+                    $representativeChanges++;
+                }
                 if (
                     (int) $franchise->representative_anime_id !== $representativeId
                     || $franchise->title !== $newTitle
@@ -242,8 +260,9 @@ class FranchiseService
             $touchedFranchiseIds[$franchiseId] = true;
         }
 
-        unset($components, $byId, $franchisesById, $memberCountByFranchise, $prequelTargets);
+        unset($components, $byId, $franchisesById, $memberCountByFranchise, $prequelsOf);
 
+        $progress("Representative changed in {$representativeChanges} franchise(s).");
         $progress('Updating franchise metadata ('.count($franchiseMetaUpdates).')...');
         foreach ($franchiseMetaUpdates as $franchiseId => $payload) {
             DB::table('franchises')->where('id', $franchiseId)->update($payload);
@@ -329,19 +348,41 @@ class FranchiseService
     }
 
     /**
+     * Anime principal da franquia: no grupo de tipo mais forte presente (ver
+     * REPRESENTATIVE_TYPE_GROUPS), o que não tem PREQUEL dentro do próprio grupo e estreou primeiro.
+     * Assim um especial anterior à série ou um filme PREQUEL dela não vira o principal.
+     *
      * @param  list<int>  $members
      * @param  array<int, object>  $byId
-     * @param  array<int, true>  $prequelTargets
+     * @param  array<int, list<int>>  $prequelsOf
      */
-    private function pickRepresentative(array $members, array $byId, array $prequelTargets): int
+    private function pickRepresentative(array $members, array $byId, array $prequelsOf): int
     {
+        $groupOf = function (int $id) use ($byId): int {
+            foreach (self::REPRESENTATIVE_TYPE_GROUPS as $index => $types) {
+                if (in_array($byId[$id]->type ?? null, $types, true)) {
+                    return $index;
+                }
+            }
+
+            return count(self::REPRESENTATIVE_TYPE_GROUPS);
+        };
+
+        $groups = [];
+        foreach ($members as $id) {
+            $groups[$groupOf($id)][] = $id;
+        }
+        ksort($groups);
+        $group = reset($groups);
+        $inGroup = array_fill_keys($group, true);
+
         $candidates = array_values(array_filter(
-            $members,
-            fn (int $id) => ! isset($prequelTargets[$id])
+            $group,
+            fn (int $id): bool => ! array_filter($prequelsOf[$id] ?? [], fn (int $prequel): bool => isset($inGroup[$prequel]))
         ));
 
         if ($candidates === []) {
-            $candidates = $members;
+            $candidates = $group;
         }
 
         usort($candidates, function (int $a, int $b) use ($byId) {
