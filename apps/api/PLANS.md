@@ -758,3 +758,42 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 1. Se a Etapa 2 entra agora ou fica para quando aparecer uma exceção real depois da Etapa 1.
 
 **Operação:** a Etapa 1 não tem migration; o próprio recálculo agendado aplica a regra nova após o deploy. A Etapa 2 tem migration aditiva, aplicada no banco da aplicação como operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Temporadas e extras na página do anime — plano de 08/12/2026
+
+**Origem:** a biblioteca guarda cada temporada da franquia (`anime_lists`) com status, progresso, nota, resenha com versões e histórico próprios, e a API já expõe isso (`GET /anime/lists/{franchiseList}` com `seasons`, `PATCH .../seasons/{animeList}`, histórico e visibilidade das resenhas da temporada). O site não mostra nada disso: a página do anime na biblioteca (`EntryPage.vue`) só tem a franquia inteira. Assim, filmes, OVAs e especiais (inclusive os importados do ListaAnimes, como o filme de Fullmetal) ficam gravados sem aparecer. O dono quer os conteúdos da franquia separados por tipo, na mesma página, para ver e avaliar cada um. Este registro autoriza só o planejamento; a web é na `frontend` e os ajustes de API na `backend`.
+
+**Agrupamento:** o mesmo da escolha do anime principal (`FranchiseService::REPRESENTATIVE_TYPE_GROUPS`): Temporadas (`TV`, `TV_SHORT`, `ONA`), Filmes (`MOVIE`), OVAs e especiais (`OVA`, `SPECIAL`) e Outros (`MUSIC` e sem tipo, recolhido por padrão). Dentro de cada grupo, pela estreia.
+
+### Etapa 1 — Ajustes na API (backend)
+
+**Objetivo:** a página conseguir mostrar e editar cada item sem chamadas extras por temporada.
+
+- Conferir que `seasons` do `show` traz tudo o que a aba usa (tipo, episódios, estreia e capa do anime; status, progresso, nota, resenha atual visível e `completed_at`) e ordenar as temporadas pela estreia na própria resposta.
+- Data de conclusão da temporada: hoje o `PATCH .../seasons/{animeList}` não aceita `completed_at` (a data só é gravada ao concluir a franquia ou pela importação). Aceitar `completed_at` opcional, com as mesmas regras da franquia (só em concluído, não antes do início, não no futuro), e preencher com a data atual ao concluir uma temporada sem data.
+- Contrato no `openapi.json` para os campos novos ou explicitados.
+
+**Aceite:** a resposta do `show` tem as temporadas em ordem de estreia com o tipo; concluir uma temporada grava a data; os outros campos continuam iguais.
+
+**Testes:** Feature do `show` (ordem e campos) e do `PATCH` da temporada (data de conclusão, recusa de data inválida, regra atual de franquia concluída); SQLite e PostgreSQL.
+
+### Etapa 2 — Aba "Temporadas e extras" (frontend; depende da 1)
+
+**Objetivo:** ver e avaliar cada temporada, filme, OVA e especial na página do anime.
+
+- Nova aba em `EntryPage.vue`, entre "Visão geral" e "Personagens", com os blocos do agrupamento; blocos vazios não aparecem.
+- Cada item: capa, título, ano, episódios e o registro do dono (status, progresso, nota e se tem resenha), reaproveitando `StatusPill`, `CoverImage` e o formato de nota existente.
+- Na própria biblioteca: botão "Avaliar" em cada item, abrindo um diálogo de temporada com status, progresso, nota, resenha e visibilidade (a base é o diálogo da franquia), e o histórico de versões da temporada. Mantém a regra da API: com a franquia concluída, a temporada não sai de concluída.
+- Na biblioteca de outra pessoa: só leitura, com as resenhas que a visibilidade permite.
+- "Visão geral" ganha um resumo ("4 temporadas · 1 filme · 3 especiais") com link para a aba; a nota e a resenha da franquia continuam como estão.
+
+**Aceite:** o Fullmetal importado mostra a série em Temporadas e o filme em Filmes, com nota e resenha do filme; avaliar uma temporada atualiza só ela; na biblioteca de outra pessoa não há botões de edição.
+
+**Testes:** Vitest do agrupamento e do diálogo; Playwright abrir a aba → avaliar um filme → ver a nota e o histórico.
+
+### Decisões pendentes
+
+1. Se a aba também aparece fora da biblioteca, para quem ainda não tem a franquia (hoje a página é só de itens da biblioteca).
+2. Se a resenha de uma temporada aparece no feed e nas notificações como a da franquia, ou fica só na página.
+
+**Operação:** sem migration prevista. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
