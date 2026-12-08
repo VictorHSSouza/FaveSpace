@@ -128,6 +128,10 @@ export interface SeasonEntry {
   progress: number | null;
   score: number | null;
   tier?: Tier | null;
+  /** Resenha atual visível para quem lê (a API manda só ela em `reviews`). */
+  reviews?: Review[];
+  /** Dia em que concluiu esta temporada (AAAA-MM-DD). */
+  completed_at?: string | null;
 }
 
 /** Entrada da biblioteca (FranchiseList). */
@@ -337,6 +341,14 @@ export type FeedItem =
       status?: ListStatus | null;
     })
   | (FeedBase & { type: 'character_review_update'; character: Character })
+  | (FeedBase & {
+      /** Resenha nova de uma temporada, filme ou especial; `id` é o da temporada. */
+      type: 'season_review_update';
+      franchise_list_id: number;
+      franchise: { id: number; title: string; image?: string | null };
+      anime: Pick<Anime, 'id' | 'title' | 'title_english' | 'type' | 'season_year' | 'image'>;
+      status?: ListStatus | null;
+    })
   | {
       type: 'challenge_entry';
       id: number;

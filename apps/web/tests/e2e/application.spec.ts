@@ -71,3 +71,46 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
   await page.reload();
   await expect(spoilers).toBeChecked();
 });
+
+test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa', async ({
+  page,
+}) => {
+  const fixtures = seedBrowser();
+  const login = async (email: string) => {
+    await page.goto('/entrar');
+    await page.getByLabel('E-mail', { exact: true }).fill(email);
+    await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+  };
+  await login('owner@integration.example.test');
+
+  await page.goto(`/biblioteca/${fixtures.list_id}`);
+  await expect(page.getByText('1 temporada · 1 filme')).toBeVisible();
+  await page.getByRole('tab', { name: 'Temporadas e extras' }).click();
+  await expect(page.getByRole('heading', { name: /Temporadas/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Filmes/ })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Avaliar Integration movie' }).click();
+  await page.locator('#season-status').selectOption({ label: 'Completo' });
+  const score = page.locator('#season-score');
+  await score.press('End');
+  await page.locator('#season-review').fill('O filme fecha a história.');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+
+  const movie = page.getByRole('listitem').filter({ hasText: 'Integration movie' });
+  await expect(movie.getByText('★ 10.0')).toBeVisible();
+  await movie.getByRole('button', { name: 'Ler resenha' }).click();
+  await expect(movie.getByText('O filme fecha a história.')).toBeVisible();
+
+  // Na biblioteca de outra pessoa, a aba é só leitura.
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await login('member@integration.example.test');
+  await page.goto(`/perfil/${fixtures.owner_id}/biblioteca/${fixtures.list_id}`);
+  await page.getByRole('tab', { name: 'Temporadas e extras' }).click();
+  await expect(page.getByRole('button', { name: /^Avaliar/ })).toHaveCount(0);
+  const shared = page.getByRole('listitem').filter({ hasText: 'Integration movie' });
+  await shared.getByRole('button', { name: 'Ler resenha' }).click();
+  await expect(shared.getByText('O filme fecha a história.')).toBeVisible();
+});

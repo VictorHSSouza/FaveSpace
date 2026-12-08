@@ -31,6 +31,7 @@ import type {
   Review,
   ReviewComment,
   ReviewKind,
+  SeasonEntry,
   SeasonFriends,
   Suggestion,
   TierSetting,
@@ -99,6 +100,12 @@ export const libraryApi = {
   /** Todas as versões da resenha (a atual e as anteriores), da mais nova para a mais antiga. */
   reviewHistory: (id: number, page: number, signal?: AbortSignal) =>
     getPage<Review>(`/anime/lists/${id}/history/reviews`, { page }, signal),
+  /** Status, progresso, nota, conclusão e resenha de uma temporada, filme ou especial. */
+  updateSeason: (id: number, seasonId: number, body: Record<string, unknown>) =>
+    http.patch<{ data: SeasonEntry }>(`/anime/lists/${id}/seasons/${seasonId}`, body),
+  /** Versões da resenha de uma temporada, da mais nova para a mais antiga. */
+  seasonReviewHistory: (id: number, seasonId: number, page: number, signal?: AbortSignal) =>
+    getPage<Review>(`/anime/lists/${id}/seasons/${seasonId}/history/reviews`, { page }, signal),
   /** Total de entradas que atendem aos filtros (usa só a primeira página). */
   count: async (query: LibraryQuery = {}, signal?: AbortSignal) =>
     (await libraryApi.list(1, query, signal)).meta.total,
