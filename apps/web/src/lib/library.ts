@@ -9,6 +9,19 @@ import { formatDate, plural, statusLabel, workTitle } from './format';
 export const entryRoute = (id: number, userId?: number): RouteLocationRaw =>
   userId ? { name: 'user-entry', params: { userId, id } } : { name: 'entry', params: { id } };
 
+/** Página do anime no catálogo (quem já tem a franquia é levado à própria biblioteca). */
+export const animeRoute = (franchiseId: number): RouteLocationRaw => ({
+  name: 'anime',
+  params: { id: franchiseId },
+});
+
+/**
+ * Para onde a página do catálogo leva quem já tem a franquia: a própria entrada, a menos que
+ * ela tenha acabado de ser removida (aguardando o "Desfazer").
+ */
+export const ownedEntryRoute = (listId: number | null | undefined, hidden: ReadonlySet<number>) =>
+  listId && !hidden.has(listId) ? entryRoute(listId) : undefined;
+
 export const characterRoute = (id: number, userId?: number): RouteLocationRaw =>
   userId
     ? { name: 'user-character', params: { userId, id } }

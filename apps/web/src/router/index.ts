@@ -29,6 +29,14 @@ export const router = createRouter({
       meta: { title: 'Explorar' },
     },
     {
+      // Anime do catálogo; quem já o tem na biblioteca é levado à própria entrada.
+      path: '/anime/:id(\\d+)',
+      name: 'anime',
+      component: () => import('@/pages/AnimePage.vue'),
+      props: true,
+      meta: { title: 'Anime' },
+    },
+    {
       path: '/biblioteca',
       name: 'library',
       component: () => import('@/pages/LibraryPage.vue'),

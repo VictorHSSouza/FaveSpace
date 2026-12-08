@@ -63,6 +63,8 @@ export interface Franchise {
   seasons?: Anime[];
   favorites_count?: number;
   viewer_favorited?: boolean;
+  /** Só no detalhe: a entrada de quem vê na própria biblioteca, ou null. */
+  viewer_list_id?: number | null;
 }
 
 export interface Tier {

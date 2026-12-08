@@ -4,6 +4,7 @@ import { seasonApi } from '@/api';
 import type { SeasonFriendsItem } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { formatScore, seasonLabel, workTitle } from '@/lib/format';
+import { animeRoute } from '@/lib/library';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
@@ -28,10 +29,11 @@ function people(item: SeasonFriendsItem) {
   if (rest > 0) return `${names.join(', ')} e +${rest}`;
   return names.join(' e ');
 }
-const exploreRoute = (item: SeasonFriendsItem) => ({
-  name: 'explore',
-  query: { q: workTitle(item.anime), aba: 'animes' },
-});
+// A página do anime no catálogo; sem franquia conhecida, a busca no Explorar.
+const animeLink = (item: SeasonFriendsItem) =>
+  item.anime.franchise_id
+    ? animeRoute(item.anime.franchise_id)
+    : { name: 'explore', query: { q: workTitle(item.anime), aba: 'animes' } };
 </script>
 
 <!-- Carrossel da temporada: capa, nota média entre amigos e quem está vendo. -->
@@ -51,7 +53,7 @@ const exploreRoute = (item: SeasonFriendsItem) => ({
       :interval="0"
     >
       <RouterLink
-        :to="exploreRoute(item)"
+        :to="animeLink(item)"
         class="group flex h-full flex-col gap-3 rounded-xl focus-ring"
       >
         <div class="relative aspect-2/3 overflow-hidden rounded-xl border-2 border-line bg-hover">

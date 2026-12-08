@@ -114,3 +114,32 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
   await shared.getByRole('button', { name: 'Ler resenha' }).click();
   await expect(shared.getByText('O filme fecha a história.')).toBeVisible();
 });
+
+test('página do anime: explorar, ver as temporadas e extras e adicionar', async ({ page }) => {
+  const fixtures = seedBrowser();
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail', { exact: true }).fill('member@integration.example.test');
+  await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+
+  // Quem não tem a franquia abre a página do catálogo a partir do Explorar.
+  await page.goto('/explorar');
+  await page.getByRole('link', { name: 'Integration anime' }).click();
+  await expect(page).toHaveURL(`/anime/${fixtures.franchise_id}`);
+  await expect(page.getByText('1 temporada · 1 filme')).toBeVisible();
+  await page.getByRole('tab', { name: 'Temporadas e extras' }).click();
+  await expect(page.getByRole('heading', { name: /Temporadas/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Filmes/ })).toBeVisible();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Integration movie' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Avaliar/ })).toHaveCount(0);
+
+  // Adicionar leva para a entrada nova; voltar ao catálogo redireciona para ela.
+  await page.getByRole('button', { name: 'Adicionar à biblioteca' }).click();
+  await expect(page).toHaveURL(/\/biblioteca\/\d+$/);
+  const entryPath = new URL(page.url()).pathname;
+  await page.goto(`/anime/${fixtures.franchise_id}`);
+  await expect(page).toHaveURL(entryPath);
+  await page.getByRole('tab', { name: 'Temporadas e extras' }).click();
+  await expect(page.getByRole('button', { name: 'Avaliar Integration movie' })).toBeVisible();
+});

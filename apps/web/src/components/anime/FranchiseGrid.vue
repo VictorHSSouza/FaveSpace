@@ -9,6 +9,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { ApiError, errorMessage } from '@/lib/http';
 import { plural, workTitle, yearRange } from '@/lib/format';
+import { animeRoute } from '@/lib/library';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverCard from './CoverCard.vue';
 
@@ -69,7 +70,7 @@ const subtitle = (franchise: Franchise) =>
     .join(' · ');
 </script>
 
-<!-- Capas do catálogo com "Adicionar" (ou "Na biblioteca", com link para a entrada). -->
+<!-- Capas do catálogo com "Adicionar" (ou "Na biblioteca", com link para a entrada); a capa abre a página do anime. -->
 <template>
   <div class="cover-grid transition-opacity" :class="dimmed && 'pointer-events-none opacity-60'">
     <CoverCard
@@ -80,7 +81,7 @@ const subtitle = (franchise: Franchise) =>
       :score="franchise.score_average"
       :subtitle="subtitle(franchise)"
       :text="franchise.synopsis ?? undefined"
-      :to="entryRoute(franchise.id)"
+      :to="entryRoute(franchise.id) ?? animeRoute(franchise.id)"
     >
       <BaseButton
         v-if="entryRoute(franchise.id)"

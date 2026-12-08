@@ -14,7 +14,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { audiences, formatDate, originTitle, plural, timeAgo, workTitle } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
-import { characterRoute } from '@/lib/library';
+import { animeRoute, characterRoute } from '@/lib/library';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
@@ -40,11 +40,6 @@ watch(collection.data, (data) => {
   header.value = data;
 });
 const mine = computed(() => !!header.value?.is_mine);
-
-const exploreRoute = (franchise: NonNullable<CollectionItem['franchise']>) => ({
-  name: 'explore',
-  query: { q: workTitle(franchise), aba: 'animes' },
-});
 
 // Dono: adicionar, anotar, reordenar e tirar itens.
 async function add(target: Franchise | Pick<Character, 'id'> | null) {
@@ -262,7 +257,7 @@ async function deleteComment(comment: CollectionComment) {
             </span>
             <RouterLink
               :to="
-                item.character ? characterRoute(item.character.id) : exploreRoute(item.franchise!)
+                item.character ? characterRoute(item.character.id) : animeRoute(item.franchise!.id)
               "
               class="shrink-0 rounded-md focus-ring"
               tabindex="-1"
@@ -276,7 +271,9 @@ async function deleteComment(comment: CollectionComment) {
             <div class="flex min-w-0 flex-1 flex-col gap-1">
               <RouterLink
                 :to="
-                  item.character ? characterRoute(item.character.id) : exploreRoute(item.franchise!)
+                  item.character
+                    ? characterRoute(item.character.id)
+                    : animeRoute(item.franchise!.id)
                 "
                 class="leading-snug font-bold hover:text-accent"
               >

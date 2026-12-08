@@ -185,3 +185,7 @@ export function compatibilityLabel(percent: number) {
 /** Citação sem autor veio da curadoria (seeder ou moderação): o crédito é do próprio FaveSpace. */
 export const quoteAuthor = (quote: Pick<Quote, 'submitter'>) =>
   quote.submitter?.name ?? 'FaveSpace';
+
+/** Notas do provedor podem vir de 0 a 100 (AniList); as telas usam a escala 0–10. */
+export const tenScale = (score?: number | null) =>
+  score == null ? null : score > 10 ? Math.round(score) / 10 : score;

@@ -6,6 +6,7 @@ export interface Fixtures {
   owner_id: number;
   member_id: number;
   list_id: number;
+  franchise_id: number;
   completed_status_id: number;
 }
 export function seedBrowser(): Fixtures {

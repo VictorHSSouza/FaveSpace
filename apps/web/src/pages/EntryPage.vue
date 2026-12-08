@@ -21,6 +21,7 @@ import StatusPill from '@/components/ui/StatusPill.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import EntryEditor from '@/components/anime/EntryEditor.vue';
 import SeasonEditor from '@/components/anime/SeasonEditor.vue';
+import SeasonGroupList from '@/components/anime/SeasonGroupList.vue';
 import SeasonItem from '@/components/anime/SeasonItem.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
@@ -326,53 +327,19 @@ function remove() {
             id="panel-seasons"
             role="tabpanel"
             aria-labelledby="tab-seasons"
-            class="flex flex-col gap-10"
           >
-            <p v-if="!seasonGroups.length" class="text-muted">
-              Nenhuma temporada cadastrada para este anime.
-            </p>
-            <template v-for="group in seasonGroups" :key="group.key">
-              <details v-if="group.collapsed" class="group flex flex-col gap-4">
-                <summary class="cursor-pointer text-xl font-bold marker:text-muted">
-                  {{ group.label }}
-                  <span class="text-base font-normal text-muted tabular-nums">
-                    ({{ group.items.length }})
-                  </span>
-                </summary>
-                <ul class="mt-4 flex flex-col gap-3">
-                  <SeasonItem
-                    v-for="season in group.items"
-                    :key="season.id"
-                    :season="season"
-                    :list-id="entry.data.value.id"
-                    :owner-id="isMe ? user?.id : ownerId"
-                    :editable="isMe"
-                    :disabled="!isVerified"
-                    @edit="editSeason(season)"
-                  />
-                </ul>
-              </details>
-              <section v-else class="flex flex-col gap-4" :aria-labelledby="`seasons-${group.key}`">
-                <h2 :id="`seasons-${group.key}`" class="text-xl font-bold">
-                  {{ group.label }}
-                  <span class="text-base font-normal text-muted tabular-nums">
-                    ({{ group.items.length }})
-                  </span>
-                </h2>
-                <ul class="flex flex-col gap-3">
-                  <SeasonItem
-                    v-for="season in group.items"
-                    :key="season.id"
-                    :season="season"
-                    :list-id="entry.data.value.id"
-                    :owner-id="isMe ? user?.id : ownerId"
-                    :editable="isMe"
-                    :disabled="!isVerified"
-                    @edit="editSeason(season)"
-                  />
-                </ul>
-              </section>
-            </template>
+            <SeasonGroupList :groups="seasonGroups">
+              <template #item="{ item }">
+                <SeasonItem
+                  :season="item"
+                  :list-id="entry.data.value.id"
+                  :owner-id="isMe ? user?.id : ownerId"
+                  :editable="isMe"
+                  :disabled="!isVerified"
+                  @edit="editSeason(item)"
+                />
+              </template>
+            </SeasonGroupList>
           </div>
 
           <div
