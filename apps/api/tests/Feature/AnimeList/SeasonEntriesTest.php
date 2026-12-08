@@ -37,6 +37,7 @@ class SeasonEntriesTest extends TestCase
         $seasons = $this->getJson("/api/v1/anime/lists/{$listId}")->assertOk()->json('data.seasons');
         $this->assertSame([$special->id, $series->id, $movie->id, $unknown->id], array_column($seasons, 'anime_id'));
         $this->assertSame('MOVIE', $seasons[2]['anime']['type']);
+        $this->assertArrayHasKey('image', $seasons[2]['anime']);
         $movieSeason = $seasons[2]['id'];
         $completed = AnimeListStatus::where('status', 'Completed')->value('id');
         $watching = AnimeListStatus::where('status', 'Watching')->value('id');

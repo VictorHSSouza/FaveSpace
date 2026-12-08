@@ -797,6 +797,8 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 
 - Feed: card do novo item de temporada ("avaliou o filme X de Y"), reaproveitando o card de resenha da franquia.
 
+**Execução (08/12/2026):** na `frontend`, `lib/seasons.ts` agrupa pelos mesmos tipos da API e monta o resumo; a aba "Temporadas e extras" em `EntryPage.vue` usa `SeasonItem.vue` (registro, "Ler resenha" com curtidas, comentários e versões anteriores, buscadas só ao abrir) e `SeasonEditor.vue` (status, episódios vistos, conclusão, nota, resenha e spoiler; com a franquia concluída, o status fica travado em Completo). "Outros" usa `<details>` recolhido. O `FeedCard` mostra `season_review_update` como "escreveu sobre o filme X de Y". Na `backend`, o `show` e o `PATCH` da temporada passaram a carregar as capas (`anime.images`), que faltavam, e o `FrontendIntegrationSeeder` ganhou um filme na franquia de teste com as temporadas criadas. Validação: Vitest do agrupamento (66 testes no total), lint, typecheck e Playwright com as duas branches juntas numa pasta temporária (2 testes: o existente e avaliar um filme → ler a resenha na biblioteca de outra pessoa, sem botões de edição); conferido no navegador com uma conta de teste local. Observação: ONAs curtos (pilotos, prévias) aparecem em Temporadas, consequência de ONA contar como série.
+
 ### Etapa 3 — Página do anime fora da biblioteca (frontend; depende da 2)
 
 **Objetivo:** qualquer pessoa ver os conteúdos de uma franquia, mesmo sem tê-la na biblioteca (decisão 1).
