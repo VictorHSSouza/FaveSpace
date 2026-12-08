@@ -761,7 +761,7 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 
 ## Temporadas e extras na página do anime — plano de 08/12/2026
 
-**Origem:** a biblioteca guarda cada temporada da franquia (`anime_lists`) com status, progresso, nota, resenha com versões e histórico próprios, e a API já expõe isso (`GET /anime/lists/{franchiseList}` com `seasons`, `PATCH .../seasons/{animeList}`, histórico e visibilidade das resenhas da temporada). O site não mostra nada disso: a página do anime na biblioteca (`EntryPage.vue`) só tem a franquia inteira. Assim, filmes, OVAs e especiais (inclusive os importados do ListaAnimes, como o filme de Fullmetal) ficam gravados sem aparecer. O dono quer os conteúdos da franquia separados por tipo, na mesma página, para ver e avaliar cada um. Este registro autoriza só o planejamento; a web é na `frontend` e os ajustes de API na `backend`.
+**Origem:** a biblioteca guarda cada temporada da franquia (`anime_lists`) com status, progresso, nota, resenha com versões e histórico próprios, e a API já expõe isso (`GET /anime/lists/{franchiseList}` com `seasons`, `PATCH .../seasons/{animeList}`, histórico e visibilidade das resenhas da temporada). O site não mostra nada disso: a página do anime na biblioteca (`EntryPage.vue`) só tem a franquia inteira. Assim, filmes, OVAs e especiais (inclusive os importados do ListaAnimes, como os filmes Sword Art Online: Ordinal Scale e Demon Slayer: Castelo Infinito) ficam gravados sem aparecer. O dono quer os conteúdos da franquia separados por tipo, na mesma página, para ver e avaliar cada um. Este registro autoriza só o planejamento; a web é na `frontend` e os ajustes de API na `backend`.
 
 **Agrupamento:** o mesmo da escolha do anime principal (`FranchiseService::REPRESENTATIVE_TYPE_GROUPS`): Temporadas (`TV`, `TV_SHORT`, `ONA`), Filmes (`MOVIE`), OVAs e especiais (`OVA`, `SPECIAL`) e Outros (`MUSIC` e sem tipo, recolhido por padrão). Dentro de cada grupo, pela estreia.
 
@@ -771,11 +771,15 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 
 - Conferir que `seasons` do `show` traz tudo o que a aba usa (tipo, episódios, estreia e capa do anime; status, progresso, nota, resenha atual visível e `completed_at`) e ordenar as temporadas pela estreia na própria resposta.
 - Data de conclusão da temporada: hoje o `PATCH .../seasons/{animeList}` não aceita `completed_at` (a data só é gravada ao concluir a franquia ou pela importação). Aceitar `completed_at` opcional, com as mesmas regras da franquia (só em concluído, não antes do início, não no futuro), e preencher com a data atual ao concluir uma temporada sem data.
-- Contrato no `openapi.json` para os campos novos ou explicitados.
+- Resenha de temporada no feed (decisão 2): migration aditiva `anime_lists.review_updated_at`, gravada quando o `PATCH` da temporada cria uma versão de resenha, como `character_lists.review_updated_at`. O feed ganha o tipo `season_review_update` (`anime_lists` de quem a pessoa segue, com a franquia visível e a resenha atual visível, por `review_updated_at`), com usuário, franquia, temporada (título, tipo, capa), status, nota, resenha e contadores sociais, como o item de personagem. Para não duplicar, a nova versão de resenha da temporada deixa de subir o card da franquia (`$list->touch()` só quando não houve resenha nova); status e nota da temporada continuam subindo a franquia, como hoje. Curtidas, comentários e notificações já funcionam para resenhas de temporada (`reviews/anime/{id}`).
+- Preenchimento: as temporadas que já têm resenha recebem `review_updated_at` na data da versão atual, sem subir nada no feed.
+- Contrato no `openapi.json` para os campos novos ou explicitados e para o novo item do feed.
 
-**Aceite:** a resposta do `show` tem as temporadas em ordem de estreia com o tipo; concluir uma temporada grava a data; os outros campos continuam iguais.
+**Aceite:** a resposta do `show` tem as temporadas em ordem de estreia com o tipo; concluir uma temporada grava a data; uma resenha nova de temporada aparece no feed de quem segue, uma vez, e respeita a visibilidade; os outros campos continuam iguais.
 
-**Testes:** Feature do `show` (ordem e campos) e do `PATCH` da temporada (data de conclusão, recusa de data inválida, regra atual de franquia concluída); SQLite e PostgreSQL.
+**Testes:** Feature do `show` (ordem e campos), do `PATCH` da temporada (data de conclusão, recusa de data inválida, regra atual de franquia concluída) e do feed (item de temporada, visibilidade da franquia e da resenha, sem item duplicado da franquia); SQLite e PostgreSQL.
+
+**Execução (08/12/2026):** as temporadas do `show` saem pela estreia quando os animes estão carregados (nas listagens sem os animes, a ordem fica como está, para não buscar um a um). O `PATCH` da temporada aceita `completed_at` (exige Completed; concluir sem data continua gravando o dia, pelo `TracksWatchDates`). Uma versão nova de resenha grava `anime_lists.review_updated_at` e não sobe a franquia; o feed ganhou `season_review_update`. A importação do ListaAnimes grava `review_updated_at` das extras na data original. Não foi preciso mudar a ordem nem os campos das temporadas no `AnimeResource`: tipo, episódios, estreia e capa já vinham. Migration aplicada no PostgreSQL local depois de backup; o preenchimento marcou só a resenha do Ordinal Scale (30/08/2025). Validação: 2 testes Feature novos e uma verificação a mais na importação (suíte completa com PostgreSQL 445 aprovados, 1 pulado).
 
 ### Etapa 2 — Aba "Temporadas e extras" (frontend; depende da 1)
 
@@ -787,13 +791,26 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 - Na biblioteca de outra pessoa: só leitura, com as resenhas que a visibilidade permite.
 - "Visão geral" ganha um resumo ("4 temporadas · 1 filme · 3 especiais") com link para a aba; a nota e a resenha da franquia continuam como estão.
 
-**Aceite:** o Fullmetal importado mostra a série em Temporadas e o filme em Filmes, com nota e resenha do filme; avaliar uma temporada atualiza só ela; na biblioteca de outra pessoa não há botões de edição.
+**Aceite:** o Sword Art Online importado mostra as séries em Temporadas e o Ordinal Scale em Filmes, com nota e resenha do filme; avaliar uma temporada atualiza só ela; na biblioteca de outra pessoa não há botões de edição.
 
 **Testes:** Vitest do agrupamento e do diálogo; Playwright abrir a aba → avaliar um filme → ver a nota e o histórico.
 
-### Decisões pendentes
+- Feed: card do novo item de temporada ("avaliou o filme X de Y"), reaproveitando o card de resenha da franquia.
 
-1. Se a aba também aparece fora da biblioteca, para quem ainda não tem a franquia (hoje a página é só de itens da biblioteca).
-2. Se a resenha de uma temporada aparece no feed e nas notificações como a da franquia, ou fica só na página.
+### Etapa 3 — Página do anime fora da biblioteca (frontend; depende da 2)
 
-**Operação:** sem migration prevista. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+**Objetivo:** qualquer pessoa ver os conteúdos de uma franquia, mesmo sem tê-la na biblioteca (decisão 1).
+
+- Nova rota `/anime/:id` com a página do catálogo, a partir de `GET /anime/franchises/{id}` (já traz as temporadas): apresentação, sinopse, informações, personagens e a mesma aba "Temporadas e extras", só leitura, com o botão de adicionar à biblioteca.
+- Explorar, busca, feed e coleções passam a abrir essa página; quem já tem a franquia é levado para a página da própria biblioteca.
+
+**Aceite:** sem a franquia na biblioteca, a página mostra os blocos por tipo; adicionar leva à página da biblioteca.
+
+**Testes:** Vitest da rota e do redirecionamento; Playwright explorar → abrir → ver os blocos → adicionar.
+
+### Decisões tomadas
+
+1. A aba aparece para todos, inclusive para quem ainda não tem a franquia na biblioteca (08/12/2026).
+2. A resenha de uma temporada vai para o feed, como a da franquia (08/12/2026).
+
+**Operação:** a Etapa 1 tem uma migration aditiva (`anime_lists.review_updated_at`), aplicada no banco da aplicação como operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.

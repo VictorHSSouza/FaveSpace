@@ -82,6 +82,7 @@ class ListaAnimesImportTest extends TestCase
         $this->assertSame('2025-07-14 22:00:00', $seasons[$movie->id]->completed_at->utc()->format('Y-m-d H:i:s'));
         $this->assertSame(10.0, $seasons[$movie->id]->score);
         $this->assertSame('Obra prima', $seasons[$movie->id]->currentReview->review);
+        $this->assertSame('2025-07-14 22:00:00', $seasons[$movie->id]->review_updated_at->utc()->format('Y-m-d H:i:s'));
 
         // A franquia fica com a data da última atividade, não com a da importação.
         $this->assertSame('2025-07-14 22:00:00', $list->updated_at->utc()->format('Y-m-d H:i:s'));

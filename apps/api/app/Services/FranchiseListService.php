@@ -75,6 +75,22 @@ class FranchiseListService
     }
 
     /**
+     * Data de conclusão informada para a temporada: exige o status Completed no resultado. Sem
+     * data, concluir grava o dia atual (TracksWatchDates).
+     */
+    private function applySeasonCompletion(AnimeList $season, array $data): void
+    {
+        if (! array_key_exists('completed_at', $data)) {
+            return;
+        }
+        $season->completed_at = $data['completed_at'] !== null ? Carbon::parse($data['completed_at'])->startOfDay() : null;
+        $completedId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
+        if ($season->completed_at !== null && (int) $season->status_id !== (int) $completedId) {
+            throw ValidationException::withMessages(['completed_at' => 'A completion date requires the Completed status.']);
+        }
+    }
+
+    /**
      * Datas de início e conclusão informadas pela pessoa (para corrigir o histórico). A conclusão
      * exige o status Completed no resultado e não pode vir antes do início.
      */
@@ -112,14 +128,24 @@ class FranchiseListService
                 }
             }
             $previousScore = $season->score;
-            $season->fill(collect($data)->only(['status_id', 'progress', 'score'])->all())->save();
+            $season->fill(collect($data)->only(['status_id', 'progress', 'score'])->all());
+            $this->applySeasonCompletion($season, $data);
+            $season->save();
+            $previousReviewId = $season->reviewPublication()->value('current_anime_review_id');
             $this->versions->apply($season, $data);
+            $reviewed = $season->reviewPublication()->value('current_anime_review_id') !== $previousReviewId;
             if (isset($data['score'])) {
                 $season->recordScoreHistory((float) $data['score'], $previousScore !== null ? (float) $previousScore : null);
             }
             TierService::sync($season, $data);
             TierService::sync($list);
-            $list->touch();
+            // Uma resenha nova da temporada vira um item próprio no feed; subir a franquia junto
+            // mostraria a mesma atividade duas vezes.
+            if ($reviewed) {
+                $season->forceFill(['review_updated_at' => now()])->saveQuietly();
+            } else {
+                $list->touch();
+            }
 
             return $season->fresh()->load([
                 'tier', 'anime.genres', 'status', 'reviewPublication',

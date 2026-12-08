@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -71,7 +72,7 @@ class FranchiseListResource extends JsonResource
                 'score' => $score->score,
                 'created_at' => $score->created_at,
             ])),
-            'seasons' => AnimeListResource::collection($this->whenLoaded('seasons')),
+            'seasons' => AnimeListResource::collection($this->whenLoaded('seasons', fn () => $this->seasonsByPremiere())),
             'user' => $this->whenLoaded('user', fn () => [
                 'id' => $this->user->id,
                 'name' => $this->user->name,
@@ -83,5 +84,21 @@ class FranchiseListResource extends JsonResource
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
+    }
+
+    /**
+     * Temporadas pela estreia (sem data por último), para a página agrupar por tipo nessa ordem.
+     * Sem os animes carregados (listagens), mantém a ordem da consulta para não buscar um a um.
+     */
+    private function seasonsByPremiere(): Collection
+    {
+        if ($this->seasons->contains(fn ($season) => ! $season->relationLoaded('anime'))) {
+            return $this->seasons;
+        }
+
+        return $this->seasons->sortBy([
+            fn ($a, $b) => ($a->anime?->start_date?->toDateString() ?? '9999-12-31') <=> ($b->anime?->start_date?->toDateString() ?? '9999-12-31'),
+            fn ($a, $b) => $a->anime_id <=> $b->anime_id,
+        ])->values();
     }
 }

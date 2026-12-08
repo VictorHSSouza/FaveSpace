@@ -202,7 +202,9 @@ class ListaAnimesImporter
 
         foreach ($entry['extras'] as $extra) {
             $season = AnimeList::query()->where('franchise_list_id', $list->id)->where('anime_id', $extra['anime_id'])->firstOrFail();
-            AnimeList::query()->whereKey($season->id)->update(['status_id' => $statusIds['Completed'], 'completed_at' => $extra['completed_at'], 'score' => $extra['score'], 'updated_at' => $extra['completed_at']]);
+            AnimeList::query()->whereKey($season->id)->update(['status_id' => $statusIds['Completed'], 'completed_at' => $extra['completed_at'], 'score' => $extra['score'], 'updated_at' => $extra['completed_at'],
+                // Resenha na data original: o feed a mostra no lugar certo, sem subir nada agora.
+                'review_updated_at' => $extra['review'] !== null ? $extra['completed_at'] : null]);
             if ($extra['review'] !== null) {
                 $review = new AnimeListReview(['review' => $extra['review'], 'visibility' => $visibility, 'contains_spoilers' => false]);
                 $review->anime_list_id = $season->id;

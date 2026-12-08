@@ -1485,7 +1485,7 @@
             }
           }
         },
-        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": " seasons lists every anime of the franchise ordered by premiere (start_date, unknown last), each with anime.type, status, progress, score, completed_at, review_updated_at and the current visible review. Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
       },
       "put": {
         "operationId": "put_api_v1_anime_lists_franchiseList",
@@ -2202,7 +2202,7 @@
             }
           }
         },
-        "description": "Atomic partial update of list score, status and review. Changed nonempty text creates a version; omitted/null/empty text preserves the current review. Visibility-only changes do not create versions. A Completed franchise requires a filled review. PUT is a compatibility alias; prefer PATCH."
+        "description": "Atomic partial update of one season (any anime of the franchise: series, movie, OVA, special): status, progress, score, completed_at and review. Changed nonempty text creates a version and sets the season review_updated_at, which puts a season_review_update item in followers' feeds; that save does not bump the franchise list. Other changes bump the franchise list as before. completed_at (YYYY-MM-DD, not in the future) requires the resulting status Completed; completing without it records today. A season of a Completed franchise cannot leave Completed. Visibility-only changes do not create versions."
       }
     },
     "/api/v1/anime/lists/{franchiseList}/seasons/{animeList}/history/{history}": {
@@ -5098,7 +5098,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at. Also includes challenge_entry items (a followed user voted in a challenge): {challenge {slug, title, group_size}, picks [{position, characters}], caption}."
+        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes season_review_update items when a followed user writes a new version of a season review (franchise list and current review visible to the reader; ordered by review_updated_at): {franchise_list_id, user, franchise {id, title, image}, anime {id, title, title_english, type, season_year, image}, status, score, progress, review, review_id, review_publication_id, version_number, updated_at} plus the review social counters. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at. Also includes challenge_entry items (a followed user voted in a challenge): {challenge {slug, title, group_size}, picks [{position, characters}], caption}."
       }
     },
     "/api/v1/imports/{importRun}": {
