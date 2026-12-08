@@ -153,6 +153,38 @@ class AnimeFranchiseShowTest extends TestCase
         $viaSeason->assertStatus(404);
     }
 
+    public function test_franchise_informa_a_entrada_da_biblioteca_de_quem_ve(): void
+    {
+        $owner = User::factory()->create();
+        $owner->assignRole('user');
+        $visitor = User::factory()->create();
+        $visitor->assignRole('user');
+
+        $anime = Anime::factory()->create(['external_id' => 300, 'mal_id' => 300]);
+        app(FranchiseService::class)->rebuild('jikan');
+        $franchiseId = $anime->fresh()->franchise_id;
+
+        $listId = $this->actingAs($owner, 'sanctum')
+            ->postJson('/api/v1/anime/lists', ['franchise_id' => $franchiseId])
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->actingAs($owner, 'sanctum')
+            ->getJson("/api/v1/anime/franchises/{$franchiseId}")
+            ->assertOk()
+            ->assertJsonPath('data.viewer_list_id', $listId);
+
+        $this->actingAs($visitor, 'sanctum')
+            ->getJson("/api/v1/anime/franchises/{$franchiseId}")
+            ->assertOk()
+            ->assertJsonPath('data.viewer_list_id', null);
+
+        $this->actingAs($visitor, 'sanctum')
+            ->getJson('/api/v1/anime/franchises')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.viewer_list_id');
+    }
+
     public function test_franchise_inexistente_retorna_404(): void
     {
         $user = User::factory()->create();

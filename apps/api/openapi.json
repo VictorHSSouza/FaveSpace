@@ -844,6 +844,7 @@
           "Franchises"
         ],
         "summary": "FranchiseController@show",
+        "description": "Franchise details with every season, movie, OVA and special ordered by premiere. viewer_list_id is the viewer's own library entry for this franchise, or null when it is not in the library.",
         "security": [
           {
             "bearerAuth": []

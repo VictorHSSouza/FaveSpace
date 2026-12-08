@@ -32,6 +32,6 @@ class FrontendIntegrationSeeder extends Seeder
         $list = FranchiseList::factory()->public()->create(['user_id' => $owner->id, 'franchise_id' => $anime->franchise_id]);
         app(FranchiseListService::class)->createSeasonStubs($list);
         $list->reviews()->create(['review' => 'Initial opinion', 'visibility' => 'public']);
-        $this->command?->line(json_encode(['character_id' => $character->id, 'owner_id' => $owner->id, 'member_id' => $member->id, 'list_id' => $list->id, 'completed_status_id' => AnimeListStatus::where('status', 'Completed')->value('id')], JSON_THROW_ON_ERROR));
+        $this->command?->line(json_encode(['character_id' => $character->id, 'owner_id' => $owner->id, 'member_id' => $member->id, 'list_id' => $list->id, 'franchise_id' => $anime->franchise_id, 'completed_status_id' => AnimeListStatus::where('status', 'Completed')->value('id')], JSON_THROW_ON_ERROR));
     }
 }
