@@ -101,8 +101,12 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
 
   const movie = page.getByRole('listitem').filter({ hasText: 'Integration movie' });
   await expect(movie.getByText('★ 10.0')).toBeVisible();
-  await movie.getByRole('button', { name: 'Ler resenha' }).click();
-  await expect(movie.getByText('O filme fecha a história.')).toBeVisible();
+  await expect(movie.getByText('Com resenha')).toBeVisible();
+  // O card abre a página da temporada, com a resenha.
+  await movie.getByRole('link', { name: 'Ver detalhes de Integration movie' }).click();
+  await expect(page).toHaveURL(/\/biblioteca\/\d+\/temporada\/\d+$/);
+  await expect(page.getByRole('heading', { name: 'Minha resenha' })).toBeVisible();
+  await expect(page.getByText('O filme fecha a história.')).toBeVisible();
 
   // Na biblioteca de outra pessoa, a aba é só leitura.
   await page.getByRole('button', { name: 'Sair' }).click();
@@ -111,8 +115,13 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
   await page.getByRole('tab', { name: 'Temporadas e extras' }).click();
   await expect(page.getByRole('button', { name: /^Avaliar/ })).toHaveCount(0);
   const shared = page.getByRole('listitem').filter({ hasText: 'Integration movie' });
-  await shared.getByRole('button', { name: 'Ler resenha' }).click();
-  await expect(shared.getByText('O filme fecha a história.')).toBeVisible();
+  await shared.getByRole('link', { name: 'Ver detalhes de Integration movie' }).click();
+  await expect(page).toHaveURL(
+    new RegExp(`/perfil/${fixtures.owner_id}/biblioteca/${fixtures.list_id}/temporada/\\d+$`),
+  );
+  await expect(page.getByRole('heading', { name: /^Resenha de / })).toBeVisible();
+  await expect(page.getByText('O filme fecha a história.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Avaliar' })).toHaveCount(0);
 });
 
 test('página do anime: explorar, ver as temporadas e extras e adicionar', async ({ page }) => {
