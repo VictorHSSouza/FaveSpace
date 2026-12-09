@@ -86,6 +86,10 @@ class ListaAnimesImportTest extends TestCase
 
         // A franquia fica com a data da última atividade, não com a da importação.
         $this->assertSame('2025-07-14 22:00:00', $list->updated_at->utc()->format('Y-m-d H:i:s'));
+        // Entram no tier automático pela nota: 7,5 no B e 10 no S.
+        $this->assertSame('B', $list->fresh()->tier?->name);
+        $this->assertSame('S', $seasons[$movie->id]->fresh()->tier?->name);
+        $this->assertNull($seasons[$series->id]->fresh()->tier_id);
         $this->assertSame(0, SocialNotification::query()->count());
     }
 

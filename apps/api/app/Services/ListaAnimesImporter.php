@@ -220,6 +220,11 @@ class ListaAnimesImporter
             }
         }
 
+        // Tier automático pela nota, como no formulário (sem mexer nas datas).
+        AnimeList::query()->where('franchise_list_id', $list->id)->whereNotNull('score')->get()
+            ->each(fn (AnimeList $season) => TierService::sync($season));
+        TierService::sync($list->fresh());
+
         // O TracksWatchDates põe "agora" como início; aqui valem as datas do arquivo, e a franquia
         // fica com a data da última atividade para não subir no feed.
         FranchiseList::query()->whereKey($list->id)->update(['started_at' => $entry['started_at'], 'completed_at' => $entry['completed_at'], 'created_at' => $first, 'updated_at' => $last]);
