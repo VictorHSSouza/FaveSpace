@@ -7,6 +7,7 @@ use App\Models\AnimeListStatus;
 use App\Models\Character;
 use App\Models\FranchiseList;
 use App\Models\User;
+use App\Services\FranchiseListService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use LogicException;
@@ -25,9 +26,15 @@ class FrontendIntegrationSeeder extends Seeder
         $owner->assignRole('user');
         $member->assignRole('user');
         $character = Character::factory()->create(['source' => 'jikan', 'name' => 'Integration character']);
-        $anime = Anime::factory()->create(['source' => 'jikan', 'title' => 'Integration anime']);
+        $anime = Anime::factory()->create(['source' => 'jikan', 'title' => 'Integration anime', 'type' => 'TV', 'start_date' => '2020-01-01']);
+        // Um filme na mesma franquia, para a aba "Temporadas e extras".
+        Anime::factory()->create(['source' => 'jikan', 'title' => 'Integration movie', 'type' => 'MOVIE', 'start_date' => '2021-01-01', 'franchise_id' => $anime->franchise_id]);
+        // A continuação numa franquia própria (como um corte de config/franchise_splits.php), para "Franquias relacionadas".
+        $sequel = Anime::factory()->create(['source' => 'jikan', 'title' => 'Integration sequel', 'type' => 'TV', 'start_date' => '2024-01-01']);
+        DB::table('anime_relations')->insert(['anime_id' => $anime->id, 'related_anime_id' => $sequel->id, 'relation_type' => 'SEQUEL']);
         $list = FranchiseList::factory()->public()->create(['user_id' => $owner->id, 'franchise_id' => $anime->franchise_id]);
+        app(FranchiseListService::class)->createSeasonStubs($list);
         $list->reviews()->create(['review' => 'Initial opinion', 'visibility' => 'public']);
-        $this->command?->line(json_encode(['character_id' => $character->id, 'owner_id' => $owner->id, 'member_id' => $member->id, 'list_id' => $list->id, 'completed_status_id' => AnimeListStatus::where('status', 'Completed')->value('id')], JSON_THROW_ON_ERROR));
+        $this->command?->line(json_encode(['character_id' => $character->id, 'owner_id' => $owner->id, 'member_id' => $member->id, 'list_id' => $list->id, 'franchise_id' => $anime->franchise_id, 'related_franchise_id' => $sequel->franchise_id, 'completed_status_id' => AnimeListStatus::where('status', 'Completed')->value('id')], JSON_THROW_ON_ERROR));
     }
 }

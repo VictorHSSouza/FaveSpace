@@ -65,6 +65,8 @@ class NotificationController extends Controller
             'animeListReview.animeList.franchiseList:id,user_id' => $uses('anime_list_review_id'),
             'characterListReview.characterList:id,user_id,character_id' => $uses('character_list_review_id'),
             'franchiseList:id,user_id' => $uses('franchise_list_id'),
+            'anime:id,title,title_english,type,start_date' => $uses('anime_id'),
+            'anime.images' => $uses('anime_id'),
             'reviewComment:id,body' => $uses('review_comment_id'),
         ]);
         $items->load(array_keys($relations));

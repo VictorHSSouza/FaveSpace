@@ -29,6 +29,7 @@ class AnimeList extends Model
             'score' => 'float',
             'progress' => 'integer',
             'completed_at' => 'datetime',
+            'review_updated_at' => 'datetime',
         ];
     }
 

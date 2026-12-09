@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchFranchiseRequest;
 use App\Http\Resources\FranchiseResource;
 use App\Models\Franchise;
+use App\Models\FranchiseList;
 use App\Services\CatalogSearch;
 use App\Services\FranchiseService;
 use Illuminate\Http\Request;
@@ -52,7 +53,15 @@ class FranchiseController extends Controller
 
         $model->loadPublicFavoriteState($request->user());
 
-        return new FranchiseResource($this->franchiseService->details($model, withSeasons: true, withStaff: true));
+        $details = $this->franchiseService->details($model, withSeasons: true, withStaff: true);
+        // A página do catálogo leva quem já tem a franquia para a própria biblioteca.
+        $details['viewer_list_id'] = FranchiseList::query()
+            ->where('user_id', $request->user()->id)
+            ->where('franchise_id', $model->id)
+            ->value('id');
+        $details['related_franchises'] = $this->franchiseService->relatedFranchises($model);
+
+        return new FranchiseResource($details);
     }
 
     public function search(SearchFranchiseRequest $request)

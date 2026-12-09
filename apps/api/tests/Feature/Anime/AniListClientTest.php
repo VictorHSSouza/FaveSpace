@@ -34,6 +34,7 @@ class AniListClientTest extends TestCase
                             $this->anilistMedia([
                                 'id' => 501,
                                 'idMal' => null,
+                                'startDate' => ['year' => 2027, 'month' => null, 'day' => null],
                                 'title' => [
                                     'romaji' => 'Only AniList',
                                     'english' => null,
@@ -66,6 +67,7 @@ class AniListClientTest extends TestCase
         $this->assertSame('FALL', $animes[0]->season);
         $this->assertSame(1999, $animes[0]->seasonYear);
         $this->assertSame('1999-10-20', $animes[0]->startDate);
+        $this->assertSame('day', $animes[0]->startDatePrecision);
         $this->assertSame(1000, $animes[0]->popularity);
         $this->assertFalse($animes[0]->isAdult);
         $this->assertSame('cover', $animes[0]->images[0]['type']);
@@ -78,6 +80,8 @@ class AniListClientTest extends TestCase
 
         $this->assertSame(501, $animes[1]->externalId);
         $this->assertNull($animes[1]->malId);
+        // Só o ano conhecido: a data vira 1º de janeiro, e a precisão diz que o dia não é real.
+        $this->assertSame(['2027-01-01', 'year'], [$animes[1]->startDate, $animes[1]->startDatePrecision]);
 
         Http::assertSent(function ($request) {
             $body = $request->data();

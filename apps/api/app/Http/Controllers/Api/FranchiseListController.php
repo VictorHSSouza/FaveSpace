@@ -134,14 +134,14 @@ class FranchiseListController extends Controller
             'status', 'reviewPublication', 'seasons.reviewPublication',
             $reviews => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
             'scores' => fn ($query) => $query->latest('id')->limit(10),
-            'seasons.anime.genres',
+            'seasons.anime.genres', 'seasons.anime.images',
             'seasons.status',
             'seasons.'.$reviews => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
             'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
             'user',
         ]);
 
-        return new FranchiseListResource($franchiseList);
+        return new FranchiseListResource($this->franchiseListService->withSpinOffs($franchiseList));
     }
 
     public function update(UpdateFranchiseListRequest $request, FranchiseList $franchiseList)
