@@ -60,21 +60,44 @@ class FranchiseRepresentativeTest extends TestCase
         $this->assertRepresentative($untyped, $clip);
     }
 
-    public function test_a_prequel_inside_the_group_wins_even_with_a_later_date_and_a_rerun_changes_nothing(): void
+    public function test_the_first_series_released_wins_over_a_later_prequel_and_a_rerun_changes_nothing(): void
     {
-        $first = $this->anime('Ryuu', 'TV', '2019-04-01');
-        $second = $this->anime('Ryuu II', 'TV', '2018-01-01');
-        $this->relate($second, $first, 'PREQUEL');
+        $series = $this->anime('Ryuu', 'TV', '2018-01-01');
+        $origin = $this->anime('Ryuu: The Origin', 'TV', '2019-04-01');
+        $this->relate($series, $origin, 'PREQUEL');
+        $this->relate($origin, $series, 'SEQUEL');
 
         $this->rebuild();
-        $this->assertRepresentative($first, $second);
+        $this->assertRepresentative($series, $origin);
 
         $messages = [];
         app(FranchiseService::class)->rebuild(null, function (string $message) use (&$messages): void {
             $messages[] = $message;
         });
         $this->assertContains('Representative changed in 0 franchise(s).', $messages);
-        $this->assertRepresentative($first, $second);
+        $this->assertRepresentative($series, $origin);
+    }
+
+    public function test_a_summary_movie_and_a_one_episode_web_short_do_not_become_the_main_anime(): void
+    {
+        $ova = Anime::factory()->create(['title' => 'Sora Plus', 'type' => 'OVA', 'episodes' => 4, 'start_date' => '1994-08-01', 'franchise_id' => null]);
+        $movie = Anime::factory()->create(['title' => 'Sora Plus Movie Edition', 'type' => 'MOVIE', 'episodes' => 1, 'start_date' => '1995-10-01', 'franchise_id' => null]);
+        $this->relate($ova, $movie, 'SUMMARY');
+        $this->relate($movie, $ova, 'PARENT');
+
+        $zero = $this->anime('Sora Zero', 'OVA', '2002-12-21');
+        $airShow = Anime::factory()->create(['title' => 'Sora Air Show', 'type' => 'ONA', 'episodes' => 1, 'start_date' => '2008-01-01', 'franchise_id' => null]);
+        $this->relate($airShow, $zero, 'SIDE_STORY');
+
+        $kindergarten = Anime::factory()->create(['title' => 'Hana', 'type' => 'TV', 'episodes' => 12, 'start_date' => '2010-01-10', 'franchise_id' => null]);
+        $preview = Anime::factory()->create(['title' => 'Hana Special Preview', 'type' => 'SPECIAL', 'episodes' => 1, 'start_date' => '2009-10-16', 'franchise_id' => null]);
+        $this->relate($preview, $kindergarten, 'SUMMARY');
+
+        $this->rebuild();
+
+        $this->assertRepresentative($ova, $movie);
+        $this->assertRepresentative($zero, $airShow);
+        $this->assertRepresentative($kindergarten, $preview);
     }
 
     private function anime(string $title, ?string $type, string $startDate, ?string $english = null): Anime

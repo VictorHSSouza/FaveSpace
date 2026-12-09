@@ -47,6 +47,10 @@ class FranchiseResource extends JsonResource
                 isset($this->resource['staff']) && $this->resource['staff']->isNotEmpty(),
                 fn () => $this->resource['staff']
             ),
+            'related_franchises' => $this->when(
+                array_key_exists('related_franchises', $this->resource),
+                fn () => $this->resource['related_franchises']
+            ),
             'seasons' => $this->when(
                 array_key_exists('seasons', $this->resource),
                 fn () => AnimeResource::collection($this->resource['seasons'])

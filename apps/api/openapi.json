@@ -844,7 +844,7 @@
           "Franchises"
         ],
         "summary": "FranchiseController@show",
-        "description": "Franchise details with every season, movie, OVA and special ordered by premiere. viewer_list_id is the viewer's own library entry for this franchise, or null when it is not in the library.",
+        "description": "Franchise details with every season, movie, OVA and special ordered by premiere. viewer_list_id is the viewer's own library entry for this franchise, or null when it is not in the library. related_franchises lists other franchises linked to this one by a continuity relation between members (separated by config/franchise_splits.php), each with id, title, title_english, image, type, year, is_adult and relation (prequel, sequel or related, from this franchise's point of view). Both fields only appear here, not in the franchise index.",
         "security": [
           {
             "bearerAuth": []

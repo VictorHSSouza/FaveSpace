@@ -7,7 +7,9 @@ use App\Models\AnimeList;
 use App\Models\AnimeListStatus;
 use App\Models\Franchise;
 use App\Models\FranchiseList;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class FranchiseService
 {
@@ -28,6 +30,7 @@ class FranchiseService
      * Grupos de tipo na escolha do anime principal, do mais forte ao mais fraco: séries de TV, depois
      * séries lançadas só na internet (antes dos filmes; atrás da TV porque o tipo também cobre
      * comerciais e extras curtos), depois filmes; OVAs, especiais, clipes e sem tipo ficam por último.
+     * Uma ONA de um episódio só não conta como série e fica com os últimos.
      *
      * @var list<list<string>>
      */
@@ -45,23 +48,111 @@ class FranchiseService
      * @param  (callable(string): void)|null  $onProgress
      * @return int Number of animes updated
      */
-    public function rebuild(?string $source = null, ?callable $onProgress = null): int
+    public function rebuild(?string $source = null, ?callable $onProgress = null, bool $dryRun = false): int
     {
-        return DB::transaction(function () use ($source, $onProgress): int {
-            Franchise::where('source', $source ?? config('services.anime.provider'))
-                ->orderBy('id')->lockForUpdate()->get(['id']);
+        $source ??= config('services.anime.provider');
+        $rollback = new RuntimeException('Dry run');
+        $updates = 0;
 
-            return $this->rebuildLocked($source, $onProgress);
-        });
+        try {
+            DB::transaction(function () use ($source, $onProgress, $dryRun, $rollback, &$updates): void {
+                Franchise::where('source', $source)->orderBy('id')->lockForUpdate()->get(['id']);
+                $before = $dryRun
+                    ? DB::table('animes')->where('source', $source)->pluck('franchise_id', 'id')->all()
+                    : [];
+
+                $updates = $this->rebuildLocked($source, $onProgress, strict: ! $dryRun);
+
+                if ($dryRun) {
+                    $this->reportChanges($source, $before, $onProgress ?? static fn (string $message) => null);
+                    throw $rollback;
+                }
+            });
+        } catch (RuntimeException $exception) {
+            if ($exception !== $rollback) {
+                throw $exception;
+            }
+        }
+
+        return $updates;
     }
 
-    private function rebuildLocked(?string $source, ?callable $onProgress): int
+    /**
+     * Relata, numa simulação, para qual franquia cada anime que mudou iria.
+     *
+     * @param  array<int, int|null>  $before  anime => franquia antes do recálculo
+     * @param  callable(string): void  $progress
+     */
+    private function reportChanges(string $source, array $before, callable $progress): void
+    {
+        $after = DB::table('animes')->where('source', $source)->pluck('franchise_id', 'id')->all();
+        $changed = array_keys(array_filter($after, fn ($franchiseId, $id) => (int) $franchiseId !== (int) ($before[$id] ?? 0), ARRAY_FILTER_USE_BOTH));
+        if ($changed === []) {
+            $progress('Simulação: nenhum anime mudaria de franquia.');
+
+            return;
+        }
+
+        $animes = DB::table('animes')->whereIn('id', $changed)
+            ->orderBy('start_date')->orderBy('id')
+            ->get(['id', 'title', 'type', 'start_date', 'franchise_id']);
+        $titles = DB::table('franchises')
+            ->whereIn('id', array_unique([...$animes->pluck('franchise_id')->all(), ...array_map(fn ($id) => $before[$id], $changed)]))
+            ->pluck('title', 'id');
+
+        $progress('Simulação: '.count($changed).' anime(s) mudariam de franquia (nada foi gravado).');
+        foreach ($animes->groupBy('franchise_id') as $franchiseId => $members) {
+            $origins = $members->map(fn ($anime) => $titles[$before[$anime->id]] ?? 'sem franquia')->unique()->implode(', ');
+            $progress("→ {$titles[$franchiseId]} (#{$franchiseId}), vindo de {$origins}:");
+            foreach ($members as $anime) {
+                $year = $anime->start_date ? substr((string) $anime->start_date, 0, 4) : '?';
+                $progress("    {$anime->title} ({$anime->type}, {$year})");
+            }
+        }
+    }
+
+    /**
+     * Cortes e separações de config/franchise_splits.php para o provider, já com ids locais.
+     *
+     * @param  array<int, int>  $idByExternal
+     * @param  callable(string): void  $progress
+     * @return array{cuts: array<string, string>, separate: list<array{int, int, string}>}
+     */
+    private function configuredSplits(string $source, array $idByExternal, callable $progress): array
+    {
+        $splits = ['cuts' => [], 'separate' => []];
+        foreach (['cuts', 'separate'] as $kind) {
+            foreach (config("franchise_splits.{$source}.{$kind}", []) as [$first, $second, $reason]) {
+                $firstId = $idByExternal[$first] ?? null;
+                $secondId = $idByExternal[$second] ?? null;
+                if ($firstId === null || $secondId === null) {
+                    $progress("Anime fora do catálogo em franchise_splits ({$kind}): {$reason}");
+
+                    continue;
+                }
+                if ($kind === 'cuts') {
+                    $splits['cuts'][self::pairKey($firstId, $secondId)] = $reason;
+                } else {
+                    $splits['separate'][] = [$firstId, $secondId, $reason];
+                }
+            }
+        }
+
+        return $splits;
+    }
+
+    private static function pairKey(int $first, int $second): string
+    {
+        return min($first, $second).':'.max($first, $second);
+    }
+
+    private function rebuildLocked(?string $source, ?callable $onProgress, bool $strict = true): int
     {
         $source ??= config('services.anime.provider');
         $progress = $onProgress ?? static fn (string $message) => null;
 
         $progress('Loading animes...');
-        /** @var array<int, object{id:int,external_id:?int,type:?string,start_date:?string,title:?string,title_english:?string,franchise_id:?int}> $byId */
+        /** @var array<int, object{id:int,external_id:?int,type:?string,episodes:?int,start_date:?string,title:?string,title_english:?string,franchise_id:?int}> $byId */
         $byId = [];
         $ids = [];
         $memberCountByFranchise = [];
@@ -70,7 +161,7 @@ class FranchiseService
             DB::table('animes')
                 ->where('source', $source)
                 ->orderBy('id')
-                ->select(['id', 'external_id', 'type', 'start_date', 'title', 'title_english', 'franchise_id'])
+                ->select(['id', 'external_id', 'type', 'episodes', 'start_date', 'title', 'title_english', 'franchise_id'])
                 ->cursor() as $row
         ) {
             $id = (int) $row->id;
@@ -108,9 +199,18 @@ class FranchiseService
             }
         };
 
+        $idByExternal = [];
+        foreach ($byId as $id => $row) {
+            if ($row->external_id !== null) {
+                $idByExternal[(int) $row->external_id] = $id;
+            }
+        }
+        $splits = $this->configuredSplits($source, $idByExternal, $progress);
+
         $progress('Loading continuity relations...');
-        /** @var array<int, list<int>> $prequelsOf anime => seus PREQUELs */
-        $prequelsOf = [];
+        /** @var array<int, list<int>> $summaries anime => os que ele resume (alvo de um SUMMARY) */
+        $summaries = [];
+        $usedCuts = [];
         foreach (
             DB::table('anime_relations as r')
                 ->join('animes as a', 'a.id', '=', 'r.anime_id')
@@ -124,12 +224,34 @@ class FranchiseService
             if (! isset($idSet[$to])) {
                 continue;
             }
+            $pair = self::pairKey($from, $to);
+            if (isset($splits['cuts'][$pair])) {
+                $usedCuts[$pair] = true;
+
+                continue;
+            }
             $union($from, $to);
-            if ($edge->relation_type === 'PREQUEL') {
-                $prequelsOf[$from][] = $to;
+            if ($edge->relation_type === 'SUMMARY') {
+                $summaries[$to][] = $from;
             }
         }
         unset($idSet);
+
+        foreach (array_diff_key($splits['cuts'], $usedCuts) as $reason) {
+            $progress("Corte sem relação no catálogo: {$reason}");
+        }
+        $together = [];
+        foreach ($splits['separate'] as [$first, $second, $reason]) {
+            if ($find($first) === $find($second)) {
+                $together[] = $reason;
+            }
+        }
+        if ($together !== [] && ! $strict) {
+            $progress('Atenção, continuariam juntas: '.implode('; ', $together));
+        } elseif ($together !== []) {
+            throw new RuntimeException('Franquias que deveriam ficar separadas continuam juntas: '.implode('; ', $together)
+                .'. Acrescente o corte em config/franchise_splits.php (veja anime:rebuild-franchises --dry-run).');
+        }
 
         $components = [];
         $componentForAnime = [];
@@ -171,7 +293,7 @@ class FranchiseService
         }
 
         foreach ($components as $component => $members) {
-            $representativeId = $this->pickRepresentative($members, $byId, $prequelsOf);
+            $representativeId = $this->pickRepresentative($members, $byId, $summaries);
             $representative = $byId[$representativeId] ?? null;
 
             $existingFranchiseIds = [];
@@ -260,7 +382,7 @@ class FranchiseService
             $touchedFranchiseIds[$franchiseId] = true;
         }
 
-        unset($components, $byId, $franchisesById, $memberCountByFranchise, $prequelsOf);
+        unset($components, $byId, $franchisesById, $memberCountByFranchise, $summaries);
 
         $progress("Representative changed in {$representativeChanges} franchise(s).");
         $progress('Updating franchise metadata ('.count($franchiseMetaUpdates).')...');
@@ -284,6 +406,9 @@ class FranchiseService
                 $this->transferFranchiseFavorites((int) $oldId, (int) array_key_first($destinations));
             }
         }
+
+        $progress('Moving seasons that changed franchise...');
+        $this->reconcileForeignSeasons();
 
         $progress('Syncing season stubs...');
         if (DB::table('franchise_lists')->exists()) {
@@ -326,6 +451,181 @@ class FranchiseService
         return $updates;
     }
 
+    /**
+     * Temporadas de uma entrada cujo anime foi para outra franquia. Quando todo o registro próprio
+     * da entrada foi para uma mesma franquia (a entrada era, na prática, daquela obra), a entrada
+     * inteira muda para ela, com nota, status e resenha. Fora isso, o stub sem registro próprio é
+     * apagado e a temporada com registro vai para a entrada da pessoa na franquia nova, criada se
+     * faltar; a nota e a resenha da franquia ficam na entrada antiga.
+     */
+    private function reconcileForeignSeasons(): void
+    {
+        $this->moveEntriesThatFollowTheirSeasons();
+
+        $seasons = $this->foreignSeasons();
+        if ($seasons->isEmpty()) {
+            return;
+        }
+
+        $active = $this->seasonsWithActivity($seasons->pluck('id')->all());
+        foreach ($seasons as $season) {
+            if (! isset($active[$season->id])) {
+                DB::table('anime_lists')->where('id', $season->id)->delete();
+
+                continue;
+            }
+
+            $targetListId = DB::table('franchise_lists')
+                ->where('user_id', $season->user_id)
+                ->where('franchise_id', $season->target_franchise_id)
+                ->value('id');
+            if ($targetListId === null) {
+                $targetListId = DB::table('franchise_lists')->insertGetId([
+                    'user_id' => $season->user_id,
+                    'franchise_id' => $season->target_franchise_id,
+                    'status_id' => $season->status_id ?? $season->list_status_id,
+                    'visibility' => $season->visibility,
+                    'is_public' => $season->visibility === 'public',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+            }
+
+            $existing = DB::table('anime_lists')
+                ->where('franchise_list_id', $targetListId)
+                ->where('anime_id', $season->anime_id)
+                ->value('id');
+            if ($existing !== null) {
+                if (isset($this->seasonsWithActivity([(int) $existing])[(int) $existing])) {
+                    DB::table('anime_lists')->where('id', $season->id)->delete();
+
+                    continue;
+                }
+                DB::table('anime_lists')->where('id', $existing)->delete();
+            }
+
+            DB::table('anime_lists')->where('id', $season->id)->update(['franchise_list_id' => $targetListId]);
+        }
+    }
+
+    /**
+     * Temporadas cujo anime não é mais da franquia da entrada.
+     *
+     * @return Collection<int, object>
+     */
+    private function foreignSeasons(): Collection
+    {
+        return DB::table('anime_lists as al')
+            ->join('franchise_lists as fl', 'fl.id', '=', 'al.franchise_list_id')
+            ->join('animes as a', 'a.id', '=', 'al.anime_id')
+            ->whereColumn('a.franchise_id', '<>', 'fl.franchise_id')
+            ->orderBy('al.id')
+            ->get([
+                'al.id', 'al.anime_id', 'al.franchise_list_id', 'al.status_id', 'fl.user_id',
+                'fl.status_id as list_status_id', 'fl.visibility', 'a.franchise_id as target_franchise_id',
+            ]);
+    }
+
+    /**
+     * Uma entrada cujo registro próprio foi todo para uma mesma franquia nova (nada ficou na antiga)
+     * muda de franquia por inteiro, desde que a pessoa ainda não tenha uma entrada nela. É o caso de
+     * uma entrada de One Piece numa franquia que misturava Dragon Ball e One Piece.
+     *
+     * Sem registro próprio em nenhuma temporada, nada diz qual obra a pessoa acompanhava; a entrada
+     * segue a parte com o anime mais popular do catálogo (uma entrada de Neverland numa franquia
+     * que misturava Neverland e NIGHT HEAD fica com Neverland).
+     */
+    private function moveEntriesThatFollowTheirSeasons(): void
+    {
+        $foreign = $this->foreignSeasons();
+        if ($foreign->isEmpty()) {
+            return;
+        }
+
+        foreach ($foreign->groupBy('franchise_list_id') as $listId => $seasons) {
+            $active = $this->seasonsWithActivity($seasons->pluck('id')->all());
+            $targets = $seasons->filter(fn ($season) => isset($active[$season->id]))
+                ->pluck('target_franchise_id')->unique();
+            if ($targets->count() > 1) {
+                continue;
+            }
+
+            $staying = DB::table('anime_lists')->where('franchise_list_id', $listId)
+                ->whereNotIn('id', $seasons->pluck('id'))->pluck('id')->all();
+            if ($this->seasonsWithActivity($staying) !== []) {
+                continue;
+            }
+
+            $first = $seasons->first();
+            $target = $targets->isNotEmpty()
+                ? (int) $targets->first()
+                : $this->mostPopularFranchiseOf((int) $listId);
+            if ($target === null || $target === (int) DB::table('franchise_lists')->where('id', $listId)->value('franchise_id')) {
+                continue;
+            }
+            $taken = DB::table('franchise_lists')->where('user_id', $first->user_id)
+                ->where('franchise_id', $target)->exists();
+            if (! $taken) {
+                DB::table('franchise_lists')->where('id', $listId)->update(['franchise_id' => $target]);
+            }
+        }
+    }
+
+    /**
+     * Franquia atual do anime mais popular entre as temporadas da entrada.
+     */
+    private function mostPopularFranchiseOf(int $listId): ?int
+    {
+        $franchiseId = DB::table('anime_lists as al')
+            ->join('animes as a', 'a.id', '=', 'al.anime_id')
+            ->where('al.franchise_list_id', $listId)
+            ->whereNotNull('a.franchise_id')
+            ->orderByRaw('a.popularity desc nulls last')
+            ->orderBy('a.id')
+            ->value('a.franchise_id');
+
+        return $franchiseId === null ? null : (int) $franchiseId;
+    }
+
+    /**
+     * Temporadas com registro próprio: nota, progresso, tier, resenha, notas por critério ou um
+     * status diferente do que o stub herda da entrada (nenhum, ou concluído com a franquia).
+     *
+     * @param  list<int>  $ids
+     * @return array<int, true>
+     */
+    private function seasonsWithActivity(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $completedStatusId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
+        $active = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $rows = DB::table('anime_lists as al')
+                ->join('franchise_lists as fl', 'fl.id', '=', 'al.franchise_list_id')
+                ->whereIn('al.id', $chunk)
+                ->get(['al.id', 'al.score', 'al.progress', 'al.tier_id', 'al.status_id', 'fl.status_id as list_status_id']);
+            foreach ($rows as $row) {
+                $inherited = (int) $row->list_status_id === (int) $completedStatusId ? $completedStatusId : null;
+                if (
+                    $row->score !== null || $row->progress !== null || $row->tier_id !== null
+                    || ($row->status_id !== null && (int) $row->status_id !== (int) $inherited)
+                ) {
+                    $active[(int) $row->id] = true;
+                }
+            }
+            // review_publications não conta: toda temporada tem uma, só com a visibilidade do histórico.
+            foreach (['anime_list_reviews', 'anime_list_scores'] as $table) {
+                foreach (DB::table($table)->whereIn('anime_list_id', $chunk)->distinct()->pluck('anime_list_id') as $id) {
+                    $active[(int) $id] = true;
+                }
+            }
+        }
+
+        return $active;
+    }
+
     private function transferFranchiseFavorites(int $sourceId, int $destinationId): void
     {
         DB::table('catalog_favorites')->where('franchise_id', $sourceId)->orderBy('id')
@@ -349,18 +649,24 @@ class FranchiseService
 
     /**
      * Anime principal da franquia: no grupo de tipo mais forte presente (ver
-     * REPRESENTATIVE_TYPE_GROUPS), o que não tem PREQUEL dentro do próprio grupo e estreou primeiro.
-     * Assim um especial anterior à série ou um filme PREQUEL dela não vira o principal.
+     * REPRESENTATIVE_TYPE_GROUPS), o que estreou primeiro. Assim a primeira série de TV vence um
+     * especial anterior a ela, um filme PREQUEL e uma prequela feita depois. Resumos (alvo de um
+     * SUMMARY, como o filme que compila uma série) só entram quando a franquia não tem outro anime;
+     * um SUMMARY cujo alvo tem mais episódios que a origem (uma prévia apontando para a série) é ignorado.
      *
      * @param  list<int>  $members
      * @param  array<int, object>  $byId
-     * @param  array<int, list<int>>  $prequelsOf
+     * @param  array<int, list<int>>  $summaries
      */
-    private function pickRepresentative(array $members, array $byId, array $prequelsOf): int
+    private function pickRepresentative(array $members, array $byId, array $summaries): int
     {
         $groupOf = function (int $id) use ($byId): int {
+            $anime = $byId[$id];
+            if ($anime->type === 'ONA' && (int) $anime->episodes === 1) {
+                return count(self::REPRESENTATIVE_TYPE_GROUPS);
+            }
             foreach (self::REPRESENTATIVE_TYPE_GROUPS as $index => $types) {
-                if (in_array($byId[$id]->type ?? null, $types, true)) {
+                if (in_array($anime->type ?? null, $types, true)) {
                     return $index;
                 }
             }
@@ -368,22 +674,19 @@ class FranchiseService
             return count(self::REPRESENTATIVE_TYPE_GROUPS);
         };
 
+        $isSummary = fn (int $id): bool => (bool) array_filter(
+            $summaries[$id] ?? [],
+            fn (int $original): bool => isset($byId[$original])
+                && ($byId[$id]->episodes === null || $byId[$original]->episodes === null
+                    || (int) $byId[$id]->episodes <= (int) $byId[$original]->episodes)
+        );
+        $originals = array_values(array_filter($members, fn (int $id): bool => ! $isSummary($id)));
         $groups = [];
-        foreach ($members as $id) {
+        foreach ($originals ?: $members as $id) {
             $groups[$groupOf($id)][] = $id;
         }
         ksort($groups);
-        $group = reset($groups);
-        $inGroup = array_fill_keys($group, true);
-
-        $candidates = array_values(array_filter(
-            $group,
-            fn (int $id): bool => ! array_filter($prequelsOf[$id] ?? [], fn (int $prequel): bool => isset($inGroup[$prequel]))
-        ));
-
-        if ($candidates === []) {
-            $candidates = $group;
-        }
+        $candidates = reset($groups);
 
         usort($candidates, function (int $a, int $b) use ($byId) {
             $animeA = $byId[$a] ?? null;
@@ -418,6 +721,69 @@ class FranchiseService
             ->withoutHentai()
             ->whereKey($franchiseId)
             ->first();
+    }
+
+    /**
+     * Franquias ligadas a esta por relação de continuidade entre membros (as que um corte de
+     * config/franchise_splits.php separou), com o tipo da ligação do ponto de vista desta:
+     * prequel, sequel ou related.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function relatedFranchises(Franchise $franchise): array
+    {
+        $edges = DB::table('anime_relations as r')
+            ->join('animes as a', 'a.id', '=', 'r.anime_id')
+            ->join('animes as b', 'b.id', '=', 'r.related_anime_id')
+            ->whereIn('r.relation_type', self::CONTINUITY_TYPES)
+            ->whereColumn('a.franchise_id', '<>', 'b.franchise_id')
+            ->where(fn ($query) => $query->where('a.franchise_id', $franchise->id)->orWhere('b.franchise_id', $franchise->id))
+            ->get(['a.franchise_id as from_franchise', 'b.franchise_id as to_franchise', 'r.relation_type']);
+
+        // Tipo da ligação, visto daqui: a relação sai de um membro desta franquia ("a outra é o
+        // PREQUEL") ou chega nele ("esta é o PREQUEL da outra", então a outra é a continuação).
+        // Só anterior e continuação: PARENT, SIDE_STORY e afins ligam até crossovers e curtas
+        // promocionais (Dragon Ball e One Piece pelos curtas de Annecy), e viram "related".
+        $outgoing = ['PREQUEL' => 'prequel', 'SEQUEL' => 'sequel'];
+        $incoming = ['PREQUEL' => 'sequel', 'SEQUEL' => 'prequel'];
+        $priority = ['prequel' => 0, 'sequel' => 1, 'related' => 2];
+
+        $relationByFranchise = [];
+        foreach ($edges as $edge) {
+            $fromHere = (int) $edge->from_franchise === $franchise->id;
+            $other = (int) ($fromHere ? $edge->to_franchise : $edge->from_franchise);
+            $relation = ($fromHere ? $outgoing : $incoming)[$edge->relation_type] ?? 'related';
+            $current = $relationByFranchise[$other] ?? 'related';
+            if (! isset($relationByFranchise[$other]) || $priority[$relation] < $priority[$current]) {
+                $relationByFranchise[$other] = $relation;
+            }
+        }
+        if ($relationByFranchise === []) {
+            return [];
+        }
+
+        return Franchise::query()
+            ->whereKey(array_keys($relationByFranchise))
+            ->where('source', $franchise->source)
+            ->withoutHentai()
+            ->with('representative.images')
+            ->get()
+            ->map(fn (Franchise $related) => [
+                'id' => $related->id,
+                'title' => $related->title ?? $related->representative?->title,
+                'title_english' => $related->title_english ?? $related->representative?->title_english,
+                'image' => $related->representative?->coverImageUrl(),
+                'type' => $related->representative?->type,
+                'year' => $related->representative?->start_date?->year,
+                'is_adult' => (bool) $related->representative?->is_adult,
+                'relation' => $relationByFranchise[$related->id],
+            ])
+            ->sortBy([
+                fn ($a, $b) => $priority[$a['relation']] <=> $priority[$b['relation']],
+                fn ($a, $b) => ($a['year'] ?? PHP_INT_MAX) <=> ($b['year'] ?? PHP_INT_MAX),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

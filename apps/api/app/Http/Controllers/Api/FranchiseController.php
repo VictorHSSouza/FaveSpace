@@ -59,6 +59,7 @@ class FranchiseController extends Controller
             ->where('user_id', $request->user()->id)
             ->where('franchise_id', $model->id)
             ->value('id');
+        $details['related_franchises'] = $this->franchiseService->relatedFranchises($model);
 
         return new FranchiseResource($details);
     }

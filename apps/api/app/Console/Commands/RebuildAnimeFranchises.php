@@ -7,7 +7,9 @@ use Illuminate\Console\Command;
 
 class RebuildAnimeFranchises extends Command
 {
-    protected $signature = 'anime:rebuild-franchises {--source= : Provider source (defaults to active ANIME_PROVIDER)}';
+    protected $signature = 'anime:rebuild-franchises
+        {--source= : Provider source (defaults to active ANIME_PROVIDER)}
+        {--dry-run : Só simula e relata para onde cada anime iria, sem gravar}';
 
     protected $description = 'Recalcula franchise_id a partir de anime_relations (SEQUEL/PREQUEL/...). Rode após importar relations.';
 
@@ -22,10 +24,13 @@ class RebuildAnimeFranchises extends Command
 
         $updated = $franchiseService->rebuild(
             $source,
-            fn (string $message) => $this->line("  · {$message}")
+            fn (string $message) => $this->line("  · {$message}"),
+            (bool) $this->option('dry-run'),
         );
 
-        $this->info("{$updated} anime(s) atualizado(s).");
+        $this->info($this->option('dry-run')
+            ? "Simulação concluída: {$updated} anime(s) seriam atualizado(s); nada foi gravado."
+            : "{$updated} anime(s) atualizado(s).");
 
         return self::SUCCESS;
     }

@@ -185,6 +185,43 @@ class AnimeFranchiseShowTest extends TestCase
             ->assertJsonMissingPath('data.0.viewer_list_id');
     }
 
+    public function test_franquias_separadas_por_corte_aparecem_como_relacionadas(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+
+        $first = Anime::factory()->create(['external_id' => 310, 'mal_id' => 310, 'type' => 'TV', 'start_date' => '2002-10-03']);
+        $second = Anime::factory()->create(['external_id' => 311, 'mal_id' => 311, 'type' => 'TV', 'start_date' => '2017-04-05']);
+        DB::table('anime_relations')->insert([
+            ['anime_id' => $first->id, 'related_anime_id' => $second->id, 'relation_type' => 'SEQUEL'],
+            ['anime_id' => $second->id, 'related_anime_id' => $first->id, 'relation_type' => 'PREQUEL'],
+        ]);
+        config(['franchise_splits.jikan' => ['cuts' => [[310, 311, 'Primeira ↔ segunda']], 'separate' => []]]);
+        app(FranchiseService::class)->rebuild('jikan');
+        $firstFranchise = $first->fresh()->franchise_id;
+        $secondFranchise = $second->fresh()->franchise_id;
+        $this->assertNotSame($firstFranchise, $secondFranchise);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/v1/anime/franchises/{$firstFranchise}")
+            ->assertOk()
+            ->assertJsonCount(1, 'data.related_franchises')
+            ->assertJsonPath('data.related_franchises.0.id', $secondFranchise)
+            ->assertJsonPath('data.related_franchises.0.relation', 'sequel')
+            ->assertJsonPath('data.related_franchises.0.year', 2017);
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson("/api/v1/anime/franchises/{$secondFranchise}")
+            ->assertOk()
+            ->assertJsonPath('data.related_franchises.0.id', $firstFranchise)
+            ->assertJsonPath('data.related_franchises.0.relation', 'prequel');
+
+        $this->actingAs($user, 'sanctum')
+            ->getJson('/api/v1/anime/franchises')
+            ->assertOk()
+            ->assertJsonMissingPath('data.0.related_franchises');
+    }
+
     public function test_franchise_inexistente_retorna_404(): void
     {
         $user = User::factory()->create();
