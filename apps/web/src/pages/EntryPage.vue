@@ -135,7 +135,10 @@ function onSeasonSaved(updated: SeasonEntry) {
     entry.data.value = {
       ...data,
       seasons: data.seasons.map((season) =>
-        season.id === updated.id ? { ...season, ...updated } : season,
+        // A resposta da temporada não traz spin_off (só vem com a franquia inteira): mantém o anterior.
+        season.id === updated.id
+          ? { ...season, ...updated, anime: { ...season.anime, ...updated.anime } }
+          : season,
       ),
     };
   }

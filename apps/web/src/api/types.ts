@@ -44,6 +44,8 @@ export interface Anime {
   image?: string | null;
   genres?: Named[];
   studios?: Studio[];
+  /** Série fora da linha principal da franquia (spin-off ou curta). Só nas temporadas de uma franquia. */
+  spin_off?: boolean;
 }
 
 export interface Franchise {

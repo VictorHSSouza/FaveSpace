@@ -4,9 +4,14 @@ import { plural } from '@/lib/format';
 /**
  * Conteúdos de uma franquia separados pelo tipo, na mesma ordem da escolha do anime principal
  * na API (`FranchiseService::REPRESENTATIVE_TYPE_GROUPS`): séries, filmes, OVAs e especiais, e
- * o resto (clipes, comerciais e sem tipo), que fica recolhido.
+ * o resto (clipes, comerciais e sem tipo), que fica recolhido. As séries fora da linha principal
+ * (`spin_off`, como Rock Lee em Naruto ou os curtas de Re:Zero) ficam logo depois das temporadas.
+ * Um anime para a web de um episódio só não conta como série (como na API) e vai para OVAs e
+ * especiais: é um curta ou uma história única, como MONSTERS em One Piece.
  */
-export type SeasonGroupKey = 'series' | 'movies' | 'extras' | 'others';
+export type SeasonGroupKey = 'series' | 'spinOffs' | 'movies' | 'extras' | 'others';
+
+const SERIES_TYPES = ['TV', 'TV_SHORT', 'ONA'];
 
 const GROUPS: { key: SeasonGroupKey; label: string; one: string; many: string; types: string[] }[] =
   [
@@ -15,7 +20,14 @@ const GROUPS: { key: SeasonGroupKey; label: string; one: string; many: string; t
       label: 'Temporadas',
       one: 'temporada',
       many: 'temporadas',
-      types: ['TV', 'TV_SHORT', 'ONA'],
+      types: SERIES_TYPES,
+    },
+    {
+      key: 'spinOffs',
+      label: 'Spin-offs e curtas',
+      one: 'spin-off ou curta',
+      many: 'spin-offs e curtas',
+      types: [],
     },
     { key: 'movies', label: 'Filmes', one: 'filme', many: 'filmes', types: ['MOVIE'] },
     {
@@ -59,12 +71,18 @@ export const relatedMeta = (franchise: Pick<RelatedFranchise, 'type' | 'year'>) 
 /** Como a parte aparece numa frase ("escreveu sobre o filme"), ou "" para clipes e sem tipo. */
 export function seasonPhrase(type?: string | null) {
   const value = (type ?? '').toUpperCase();
-  if (seasonGroupOf(value) === 'series') return 'a temporada';
+  if (SERIES_TYPES.includes(value)) return 'a temporada';
   return { MOVIE: 'o filme', OVA: 'o OVA', SPECIAL: 'o especial' }[value] ?? '';
 }
 
-export const seasonGroupOf = (type?: string | null): SeasonGroupKey =>
-  GROUPS.find((group) => group.types.includes((type ?? '').toUpperCase()))?.key ?? 'others';
+export function seasonGroupOf(
+  anime: Pick<Anime, 'type' | 'spin_off' | 'episodes'>,
+): SeasonGroupKey {
+  const type = (anime.type ?? '').toUpperCase();
+  if (type === 'ONA' && anime.episodes === 1) return 'extras';
+  if (anime.spin_off && SERIES_TYPES.includes(type)) return 'spinOffs';
+  return GROUPS.find((group) => group.types.includes(type))?.key ?? 'others';
+}
 
 export interface SeasonGroup<T> {
   key: SeasonGroupKey;
@@ -75,11 +93,14 @@ export interface SeasonGroup<T> {
 }
 
 /** Agrupa mantendo a ordem recebida (a API já manda pela estreia); grupos vazios saem. */
-export function groupSeasons<T>(items: T[], animeOf: (item: T) => Pick<Anime, 'type'>) {
+export function groupSeasons<T>(
+  items: T[],
+  animeOf: (item: T) => Pick<Anime, 'type' | 'spin_off' | 'episodes'>,
+) {
   return GROUPS.map((group): SeasonGroup<T> => ({
     key: group.key,
     label: group.label,
-    items: items.filter((item) => seasonGroupOf(animeOf(item).type) === group.key),
+    items: items.filter((item) => seasonGroupOf(animeOf(item)) === group.key),
     collapsed: group.key === 'others',
   })).filter((group) => group.items.length > 0);
 }

@@ -26,6 +26,48 @@ describe('groupSeasons', () => {
     expect(groups.map((item) => item.collapsed)).toEqual([false, false, false, true]);
   });
 
+  it('põe as séries fora da linha principal em "Spin-offs e curtas", logo após as temporadas', () => {
+    const groups = groupSeasons(
+      [
+        { id: 1, anime: { type: 'TV' } },
+        { id: 2, anime: { type: 'TV', spin_off: true } },
+        { id: 3, anime: { type: 'MOVIE', spin_off: false } },
+        { id: 4, anime: { type: 'TV_SHORT', spin_off: true } },
+        { id: 5, anime: { type: 'TV', spin_off: false } },
+        // Só séries viram spin-off: um filme marcado continua em Filmes.
+        { id: 6, anime: { type: 'MOVIE', spin_off: true } },
+      ],
+      (item) => item.anime,
+    );
+
+    expect(groups.map((item) => [item.label, item.items.map((season) => season.id)])).toEqual([
+      ['Temporadas', [1, 5]],
+      ['Spin-offs e curtas', [2, 4]],
+      ['Filmes', [3, 6]],
+    ]);
+    expect(groups.map((item) => item.collapsed)).toEqual([false, false, false]);
+    expect(seasonsSummary(groups)).toBe('2 temporadas · 2 spin-offs e curtas · 2 filmes');
+  });
+
+  it('põe um anime para a web de um episódio em OVAs e especiais, mesmo na linha principal', () => {
+    const groups = groupSeasons(
+      [
+        { id: 1, anime: { type: 'TV', episodes: 1100 } },
+        { id: 2, anime: { type: 'ONA', episodes: 1, spin_off: false } },
+        { id: 3, anime: { type: 'ONA', episodes: 1, spin_off: true } },
+        { id: 4, anime: { type: 'ONA', episodes: 5, spin_off: true } },
+        { id: 5, anime: { type: 'ONA', episodes: null } },
+      ],
+      (item) => item.anime,
+    );
+
+    expect(groups.map((item) => [item.key, item.items.map((season) => season.id)])).toEqual([
+      ['series', [1, 5]],
+      ['spinOffs', [4]],
+      ['extras', [2, 3]],
+    ]);
+  });
+
   it('omite grupos vazios e resume só os que existem', () => {
     const groups = group([part(1, 'TV'), part(2, 'TV'), part(3, 'MOVIE')]);
 
