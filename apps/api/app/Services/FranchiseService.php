@@ -40,6 +40,18 @@ class FranchiseService
         ['MOVIE'],
     ];
 
+    /** Relações em que o alvo deriva da origem ("A SPIN_OFF B": B é spin-off de A). */
+    private const DERIVED_TYPES = ['SIDE_STORY', 'SPIN_OFF'];
+
+    /** Formatos de série curta: um derivado nesses formatos é mini ou curta, nunca o anime principal. */
+    private const SHORT_SERIES_TYPES = ['TV_SHORT', 'ONA'];
+
+    /** Tipos que a página mostra como série; os fora da linha principal viram spin-offs e curtas. */
+    private const SERIES_TYPES = ['TV', 'TV_SHORT', 'ONA'];
+
+    /** Relações que formam a linha principal: continuações e versões alternativas (FMA e Brotherhood). */
+    private const MAIN_LINE_TYPES = ['SEQUEL', 'PREQUEL', 'ALTERNATIVE'];
+
     /**
      * Rebuild franchises for a source. Franchise IDs stay stable when possible.
      *
@@ -210,6 +222,10 @@ class FranchiseService
         $progress('Loading continuity relations...');
         /** @var array<int, list<int>> $summaries anime => os que ele resume (alvo de um SUMMARY) */
         $summaries = [];
+        /** @var array<int, list<int>> $derivedFrom anime => as obras de que ele deriva (PARENT, SIDE_STORY, SPIN_OFF) */
+        $derivedFrom = [];
+        /** @var array<int, true> $hasSequels animes com continuação ou anterior (SEQUEL/PREQUEL) */
+        $hasSequels = [];
         $usedCuts = [];
         foreach (
             DB::table('anime_relations as r')
@@ -233,6 +249,14 @@ class FranchiseService
             $union($from, $to);
             if ($edge->relation_type === 'SUMMARY') {
                 $summaries[$to][] = $from;
+            }
+            // "A PARENT B": A deriva de B. "A SIDE_STORY B" e "A SPIN_OFF B": B deriva de A.
+            if ($edge->relation_type === 'PARENT') {
+                $derivedFrom[$from][] = $to;
+            } elseif (in_array($edge->relation_type, self::DERIVED_TYPES, true)) {
+                $derivedFrom[$to][] = $from;
+            } elseif ($edge->relation_type === 'SEQUEL' || $edge->relation_type === 'PREQUEL') {
+                $hasSequels[$from] = $hasSequels[$to] = true;
             }
         }
         unset($idSet);
@@ -293,7 +317,7 @@ class FranchiseService
         }
 
         foreach ($components as $component => $members) {
-            $representativeId = $this->pickRepresentative($members, $byId, $summaries);
+            $representativeId = $this->pickRepresentative($members, $byId, $summaries, $derivedFrom, $hasSequels);
             $representative = $byId[$representativeId] ?? null;
 
             $existingFranchiseIds = [];
@@ -382,7 +406,7 @@ class FranchiseService
             $touchedFranchiseIds[$franchiseId] = true;
         }
 
-        unset($components, $byId, $franchisesById, $memberCountByFranchise, $summaries);
+        unset($components, $byId, $franchisesById, $memberCountByFranchise, $summaries, $derivedFrom, $hasSequels);
 
         $progress("Representative changed in {$representativeChanges} franchise(s).");
         $progress('Updating franchise metadata ('.count($franchiseMetaUpdates).')...');
@@ -653,12 +677,17 @@ class FranchiseService
      * especial anterior a ela, um filme PREQUEL e uma prequela feita depois. Resumos (alvo de um
      * SUMMARY, como o filme que compila uma série) só entram quando a franquia não tem outro anime;
      * um SUMMARY cujo alvo tem mais episódios que a origem (uma prévia apontando para a série) é ignorado.
+     * Uma série curta (TV curta ou web) sem continuações, derivada de outra candidata do mesmo grupo
+     * (como o mini anime lançado antes da série), cede o lugar para ela. Com temporadas próprias, a
+     * derivada é a série de verdade e a obra de origem é um extra.
      *
      * @param  list<int>  $members
      * @param  array<int, object>  $byId
      * @param  array<int, list<int>>  $summaries
+     * @param  array<int, list<int>>  $derivedFrom
+     * @param  array<int, true>  $hasSequels
      */
-    private function pickRepresentative(array $members, array $byId, array $summaries): int
+    private function pickRepresentative(array $members, array $byId, array $summaries, array $derivedFrom = [], array $hasSequels = []): int
     {
         $groupOf = function (int $id) use ($byId): int {
             $anime = $byId[$id];
@@ -687,6 +716,15 @@ class FranchiseService
         }
         ksort($groups);
         $candidates = reset($groups);
+        $inGroup = array_flip($candidates);
+        $shortDerived = fn (int $id): bool => in_array($byId[$id]->type ?? null, self::SHORT_SERIES_TYPES, true)
+            && ! isset($hasSequels[$id])
+            && (bool) array_filter(
+                $derivedFrom[$id] ?? [],
+                fn (int $source): bool => $source !== $id && isset($inGroup[$source])
+                    && ! in_array($id, $derivedFrom[$source] ?? [], true)
+            );
+        $candidates = array_values(array_filter($candidates, fn (int $id): bool => ! $shortDerived($id))) ?: $candidates;
 
         usort($candidates, function (int $a, int $b) use ($byId) {
             $animeA = $byId[$a] ?? null;
@@ -967,9 +1005,62 @@ class FranchiseService
         ];
 
         if ($withSeasons) {
+            $this->markSpinOffs($seasons, $franchise->representative_anime_id);
             $payload['seasons'] = $seasons;
         }
 
         return $payload;
+    }
+
+    /**
+     * Marca em cada série (TV, TV curta, web) se ela está fora da linha principal da franquia: a
+     * cadeia de continuações e versões alternativas que parte do anime principal. Ficam fora os
+     * spin-offs e curtas que só se ligam à franquia como obra derivada (PARENT, SIDE_STORY,
+     * SPIN_OFF...), mesmo quando têm continuações próprias. Filmes, OVAs e especiais não são marcados.
+     *
+     * @param  iterable<Anime|null>  $animes  da mesma franquia
+     */
+    public function markSpinOffs(iterable $animes, ?int $representativeId): void
+    {
+        $animes = collect($animes)->filter()->keyBy('id');
+        if ($animes->isEmpty()) {
+            return;
+        }
+
+        $neighbors = [];
+        if ($representativeId !== null && $animes->has($representativeId)) {
+            $ids = $animes->keys()->all();
+            foreach (
+                DB::table('anime_relations')
+                    ->whereIn('anime_id', $ids)
+                    ->whereIn('related_anime_id', $ids)
+                    ->whereIn('relation_type', self::MAIN_LINE_TYPES)
+                    ->get(['anime_id', 'related_anime_id']) as $edge
+            ) {
+                $neighbors[(int) $edge->anime_id][] = (int) $edge->related_anime_id;
+                $neighbors[(int) $edge->related_anime_id][] = (int) $edge->anime_id;
+            }
+        }
+
+        $mainLine = [];
+        if ($representativeId !== null && $animes->has($representativeId)) {
+            $mainLine[$representativeId] = true;
+            $queue = [$representativeId];
+            while ($queue !== []) {
+                foreach ($neighbors[array_shift($queue)] ?? [] as $next) {
+                    if (! isset($mainLine[$next])) {
+                        $mainLine[$next] = true;
+                        $queue[] = $next;
+                    }
+                }
+            }
+        }
+
+        foreach ($animes as $id => $anime) {
+            // Sem anime principal entre eles não há linha para comparar: nada vira spin-off.
+            $anime->setAttribute('spin_off', $mainLine !== []
+                && in_array($anime->type, self::SERIES_TYPES, true)
+                && ! isset($mainLine[$id]));
+        }
     }
 }

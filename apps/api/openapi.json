@@ -844,7 +844,7 @@
           "Franchises"
         ],
         "summary": "FranchiseController@show",
-        "description": "Franchise details with every season, movie, OVA and special ordered by premiere. viewer_list_id is the viewer's own library entry for this franchise, or null when it is not in the library. related_franchises lists other franchises linked to this one by a continuity relation between members (separated by config/franchise_splits.php), each with id, title, title_english, image, type, year, is_adult and relation (prequel, sequel or related, from this franchise's point of view). Both fields only appear here, not in the franchise index.",
+        "description": "Franchise details with every season, movie, OVA and special ordered by premiere. Each season has spin_off: true for a TV, TV short or web series outside the main line (the sequel, prequel and alternative chain from the franchise's main anime), such as spin-offs and short comedy series; movies, OVAs and specials are always false. viewer_list_id is the viewer's own library entry for this franchise, or null when it is not in the library. related_franchises lists other franchises linked to this one by a continuity relation between members (separated by config/franchise_splits.php), each with id, title, title_english, image, type, year, is_adult and relation (prequel, sequel or related, from this franchise's point of view). Both fields only appear here, not in the franchise index.",
         "security": [
           {
             "bearerAuth": []
@@ -1486,7 +1486,7 @@
             }
           }
         },
-        "description": " seasons lists every anime of the franchise ordered by premiere (start_date, unknown last), each with anime.type, status, progress, score, completed_at, review_updated_at and the current visible review. Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": " seasons lists every anime of the franchise ordered by premiere (start_date, unknown last), each with anime.type, anime.spin_off (true for a TV, TV short or web series outside the main line: the sequel, prequel and alternative chain from the franchise's main anime), status, progress, score, completed_at, review_updated_at and the current visible review. Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
       },
       "put": {
         "operationId": "put_api_v1_anime_lists_franchiseList",

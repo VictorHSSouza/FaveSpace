@@ -100,6 +100,37 @@ class FranchiseRepresentativeTest extends TestCase
         $this->assertRepresentative($kindergarten, $preview);
     }
 
+    public function test_a_short_series_derived_from_the_series_gives_way_to_it(): void
+    {
+        $mini = Anime::factory()->create(['title' => 'Reijou Mini', 'type' => 'ONA', 'episodes' => 13, 'start_date' => '2025-07-01', 'franchise_id' => null]);
+        $web = Anime::factory()->create(['title' => 'Reijou', 'type' => 'ONA', 'episodes' => 12, 'start_date' => '2025-10-01', 'franchise_id' => null]);
+        $this->relate($mini, $web, 'PARENT');
+        $this->relate($web, $mini, 'SIDE_STORY');
+
+        $chibi = Anime::factory()->create(['title' => 'Megami Chibi', 'type' => 'TV_SHORT', 'episodes' => 48, 'start_date' => '2004-01-01', 'franchise_id' => null]);
+        $megami = Anime::factory()->create(['title' => 'Megami', 'type' => 'TV', 'episodes' => 24, 'start_date' => '2005-01-06', 'franchise_id' => null]);
+        $this->relate($megami, $chibi, 'SPIN_OFF');
+
+        // Uma série de TV derivada continua podendo ser a principal: só os formatos curtos cedem.
+        $eclipse = Anime::factory()->create(['title' => 'Luv Eclipse', 'type' => 'TV', 'episodes' => 24, 'start_date' => '2012-07-02', 'franchise_id' => null]);
+        $luv = Anime::factory()->create(['title' => 'Luv', 'type' => 'TV', 'episodes' => 12, 'start_date' => '2021-10-07', 'franchise_id' => null]);
+        $this->relate($eclipse, $luv, 'PARENT');
+
+        // Com temporadas próprias a derivada é a série de verdade: a obra de origem é o extra.
+        $quest = Anime::factory()->create(['title' => 'Quest', 'type' => 'ONA', 'episodes' => 12, 'start_date' => '2013-08-22', 'franchise_id' => null]);
+        $questTwo = Anime::factory()->create(['title' => 'Quest 2', 'type' => 'ONA', 'episodes' => 12, 'start_date' => '2014-10-01', 'franchise_id' => null]);
+        $saga = Anime::factory()->create(['title' => 'Quest Land', 'type' => 'ONA', 'episodes' => 3, 'start_date' => '2015-10-23', 'franchise_id' => null]);
+        $this->relate($quest, $saga, 'PARENT');
+        $this->relate($quest, $questTwo, 'SEQUEL');
+
+        $this->rebuild();
+
+        $this->assertRepresentative($web, $mini);
+        $this->assertRepresentative($megami, $chibi);
+        $this->assertRepresentative($eclipse, $luv);
+        $this->assertRepresentative($quest, $questTwo, $saga);
+    }
+
     private function anime(string $title, ?string $type, string $startDate, ?string $english = null): Anime
     {
         return Anime::factory()->create(['title' => $title, 'title_english' => $english, 'type' => $type, 'start_date' => $startDate, 'franchise_id' => null]);

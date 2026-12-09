@@ -159,14 +159,25 @@ class FranchiseListService
     {
         $viewer = $list->user;
 
-        return $list->fresh()->load([
+        return $this->withSpinOffs($list->fresh()->load([
             'tier', 'seasons.tier', 'franchise.representative.images', 'franchise.representative.genres', 'status', 'reviewPublication', 'seasons.reviewPublication',
             'reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             'seasons.anime.genres', 'seasons.anime.images', 'seasons.status',
             'seasons.reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'seasons.scores' => fn ($scores) => $scores->latest('id')->limit(10),
-        ]);
+        ]));
+    }
+
+    /** Marca as temporadas fora da linha principal da franquia (ver FranchiseService::markSpinOffs). */
+    public function withSpinOffs(FranchiseList $list): FranchiseList
+    {
+        $this->franchiseService->markSpinOffs(
+            $list->seasons->pluck('anime'),
+            $list->franchise?->representative_anime_id,
+        );
+
+        return $list;
     }
 
     public function createSeasonStubs(FranchiseList $list): void

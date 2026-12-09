@@ -141,7 +141,7 @@ class FranchiseListController extends Controller
             'user',
         ]);
 
-        return new FranchiseListResource($franchiseList);
+        return new FranchiseListResource($this->franchiseListService->withSpinOffs($franchiseList));
     }
 
     public function update(UpdateFranchiseListRequest $request, FranchiseList $franchiseList)
