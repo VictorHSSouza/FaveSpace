@@ -1,5 +1,5 @@
 import type { Anime, FranchiseRelation, RelatedFranchise } from '@/api/types';
-import { plural } from '@/lib/format';
+import { formatDate, plural } from '@/lib/format';
 
 /**
  * Conteúdos de uma franquia separados pelo tipo, na mesma ordem da escolha do anime principal
@@ -113,3 +113,37 @@ export const seasonsSummary = (groups: SeasonGroup<unknown>[]) =>
       return plural(group.items.length, words.one, words.many);
     })
     .join(' · ');
+
+/**
+ * Já estreou (como `Anime::releasedBy` na API): não está anunciada (`NOT_YET_RELEASED`) e a estreia
+ * não é no futuro. Antes disso a temporada não aceita nota, resenha nem conclusão.
+ */
+export function hasPremiered(
+  anime: Pick<Anime, 'status' | 'start_date'>,
+  today = new Date().toISOString().slice(0, 10),
+) {
+  if ((anime.status ?? '').toUpperCase() === 'NOT_YET_RELEASED') return false;
+  return !anime.start_date || anime.start_date.slice(0, 10) <= today;
+}
+
+/**
+ * "Estreia em 16/01/2026", "Estreia em outubro de 2027" ou "Estreia em 2027", conforme o quanto
+ * da data o catálogo conhece (ele grava "2027" como 2027-01-01). Sem precisão (animes importados
+ * antes dela), o dia 1º é tratado como desconhecido, como no aviso de estreia da API.
+ * Sem data: "Ainda não estreou".
+ */
+export function premiereLabel(anime: Pick<Anime, 'start_date' | 'start_date_precision'>) {
+  const value = anime.start_date?.slice(0, 10);
+  if (!value) return 'Ainda não estreou';
+  const [year, month, day] = value.split('-').map(Number);
+  const precision =
+    anime.start_date_precision ?? (day !== 1 ? 'day' : month === 1 ? 'year' : 'month');
+  if (precision === 'year') return `Estreia em ${year}`;
+  if (precision === 'month') {
+    const name = new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(
+      new Date(year, month - 1, 1),
+    );
+    return `Estreia em ${name} de ${year}`;
+  }
+  return `Estreia em ${formatDate(value)}`;
+}

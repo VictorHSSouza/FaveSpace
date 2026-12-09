@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router';
 import type { AppNotification } from '@/api/types';
+import { formatDate, workTitle } from './format';
 import { characterRoute, entryRoute } from './library';
 
 /**
@@ -26,6 +27,8 @@ export function describeNotification(item: AppNotification, meId?: number) {
         return 'aceitou seu pedido para seguir';
       case 'close_friend_invitation':
         return 'convidou você para os amigos próximos';
+      case 'season_premiere':
+        return premiereText(item);
       default:
         return 'interagiu com você';
     }
@@ -37,3 +40,13 @@ export function describeNotification(item: AppNotification, meId?: number) {
   else if (target?.type === 'profile') to = { name: 'profile', params: { id: target.id } };
   return { text, to };
 }
+
+/** "Frieren 3rd Season estreia em 01/10/2027" (sem autor: o aviso é do sistema). */
+function premiereText(item: AppNotification) {
+  if (!item.anime) return 'Uma temporada nova estreia em breve';
+  const date = formatDate(item.anime.start_date);
+  return `${workTitle(item.anime)} estreia ${date ? `em ${date}` : 'em breve'}`;
+}
+
+/** Notificação do sistema, sem pessoa que a fez: mostra a capa e a frase sozinha. */
+export const isSystemNotification = (item: AppNotification) => item.kind === 'season_premiere';

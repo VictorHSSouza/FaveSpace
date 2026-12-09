@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { AppNotification } from '@/api/types';
-import { describeNotification } from '@/lib/notifications';
+import { describeNotification, isSystemNotification } from '@/lib/notifications';
 
 const base: AppNotification = {
   id: 'a',
@@ -42,5 +42,29 @@ describe('describeNotification', () => {
       text: 'pediu para seguir você',
       to: { name: 'profile', params: { id: 7 } },
     });
+  });
+});
+
+describe('aviso de estreia', () => {
+  it('fala da temporada e leva à entrada, sem autor', () => {
+    const item: AppNotification = {
+      ...base,
+      kind: 'season_premiere',
+      action: 'premiere',
+      actor: null,
+      target: { type: 'entry', id: 120, owner_id: 1 },
+      anime: {
+        id: 9,
+        title: 'Sousou no Frieren 3rd Season',
+        title_english: 'Frieren Season 3',
+        start_date: '2027-10-01',
+      },
+    };
+    expect(describeNotification(item, 1)).toEqual({
+      text: 'Frieren Season 3 estreia em 01/10/2027',
+      to: { name: 'entry', params: { id: 120 } },
+    });
+    expect(isSystemNotification(item)).toBe(true);
+    expect(isSystemNotification(base)).toBe(false);
   });
 });

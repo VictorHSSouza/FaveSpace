@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { animeTypeLabel, groupSeasons, seasonPhrase, seasonsSummary } from '@/lib/seasons';
+import {
+  animeTypeLabel,
+  groupSeasons,
+  hasPremiered,
+  premiereLabel,
+  seasonPhrase,
+  seasonsSummary,
+} from '@/lib/seasons';
 
 const part = (id: number, type: string | null) => ({ id, anime: { type } });
 const group = (items: ReturnType<typeof part>[]) => groupSeasons(items, (item) => item.anime);
@@ -92,5 +99,33 @@ describe('rótulos de tipo', () => {
       '',
       '',
     ]);
+  });
+});
+
+describe('estreia', () => {
+  it('só considera estreada a temporada anunciada depois da data', () => {
+    const today = '2026-12-09';
+    expect(hasPremiered({ status: 'FINISHED', start_date: '2026-01-16' }, today)).toBe(true);
+    expect(hasPremiered({ status: 'RELEASING', start_date: '2026-12-09' }, today)).toBe(true);
+    expect(hasPremiered({ status: 'NOT_YET_RELEASED', start_date: null }, today)).toBe(false);
+    expect(hasPremiered({ status: 'RELEASING', start_date: '2026-12-20' }, today)).toBe(false);
+    expect(hasPremiered({ status: null, start_date: null }, today)).toBe(true);
+  });
+
+  it('mostra só o quanto da data o catálogo conhece', () => {
+    expect(premiereLabel({ start_date: '2027-10-01', start_date_precision: 'day' })).toBe(
+      'Estreia em 01/10/2027',
+    );
+    expect(premiereLabel({ start_date: '2027-10-01', start_date_precision: 'month' })).toBe(
+      'Estreia em outubro de 2027',
+    );
+    expect(premiereLabel({ start_date: '2027-01-01', start_date_precision: 'year' })).toBe(
+      'Estreia em 2027',
+    );
+    expect(premiereLabel({ start_date: null })).toBe('Ainda não estreou');
+    // Sem precisão (importados antes dela): o dia 1º não é confiável.
+    expect(premiereLabel({ start_date: '2027-01-01' })).toBe('Estreia em 2027');
+    expect(premiereLabel({ start_date: '2027-10-01' })).toBe('Estreia em outubro de 2027');
+    expect(premiereLabel({ start_date: '2027-10-14' })).toBe('Estreia em 14/10/2027');
   });
 });

@@ -41,6 +41,8 @@ export interface Anime {
   season?: string | null;
   season_year?: number | null;
   start_date?: string | null;
+  /** Quanto da estreia o catálogo conhece: dia, mês ou só o ano (nulo nos animes mais antigos). */
+  start_date_precision?: 'day' | 'month' | 'year' | null;
   image?: string | null;
   genres?: Named[];
   studios?: Studio[];
@@ -324,7 +326,8 @@ export type NotificationKind =
   | 'list_favorite'
   | 'follow_requested'
   | 'follow_accepted'
-  | 'close_friend_invitation';
+  | 'close_friend_invitation'
+  | 'season_premiere';
 
 export interface AppNotification {
   id: string;
@@ -336,6 +339,15 @@ export interface AppNotification {
   target: { type: 'entry' | 'character' | 'profile'; id: number; owner_id: number | null } | null;
   excerpt: string | null;
   follow_request_id: number | null;
+  /** Aviso de estreia (`season_premiere`, sem autor): a temporada e a data prevista. */
+  anime?: {
+    id: number;
+    title: string;
+    title_english?: string | null;
+    type?: string | null;
+    image?: string | null;
+    start_date?: string | null;
+  } | null;
 }
 
 interface FeedBase {

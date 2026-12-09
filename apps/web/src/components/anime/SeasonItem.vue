@@ -5,7 +5,7 @@ import type { SeasonEntry } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { formatDate, formatScore, plural, workTitle } from '@/lib/format';
 import { reviewSocial } from '@/lib/library';
-import { animeTypeLabel } from '@/lib/seasons';
+import { animeTypeLabel, hasPremiered, premiereLabel } from '@/lib/seasons';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
@@ -38,6 +38,9 @@ const meta = computed(() =>
     .join(' · '),
 );
 const review = computed(() => props.season.reviews?.find((item) => item.is_current));
+// Antes da estreia não há o que avaliar: mostra a data prevista no lugar do botão.
+const premiered = computed(() => hasPremiered(props.season.anime));
+const premiere = computed(() => premiereLabel(props.season.anime));
 const progress = computed(() => {
   const seen = props.season.progress;
   if (seen == null) return '';
@@ -88,6 +91,7 @@ const panelId = computed(() => `season-review-${props.season.id}`);
           <span v-if="season.completed_at" class="text-muted">
             Terminou em {{ formatDate(season.completed_at) }}
           </span>
+          <span v-if="!premiered" class="text-muted">{{ premiere }}</span>
         </div>
       </div>
       <div
@@ -104,7 +108,7 @@ const panelId = computed(() => `season-review-${props.season.id}`);
           {{ open ? 'Ocultar resenha' : 'Ler resenha' }}
         </button>
         <button
-          v-if="editable"
+          v-if="editable && premiered"
           type="button"
           class="rounded-lg border border-line px-3 py-2 text-sm focus-ring transition-colors hover:bg-hover disabled:opacity-50"
           :disabled="disabled"
