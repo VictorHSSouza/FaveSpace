@@ -1,4 +1,4 @@
-import type { Anime } from '@/api/types';
+import type { Anime, FranchiseRelation, RelatedFranchise } from '@/api/types';
 import { plural } from '@/lib/format';
 
 /**
@@ -41,6 +41,20 @@ const TYPE_LABELS: Record<string, string> = {
 /** Nome curto do formato ("Filme", "Web"...), ou "" quando o catálogo não sabe. */
 export const animeTypeLabel = (type?: string | null) =>
   type ? (TYPE_LABELS[type.toUpperCase()] ?? type) : '';
+
+const RELATION_LABELS: Record<FranchiseRelation, string> = {
+  prequel: 'Anterior',
+  sequel: 'Continuação',
+  related: 'Relacionada',
+};
+
+/** Como uma franquia relacionada se liga à aberta ("Anterior", "Continuação" ou "Relacionada"). */
+export const relationLabel = (relation: FranchiseRelation) =>
+  RELATION_LABELS[relation] ?? RELATION_LABELS.related;
+
+/** Linha de apoio de uma franquia relacionada: formato do anime principal e ano. */
+export const relatedMeta = (franchise: Pick<RelatedFranchise, 'type' | 'year'>) =>
+  [animeTypeLabel(franchise.type), franchise.year ?? ''].filter(Boolean).join(' · ');
 
 /** Como a parte aparece numa frase ("escreveu sobre o filme"), ou "" para clipes e sem tipo. */
 export function seasonPhrase(type?: string | null) {

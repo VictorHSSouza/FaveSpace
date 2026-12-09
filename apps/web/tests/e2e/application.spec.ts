@@ -128,6 +128,12 @@ test('página do anime: explorar, ver as temporadas e extras e adicionar', async
   await page.getByRole('link', { name: 'Integration anime' }).click();
   await expect(page).toHaveURL(`/anime/${fixtures.franchise_id}`);
   await expect(page.getByText('1 temporada · 1 filme')).toBeVisible();
+  // A continuação, numa franquia própria, aparece como relacionada.
+  await expect(
+    page
+      .getByRole('region', { name: 'Franquias relacionadas' })
+      .getByRole('link', { name: /Continuação\s*Integration sequel/ }),
+  ).toBeVisible();
   await page.getByRole('tab', { name: 'Temporadas e extras' }).click();
   await expect(page.getByRole('heading', { name: /Temporadas/ })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Filmes/ })).toBeVisible();
@@ -142,4 +148,17 @@ test('página do anime: explorar, ver as temporadas e extras e adicionar', async
   await expect(page).toHaveURL(entryPath);
   await page.getByRole('tab', { name: 'Temporadas e extras' }).click();
   await expect(page.getByRole('button', { name: 'Avaliar Integration movie' })).toBeVisible();
+
+  // Da entrada, a relacionada leva à página da continuação, que aponta de volta como anterior.
+  await page.getByRole('tab', { name: 'Visão geral' }).click();
+  await page
+    .getByRole('region', { name: 'Franquias relacionadas' })
+    .getByRole('link', { name: /Integration sequel/ })
+    .click();
+  await expect(page).toHaveURL(`/anime/${fixtures.related_franchise_id}`);
+  await expect(
+    page
+      .getByRole('region', { name: 'Franquias relacionadas' })
+      .getByRole('link', { name: /Anterior\s*Integration anime/ }),
+  ).toBeVisible();
 });

@@ -21,6 +21,7 @@ import StatusPill from '@/components/ui/StatusPill.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import EntryEditor from '@/components/anime/EntryEditor.vue';
 import SeasonEditor from '@/components/anime/SeasonEditor.vue';
+import RelatedFranchises from '@/components/anime/RelatedFranchises.vue';
 import SeasonGroupList from '@/components/anime/SeasonGroupList.vue';
 import SeasonItem from '@/components/anime/SeasonItem.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
@@ -320,6 +321,7 @@ function remove() {
                 </div>
               </dl>
             </div>
+            <RelatedFranchises :franchises="franchise.data.value?.related_franchises ?? []" />
           </div>
 
           <div

@@ -65,6 +65,22 @@ export interface Franchise {
   viewer_favorited?: boolean;
   /** Só no detalhe: a entrada de quem vê na própria biblioteca, ou null. */
   viewer_list_id?: number | null;
+  /** Só no detalhe: franquias ligadas a esta, como Boruto para Naruto. */
+  related_franchises?: RelatedFranchise[];
+}
+
+/** Tipo da ligação visto da franquia aberta: a outra é a anterior, a continuação ou só relacionada. */
+export type FranchiseRelation = 'prequel' | 'sequel' | 'related';
+
+export interface RelatedFranchise {
+  id: number;
+  title: string;
+  title_english?: string | null;
+  image?: string | null;
+  type?: string | null;
+  year?: number | null;
+  is_adult?: boolean;
+  relation: FranchiseRelation;
 }
 
 export interface Tier {

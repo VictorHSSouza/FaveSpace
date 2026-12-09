@@ -18,6 +18,7 @@ import CoverImage from '@/components/ui/CoverImage.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
 import CatalogSeasonItem from '@/components/anime/CatalogSeasonItem.vue';
+import RelatedFranchises from '@/components/anime/RelatedFranchises.vue';
 import SeasonGroupList from '@/components/anime/SeasonGroupList.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
 import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog.vue';
@@ -249,6 +250,7 @@ const favorite = useAction(async () => {
                 </div>
               </dl>
             </div>
+            <RelatedFranchises :franchises="franchise.data.value.related_franchises ?? []" />
           </div>
 
           <div
