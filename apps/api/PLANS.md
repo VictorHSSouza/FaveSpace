@@ -605,6 +605,53 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 
 **Testes:** Feature da cadeia de idiomas e do contrato; Vitest do selo; Playwright na página do Subaru.
 
+**Prioridade (09/12/2026):** vem antes das etapas 3 e 4, junto com a 2B: sem ela, nenhuma pt-BR gravada aparece no site.
+
+### Etapa 2B — Importação em lote pela moderação (registrada em 09/12/2026)
+
+**Depende de:** 1 (a web depende também da 2).
+
+**Origem:** o dono prepara sinopses e descrições revisadas em pt-BR num chat de apoio editorial, em lotes. Elas precisam chegar a qualquer ambiente sem acesso ao servidor, sem passar pelo Git e com registro de quem aprovou. Por isso o conteúdo editorial é gravado pela própria aplicação em cada ambiente, e não por comando nem por seeder.
+
+**API:**
+- Permissão nova `descriptions.manage` em `RolesAndPermissionsSeeder`, inicialmente só para administradores, no mesmo molde de `character.quotes.manage`.
+- `POST /moderation/descriptions/import` com `{dry_run, items[]}`. Cada item tem:
+  - o alvo, `{type: "anime"|"character", anilist_id?, mal_id?}`, com exatamente um dos ids;
+  - `language` (de início só `pt-BR`), `text`, `source_credit?` e `has_spoilers?`.
+- O alvo é resolvido pelos ids externos: `source = anilist` com `external_id`, ou então `mal_id`. Os ids internos mudam de um ambiente para outro e nunca são aceitos.
+- O texto passa por `DescriptionText::normalize`, que separa o crédito final quando `source_credit` não vier. Os limites (itens por lote e tamanho do texto) ficam definidos na implementação.
+- **Prévia** (`dry_run: true`): nada é gravado. A resposta classifica cada item como `new` (sem pt-BR aprovada), `replace` (com o texto atual), `unchanged` (texto igual ao aprovado), `not_found` ou `invalid` (com o erro).
+- **Confirmação** (`dry_run: false`): grava em uma transação, item a item:
+  - linha `origin = favespace`, `status = approved`, `reviewed_by` com o moderador e `reviewed_at`;
+  - a aprovada anterior do mesmo item e idioma passa a `replaced`, preservada para histórico e desfazer;
+  - itens `unchanged`, `not_found` ou `invalid` não bloqueiam os demais e voltam no relatório.
+- Reenviar o mesmo lote não duplica nada: os itens voltam como `unchanged`.
+- O contrato vai no `openapi.json`.
+
+**Web:**
+- Aba ou página irmã de `/admin/citacoes`, visível com `descriptions.manage`.
+- O moderador cola o JSON ou envia o arquivo e vê a prévia agrupada por situação: texto atual e novo lado a lado nos `replace`, e lista dos não encontrados.
+- O botão "Importar" grava só depois da prévia e mostra o relatório final.
+
+**Formato do lote** (o que o chat editorial entrega):
+```json
+{"items": [{"type": "anime", "anilist_id": 21, "language": "pt-BR", "text": "…", "source_credit": "Crunchyroll", "has_spoilers": false}]}
+```
+
+**Aceite:**
+- A prévia nunca grava.
+- Com a etapa 2 entregue, a pt-BR confirmada aparece no site.
+- Nunca há duas aprovadas no mesmo item e idioma; a anterior fica `replaced`.
+- O mesmo lote funciona em qualquer ambiente que tenha o item no catálogo.
+- Sem a permissão, a resposta é 403.
+
+**Testes:**
+- Feature: permissão, resolução por `anilist_id`/`mal_id`, prévia sem escrita, `replace`/`unchanged`/`not_found`, idempotência e o índice de aprovada única.
+- Vitest da tela de prévia.
+- Playwright: importar e ver a sinopse na página do anime.
+
+**Operação:** não há migration além da permissão nova no seeder. Importar lotes pela tela é uso normal da aplicação, como aprovar uma citação, e não exige backup a cada lote; o banco de produção é a fonte da verdade desses textos, e ambientes de teste usam apenas exemplos inventados. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
 ### Etapa 3 — Sugestão e moderação
 
 **Depende de:** 1 (a web depende também da 2).
@@ -612,6 +659,7 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 **API:**
 - `POST /anime/{id}/descriptions` e `POST /characters/{id}/descriptions` (e-mail verificado, rate limit, uma pendente por usuário/item/idioma), `GET /me/description-suggestions` e moderação em `/moderation/descriptions` com a permissão nova `descriptions.manage`, inicialmente só de administradores.
 - Aprovar substitui, em transação, a aprovada anterior do mesmo idioma; se ela for uma tradução automática, passa a `replaced`. Mesmo desenho de `CharacterQuoteController` (`suggest`, `mine`, `adminIndex`, `update`).
+- Reaproveita a permissão `descriptions.manage`, a regra de substituição e a tela de moderação criadas na 2B.
 
 **Web:**
 - Diálogo "Escrever em português" a partir de `SuggestQuoteDialog.vue`; fila de moderação como aba em `QuotesAdminPage.vue` ou página irmã.
@@ -646,6 +694,7 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 
 1. As colunas `synopsis`/`about` são removidas na etapa 1, depois da cópia, com rollback que as restaura.
 2. Tradução automática com Claude, publicada com selo "Tradução automática" e com uma configuração para ligar e desligar.
+3. (09/12/2026) Sinopses e descrições revisadas são conteúdo, não código. Elas são gravadas pela aplicação em cada ambiente, pela importação em lote da 2B, e não por comando no servidor nem por seeder. O banco de produção é a fonte da verdade, e os itens são identificados pelos ids do AniList ou do MAL. As etapas 2 e 2B vêm antes da 3 e da 4.
 
 ### Decisões pendentes
 
