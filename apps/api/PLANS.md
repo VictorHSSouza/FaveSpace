@@ -607,6 +607,15 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 
 **Prioridade (09/12/2026):** vem antes das etapas 3 e 4, junto com a 2B: sem ela, nenhuma pt-BR gravada aparece no site.
 
+**Execução (09/12/2026):**
+- `DescriptionLanguages` monta a cadeia: `?lang=`, depois o primeiro idioma conhecido do `Accept-Language` (`pt`, `pt_BR` e `pt-BR` viram `pt-BR`; `en-US` vira `en`), depois `pt-BR` e `en`. A web envia `Accept-Language: pt-BR` em todas as chamadas, porque o navegador pode mandar `en`.
+- `Anime` e `Character` carregam por padrão `approvedDescriptions` (uma consulta por lote, no lugar de `providerDescription`). `HasDescriptions::describeIn` escolhe o texto em memória, sem N+1.
+- `DescriptionFields` monta `description` e `description_languages` em `AnimeResource`, `CharacterResource` e `FranchiseResource`; a franquia usa o representante. `synopsis` e `about` saíram das respostas, mas continuam como atributos do modelo, para uso interno.
+- `author` só é preenchido em textos `community`, carregado sob demanda, porque não existem antes da etapa 3.
+- O OpenAPI documenta o schema `Description`, o parâmetro `lang` nas leituras do catálogo e a saída de `synopsis`/`about`.
+- Web: `DescriptionBlock` mostra o texto, o `SpoilerGuard` e o selo de origem (`descriptionBadge`: "Original em inglês · Fonte: AniList · Crédito: X", "Texto do FaveSpace · Fonte original: X", "Sugerida por …", "Tradução automática"). Ele é usado nas páginas do anime, da entrada, da temporada e do personagem; os cards do Explorar usam o texto sem spoiler. `cleanAbout` saiu, porque a limpeza já é feita no servidor.
+- Fora desta entrega: o convite "Escrever em português", que depende da etapa 3.
+
 ### Etapa 2B — Importação em lote pela moderação (registrada em 09/12/2026)
 
 **Depende de:** 1 (a web depende também da 2).
@@ -650,7 +659,24 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 - Vitest da tela de prévia.
 - Playwright: importar e ver a sinopse na página do anime.
 
-**Operação:** não há migration além da permissão nova no seeder. Importar lotes pela tela é uso normal da aplicação, como aprovar uma citação, e não exige backup a cada lote; o banco de produção é a fonte da verdade desses textos, e ambientes de teste usam apenas exemplos inventados. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+**Execução (09/12/2026):**
+- `POST /moderation/descriptions/import` (`DescriptionImportController` e `DescriptionImporter`) aceita até 200 itens e textos de até 10.000 caracteres. A permissão `descriptions.manage` fica só com o papel `admin`.
+- Itens com `anilist_id` e `mal_id` ao mesmo tempo, ou repetidos no lote (mesmo alvo e idioma), voltam como `invalid`.
+- O crédito final "(Source: X)" do texto vira `source_credit` quando o campo não vem.
+- A confirmação marca a aprovada anterior como `replaced` antes de criar a nova, numa transação.
+- Web: página `/admin/descricoes` ("Sinopses" no menu de administração). O lote é colado ou enviado em arquivo, a prévia aparece agrupada por situação e o botão "Importar N itens" só fica ativo com uma prévia do texto atual. Mudar o texto descarta a prévia.
+- `FrontendIntegrationSeeder` ganhou um administrador e um `mal_id` fixo no anime, para o teste de navegador.
+- Validação:
+  - API: suíte completa em SQLite (411 aprovados, 58 pulados) e PostgreSQL (468 aprovados, 1 pulado), com Pint. Inclui os testes novos de `DescriptionTest` e `DescriptionImportTest`.
+  - Web: Vitest (80), typecheck e lint.
+  - O Playwright novo (importar e ver a sinopse) não rodou localmente, porque falta o navegador do Playwright nesta máquina; fica para o CI.
+  - No navegador local, conferi a sinopse e o selo na entrada, no personagem e no Explorar, e o redirecionamento de quem não é administrador.
+  - Tela de importação no banco local (09/12/2026), depois de um backup (`favespace-local-before-descriptions-permission-20261209-172516.dump`) e do `RolesAndPermissionsSeeder`. A conta de teste recebeu `admin` só durante o teste.
+    - Conferido: prévia com novo, não encontrado e inválido; importação; nova prévia como "sem mudança"; sinopse em pt-BR com selo na página do anime; prévia de substituição lado a lado; edição do lote desativando o "Importar".
+    - O texto de teste foi apagado e o papel removido; a permissão ficou criada.
+    - O teste mostrou erros por item em inglês, então o importador passou a ter mensagens próprias em português.
+
+**Operação:** não há migration além da permissão nova no seeder, que o deploy aplica ao rodar o `DatabaseSeeder`; no banco local, rodar `RolesAndPermissionsSeeder` é uma operação separada. Importar lotes pela tela é uso normal da aplicação, como aprovar uma citação, e não exige backup a cada lote; o banco de produção é a fonte da verdade desses textos, e ambientes de teste usam apenas exemplos inventados. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
 
 ### Etapa 3 — Sugestão e moderação
 

@@ -12,7 +12,8 @@ class CharacterResource extends JsonResource
         return [
             'id' => $this->id, 'external_id' => $this->external_id, 'mal_id' => $this->mal_id,
             'source' => $this->source, 'name' => $this->name, 'name_kanji' => $this->name_kanji,
-            'about' => $this->about, 'birth_date' => $this->birth_date?->toDateString(),
+            ...DescriptionFields::for($this->resource, $request),
+            'birth_date' => $this->birth_date?->toDateString(),
             'gender' => $this->gender, 'age' => $this->age, 'blood_type' => $this->blood_type,
             'favourites' => $this->favourites, 'url' => $this->url,
             'image' => $this->image,

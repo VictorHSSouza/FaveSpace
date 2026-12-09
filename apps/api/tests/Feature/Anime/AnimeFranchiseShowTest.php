@@ -126,7 +126,7 @@ class AnimeFranchiseShowTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonPath('data.id', $franchiseId);
         $response->assertJsonPath('data.title', 'Franchise S1');
-        $response->assertJsonPath('data.synopsis', 'Root synopsis');
+        $response->assertJsonPath('data.description.text', 'Root synopsis');
         $response->assertJsonPath('data.seasons_count', 2);
         $response->assertJsonPath('data.episodes_total', 25);
         $response->assertJsonPath('data.score_average', 8.5);

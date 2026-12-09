@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\CharacterQuoteController;
 use App\Http\Controllers\Api\CloseFriendController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\CompatibilityController;
+use App\Http\Controllers\Api\DescriptionImportController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
 use App\Http\Controllers\Api\FeedController;
@@ -139,6 +140,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::post('/moderation/character-quotes', [CharacterQuoteController::class, 'store']);
         Route::patch('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'update'])->whereNumber('quote');
         Route::delete('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'destroy'])->whereNumber('quote');
+        Route::post('/moderation/descriptions/import', [DescriptionImportController::class, 'store']);
         Route::get('/feed', [FeedController::class, 'index']);
         Route::get('/me/favorites/texts', [FavoriteController::class, 'texts']);
         Route::get('/me/favorites/catalog', [FavoriteController::class, 'catalog']);

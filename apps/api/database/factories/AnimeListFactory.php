@@ -33,7 +33,7 @@ class AnimeListFactory extends Factory
             $list->franchise_list_id = $franchiseList->id;
 
             // Só o id é usado; sem a descrição, a fábrica serve também a testes de migrations antigas.
-            $anime = Anime::query()->without('providerDescription')->where('franchise_id', $franchiseList->franchise_id)->first();
+            $anime = Anime::query()->without('approvedDescriptions')->where('franchise_id', $franchiseList->franchise_id)->first();
             if (! $anime) {
                 $anime = Anime::factory()->create([
                     'franchise_id' => $franchiseList->franchise_id,
