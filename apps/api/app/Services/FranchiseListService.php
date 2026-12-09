@@ -123,7 +123,9 @@ class FranchiseListService
             $season = AnimeList::whereKey($season->id)->lockForUpdate()->firstOrFail();
             if ($list->isCompleted() && array_key_exists('status_id', $data)) {
                 $completedId = AnimeListStatus::where('status', 'Completed')->value('id');
-                if ((int) $data['status_id'] !== (int) $completedId) {
+                // Uma temporada que estreou depois da conclusão da franquia tem status próprio.
+                $releasedThen = $season->anime()->releasedBy(self::completionDate($list))->exists();
+                if ($releasedThen && (int) $data['status_id'] !== (int) $completedId) {
                     throw ValidationException::withMessages(['status_id' => 'Cannot change season status while the franchise list is Completed.']);
                 }
             }
@@ -186,9 +188,12 @@ class FranchiseListService
             ->where('franchise_id', $list->franchise_id)
             ->pluck('id');
 
-        $statusId = null;
+        // Concluir a franquia conclui só o que já tinha estreado na conclusão (ver markSeasonsCompleted).
+        $completedId = null;
+        $releasedIds = [];
         if ($list->relationLoaded('status') ? $list->isCompleted() : $list->fresh()->load('status')->isCompleted()) {
-            $statusId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
+            $completedId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
+            $releasedIds = array_flip(Anime::query()->whereKey($animeIds)->releasedBy(self::completionDate($list))->pluck('id')->all());
         }
 
         foreach ($animeIds as $animeId) {
@@ -198,7 +203,7 @@ class FranchiseListService
                     'anime_id' => $animeId,
                 ],
                 [
-                    'status_id' => $statusId,
+                    'status_id' => isset($releasedIds[$animeId]) ? $completedId : null,
                     'progress' => null,
                     'score' => null,
                 ]
@@ -206,6 +211,11 @@ class FranchiseListService
         }
     }
 
+    /**
+     * Concluir a franquia conclui as temporadas que já tinham estreado na data da conclusão. As que
+     * estrearam depois (uma temporada nova) ou ainda não estrearam ficam como estão: sem status até
+     * a pessoa marcar, ou até concluir a franquia de novo depois da estreia.
+     */
     public function markSeasonsCompleted(FranchiseList $list): void
     {
         $completedId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
@@ -214,7 +224,14 @@ class FranchiseListService
         }
 
         $list->seasons()
+            ->whereHas('anime', fn ($anime) => $anime->releasedBy(self::completionDate($list)))
             ->where(fn ($seasons) => $seasons->whereNull('status_id')->orWhere('status_id', '!=', $completedId)->orWhereNull('completed_at'))
             ->update(['status_id' => $completedId, 'completed_at' => $list->completed_at ?? now()]);
+    }
+
+    /** Até quando uma temporada precisa ter estreado para contar como vista na conclusão da franquia. */
+    public static function completionDate(FranchiseList $list): \DateTimeInterface
+    {
+        return $list->completed_at ?? now();
     }
 }

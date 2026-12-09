@@ -84,6 +84,17 @@ class Anime extends Model
         return $query->where('source', config('services.anime.provider'));
     }
 
+    /**
+     * Já tinha estreado na data: não é NOT_YET_RELEASED e começou até ela (sem data de estreia,
+     * vale o status do catálogo). Uma temporada que estreou depois não pode ter sido vista então.
+     */
+    public function scopeReleasedBy(Builder $query, \DateTimeInterface $date): Builder
+    {
+        return $query
+            ->where(fn (Builder $builder) => $builder->whereNull('status')->orWhere('status', '!=', 'NOT_YET_RELEASED'))
+            ->where(fn (Builder $builder) => $builder->whereNull('start_date')->orWhereDate('start_date', '<=', $date));
+    }
+
     public function scopeWithoutHentai(Builder $query): Builder
     {
         return $query

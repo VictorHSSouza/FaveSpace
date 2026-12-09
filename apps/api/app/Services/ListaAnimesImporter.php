@@ -178,8 +178,11 @@ class ListaAnimesImporter
         $seasons = AnimeList::query()->where('franchise_list_id', $list->id);
         $seasons->clone()->update(['created_at' => $first, 'updated_at' => $first]);
         if ($entry['status'] === 'Completed') {
-            // Como no formulário: concluir a franquia conclui as temporadas, na data da franquia.
-            $seasons->clone()->update(['status_id' => $statusId, 'completed_at' => $entry['completed_at']]);
+            // Como no formulário: concluir a franquia conclui as temporadas que já tinham estreado,
+            // na data da franquia. As que estrearam depois ficam sem status.
+            $seasons->clone()
+                ->whereHas('anime', fn ($anime) => $anime->releasedBy(FranchiseListService::completionDate($list)))
+                ->update(['status_id' => $statusId, 'completed_at' => $entry['completed_at']]);
         } else {
             $seasons->clone()->where('anime_id', $entry['anime_id'])->update(['status_id' => $statusId, 'progress' => $entry['progress']]);
         }

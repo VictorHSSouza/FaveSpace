@@ -851,14 +851,21 @@ class FranchiseService
             ->each(function (FranchiseList $list) use ($animeIds, $completedStatusId) {
                 $existing = $list->seasons()->pluck('anime_id')->all();
                 $missing = $animeIds->diff($existing);
-                $statusId = $list->isCompleted() ? $completedStatusId : null;
+                if ($missing->isEmpty()) {
+                    return;
+                }
+                // Uma temporada nova só entra concluída se já tinha estreado quando a franquia foi
+                // concluída; a que estreou depois (ou nem estreou) entra sem status.
+                $releasedThen = $list->isCompleted()
+                    ? array_flip(Anime::query()->whereKey($missing->all())->releasedBy(FranchiseListService::completionDate($list))->pluck('id')->all())
+                    : [];
 
                 foreach ($missing as $animeId) {
                     AnimeList::query()->firstOrCreate([
                         'franchise_list_id' => $list->id,
                         'anime_id' => $animeId,
                     ], [
-                        'status_id' => $statusId,
+                        'status_id' => isset($releasedThen[$animeId]) ? $completedStatusId : null,
                         'progress' => null,
                         'score' => null,
                     ]);

@@ -89,6 +89,23 @@ class ListaAnimesImportTest extends TestCase
         $this->assertSame(0, SocialNotification::query()->count());
     }
 
+    public function test_completed_entry_leaves_seasons_released_later_without_status(): void
+    {
+        $me = $this->user();
+        $franchise = Franchise::factory()->create();
+        $series = Anime::query()->where('franchise_id', $franchise->id)->firstOrFail();
+        $series->update(['status' => 'FINISHED', 'start_date' => '2023-09-29']);
+        $sequel = Anime::factory()->create(['franchise_id' => $franchise->id, 'status' => 'FINISHED', 'start_date' => '2026-01-16']);
+        $announced = Anime::factory()->create(['franchise_id' => $franchise->id, 'status' => 'NOT_YET_RELEASED', 'start_date' => null]);
+
+        $this->import($me, [$this->entry(1, $series, ['completed_at' => '2025-05-26T01:51:00-03:00'])])->assertSuccessful();
+
+        $seasons = AnimeList::query()->where('franchise_list_id', FranchiseList::query()->where('user_id', $me->id)->sole()->id)->get()->keyBy('anime_id');
+        $this->assertSame('Completed', $seasons[$series->id]->status?->status);
+        $this->assertSame([null, null], [$seasons[$sequel->id]->status_id, $seasons[$sequel->id]->completed_at]);
+        $this->assertSame([null, null], [$seasons[$announced->id]->status_id, $seasons[$announced->id]->completed_at]);
+    }
+
     public function test_paused_entry_keeps_its_start_date_and_progress_without_completion(): void
     {
         $me = $this->user();
