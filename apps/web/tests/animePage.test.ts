@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { router } from '@/router';
-import { animeRoute, ownedEntryRoute } from '@/lib/library';
+import { animeRoute, ownedEntryRoute, seasonRoute } from '@/lib/library';
 import { relatedMeta, relationLabel } from '@/lib/seasons';
 
 describe('página do anime no catálogo', () => {
@@ -37,5 +37,15 @@ describe('franquias relacionadas', () => {
     expect(relatedMeta({ type: 'TV', year: 2017 })).toBe('TV · 2017');
     expect(relatedMeta({ type: 'ONA', year: null })).toBe('Web');
     expect(relatedMeta({ type: null, year: undefined })).toBe('');
+  });
+});
+
+describe('página da temporada', () => {
+  it('fica dentro da entrada, minha ou no perfil de outra pessoa', () => {
+    expect(router.resolve(seasonRoute(201, 1268)).fullPath).toBe('/biblioteca/201/temporada/1268');
+    const other = router.resolve(seasonRoute(201, 1268, 7));
+    expect(other.fullPath).toBe('/perfil/7/biblioteca/201/temporada/1268');
+    expect(other.name).toBe('user-season');
+    expect(other.params).toMatchObject({ userId: '7', id: '201', seasonId: '1268' });
   });
 });

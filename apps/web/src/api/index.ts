@@ -121,6 +121,9 @@ export const catalogApi = {
     getPage<Franchise>(q ? '/anime/franchises/search' : '/anime/franchises', { page, q }, signal),
   franchise: (id: number, signal?: AbortSignal) =>
     getResource<Franchise>(`/anime/franchises/${id}`, undefined, signal),
+  /** Um anime (temporada, filme, OVA) com sinopse, gêneros e estúdios. */
+  anime: (id: number, signal?: AbortSignal) =>
+    getResource<Anime>(`/anime/${id}`, undefined, signal),
   async favoriteFranchise(id: number, active: boolean) {
     const path = `/anime/franchises/${id}/favorite`;
     type Result = { data: { viewer_favorited: boolean; favorites_count?: number } };

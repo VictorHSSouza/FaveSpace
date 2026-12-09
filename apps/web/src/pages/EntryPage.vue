@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { catalogApi, libraryApi } from '@/api';
 import type { LibraryEntry, SeasonEntry } from '@/api/types';
 import { useAction, useAsync } from '@/composables/useAsync';
@@ -33,6 +33,7 @@ import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog
 /** `userId` vem da rota dentro de um perfil (entrada de outra pessoa, só leitura). */
 const props = defineProps<{ id: string; userId?: string }>();
 const router = useRouter();
+const route = useRoute();
 const { isVerified, user } = useSession();
 const collecting = ref(false);
 const { ownerId, isMe, name } = useOwner(() => props.userId);
@@ -48,7 +49,8 @@ const franchise = useAsync(
 const statuses = useAsync((signal) => libraryApi.statuses(signal));
 
 type Tab = 'overview' | 'seasons' | 'characters' | 'review';
-const tab = ref<Tab>('overview');
+// `?aba=temporadas`: volta da página de uma temporada direto para a lista delas.
+const tab = ref<Tab>(route.query.aba === 'temporadas' ? 'seasons' : 'overview');
 const tabs = computed(() => [
   { value: 'overview' as const, label: 'Visão geral' },
   { value: 'seasons' as const, label: 'Temporadas e extras' },
@@ -338,7 +340,7 @@ function remove() {
                 <SeasonItem
                   :season="item"
                   :list-id="entry.data.value.id"
-                  :owner-id="isMe ? user?.id : ownerId"
+                  :user-id="isMe ? undefined : ownerId"
                   :editable="isMe"
                   :disabled="!isVerified"
                   @edit="editSeason(item)"

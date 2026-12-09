@@ -9,6 +9,12 @@ import { formatDate, plural, statusLabel, workTitle } from './format';
 export const entryRoute = (id: number, userId?: number): RouteLocationRaw =>
   userId ? { name: 'user-entry', params: { userId, id } } : { name: 'entry', params: { id } };
 
+/** Página de uma temporada (filme, OVA...) dentro da entrada, minha ou de outra pessoa. */
+export const seasonRoute = (listId: number, seasonId: number, userId?: number): RouteLocationRaw =>
+  userId
+    ? { name: 'user-season', params: { userId, id: listId, seasonId } }
+    : { name: 'season', params: { id: listId, seasonId } };
+
 /** Página do anime no catálogo (quem já tem a franquia é levado à própria biblioteca). */
 export const animeRoute = (franchiseId: number): RouteLocationRaw => ({
   name: 'anime',

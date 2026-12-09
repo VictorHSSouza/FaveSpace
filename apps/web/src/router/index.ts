@@ -50,6 +50,13 @@ export const router = createRouter({
       meta: { title: 'Anime' },
     },
     {
+      path: '/biblioteca/:id(\\d+)/temporada/:seasonId(\\d+)',
+      name: 'season',
+      component: () => import('@/pages/SeasonPage.vue'),
+      props: true,
+      meta: { title: 'Temporada' },
+    },
+    {
       path: '/tiers',
       name: 'tiers',
       component: () => import('@/pages/TierListPage.vue'),
@@ -95,6 +102,13 @@ export const router = createRouter({
       component: () => import('@/pages/EntryPage.vue'),
       props: true,
       meta: { title: 'Anime' },
+    },
+    {
+      path: '/perfil/:userId(\\d+)/biblioteca/:id(\\d+)/temporada/:seasonId(\\d+)',
+      name: 'user-season',
+      component: () => import('@/pages/SeasonPage.vue'),
+      props: true,
+      meta: { title: 'Temporada' },
     },
     {
       path: '/perfil/:id(\\d+)/tiers',
