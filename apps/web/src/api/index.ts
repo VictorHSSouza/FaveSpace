@@ -31,6 +31,7 @@ import type {
   Review,
   ReviewComment,
   ReviewKind,
+  SeasonEntry,
   SeasonFriends,
   Suggestion,
   TierSetting,
@@ -99,6 +100,12 @@ export const libraryApi = {
   /** Todas as versões da resenha (a atual e as anteriores), da mais nova para a mais antiga. */
   reviewHistory: (id: number, page: number, signal?: AbortSignal) =>
     getPage<Review>(`/anime/lists/${id}/history/reviews`, { page }, signal),
+  /** Status, progresso, nota, conclusão e resenha de uma temporada, filme ou especial. */
+  updateSeason: (id: number, seasonId: number, body: Record<string, unknown>) =>
+    http.patch<{ data: SeasonEntry }>(`/anime/lists/${id}/seasons/${seasonId}`, body),
+  /** Versões da resenha de uma temporada, da mais nova para a mais antiga. */
+  seasonReviewHistory: (id: number, seasonId: number, page: number, signal?: AbortSignal) =>
+    getPage<Review>(`/anime/lists/${id}/seasons/${seasonId}/history/reviews`, { page }, signal),
   /** Total de entradas que atendem aos filtros (usa só a primeira página). */
   count: async (query: LibraryQuery = {}, signal?: AbortSignal) =>
     (await libraryApi.list(1, query, signal)).meta.total,
@@ -114,6 +121,9 @@ export const catalogApi = {
     getPage<Franchise>(q ? '/anime/franchises/search' : '/anime/franchises', { page, q }, signal),
   franchise: (id: number, signal?: AbortSignal) =>
     getResource<Franchise>(`/anime/franchises/${id}`, undefined, signal),
+  /** Um anime (temporada, filme, OVA) com sinopse, gêneros e estúdios. */
+  anime: (id: number, signal?: AbortSignal) =>
+    getResource<Anime>(`/anime/${id}`, undefined, signal),
   async favoriteFranchise(id: number, active: boolean) {
     const path = `/anime/franchises/${id}/favorite`;
     type Result = { data: { viewer_favorited: boolean; favorites_count?: number } };

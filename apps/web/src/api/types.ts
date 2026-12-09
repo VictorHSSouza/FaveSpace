@@ -41,9 +41,13 @@ export interface Anime {
   season?: string | null;
   season_year?: number | null;
   start_date?: string | null;
+  /** Quanto da estreia o catálogo conhece: dia, mês ou só o ano (nulo nos animes mais antigos). */
+  start_date_precision?: 'day' | 'month' | 'year' | null;
   image?: string | null;
   genres?: Named[];
   studios?: Studio[];
+  /** Série fora da linha principal da franquia (spin-off ou curta). Só nas temporadas de uma franquia. */
+  spin_off?: boolean;
 }
 
 export interface Franchise {
@@ -63,6 +67,24 @@ export interface Franchise {
   seasons?: Anime[];
   favorites_count?: number;
   viewer_favorited?: boolean;
+  /** Só no detalhe: a entrada de quem vê na própria biblioteca, ou null. */
+  viewer_list_id?: number | null;
+  /** Só no detalhe: franquias ligadas a esta, como Boruto para Naruto. */
+  related_franchises?: RelatedFranchise[];
+}
+
+/** Tipo da ligação visto da franquia aberta: a outra é a anterior, a continuação ou só relacionada. */
+export type FranchiseRelation = 'prequel' | 'sequel' | 'related';
+
+export interface RelatedFranchise {
+  id: number;
+  title: string;
+  title_english?: string | null;
+  image?: string | null;
+  type?: string | null;
+  year?: number | null;
+  is_adult?: boolean;
+  relation: FranchiseRelation;
 }
 
 export interface Tier {
@@ -128,6 +150,10 @@ export interface SeasonEntry {
   progress: number | null;
   score: number | null;
   tier?: Tier | null;
+  /** Resenha atual visível para quem lê (a API manda só ela em `reviews`). */
+  reviews?: Review[];
+  /** Dia em que concluiu esta temporada (AAAA-MM-DD). */
+  completed_at?: string | null;
 }
 
 /** Entrada da biblioteca (FranchiseList). */
@@ -300,7 +326,8 @@ export type NotificationKind =
   | 'list_favorite'
   | 'follow_requested'
   | 'follow_accepted'
-  | 'close_friend_invitation';
+  | 'close_friend_invitation'
+  | 'season_premiere';
 
 export interface AppNotification {
   id: string;
@@ -312,6 +339,15 @@ export interface AppNotification {
   target: { type: 'entry' | 'character' | 'profile'; id: number; owner_id: number | null } | null;
   excerpt: string | null;
   follow_request_id: number | null;
+  /** Aviso de estreia (`season_premiere`, sem autor): a temporada e a data prevista. */
+  anime?: {
+    id: number;
+    title: string;
+    title_english?: string | null;
+    type?: string | null;
+    image?: string | null;
+    start_date?: string | null;
+  } | null;
 }
 
 interface FeedBase {
@@ -337,6 +373,14 @@ export type FeedItem =
       status?: ListStatus | null;
     })
   | (FeedBase & { type: 'character_review_update'; character: Character })
+  | (FeedBase & {
+      /** Resenha nova de uma temporada, filme ou especial; `id` é o da temporada. */
+      type: 'season_review_update';
+      franchise_list_id: number;
+      franchise: { id: number; title: string; image?: string | null };
+      anime: Pick<Anime, 'id' | 'title' | 'title_english' | 'type' | 'season_year' | 'image'>;
+      status?: ListStatus | null;
+    })
   | {
       type: 'challenge_entry';
       id: number;

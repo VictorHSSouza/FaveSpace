@@ -29,6 +29,14 @@ export const router = createRouter({
       meta: { title: 'Explorar' },
     },
     {
+      // Anime do catálogo; quem já o tem na biblioteca é levado à própria entrada.
+      path: '/anime/:id(\\d+)',
+      name: 'anime',
+      component: () => import('@/pages/AnimePage.vue'),
+      props: true,
+      meta: { title: 'Anime' },
+    },
+    {
       path: '/biblioteca',
       name: 'library',
       component: () => import('@/pages/LibraryPage.vue'),
@@ -40,6 +48,13 @@ export const router = createRouter({
       component: () => import('@/pages/EntryPage.vue'),
       props: true,
       meta: { title: 'Anime' },
+    },
+    {
+      path: '/biblioteca/:id(\\d+)/temporada/:seasonId(\\d+)',
+      name: 'season',
+      component: () => import('@/pages/SeasonPage.vue'),
+      props: true,
+      meta: { title: 'Temporada' },
     },
     {
       path: '/tiers',
@@ -87,6 +102,13 @@ export const router = createRouter({
       component: () => import('@/pages/EntryPage.vue'),
       props: true,
       meta: { title: 'Anime' },
+    },
+    {
+      path: '/perfil/:userId(\\d+)/biblioteca/:id(\\d+)/temporada/:seasonId(\\d+)',
+      name: 'user-season',
+      component: () => import('@/pages/SeasonPage.vue'),
+      props: true,
+      meta: { title: 'Temporada' },
     },
     {
       path: '/perfil/:id(\\d+)/tiers',

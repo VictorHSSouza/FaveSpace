@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import type { ReviewFeedItem } from '@/api/types';
 import { formatDate, timeAgo, workTitle } from '@/lib/format';
 import { characterRoute, entryRoute } from '@/lib/library';
+import { seasonPhrase } from '@/lib/seasons';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
@@ -22,6 +23,16 @@ const subject = computed(() => {
       image: item.character.image,
       to: characterRoute(item.character.id, item.user.id),
     };
+  if (item.type === 'season_review_update') {
+    const kind = seasonPhrase(item.anime.type);
+    return {
+      action: kind ? `escreveu sobre ${kind}` : 'escreveu sobre',
+      title: workTitle(item.anime),
+      image: item.anime.image ?? item.franchise.image,
+      to: entryRoute(item.franchise_list_id, item.user.id),
+      franchise: workTitle(item.franchise),
+    };
+  }
   return {
     action: item.review ? 'escreveu sobre' : item.score != null ? 'avaliou' : 'adicionou',
     title: workTitle(item.franchise),
@@ -35,6 +46,13 @@ const social = computed(() => ({
   liked: !!props.item.review_viewer_liked,
   saved: !!props.item.review_viewer_saved,
 }));
+const reviewKind = computed(() =>
+  props.item.type === 'character_review_update'
+    ? 'character'
+    : props.item.type === 'season_review_update'
+      ? 'anime'
+      : 'franchise',
+);
 const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item.user.id } }));
 </script>
 
@@ -53,6 +71,12 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
         <RouterLink :to="subject.to" class="font-semibold text-ink-strong hover:text-accent">
           {{ subject.title }}
         </RouterLink>
+        <span
+          v-if="'franchise' in subject && subject.franchise !== subject.title"
+          class="text-muted"
+        >
+          de {{ subject.franchise }}
+        </span>
         <time
           :datetime="item.updated_at"
           :title="formatDate(item.updated_at, 'long')"
@@ -74,7 +98,7 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
           <div class="flex flex-wrap items-center gap-4 text-sm">
             <ScoreBadge v-if="item.score != null" :score="item.score" />
             <StatusPill
-              v-if="item.type === 'franchise_list_update' && item.status"
+              v-if="item.type !== 'character_review_update' && item.status"
               :status="item.status.status"
             />
           </div>
@@ -87,7 +111,7 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
           />
           <ReviewActions
             v-if="item.review && item.review_id"
-            :kind="item.type === 'character_review_update' ? 'character' : 'franchise'"
+            :kind="reviewKind"
             :review-id="item.review_id"
             :social="social"
             :owner-id="item.user.id"

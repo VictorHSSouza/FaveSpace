@@ -4,10 +4,11 @@ import { profileApi } from '@/api';
 import type { AppNotification } from '@/api/types';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
-import { timeAgo } from '@/lib/format';
+import { timeAgo, workTitle } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
-import { describeNotification } from '@/lib/notifications';
+import { describeNotification, isSystemNotification } from '@/lib/notifications';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import CoverImage from '@/components/ui/CoverImage.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 
 const props = defineProps<{ item: AppNotification; compact?: boolean }>();
@@ -17,6 +18,8 @@ const emit = defineEmits<{ open: [item: AppNotification] }>();
 const { user } = useSession();
 const view = computed(() => describeNotification(props.item, user.value?.id));
 const unread = computed(() => !props.item.read_at);
+// Aviso do sistema (estreia): sem pessoa, mostra a capa da temporada e a frase sozinha.
+const system = computed(() => isSystemNotification(props.item));
 
 // Pedido para seguir: aceitar ou recusar sem sair da lista.
 const toast = useToast();
@@ -44,7 +47,13 @@ async function decide(decision: 'accepted' | 'declined') {
     class="group relative flex gap-3 rounded-lg transition-colors hover:bg-hover"
     :class="compact ? 'p-2' : 'p-3'"
   >
-    <UserAvatar :name="item.actor?.name ?? '?'" :src="item.actor?.avatar" size="sm" />
+    <CoverImage
+      v-if="system"
+      :src="item.anime?.image"
+      :alt="item.anime ? workTitle(item.anime) : ''"
+      class="h-12 w-9 shrink-0 rounded-md"
+    />
+    <UserAvatar v-else :name="item.actor?.name ?? '?'" :src="item.actor?.avatar" size="sm" />
     <div class="min-w-0 flex-1">
       <p class="text-sm leading-snug">
         <RouterLink
@@ -53,11 +62,11 @@ async function decide(decision: 'accepted' | 'declined') {
           class="after:absolute after:inset-0 after:rounded-[inherit] focus:outline-none"
           @click="emit('open', item)"
         >
-          <strong class="font-bold">{{ item.actor?.name ?? 'Alguém' }}</strong>
+          <strong v-if="!system" class="font-bold">{{ item.actor?.name ?? 'Alguém' }}</strong>
           {{ view.text }}
         </RouterLink>
         <template v-else>
-          <strong class="font-bold">{{ item.actor?.name ?? 'Alguém' }}</strong>
+          <strong v-if="!system" class="font-bold">{{ item.actor?.name ?? 'Alguém' }}</strong>
           {{ view.text }}
         </template>
       </p>

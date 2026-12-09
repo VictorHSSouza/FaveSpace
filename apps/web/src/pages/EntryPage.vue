@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, nextTick, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { catalogApi, libraryApi } from '@/api';
-import type { LibraryEntry } from '@/api/types';
+import type { LibraryEntry, SeasonEntry } from '@/api/types';
 import { useAction, useAsync } from '@/composables/useAsync';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
@@ -10,6 +10,7 @@ import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
 import { useOwner } from '@/composables/useOwner';
 import { characterRoute, reviewSocial } from '@/lib/library';
 import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
+import { groupSeasons, seasonsSummary } from '@/lib/seasons';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -19,6 +20,10 @@ import PaginationBar from '@/components/ui/PaginationBar.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import EntryEditor from '@/components/anime/EntryEditor.vue';
+import SeasonEditor from '@/components/anime/SeasonEditor.vue';
+import RelatedFranchises from '@/components/anime/RelatedFranchises.vue';
+import SeasonGroupList from '@/components/anime/SeasonGroupList.vue';
+import SeasonItem from '@/components/anime/SeasonItem.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
@@ -28,6 +33,7 @@ import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog
 /** `userId` vem da rota dentro de um perfil (entrada de outra pessoa, só leitura). */
 const props = defineProps<{ id: string; userId?: string }>();
 const router = useRouter();
+const route = useRoute();
 const { isVerified, user } = useSession();
 const collecting = ref(false);
 const { ownerId, isMe, name } = useOwner(() => props.userId);
@@ -42,10 +48,12 @@ const franchise = useAsync(
 );
 const statuses = useAsync((signal) => libraryApi.statuses(signal));
 
-type Tab = 'overview' | 'characters' | 'review';
-const tab = ref<Tab>('overview');
+type Tab = 'overview' | 'seasons' | 'characters' | 'review';
+// `?aba=temporadas`: volta da página de uma temporada direto para a lista delas.
+const tab = ref<Tab>(route.query.aba === 'temporadas' ? 'seasons' : 'overview');
 const tabs = computed(() => [
   { value: 'overview' as const, label: 'Visão geral' },
+  { value: 'seasons' as const, label: 'Temporadas e extras' },
   { value: 'characters' as const, label: 'Personagens' },
   { value: 'review' as const, label: isMe.value ? 'Minha resenha' : `Resenha de ${name.value}` },
 ]);
@@ -108,6 +116,39 @@ const work = computed(() => {
   };
 });
 const review = computed(() => entry.data.value?.reviews?.find((item) => item.is_current));
+
+// Temporadas, filmes e especiais da franquia, separados pelo tipo (a API manda pela estreia).
+const seasonGroups = computed(() =>
+  groupSeasons(entry.data.value?.seasons ?? [], (season) => season.anime),
+);
+const seasonsLine = computed(() => seasonsSummary(seasonGroups.value));
+const franchiseCompleted = computed(() => entry.data.value?.status?.status === 'Completed');
+// O <dialog> só abre quando `open` muda depois de montado: monta com a temporada e abre em seguida.
+const editingSeason = ref<SeasonEntry | null>(null);
+const seasonOpen = ref(false);
+async function editSeason(season: SeasonEntry) {
+  editingSeason.value = season;
+  await nextTick();
+  seasonOpen.value = true;
+}
+function onSeasonSaved(updated: SeasonEntry) {
+  const data = entry.data.value;
+  if (data?.seasons) {
+    entry.data.value = {
+      ...data,
+      seasons: data.seasons.map((season) =>
+        // A resposta da temporada não traz spin_off (só vem com a franquia inteira): mantém o anterior.
+        season.id === updated.id
+          ? { ...season, ...updated, anime: { ...season.anime, ...updated.anime } }
+          : season,
+      ),
+    };
+  }
+  seasonOpen.value = false;
+  toast.success('Avaliação salva.');
+  // A nota da franquia pode ser a média das temporadas: busca de novo em segundo plano.
+  void entry.reload();
+}
 
 const toast = useToast();
 const editing = ref(false);
@@ -263,6 +304,16 @@ function remove() {
                 {{ work.synopsis || 'Sinopse indisponível.' }}
               </p>
             </div>
+            <p v-if="seasonsLine" class="text-sm text-muted">
+              {{ seasonsLine }} ·
+              <button
+                type="button"
+                class="font-medium text-accent underline-offset-4 hover:underline"
+                @click="tab = 'seasons'"
+              >
+                Ver temporadas e extras
+              </button>
+            </p>
             <div
               v-if="work.info.length"
               class="flex flex-col gap-6 rounded-xl border border-line p-6"
@@ -275,6 +326,27 @@ function remove() {
                 </div>
               </dl>
             </div>
+            <RelatedFranchises :franchises="franchise.data.value?.related_franchises ?? []" />
+          </div>
+
+          <div
+            v-else-if="tab === 'seasons'"
+            id="panel-seasons"
+            role="tabpanel"
+            aria-labelledby="tab-seasons"
+          >
+            <SeasonGroupList :groups="seasonGroups">
+              <template #item="{ item }">
+                <SeasonItem
+                  :season="item"
+                  :list-id="entry.data.value.id"
+                  :user-id="isMe ? undefined : ownerId"
+                  :editable="isMe"
+                  :disabled="!isVerified"
+                  @edit="editSeason(item)"
+                />
+              </template>
+            </SeasonGroupList>
           </div>
 
           <div
@@ -413,6 +485,17 @@ function remove() {
           @close="editing = false"
           @saved="onSaved"
           @remove="remove"
+        />
+        <SeasonEditor
+          v-if="isMe && editingSeason"
+          :open="seasonOpen"
+          :title="workTitle(editingSeason.anime)"
+          :list-id="entry.data.value.id"
+          :season="editingSeason"
+          :statuses="statuses.data.value ?? []"
+          :locked="franchiseCompleted"
+          @close="seasonOpen = false"
+          @saved="onSeasonSaved"
         />
       </template>
     </AsyncState>

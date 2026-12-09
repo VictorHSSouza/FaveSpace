@@ -2,7 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import type { RouteLocationRaw } from 'vue-router';
 import { catalogApi } from '@/api';
-import { safeImage, workTitle } from '@/lib/format';
+import { safeImage, tenScale, workTitle } from '@/lib/format';
+import { animeRoute } from '@/lib/library';
 import { vTilt } from '@/lib/tilt';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
@@ -27,10 +28,6 @@ const slide = computed(() => random.value ?? props.featured);
 const fetching = ref(false);
 const hovered = ref(false);
 const hidden = ref(document.hidden);
-
-/** Notas do provedor podem vir de 0 a 100 (AniList); o card usa a escala 0–10. */
-const tenScale = (score?: number | null) =>
-  score == null ? null : score > 10 ? Math.round(score) / 10 : score;
 
 function preload(src: string) {
   return new Promise<void>((resolve, reject) => {
@@ -63,7 +60,9 @@ async function next() {
         title: workTitle(anime),
         image,
         score: tenScale(anime.score),
-        to: { name: 'explore', query: { q: workTitle(anime) } },
+        to: anime.franchise_id
+          ? animeRoute(anime.franchise_id)
+          : { name: 'explore', query: { q: workTitle(anime) } },
         label: 'Sorteado para você',
       };
       return;
