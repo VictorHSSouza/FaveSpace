@@ -34,6 +34,8 @@ class AnimeData
         public readonly ?array $studios = null,
         public readonly ?array $tags = null,
         public readonly ?array $staff = null,
+        /** Quanto de startDate o provedor conhece: day, month ou year (o resto é preenchido com 01). */
+        public readonly ?string $startDatePrecision = null,
     ) {}
 
     public function toArray(): array
@@ -53,6 +55,7 @@ class AnimeData
             'season' => $this->season,
             'season_year' => $this->seasonYear,
             'start_date' => $this->startDate,
+            'start_date_precision' => $this->startDatePrecision,
             'end_date' => $this->endDate,
             'is_adult' => $this->isAdult,
             'source' => $this->source,

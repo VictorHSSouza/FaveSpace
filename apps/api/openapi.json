@@ -2203,7 +2203,7 @@
             }
           }
         },
-        "description": "Atomic partial update of one season (any anime of the franchise: series, movie, OVA, special): status, progress, score, completed_at and review. Changed nonempty text creates a version and sets the season review_updated_at, which puts a season_review_update item in followers' feeds; that save does not bump the franchise list. Other changes bump the franchise list as before. completed_at (YYYY-MM-DD, not in the future) requires the resulting status Completed; completing without it records today. A season of a Completed franchise cannot leave Completed. Visibility-only changes do not create versions."
+        "description": "Atomic partial update of one season (any anime of the franchise: series, movie, OVA, special): status, progress, score, completed_at and review. Changed nonempty text creates a version and sets the season review_updated_at, which puts a season_review_update item in followers' feeds; that save does not bump the franchise list. Other changes bump the franchise list as before. completed_at (YYYY-MM-DD, not in the future) requires the resulting status Completed; completing without it records today. A season of a Completed franchise cannot leave Completed, unless it premiered after the franchise completion date: completing a franchise only completes seasons released by its completion date, and later or unreleased ones stay without status. A season that has not premiered yet (catalog status NOT_YET_RELEASED or a future start date) only accepts status Plan to Watch or null; score, progress, completed_at, review and a manual tier return 422. Visibility-only changes do not create versions."
       }
     },
     "/api/v1/anime/lists/{franchiseList}/seasons/{animeList}/history/{history}": {
@@ -5754,7 +5754,7 @@
             }
           }
         },
-        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Each item carries kind, action, read_at, actor {id,name,username,avatar}, target {type: entry|character|profile, id, owner_id}, excerpt (comment body) and follow_request_id."
+        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Each item carries kind, action, read_at, actor {id,name,username,avatar}, target {type: entry|character|profile, id, owner_id}, excerpt (comment body), follow_request_id and anime. kind season_premiere is a system notice without actor (actor null): a season of an anime in the viewer's library premieres within a week; target is that library entry and anime carries {id, title, title_english, type, image, start_date}. It is sent once per person and season by the daily anime:notify-premieres command, only for premiere dates known to the day."
       }
     },
     "/api/v1/notifications/unread-count": {

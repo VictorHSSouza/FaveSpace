@@ -40,7 +40,22 @@ class SocialNotification extends DatabaseNotification
         return $this->belongsTo(FranchiseList::class);
     }
 
+    public function anime(): BelongsTo
+    {
+        return $this->belongsTo(Anime::class);
+    }
+
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
+    {
+        return $query->where(fn (Builder $visible) => $visible
+            // Aviso do sistema (sem autor): a temporada continua na própria biblioteca de quem vê.
+            ->where(fn (Builder $premieres) => $premieres->where('social_kind', 'season_premiere')->whereNotNull('anime_id')
+                ->whereHas('franchiseList', fn ($list) => $list->where('user_id', $viewer->id)))
+            ->orWhere(fn (Builder $social) => $this->socialVisibleTo($social, $viewer)));
+    }
+
+    /** Notificações com autor: ele continua ativo, não está bloqueado e o alvo ainda é visível. */
+    private function socialVisibleTo(Builder $query, User $viewer): Builder
     {
         return $query->whereHas('actor', fn ($users) => $users->active())->whereNotIn('actor_id', $viewer->blockedUserIds())
             ->where(function (Builder $kinds) use ($viewer): void {

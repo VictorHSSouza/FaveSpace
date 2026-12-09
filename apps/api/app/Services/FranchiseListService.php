@@ -75,6 +75,34 @@ class FranchiseListService
     }
 
     /**
+     * Uma temporada que ainda não estreou não pode ser vista: só aceita "Plan to Watch" (ou nenhum
+     * status). Nota, progresso, resenha, data de conclusão e tier manual ficam para depois da estreia.
+     */
+    private function rejectRatingBeforePremiere(AnimeList $season, array $data): void
+    {
+        if ($season->anime()->releasedBy(now())->exists()) {
+            return;
+        }
+        $message = 'This season has not premiered yet.';
+        $errors = [];
+        foreach (['score', 'progress', 'completed_at', 'review', 'tier_id'] as $field) {
+            if (($data[$field] ?? null) !== null && $data[$field] !== '') {
+                $errors[$field] = $message;
+            }
+        }
+        if (($data['tier_mode'] ?? null) === 'manual') {
+            $errors['tier_mode'] = $message;
+        }
+        $statusId = $data['status_id'] ?? null;
+        if ($statusId !== null && AnimeListStatus::query()->whereKey($statusId)->value('status') !== 'Plan to Watch') {
+            $errors['status_id'] = 'A season that has not premiered can only be planned to watch.';
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
      * Data de conclusão informada para a temporada: exige o status Completed no resultado. Sem
      * data, concluir grava o dia atual (TracksWatchDates).
      */
@@ -121,6 +149,7 @@ class FranchiseListService
             ContentVisibility::lockOwner($list->user_id);
             $list = FranchiseList::whereKey($list->id)->lockForUpdate()->firstOrFail()->load('status');
             $season = AnimeList::whereKey($season->id)->lockForUpdate()->firstOrFail();
+            $this->rejectRatingBeforePremiere($season, $data);
             if ($list->isCompleted() && array_key_exists('status_id', $data)) {
                 $completedId = AnimeListStatus::where('status', 'Completed')->value('id');
                 // Uma temporada que estreou depois da conclusão da franquia tem status próprio.

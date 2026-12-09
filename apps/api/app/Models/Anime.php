@@ -36,6 +36,7 @@ class Anime extends Model
         'season',
         'season_year',
         'start_date',
+        'start_date_precision',
         'end_date',
         'is_adult',
         'source',

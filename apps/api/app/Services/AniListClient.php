@@ -377,7 +377,19 @@ class AniListClient implements AnimeProvider, CharacterProvider
             studios: $this->mapStudios($media['studios']['edges'] ?? []),
             tags: $this->mapTags($media['tags'] ?? []),
             staff: $this->mapStaff($media['staff']['edges'] ?? []),
+            startDatePrecision: $this->fuzzyPrecision($media['startDate'] ?? null),
         );
+    }
+
+    /** day, month ou year: o quanto da data o AniList conhece; nulo sem ano. */
+    private function fuzzyPrecision(?array $date): ?string
+    {
+        return match (true) {
+            $date === null || empty($date['year']) => null,
+            ! empty($date['month']) && ! empty($date['day']) => 'day',
+            ! empty($date['month']) => 'month',
+            default => 'year',
+        };
     }
 
     private function mapFuzzyDate(?array $date): ?string
