@@ -168,6 +168,57 @@ class FranchiseListCrudTest extends TestCase
             ->assertJsonValidationErrors(['status_id']);
     }
 
+    public function test_concluir_so_conclui_temporadas_ja_lancadas_na_data_da_conclusao(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+        $completed = AnimeListStatus::where('status', 'Completed')->first();
+        $watching = AnimeListStatus::where('status', 'Watching')->first();
+
+        $first = Anime::factory()->create(['external_id' => 1, 'mal_id' => 1, 'status' => 'FINISHED', 'start_date' => now()->subYears(3)->toDateString()]);
+        $franchiseId = $first->fresh()->franchise_id;
+        $part = fn (int $id, string $status, ?string $start) => Anime::factory()->create([
+            'external_id' => $id, 'mal_id' => $id, 'status' => $status, 'start_date' => $start, 'franchise_id' => $franchiseId,
+        ]);
+        $later = $part(2, 'FINISHED', now()->subMonth()->toDateString());
+        $announced = $part(3, 'NOT_YET_RELEASED', null);
+        $scheduled = $part(4, 'NOT_YET_RELEASED', now()->addYear()->toDateString());
+
+        $create = $this->actingAs($user, 'sanctum')->postJson('/api/v1/anime/lists', [
+            'franchise_id' => $franchiseId, 'status_id' => $completed->id, 'review' => 'Vi tudo que tinha saído',
+            'started_at' => now()->subYear()->toDateString(), 'completed_at' => now()->subMonths(3)->toDateString(),
+        ])->assertCreated();
+        $listId = $create->json('data.id');
+        $statusOf = fn ($response) => collect($response->json('data.seasons'))->pluck('status_id', 'anime_id')->all();
+        $this->assertEquals([$first->id => $completed->id, $later->id => null, $announced->id => null, $scheduled->id => null], $statusOf($create));
+
+        // A temporada que estreou depois da conclusão tem status próprio; a que já tinha saído, não.
+        $seasonId = fn (int $animeId) => collect($create->json('data.seasons'))->firstWhere('anime_id', $animeId)['id'];
+        $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/v1/anime/lists/{$listId}/seasons/{$seasonId($later->id)}", ['status_id' => $watching->id])
+            ->assertOk();
+        $this->actingAs($user, 'sanctum')
+            ->patchJson("/api/v1/anime/lists/{$listId}/seasons/{$seasonId($first->id)}", ['status_id' => $watching->id])
+            ->assertStatus(422);
+
+        // Uma temporada nova no catálogo: só entra concluída se já tinha estreado na conclusão.
+        $older = $part(5, 'FINISHED', now()->subYears(2)->toDateString());
+        $newest = $part(6, 'RELEASING', now()->subWeek()->toDateString());
+        app(FranchiseService::class)->syncSeasonStubsForFranchise($franchiseId);
+        $seasons = DB::table('anime_lists')->where('franchise_list_id', $listId)->pluck('status_id', 'anime_id');
+        $this->assertSame($completed->id, (int) $seasons[$older->id]);
+        $this->assertNull($seasons[$newest->id]);
+
+        // Concluir de novo, hoje, conclui o que saiu desde então; o que não estreou continua sem status.
+        $statuses = $statusOf($this->actingAs($user, 'sanctum')->patchJson("/api/v1/anime/lists/{$listId}", [
+            'completed_at' => now()->toDateString(),
+        ])->assertOk());
+        $this->assertEquals(
+            [$completed->id, $completed->id, null, null],
+            [$statuses[$later->id], $statuses[$newest->id], $statuses[$announced->id], $statuses[$scheduled->id]],
+        );
+    }
+
     public function test_nao_permite_duplicar_franchise_list(): void
     {
         $user = User::factory()->create();

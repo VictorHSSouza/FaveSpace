@@ -30,9 +30,13 @@ class AnimeResource extends JsonResource
             'season' => $this->season,
             'season_year' => $this->season_year,
             'start_date' => $this->start_date?->toDateString(),
+            // day, month ou year: quanto da estreia o catálogo conhece (nulo nos importados antes).
+            'start_date_precision' => $this->start_date_precision,
             'end_date' => $this->end_date?->toDateString(),
             'is_adult' => $this->is_adult,
             'franchise_id' => $this->franchise_id,
+            // Só nas temporadas de uma franquia (FranchiseService::markSpinOffs).
+            'spin_off' => $this->when(isset($this->spin_off), fn () => (bool) $this->spin_off),
             'seasons_count' => $this->when(
                 isset($this->seasons_count),
                 fn () => (int) $this->seasons_count

@@ -26,6 +26,9 @@ if ($bulkImportEnabled) {
     Schedule::command('anime:reset-import-relations')->weeklyOn(1, '00:00');
 }
 
+// Avisa quem tem o anime na biblioteca uma semana antes da estreia de uma temporada nova.
+Schedule::command('anime:notify-premieres')->dailyAt('09:00')->withoutOverlapping(60);
+
 Schedule::command('anime:rebuild-franchises')
     ->everyFifteenMinutes()
     ->withoutOverlapping(60);

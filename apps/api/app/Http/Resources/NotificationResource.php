@@ -39,6 +39,16 @@ class NotificationResource extends JsonResource
                 ? Str::limit($this->reviewComment->body, 140)
                 : null,
             'follow_request_id' => $this->social_kind === 'follow_requested' ? $this->follow_request_id : null,
+            // Aviso de estreia: a temporada e a data prevista quando o aviso foi enviado.
+            'anime' => $this->anime_id !== null && $this->relationLoaded('anime') && $this->anime ? [
+                'id' => $this->anime->id,
+                'title' => $this->anime->title,
+                'title_english' => $this->anime->title_english,
+                'type' => $this->anime->type,
+                'image' => $this->anime->relationLoaded('images') ? $this->anime->coverImageUrl() : null,
+                'start_date' => $this->data['start_date'] ?? $this->anime->start_date?->toDateString(),
+                'start_date_precision' => 'day',
+            ] : null,
         ];
     }
 

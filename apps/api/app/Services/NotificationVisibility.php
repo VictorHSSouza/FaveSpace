@@ -7,6 +7,7 @@ use App\Notifications\FollowAccepted;
 use App\Notifications\FollowRequested;
 use App\Notifications\ListFavorited;
 use App\Notifications\ReviewActivity;
+use App\Notifications\SeasonPremiering;
 use Illuminate\Support\Facades\DB;
 
 class NotificationVisibility
@@ -30,6 +31,15 @@ class NotificationVisibility
             $id = $this->positiveId($data['membership_id'] ?? null);
             $references['social_kind'] = 'close_friend_invitation';
             $references['close_friend_membership_id'] = $id && DB::table('close_friend_memberships')->where('id', $id)->exists() ? $id : null;
+
+            return $references;
+        }
+        if ($type === SeasonPremiering::class) {
+            $list = $this->positiveId($data['catalog_list_id'] ?? null);
+            $anime = $this->positiveId($data['anime_id'] ?? null);
+            $references['social_kind'] = 'season_premiere';
+            $references['franchise_list_id'] = $list && DB::table('franchise_lists')->where('id', $list)->exists() ? $list : null;
+            $references['anime_id'] = $anime && DB::table('animes')->where('id', $anime)->exists() ? $anime : null;
 
             return $references;
         }

@@ -556,7 +556,7 @@ As três etapas são independentes entre si: não compartilham migrations, endpo
 Confirmada para uma entrega futura, ainda não planejada em detalhe nem implementada. Leitura de teste em 03/12/2026 pela API REST do Firestore (projeto `listaanimes-ace11`), sem salvar dados:
 - `animes`: 100 documentos legíveis sem login, com `ordem`, `nome`, `nota`, `generos`, `descricao`, `dataInsercao` em todos; `descricoes` (histórico) em 94; `mal_id` em 76; `imagem` em 89; `temporadas` em 2 e `personagens` em 22.
 - `representacoes`: 4 documentos legíveis (`titulo`, `posicoes`, `dataCriacao`).
-- `outros` e `personagens`: as regras exigem login do admin; ler essas coleções exige autenticar com a conta Google do dono ou exportar pelo console do Firebase.
+- `outros` e `personagens`: as regras exigem login do admin; ler essas coleções exige autenticar com a conta Google do dono ou exportar pelo console do Firebase. Correção (04/12/2026): o site antigo não usa a coleção `personagens`; os personagens ficam em `personagens_grandes` (cache do MAL) e no campo `personagens` de cada anime. Nenhum dos dois entra na importação (ver "Importação do ListaAnimes").
 
 Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 restantes por nome com revisão manual; `ordem` alimenta `started_at`/`completed_at` só se o dono informar datas (senão, a ordem fica preservada numa posição ou nota); `descricoes` viram versões de review; a lista adulta `outros` continua fora pela restrição de conteúdo adulto.
 
@@ -652,3 +652,226 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 1. Idiomas aceitos além de `pt-BR` e `en` (lista configurável), numa entrega futura.
 
 **Operação:** a migration e a cópia dos dados no banco da aplicação são operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Importação do ListaAnimes — plano de 04/12/2026
+
+**Origem:** levar para a biblioteca do dono no FaveSpace os 100 animes do site antigo `ListaAnimes` (Firebase), com status, datas de início e conclusão, nota, histórico de notas e histórico de resenhas. É uma importação única, de uso pessoal, feita por comando. Este registro autoriza só o planejamento; a implementação é feita após aprovação, na `backend`.
+
+**Dados pessoais fora do repositório:** o export do Firebase, as decisões do dono e o arquivo normalizado ficam numa pasta local fora do repo e nunca são versionados nem copiados para fixtures. O comando recebe os caminhos por opção. Os testes usam dados inventados.
+
+**Fora da importação (decisão do dono):** `representacoes`, a coleção `personagens`, `personagens_grandes`, o campo `personagens` de cada anime, imagens, links do animefire, gêneros (vêm do catálogo), as temporadas de Pokémon (a modelagem de temporadas ainda vai mudar) e as notas antigas da planilha do Google.
+
+### Entrada: arquivo normalizado
+
+As decisões do dono (status, modo e data/hora de cada anime, mais as correções por anime) já foram consolidadas num arquivo `listaanimes-importacao.json`, gerado fora do repo e revisado com o dono. O comando lê só esse arquivo; não interpreta o export bruto nem as observações em texto livre. Formato:
+- `timezone`: `America/Sao_Paulo`; todas as datas vêm em ISO 8601 com deslocamento e são gravadas em UTC.
+- `entries[]`: `ordem`, `listaanimes_id`, `nome`, `mal_id` (nulo em 24), `status` (`Completed`, `On Hold`, `Watching`), `started_at`, `completed_at`, `progress`, `score` (nota final; nula quando não houve nota) e:
+  - `events[]` em ordem cronológica: `{at, score, text}`. Com `text`, é uma versão da resenha; com `text` nulo, é só uma mudança de nota (a resenha continua a mesma).
+  - `extra_entries[]`: outras entradas da mesma franquia (um filme e um especial), com `nome`, `mal_id`, `status`, `completed_at`, `score` e `review`.
+
+### Etapa 1 — Correspondência com o catálogo
+
+**Objetivo:** cada entrada (e cada `extra_entries`) apontar para um `animes.id` do catálogo local, com revisão do dono antes de gravar qualquer coisa na biblioteca.
+
+- Comando `listaanimes:match {file} {--out=}`: com `mal_id`, procura o anime local pelo id do MAL; se não existir, importa pelo fluxo já usado em `ImportAnimes`. Sem `mal_id`, busca por nome (títulos romaji/inglês/sinônimos no catálogo, e no provedor se faltar) e propõe até 3 candidatos.
+- Saída: `listaanimes-correspondencias.json` (fora do repo) com `ordem → anime_id` e a confiança; casos ambíguos ficam sem escolha e o dono preenche. A importação recusa rodar enquanto houver entrada sem `anime_id`.
+- Também lista quando duas entradas caem na mesma franquia, porque viram uma franquia só com várias temporadas.
+
+**Aceite:** os 76 com `mal_id` casam sem intervenção (ou são importados do provedor); os 24 restantes têm candidato revisado; nada é gravado na biblioteca nesta etapa.
+
+**Execução (04/12/2026):** comando `listaanimes:match {file} {--out=} {--force}` com o serviço `ListaAnimesMatcher`, só leitura. Desvio do plano: sem busca no provedor, porque o catálogo local já tem os 76 `mal_id` (todos com franquia); um `mal_id` ausente cai na busca por nome. A busca por nome compara título, inglês e japonês sem acentos, caixa e pontuação: só um título idêntico e único é escolhido sozinho (`name_exact`); os demais recebem até 3 candidatos pela proporção de palavras em comum, desempatados pela popularidade. Títulos em outra escrita ficam fora da comparação, porque ao virar ASCII se reduzem a fragmentos (o japonês de Shippuuden virava "naruto"). A saída já existente não é sobrescrita sem `--force`, para não perder escolhas feitas à mão. No arquivo real: 76 pelo `mal_id`, 17 por nome idêntico e 9 para escolher; nenhuma franquia repetida. Validação: 3 testes Feature (suíte completa com PostgreSQL 436 aprovados, 1 pulado).
+
+### Etapa 2 — Importação na biblioteca
+
+**Objetivo:** criar a biblioteca do dono a partir dos dois arquivos, preservando as datas reais.
+
+- Comando `listaanimes:import {user} {file} {matches} {--dry-run}`; `--dry-run` mostra o que seria criado e as validações, sem gravar.
+- Para cada entrada, em transação por entrada: `FranchiseList` da franquia do anime (status, `started_at`, `completed_at`, `score`), `AnimeList` da temporada casada (status, `progress`, `completed_at`, `score`) e as `extra_entries` como outras `AnimeList` da mesma franquia, com a própria nota e resenha.
+- Histórico: cada evento com `text` vira uma versão de `FranchiseListReview` na mesma `ReviewPublication`, com `created_at`/`updated_at` = `at`; a última vira a atual. Cada evento com nota gera `FranchiseListScore` com a data do evento (e `AnimeListScore` na temporada). Evento só de nota não cria versão de resenha.
+- Sem efeitos sociais: a importação não gera notificações, itens de feed nem atividade de review (grava pelos modelos com as datas originais, sem passar pelo fluxo do formulário que publica atividade). Não altera `updated_at` de outras entradas.
+- Visibilidade das resenhas e do histórico: a padrão da conta do dono (decisão 5).
+- Conflitos: se o dono já tiver a franquia na biblioteca, a entrada é pulada e listada no relatório; não sobrescreve nada. Rodar duas vezes não duplica.
+- Validação antes de gravar: conclusão não anterior ao início, `Completed` com `completed_at`, notas na escala do site (0 a 10, uma casa decimal, como no `StoreFranchiseListRequest`) ou nulas, eventos em ordem.
+- Relatório final: criados, pulados (com motivo) e a ordem assistida resultante (`#N` por `completed_at`) para conferir com a `ordem` 1–100 do ListaAnimes.
+
+**Aceite:**
+- A ordem por data de conclusão reproduz a ordem do ListaAnimes, com as correções combinadas: Black Clover depois de Wistoria (conclusão em 01/01/2026) e os itens em pausa ou assistindo fora da numeração.
+- O histórico de resenhas mostra as versões nas datas reais, e o histórico de notas mostra as mudanças só de nota.
+- Nenhuma notificação ou item de feed é criado.
+- Reexecutar não muda nada.
+
+**Testes:** Feature com arquivo inventado: criação com histórico e datas, evento só de nota, `extra_entries` na mesma franquia, entrada sem nota, pausa com progresso e sem conclusão, conflito com franquia existente, `--dry-run` sem gravação, idempotência, ausência de notificações/feed e recusa com correspondência pendente; SQLite e PostgreSQL.
+
+**Execução (05/12/2026):** comando `listaanimes:import {user} {file} {matches} {--dry-run}` com o serviço `ListaAnimesImporter`. Primeiro confere os dois arquivos inteiros (status, datas ISO com fuso, conclusão só em Completed e não antes do início, notas de 0 a 10 com uma casa, eventos em ordem, resenha obrigatória em concluído como no formulário, extras na mesma franquia, franquia repetida) e não grava nada se houver erro. Depois grava cada entrada numa transação: a franquia com a visibilidade padrão da conta, as temporadas como no formulário (concluir a franquia conclui todas, na data da franquia; em pausa ou assistindo, só a temporada escolhida recebe status e progresso), as versões de resenha e o histórico de notas com as datas dos eventos (a nota só entra quando muda, como em `recordScoreHistory`) e as extras como temporadas com nota, resenha e conclusão próprias. Datas são gravadas no fuso da aplicação (`America/Sao_Paulo`). A franquia fica com `created_at` na primeira atividade e `updated_at` na última, então o feed não a sobe. `--dry-run` roda tudo numa transação desfeita. Desvios do plano: a temporada casada não recebe nota nem resenha própria (ficam na franquia, para não duplicar), e as correspondências passaram a levar `source` + `external_id`, usados antes do `anime_id`, que só vale no banco onde foram geradas. Validação: 4 testes Feature (suíte completa com PostgreSQL 440 aprovados, 1 pulado).
+
+**Primeira importação (05/12/2026):** no PostgreSQL local (catálogo completo, a prévia SQLite tem só 44 animes), na conta do dono, depois de `pg_dump` em `Documents/Testes/site/backups/` e das 10 migrations pendentes desse banco. Simulação e importação: 100 criadas, 0 puladas; 125 versões de resenha, 123 notas no histórico, nenhuma notificação; a ordem assistida só muda no Black Clover, como combinado. Depois da conferência (06/12/2026), o dono passou Iruma-kun para "assistindo" (início na primeira resenha, só a primeira temporada assistindo); o arquivo de importação foi corrigido igual, para a importação na VM.
+
+### Decisões tomadas
+
+1. Datas: a maioria como data de conclusão; em pausa e assistindo usam a data registrada como início. Empate de data/hora segue a `ordem` do ListaAnimes.
+2. Resenhas sem data entram na data de inserção no ListaAnimes, ou na data escolhida pelo dono quando ela é anterior (itens 1 a 7).
+3. Representações, personagens e temporadas de Pokémon não entram; o filme e o especial citados pelo dono entram como temporadas da franquia.
+4. As 10 notas antigas da planilha do Google não entram no histórico.
+5. Visibilidade das resenhas importadas e do histórico: a padrão da conta do dono (04/12/2026).
+6. Ambiente: primeiro no banco descartável da prévia local, para conferência na tela; depois na VM de homologação, com backup e `--dry-run` antes (04/12/2026).
+
+**Operação:** a Etapa 2 grava no banco da aplicação; rodar com backup antes e sem outros escritores, primeiro com `--dry-run`. Integração por PR `backend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Anime principal das franquias — plano de 06/12/2026
+
+**Origem:** a franquia mostra capa, título e sinopse do seu anime principal (`franchises.representative_anime_id`), escolhido em `FranchiseService::pickRepresentative` a cada `anime:rebuild-franchises` (agendado a cada 15 minutos). A regra atual pega, entre os membros sem `PREQUEL`, o de estreia mais antiga, sem olhar o tipo. Por isso especiais, comerciais e filmes viram o principal: o Black Clover aparece como "Black Clover: Jump Festa 2016 Special" (especial de 2016, antes da série de TV de 2017), e o Jujutsu Kaisen como "Jujutsu Kaisen 0", porque o filme é o `PREQUEL` da série. No catálogo local, 389 franquias que têm série de TV têm outro tipo como principal; 11 delas estão na biblioteca importada do ListaAnimes (Horimiya, Dungeon Meshi, Tokyo Ghoul, Kanojo Okarishimasu, Black Clover, entre outras). Este registro autoriza só o planejamento; a implementação é na `backend` e, na Etapa 2, também na `frontend`.
+
+### Etapa 1 — Regra automática por tipo
+
+**Objetivo:** o principal ser a primeira temporada de TV sempre que a franquia tiver uma.
+
+- `pickRepresentative` escolhe primeiro o grupo de tipo mais forte presente na franquia: (1) `TV` e `TV_SHORT`; (2) `ONA`; (3) `MOVIE`; (4) `OVA`, `SPECIAL`, `MUSIC` e sem tipo.
+- Dentro do grupo, vale a regra de hoje restrita ao grupo: os membros sem `PREQUEL` dentro do mesmo grupo, pela estreia mais antiga, depois `external_id` e `id`. Assim o filme 0 não tira a série do Jujutsu Kaisen. Se nenhum membro do grupo estiver livre de `PREQUEL`, vale a estreia mais antiga do grupo.
+- A consulta dos membros passa a trazer `type`. O título e o título em inglês da franquia continuam seguindo o principal; o recálculo já atualiza os dois.
+- Nada muda nas bibliotecas: `franchise_lists` e as temporadas apontam para a franquia, não para o principal. Mudam a capa, o título e a sinopse mostrados.
+- Relatório do recálculo: quantas franquias trocaram de principal.
+
+**Aceite:** Black Clover mostra "Black Clover" (TV 2017) com título da franquia "Black Clover"; Jujutsu Kaisen mostra a série de 2020; franquias só com filmes ou só com OVAs continuam com o mais antigo do grupo; um segundo recálculo não troca nada.
+
+**Testes:** Feature do `anime:rebuild-franchises` com franquias inventadas: especial antes da TV, filme `PREQUEL` da TV, franquia só de filmes, franquia sem tipo e reexecução estável; SQLite e PostgreSQL. Os testes atuais de recálculo (`FranchiseRebuildFavoritesTest` e os que usam `representative_anime_id`) continuam passando.
+
+**Execução (06/12/2026):** `pickRepresentative` usa os grupos `REPRESENTATIVE_TYPE_GROUPS` e considera só os `PREQUEL` dentro do grupo escolhido; o recálculo informa quantas franquias trocaram de principal. Desvio da decisão 1: o dono pediu ONA junto com a TV, mas no recálculo do banco local isso manteve comerciais e extras curtos (Dungeon Meshi CM, Kanojo Okarishimasu: Date Movie, Arifureta Picture Drama) como principais, porque o tipo ONA também cobre esses vídeos e eles estreiam antes da série. Ficou TV e TV_SHORT, depois ONA, depois filme: uma série só da internet continua passando na frente dos filmes, e a TV passa na frente dos extras. No PostgreSQL local (backup antes em `Documents/Testes/site/backups/`), nenhum anime mudou de franquia; nenhuma franquia com série de TV ficou com outro tipo como principal; na biblioteca do dono sobraram 4 principais fora da TV, todas franquias sem TV (3 séries ONA e o filme Koe no Katachi). Validação: 3 testes Feature (suíte completa com PostgreSQL 443 aprovados, 1 pulado).
+
+### Etapa 2 — Escolha manual pela moderação (depende da 1)
+
+**Objetivo:** corrigir as exceções que a regra não acerta, sem que o recálculo de 15 em 15 minutos desfaça a correção.
+
+- Migration aditiva em `franchises`: `representative_locked_at` e `representative_locked_by` (FK de usuários, `nullOnDelete`). Com trava, o recálculo mantém o principal escolhido enquanto ele continuar na franquia; se o anime sair da franquia, a trava é desfeita e a regra automática volta a valer.
+- `PATCH /moderation/franchises/{franchise}/representative` com `anime_id` (precisa ser membro) ou `null` para destravar; permissão nova `franchises.manage`, inicialmente só administradores. Contrato no `openapi.json`.
+- Web: na página da franquia, para quem tem a permissão, uma ação "Definir como principal" em cada temporada e "Voltar ao automático" quando travado.
+
+**Aceite:** a escolha manual aparece logo e sobrevive ao recálculo; destravar volta à regra; sem permissão, 403.
+
+**Testes:** Feature da permissão, do recálculo respeitando a trava e da trava desfeita quando o anime sai da franquia; Vitest da ação; Playwright escolher → recalcular → continua.
+
+### Decisões tomadas
+
+1. Tipos: ONA conta como série, à frente dos filmes (06/12/2026); na execução ficou logo atrás da TV (ver Execução da Etapa 1).
+
+### Decisões pendentes
+
+1. Se a Etapa 2 entra agora ou fica para quando aparecer uma exceção real depois da Etapa 1.
+
+**Operação:** a Etapa 1 não tem migration; o próprio recálculo agendado aplica a regra nova após o deploy. A Etapa 2 tem migration aditiva, aplicada no banco da aplicação como operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Temporadas e extras na página do anime — plano de 08/12/2026
+
+**Origem:** a biblioteca guarda cada temporada da franquia (`anime_lists`) com status, progresso, nota, resenha com versões e histórico próprios, e a API já expõe isso (`GET /anime/lists/{franchiseList}` com `seasons`, `PATCH .../seasons/{animeList}`, histórico e visibilidade das resenhas da temporada). O site não mostra nada disso: a página do anime na biblioteca (`EntryPage.vue`) só tem a franquia inteira. Assim, filmes, OVAs e especiais (inclusive os importados do ListaAnimes, como os filmes Sword Art Online: Ordinal Scale e Demon Slayer: Castelo Infinito) ficam gravados sem aparecer. O dono quer os conteúdos da franquia separados por tipo, na mesma página, para ver e avaliar cada um. Este registro autoriza só o planejamento; a web é na `frontend` e os ajustes de API na `backend`.
+
+**Agrupamento:** o mesmo da escolha do anime principal (`FranchiseService::REPRESENTATIVE_TYPE_GROUPS`): Temporadas (`TV`, `TV_SHORT`, `ONA`), Filmes (`MOVIE`), OVAs e especiais (`OVA`, `SPECIAL`) e Outros (`MUSIC` e sem tipo, recolhido por padrão). Dentro de cada grupo, pela estreia.
+
+### Etapa 1 — Ajustes na API (backend)
+
+**Objetivo:** a página conseguir mostrar e editar cada item sem chamadas extras por temporada.
+
+- Conferir que `seasons` do `show` traz tudo o que a aba usa (tipo, episódios, estreia e capa do anime; status, progresso, nota, resenha atual visível e `completed_at`) e ordenar as temporadas pela estreia na própria resposta.
+- Data de conclusão da temporada: hoje o `PATCH .../seasons/{animeList}` não aceita `completed_at` (a data só é gravada ao concluir a franquia ou pela importação). Aceitar `completed_at` opcional, com as mesmas regras da franquia (só em concluído, não antes do início, não no futuro), e preencher com a data atual ao concluir uma temporada sem data.
+- Resenha de temporada no feed (decisão 2): migration aditiva `anime_lists.review_updated_at`, gravada quando o `PATCH` da temporada cria uma versão de resenha, como `character_lists.review_updated_at`. O feed ganha o tipo `season_review_update` (`anime_lists` de quem a pessoa segue, com a franquia visível e a resenha atual visível, por `review_updated_at`), com usuário, franquia, temporada (título, tipo, capa), status, nota, resenha e contadores sociais, como o item de personagem. Para não duplicar, a nova versão de resenha da temporada deixa de subir o card da franquia (`$list->touch()` só quando não houve resenha nova); status e nota da temporada continuam subindo a franquia, como hoje. Curtidas, comentários e notificações já funcionam para resenhas de temporada (`reviews/anime/{id}`).
+- Preenchimento: as temporadas que já têm resenha recebem `review_updated_at` na data da versão atual, sem subir nada no feed.
+- Contrato no `openapi.json` para os campos novos ou explicitados e para o novo item do feed.
+
+**Aceite:** a resposta do `show` tem as temporadas em ordem de estreia com o tipo; concluir uma temporada grava a data; uma resenha nova de temporada aparece no feed de quem segue, uma vez, e respeita a visibilidade; os outros campos continuam iguais.
+
+**Testes:** Feature do `show` (ordem e campos), do `PATCH` da temporada (data de conclusão, recusa de data inválida, regra atual de franquia concluída) e do feed (item de temporada, visibilidade da franquia e da resenha, sem item duplicado da franquia); SQLite e PostgreSQL.
+
+**Execução (08/12/2026):** as temporadas do `show` saem pela estreia quando os animes estão carregados (nas listagens sem os animes, a ordem fica como está, para não buscar um a um). O `PATCH` da temporada aceita `completed_at` (exige Completed; concluir sem data continua gravando o dia, pelo `TracksWatchDates`). Uma versão nova de resenha grava `anime_lists.review_updated_at` e não sobe a franquia; o feed ganhou `season_review_update`. A importação do ListaAnimes grava `review_updated_at` das extras na data original. Não foi preciso mudar a ordem nem os campos das temporadas no `AnimeResource`: tipo, episódios, estreia e capa já vinham. Migration aplicada no PostgreSQL local depois de backup; o preenchimento marcou só a resenha do Ordinal Scale (30/08/2025). Validação: 2 testes Feature novos e uma verificação a mais na importação (suíte completa com PostgreSQL 445 aprovados, 1 pulado).
+
+### Etapa 2 — Aba "Temporadas e extras" (frontend; depende da 1)
+
+**Objetivo:** ver e avaliar cada temporada, filme, OVA e especial na página do anime.
+
+- Nova aba em `EntryPage.vue`, entre "Visão geral" e "Personagens", com os blocos do agrupamento; blocos vazios não aparecem.
+- Cada item: capa, título, ano, episódios e o registro do dono (status, progresso, nota e se tem resenha), reaproveitando `StatusPill`, `CoverImage` e o formato de nota existente.
+- Na própria biblioteca: botão "Avaliar" em cada item, abrindo um diálogo de temporada com status, progresso, nota, resenha e visibilidade (a base é o diálogo da franquia), e o histórico de versões da temporada. Mantém a regra da API: com a franquia concluída, a temporada não sai de concluída.
+- Na biblioteca de outra pessoa: só leitura, com as resenhas que a visibilidade permite.
+- "Visão geral" ganha um resumo ("4 temporadas · 1 filme · 3 especiais") com link para a aba; a nota e a resenha da franquia continuam como estão.
+
+**Aceite:** o Sword Art Online importado mostra as séries em Temporadas e o Ordinal Scale em Filmes, com nota e resenha do filme; avaliar uma temporada atualiza só ela; na biblioteca de outra pessoa não há botões de edição.
+
+**Testes:** Vitest do agrupamento e do diálogo; Playwright abrir a aba → avaliar um filme → ver a nota e o histórico.
+
+- Feed: card do novo item de temporada ("avaliou o filme X de Y"), reaproveitando o card de resenha da franquia.
+
+**Execução (08/12/2026):** na `frontend`, `lib/seasons.ts` agrupa pelos mesmos tipos da API e monta o resumo; a aba "Temporadas e extras" em `EntryPage.vue` usa `SeasonItem.vue` (registro, "Ler resenha" com curtidas, comentários e versões anteriores, buscadas só ao abrir) e `SeasonEditor.vue` (status, episódios vistos, conclusão, nota, resenha e spoiler; com a franquia concluída, o status fica travado em Completo). "Outros" usa `<details>` recolhido. O `FeedCard` mostra `season_review_update` como "escreveu sobre o filme X de Y". Na `backend`, o `show` e o `PATCH` da temporada passaram a carregar as capas (`anime.images`), que faltavam, e o `FrontendIntegrationSeeder` ganhou um filme na franquia de teste com as temporadas criadas. Validação: Vitest do agrupamento (66 testes no total), lint, typecheck e Playwright com as duas branches juntas numa pasta temporária (2 testes: o existente e avaliar um filme → ler a resenha na biblioteca de outra pessoa, sem botões de edição); conferido no navegador com uma conta de teste local. Observação: ONAs curtos (pilotos, prévias) aparecem em Temporadas, consequência de ONA contar como série.
+
+### Etapa 3 — Página do anime fora da biblioteca (frontend; depende da 2)
+
+**Objetivo:** qualquer pessoa ver os conteúdos de uma franquia, mesmo sem tê-la na biblioteca (decisão 1).
+
+- Nova rota `/anime/:id` com a página do catálogo, a partir de `GET /anime/franchises/{id}` (já traz as temporadas): apresentação, sinopse, informações, personagens e a mesma aba "Temporadas e extras", só leitura, com o botão de adicionar à biblioteca.
+- Explorar, busca, feed e coleções passam a abrir essa página; quem já tem a franquia é levado para a página da própria biblioteca.
+
+**Aceite:** sem a franquia na biblioteca, a página mostra os blocos por tipo; adicionar leva à página da biblioteca.
+
+**Testes:** Vitest da rota e do redirecionamento; Playwright explorar → abrir → ver os blocos → adicionar.
+
+**Execução (08/12/2026):** na `backend`, `GET /anime/franchises/{id}` ganhou `viewer_list_id` (a entrada de quem vê, ou `null`; só no detalhe, não na listagem), para a página saber se leva à biblioteca sem ler a biblioteca inteira; o seeder de integração devolve `franchise_id`. Na `frontend`, a rota `/anime/:id` (`AnimePage.vue`) mostra apresentação, nota média do catálogo, sinopse, informações, personagens e a aba "Temporadas e extras" só leitura (`CatalogSeasonItem.vue`), com "Adicionar à biblioteca", favoritar e coleção; quem já tem a franquia é levado à entrada (`ownedEntryRoute`, exceto se a entrada acabou de ser removida e espera o "Desfazer"). Os blocos por tipo viraram `SeasonGroupList.vue`, usado também pela `EntryPage.vue`. Passam a abrir a página do anime: as capas do Explorar (a capa; o botão continua "Adicionar"), o anime sorteado do destaque, o carrossel da temporada entre amigos e os animes das coleções. O feed continua levando à entrada de quem escreveu, porque o item é a avaliação daquela pessoa; o link "em {anime}" da página do personagem continua na busca, porque o personagem não traz o id da franquia. Validação: Feature do `viewer_list_id` (suítes completas: SQLite 389 aprovados e 58 pulados; PostgreSQL 446 aprovados e 1 pulado); Vitest da rota e do redirecionamento (70 testes no total), lint e typecheck; Playwright com as duas branches juntas numa pasta temporária (3 testes, incluindo explorar → abrir → ver os blocos → adicionar → voltar ao catálogo e cair na entrada); conferido no navegador com a conta de teste local (Black Clover pelo catálogo e o redirecionamento do Sword Art Online).
+
+### Decisões tomadas
+
+1. A aba aparece para todos, inclusive para quem ainda não tem a franquia na biblioteca (08/12/2026).
+2. A resenha de uma temporada vai para o feed, como a da franquia (08/12/2026).
+
+**Operação:** a Etapa 1 tem uma migration aditiva (`anime_lists.review_updated_at`), aplicada no banco da aplicação como operação separada, com backup e coordenação de escritores/workers. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Franquias separadas e relacionadas — plano de 08/12/2026
+
+**Origem:** o `anime:rebuild-franchises` une por union-find todo anime ligado por relação de continuidade do provider (`FranchiseService::CONTINUITY_TYPES`); uma ligação basta para juntar obras diferentes. No catálogo local, a franquia "NARUTO" tem 30 animes, Boruto incluído (a série Boruto e um especial têm o Shippuden como `PREQUEL`), e "Pocket Monsters" tem 131: Ash, Horizontes (2023), Concierge, Evolutions, Hakumei no Tsubasa, unidos por `ALTERNATIVE` e `PARENT`. O dono quer obras diferentes como franquias próprias, ligadas como relacionadas, para nota, resenha e progresso serem independentes. API na `backend`, web na `frontend`.
+
+### Etapa 1 — Cortes no recálculo (backend)
+
+**Objetivo:** separar franquias por uma lista versionada de exceções, sem depender de regra automática.
+
+- `config/franchise_splits.php`, por provider e `external_id` (os ids locais mudam entre ambientes): `cuts` (pares de animes cuja ligação o recálculo ignora, nos dois sentidos, com o motivo) e `separate` (pares que precisam terminar em franquias diferentes).
+- O recálculo pula as ligações cortadas, avisa sobre corte sem ligação no catálogo e falha, sem gravar nada, se um par de `separate` continuar junto (por exemplo, uma ligação nova importada que junta de novo).
+- `--dry-run`: faz o recálculo numa transação desfeita no fim e relata para onde cada anime iria.
+- Temporadas órfãs: numa divisão, as temporadas de uma entrada cujo anime foi para outra franquia são apagadas quando são só stubs, e movidas para a entrada da pessoa na nova franquia (criada se faltar) quando têm registro próprio (nota, progresso, resenha, notas por critério, tier ou status próprio). A nota e a resenha da franquia ficam na entrada antiga.
+- Cortes iniciais: Boruto (o filme de 2015 e os especiais junto da série) separado de Naruto; Pokémon do Ash, Horizontes e os spin-offs grandes (Concierge, Evolutions, Hakumei no Tsubasa) separados entre si.
+
+**Aceite:** Naruto e Boruto em franquias diferentes, Naruto mantém o id; Pokémon dividido como acima; segundo recálculo sem mudanças; nenhuma temporada numa entrada de outra franquia.
+
+**Testes:** Feature com grafo inventado: corte, falha do `separate`, aviso de corte sem ligação, `--dry-run` sem escrita, stub apagado e temporada com registro movida; SQLite e PostgreSQL.
+
+### Etapa 2 — Franquias relacionadas (backend e frontend; depende da 1)
+
+- O detalhe da franquia (`GET /anime/franchises/{id}`, não a listagem) ganha `related_franchises`: as franquias ligadas por relação de continuidade entre membros, com capa, título, ano e o tipo da ligação (`prequel`, `sequel` ou `related`). Contrato no `openapi.json`.
+- Web: seção "Franquias relacionadas" na visão geral da página do anime e da entrada da biblioteca, levando à página do anime.
+
+**Aceite:** Naruto mostra Boruto como continuação e Boruto mostra Naruto como anterior.
+
+**Testes:** Feature do contrato; Vitest do componente; Playwright com o seeder de integração.
+
+**Execução (08/12/2026):** na `backend`, `config/franchise_splits.php` tem 2 cortes de Naruto/Boruto e 12 de Pokémon, e 11 pares em `separate`. Além de Concierge, Evolutions e Hakumei no Tsubasa, saíram do Pokémon do Ash o POKÉTOON (é a única ponte entre Ash e Horizontes), Pokémon Generations e Pocket Monsters: THE ORIGIN. O `FranchiseService::rebuild` pula as ligações cortadas, avisa sobre corte sem ligação e falha antes de gravar se um par de `separate` continuar junto. `--dry-run` desfaz a transação no fim e relata para onde cada anime iria (na simulação, a falha do `separate` vira aviso). Depois de atualizar as franquias, o recálculo apaga os stubs que mudaram de franquia e move as temporadas com registro para a entrada da pessoa na franquia nova. O detalhe da franquia ganhou `related_franchises`. Na `frontend`, `RelatedFranchises.vue` aparece na visão geral de `AnimePage.vue` e de `EntryPage.vue`. A simulação no banco local mostrou 42 animes em 8 franquias novas: Boruto com o filme de 2015 e os especiais; Pokémon Horizontes com os curtas e clipes ligados a ele; Concierge; POKÉTOON; Evolutions; Hakumei no Tsubasa; Generations; THE ORIGIN. Naruto e Pokémon (Ash) mantêm o id. Desvio do aceite: o AniList não liga Horizontes direto à série do Ash, então o Pokémon do Ash mostra o POKÉTOON e os spin-offs como relacionados, e não o Horizontes. Aplicado no PostgreSQL local depois de backup (`backups/favespace-local-before-franchise-splits-20261208-193054.dump`), com 42 animes em 8 franquias novas; um segundo recálculo não muda nada. A primeira aplicação criou por engano oito entradas na biblioteca do dono: Boruto, Pokémon Horizontes, Concierge, POKÉTOON, Evolutions, Hakumei no Tsubasa, Generations e THE ORIGIN. A causa: toda temporada tem uma linha em `review_publications`, mesmo sem resenha, e ela tinha sido contada como registro próprio. A regra foi corrigida (só contam resenhas em `anime_list_reviews` e notas por critério), e as oito entradas, só com temporadas vazias, foram apagadas, que é o resultado que a regra correta daria. A biblioteca do dono voltou às 100 entradas. Validação: 5 testes Feature dos cortes e 1 do contrato (suítes completas: SQLite 394 aprovados e 58 pulados; PostgreSQL 451 aprovados e 1 pulado); Vitest 72; lint e typecheck; Playwright com as duas branches juntas (3 testes, incluindo ir e voltar entre a franquia e a continuação).
+
+**Dragon Ball × One Piece (08/12/2026):** a franquia "Dragon Ball" tinha 106 animes, com todo o One Piece, porque os curtas do festival de Annecy (2021) de cada série se ligam como `PARENT`. Cortada essa ligação, o One Piece (61 animes) virou franquia própria. A entrada do dono era, na prática, de One Piece (progresso 31 na série, em espera, nota 6) dentro da franquia mista. Por isso entrou uma regra nova: quando todo o registro próprio de uma entrada vai para uma mesma franquia nova e nada fica na antiga, a entrada inteira muda de franquia, com nota, status e resenha, desde que a pessoa ainda não tenha entrada lá. Também a ligação entre franquias passou a ser só `prequel`, `sequel` ou `related`: `PARENT` e `SIDE_STORY` ligam até crossovers e curtas promocionais, e o One Piece aparecia com Dragon Ball como "spin-off". Aplicado no PostgreSQL local depois de backup (`backups/favespace-local-before-dragonball-onepiece-20261208-194351.dump`); a entrada virou One Piece e a biblioteca continua com 100 entradas. Validação: suítes completas SQLite 396 aprovados e 58 pulados, PostgreSQL 453 aprovados e 1 pulado; Vitest 72, lint e typecheck. Pendência: revisar as maiores franquias do catálogo, que podem ter junções parecidas (Lupin III com 134 animes, "Kidou Senshi V Gundam" com 133, Fate/Zero e Idolm@ster Xenoglossia com 46).
+
+**Revisão das franquias grandes (08/12/2026):** revisadas as franquias com 25 animes ou mais. Junções de obras diferentes foram separadas: Lupin III (Detetive Conan, Magic Kaito, Cat's♥Eye, YAIBA; os crossovers ficam com Lupin), Cyborg 009 (Devilman, Mazinger, Getter Robo), Monogatari (Nisekoi), Captain Harlock (Galaxy Express 999, Queen Millennia, Gun Frontier), Minky Momo (Creamy Mami, Persia, Magical Emi, Pastel Yumi), Cardfight!! Vanguard (Bermuda Triangle, Ghost Meets Gal!), BanG Dream! (ARGONAVIS) e Tenchi Muyou! (Pretty Sammy, Sasami, Dual!). Por decisão do dono, as sagas ficam uma franquia por série: Gundam, Fate, Precure (com os filmes All Stars à parte), Digimon, Love Live!, Idolm@ster, Pretty Series e Macross; em Vanguard, cada geração. Os cortes foram gerados a partir das séries principais de cada franquia (cada anime vai à série mais próxima pelas ligações de continuidade) e estão em `config/franchise_splits.php`, com um par `separate` por série. Aplicado no PostgreSQL local depois de backup (`backups/favespace-local-before-big-franchise-review-20261208-201613.dump`): 469 animes em 102 franquias novas, nenhuma na biblioteca do dono (continua com 100 entradas), nenhuma temporada fora da franquia da entrada, e a nova simulação não muda nada. Suíte SQLite: 396 aprovados e 58 pulados. Pendências: algumas franquias novas têm como principal um filme ou especial (Galaxy Express 999 como "Maetel Gaiden", Macross Zero como "ALL THAT VF") e algumas antigas mantêm título estranho ("V Gundam" para Gundam UC), pela regra atual de representante; franquias com menos de 25 animes não foram revisadas.
+
+**Anime principal pela estreia (08/12/2026):** o principal de uma franquia passou a ser, no grupo de tipo mais forte, o que estreou primeiro. Antes vencia quem não tinha `PREQUEL` no grupo, e uma prequela feita depois roubava o lugar ("V Gundam" em Gundam UC, "Nekomonogatari (Kuro)" em Monogatari, "Maetel Gaiden" em Galaxy Express 999). Também deixam de ser candidatos os resumos (alvo de um `SUMMARY` com no máximo os episódios da origem; o limite evita que uma prévia apontando para a série a desqualifique) e uma ONA de um episódio deixa de contar como série. `COMPILATION` não entra porque o catálogo usa em sentidos diferentes. Aplicado no PostgreSQL local depois de backup (`backups/favespace-local-before-representatives-20261208-202159.dump`): 94 franquias trocaram de principal, nenhuma na biblioteca do dono, nenhum anime mudou de franquia. Validação: SQLite 397 aprovados e 58 pulados; PostgreSQL 454 aprovados e 1 pulado.
+
+**Revisão das franquias menores (08/12/2026):** candidatas achadas por franquias com duas ou mais séries (TV, TV curta ou ONA) cujos títulos não têm palavra relevante em comum; das 145, ficaram 40 com obras realmente diferentes. Separadas as junções por crossover, colaboração ou anúncio (Neverland × NIGHT HEAD, Inazuma Eleven × Danball Senki, My Melody × Jewelpet, Perman × Hattori-kun, Ponkotsu Quest × VINLAND SAGA, Hibike! Euphonium × Kakushigoto, entre outras), as continuações com outro título ou nova geração (Initial D × MF Ghost, Inuyasha × Yashahime, Touch × MIX, Ashita no Joe × Megalo Box, Tsubasa × xxxHOLiC, Mai-HiME × Mai-Otome, Mazinger × Grendizer…) e, pela regra das sagas, Yu-Gi-Oh!, Beyblade, Time Bokan, a série Yuusha e Eldran por série. Ficaram juntos os curtas e spin-offs da mesma obra (Shin-chan, Osomatsu, BanG Dream!, Haruhi, Kaiji/Tonegawa, Barakamon/Handa-kun) e os falsos positivos de grafia (Monogatari, To LOVE-Ru, K-ON!). Aplicado no PostgreSQL local depois de backup (`backups/favespace-local-before-small-franchise-review-20261208-204033.dump`): 151 animes em 60 franquias novas. A entrada do dono em Neverland (nota 7.5, completo, sem atividade por temporada) ficaria com NIGHT HEAD, que manteve o ID antigo; foi movida à mão para a franquia nova de Neverland, com a resenha e as notas da entrada, e um novo recálculo sincronizou as temporadas. Biblioteca com 100 entradas, nenhuma temporada fora da franquia da entrada e nova simulação sem mudanças. Pendências: a busca não pega uma junção em que só uma das obras tem série (por exemplo, uma série com filmes de outra obra); e, quando uma entrada sem atividade por temporada fica numa franquia dividida, o recálculo a deixa no lado que mantém o ID, que pode não ser o que a pessoa acompanhava.
+
+**Entrada sem registro por temporada numa franquia dividida (08/12/2026):** resolvido. Sem nota, progresso, tier, status próprio ou resenha em nenhuma temporada, nada no banco diz qual obra a pessoa acompanhava (as temporadas da entrada de Neverland tinham todas a mesma data de criação, porque a franquia já era mista quando a entrada foi criada). A entrada passa a seguir a parte com o anime mais popular do catálogo, com nota, status e resenha da entrada, desde que a pessoa não tenha entrada lá; as temporadas da outra parte, sem registro, são apagadas. Teste em `FranchiseSplitsTest`. O banco local não muda: não há temporadas fora da franquia da entrada.
+
+**Spin-offs e curtas (09/12/2026):** a aba "Temporadas e extras" juntava em "Temporadas" toda série de TV, TV curta ou web, e spin-offs como *NARUTO SD Rock Lee*, *Re:Zero Break Time* e *Chainsaw Biyori* apareciam entre as temporadas principais. A linha principal passou a ser a cadeia de `SEQUEL`, `PREQUEL` e `ALTERNATIVE` (que mantém FMA e Brotherhood juntos) a partir do anime principal; as séries fora dela vêm com `spin_off: true` em `GET /anime/franchises/{id}` e nas temporadas de `GET/POST/PATCH /anime/lists/{id}` (calculado na leitura, sem coluna nova), e o site as mostra num grupo "Spin-offs e curtas" logo depois das temporadas. Simulação no banco local: 682 séries em 412 franquias (Railgun em Index, SAO Alternative, Bakuen, Sword Oratoria, Vigilante, os minis). A mesma simulação mostrou franquias cujo principal era o mini lançado antes da série; por isso uma série curta (TV curta ou web) sem continuações, derivada (`PARENT`, `SIDE_STORY`, `SPIN_OFF`) de outra candidata do mesmo grupo, deixa de ser candidata. Com continuações a derivada é a série de verdade (Ponkotsu Quest, com oito temporadas, derivada de um curta de três episódios). Simulação: 9 franquias trocam de principal (Akuyaku Reijou Mini, Okashi na Tensei Mini, Ao no Orchestra 5-bu, Aa! Megami-sama! Chichaitte, Shanhe Jian Xin Xiao Juchang e quatro promocionais), nenhuma na biblioteca do dono, nenhum anime muda de franquia. Testes em `FranchiseRepresentativeTest` e `AnimeFranchiseShowTest`. Aplicado no PostgreSQL local depois de backup (`backups/favespace-local-before-spin-off-representatives-20261209-084930.dump`): 9 franquias trocaram de principal, biblioteca com 100 entradas e nova simulação sem mudanças. No site, uma ONA de um episódio vai para "OVAs e especiais", como na escolha do principal, mesmo quando está na linha principal (*MONSTERS: 103 Mercies Dragon Damnation*, marcado como anterior a One Piece no catálogo).
+
+**Temporadas novas numa entrada concluída (09/12/2026):** concluir a franquia marcava como concluídas todas as temporadas, inclusive as anunciadas e as que entraram no catálogo depois (Frieren 3, Mugenjou-hen 2 e 3; Re:Zero 4 na data em que a pessoa concluiu a 3). Agora concluir só conclui o que já tinha estreado na data da conclusão (`Anime::releasedBy`: não `NOT_YET_RELEASED` e estreia até a data), no formulário, na sincronização das temporadas após o recálculo e na importação do ListaAnimes. As outras ficam sem status, e a pessoa pode marcá-las mesmo com a franquia concluída; concluir de novo, numa data posterior à estreia, as conclui. A entrada continua Concluída. Testes em `FranchiseListCrudTest` e `ListaAnimesImportTest`. Os dados já gravados não mudam com o código: a correção da biblioteca do dono é uma operação à parte.
+
+**Temporada que ainda não estreou e aviso de estreia (09/12/2026):** ainda era possível dar nota, resenha, progresso e conclusão a uma temporada anunciada. Agora `PATCH /anime/lists/{id}/seasons/{season}` só aceita Planejo assistir (ou nenhum status) numa temporada que não estreou (`releasedBy(now())`); nota, progresso, data de conclusão, resenha e tier manual voltam 422, e o site troca o botão "Avaliar" pela previsão ("Estreia em 01/10/2027", "Estreia em outubro de 2027" ou "Estreia em 2027"). Para o aviso, a migration `2026_12_09_120000_add_premiere_notifications` cria `animes.start_date_precision` (day, month ou year: o AniList dá datas incompletas e o catálogo grava "2027" como 2027-01-01) e `notifications.anime_id`. O comando diário `anime:notify-premieres` (09h, `--days=7`, `--dry-run`) avisa quem tem a franquia na biblioteca, não desistiu dela e não marcou a temporada (ou só planeja ver), uma vez por pessoa e temporada, só para estreias com dia conhecido; enquanto a precisão não for importada, uma data no dia 1º é tratada como incerta. O aviso (`season_premiere`) não tem autor: `visibleTo` passou a aceitá-lo quando a entrada é de quem vê, e ele leva à entrada com a capa e a data. Testes em `SeasonPremiereTest` e `AniListClientTest`.
+
+**Tiers da biblioteca importada (09/12/2026):** a importação do ListaAnimes gravava as notas sem chamar `TierService::sync`, então as entradas importadas ficavam fora de qualquer tier até serem editadas no site. Agora a importação calcula o tier automático da entrada e das temporadas com nota, sem mexer nas datas. Teste em `ListaAnimesImportTest`. No banco local, depois de backup (`backups/favespace-local-before-tiers-and-naruto-20261209-103859.dump`), os tiers do dono foram recalculados: 99 entradas com tier (a única sem é Naruto, ainda sem nota); na mesma operação, a conclusão de NARUTO passou para 23/11/2026 00:02, a data da resenha.
+
+**Operação:** a migration no banco local ou da aplicação é uma operação à parte, com backup; até ela, `GET /notifications` falha, porque a visibilidade consulta `anime_id`. A precisão das datas chega com a próxima importação do catálogo.
+
+### Decisões tomadas
+
+1. Cortes num arquivo versionado, não em tabela com moderação (08/12/2026).
+2. O filme *Boruto: Naruto the Movie* (2015) e seus especiais ficam em Boruto (08/12/2026).
+3. Pokémon separa Ash, Horizontes e os spin-offs grandes (08/12/2026).
+
+**Operação:** sem migration. O recálculo agendado aplica os cortes depois do deploy, então o primeiro recálculo no banco da aplicação deve ser feito à mão, com backup, depois de conferir o `--dry-run`. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.

@@ -20,6 +20,10 @@ class FranchiseResource extends JsonResource
             'favorites_count' => $this->when(isset($franchise->favorites_count), fn () => (int) $franchise->favorites_count),
             'viewer_favorited' => $this->when(isset($franchise->viewer_favorited), fn () => (bool) $franchise->viewer_favorited),
             'franchise_id' => $franchise->id,
+            'viewer_list_id' => $this->when(
+                array_key_exists('viewer_list_id', $this->resource),
+                fn () => $this->resource['viewer_list_id']
+            ),
             'title' => $franchise->title ?? $representative?->title,
             'title_english' => $franchise->title_english ?? $representative?->title_english,
             'title_japanese' => $representative?->title_japanese,
@@ -42,6 +46,10 @@ class FranchiseResource extends JsonResource
             'staff' => $this->when(
                 isset($this->resource['staff']) && $this->resource['staff']->isNotEmpty(),
                 fn () => $this->resource['staff']
+            ),
+            'related_franchises' => $this->when(
+                array_key_exists('related_franchises', $this->resource),
+                fn () => $this->resource['related_franchises']
             ),
             'seasons' => $this->when(
                 array_key_exists('seasons', $this->resource),

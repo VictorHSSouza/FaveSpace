@@ -844,6 +844,7 @@
           "Franchises"
         ],
         "summary": "FranchiseController@show",
+        "description": "Franchise details with every season, movie, OVA and special ordered by premiere. Each season has spin_off: true for a TV, TV short or web series outside the main line (the sequel, prequel and alternative chain from the franchise's main anime), such as spin-offs and short comedy series; movies, OVAs and specials are always false. viewer_list_id is the viewer's own library entry for this franchise, or null when it is not in the library. related_franchises lists other franchises linked to this one by a continuity relation between members (separated by config/franchise_splits.php), each with id, title, title_english, image, type, year, is_adult and relation (prequel, sequel or related, from this franchise's point of view). Both fields only appear here, not in the franchise index.",
         "security": [
           {
             "bearerAuth": []
@@ -1485,7 +1486,7 @@
             }
           }
         },
-        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": " seasons lists every anime of the franchise ordered by premiere (start_date, unknown last), each with anime.type, anime.spin_off (true for a TV, TV short or web series outside the main line: the sequel, prequel and alternative chain from the franchise's main anime), status, progress, score, completed_at, review_updated_at and the current visible review. Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
       },
       "put": {
         "operationId": "put_api_v1_anime_lists_franchiseList",
@@ -2202,7 +2203,7 @@
             }
           }
         },
-        "description": "Atomic partial update of list score, status and review. Changed nonempty text creates a version; omitted/null/empty text preserves the current review. Visibility-only changes do not create versions. A Completed franchise requires a filled review. PUT is a compatibility alias; prefer PATCH."
+        "description": "Atomic partial update of one season (any anime of the franchise: series, movie, OVA, special): status, progress, score, completed_at and review. Changed nonempty text creates a version and sets the season review_updated_at, which puts a season_review_update item in followers' feeds; that save does not bump the franchise list. Other changes bump the franchise list as before. completed_at (YYYY-MM-DD, not in the future) requires the resulting status Completed; completing without it records today. A season of a Completed franchise cannot leave Completed, unless it premiered after the franchise completion date: completing a franchise only completes seasons released by its completion date, and later or unreleased ones stay without status. A season that has not premiered yet (catalog status NOT_YET_RELEASED or a future start date) only accepts status Plan to Watch or null; score, progress, completed_at, review and a manual tier return 422. Visibility-only changes do not create versions."
       }
     },
     "/api/v1/anime/lists/{franchiseList}/seasons/{animeList}/history/{history}": {
@@ -5098,7 +5099,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at. Also includes challenge_entry items (a followed user voted in a challenge): {challenge {slug, title, group_size}, picks [{position, characters}], caption}."
+        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes season_review_update items when a followed user writes a new version of a season review (franchise list and current review visible to the reader; ordered by review_updated_at): {franchise_list_id, user, franchise {id, title, image}, anime {id, title, title_english, type, season_year, image}, status, score, progress, review, review_id, review_publication_id, version_number, updated_at} plus the review social counters. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at. Also includes challenge_entry items (a followed user voted in a challenge): {challenge {slug, title, group_size}, picks [{position, characters}], caption}."
       }
     },
     "/api/v1/imports/{importRun}": {
@@ -5753,7 +5754,7 @@
             }
           }
         },
-        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Each item carries kind, action, read_at, actor {id,name,username,avatar}, target {type: entry|character|profile, id, owner_id}, excerpt (comment body) and follow_request_id."
+        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Each item carries kind, action, read_at, actor {id,name,username,avatar}, target {type: entry|character|profile, id, owner_id}, excerpt (comment body), follow_request_id and anime. kind season_premiere is a system notice without actor (actor null): a season of an anime in the viewer's library premieres within a week; target is that library entry and anime carries {id, title, title_english, type, image, start_date}. It is sent once per person and season by the daily anime:notify-premieres command, only for premiere dates known to the day."
       }
     },
     "/api/v1/notifications/unread-count": {

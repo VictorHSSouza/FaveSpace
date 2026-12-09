@@ -21,20 +21,20 @@ class JikanClient implements AnimeProvider, CharacterProvider
             $response = Http::retry(2, 200)
                 ->timeout(5)
                 ->get(
-                    config('services.jikan.base_url') . '/anime',
+                    config('services.jikan.base_url').'/anime',
                     [
                         'q' => $query,
                         'limit' => 1,
                     ]
                 );
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return null;
             }
 
             $anime = $response->json('data.0');
 
-            if (!$anime) {
+            if (! $anime) {
                 return null;
             }
 
@@ -55,7 +55,7 @@ class JikanClient implements AnimeProvider, CharacterProvider
             $response = Http::retry(2, 200)
                 ->timeout(5)
                 ->get(
-                    config('services.jikan.base_url') . '/anime',
+                    config('services.jikan.base_url').'/anime',
                     [
                         'page' => $page,
                         'limit' => $limit,
@@ -64,7 +64,7 @@ class JikanClient implements AnimeProvider, CharacterProvider
                     ]
                 );
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return [];
             }
 
@@ -177,6 +177,12 @@ class JikanClient implements AnimeProvider, CharacterProvider
                 ? substr((string) $anime['aired']['to'], 0, 10)
                 : null,
             isAdult: ! empty($anime['explicit_genres']),
+            startDatePrecision: match (true) {
+                ! isset($anime['aired']['from']) => null,
+                ! empty($anime['aired']['prop']['from']['day']) => 'day',
+                ! empty($anime['aired']['prop']['from']['month']) => 'month',
+                default => 'year',
+            },
             genres: array_map(
                 fn (array $genre) => [
                     'id' => $genre['mal_id'],
@@ -207,7 +213,7 @@ class JikanClient implements AnimeProvider, CharacterProvider
                 ->timeout(5)
                 ->get(
                     config('services.jikan.base_url')
-                    . "/anime/{$externalId}/characters"
+                    ."/anime/{$externalId}/characters"
                 );
 
             if (! $response->successful()) {
@@ -265,16 +271,16 @@ class JikanClient implements AnimeProvider, CharacterProvider
             $response = Http::retry(2, 200)
                 ->timeout(5)
                 ->get(
-                    config('services.jikan.base_url') . "/characters/{$malId}/full"
+                    config('services.jikan.base_url')."/characters/{$malId}/full"
                 );
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return null;
             }
 
             $character = $response->json('data');
 
-            if (!$character) {
+            if (! $character) {
                 return null;
             }
 
@@ -326,21 +332,21 @@ class JikanClient implements AnimeProvider, CharacterProvider
 
     private function mapCharacterImages(?array $images): array
     {
-        if (!$images) {
+        if (! $images) {
             return [];
         }
 
         $result = [];
 
         foreach ($images as $type => $image) {
-            if (!empty($image['image_url'])) {
+            if (! empty($image['image_url'])) {
                 $result[] = [
                     'type' => $type,
                     'url' => $image['image_url'],
                 ];
             }
 
-            if (!empty($image['small_image_url'])) {
+            if (! empty($image['small_image_url'])) {
                 $result[] = [
                     'type' => 'small',
                     'url' => $image['small_image_url'],
@@ -372,21 +378,21 @@ class JikanClient implements AnimeProvider, CharacterProvider
 
     private function mapVoiceActorImages(?array $images): array
     {
-        if (!$images) {
+        if (! $images) {
             return [];
         }
 
         $result = [];
 
         foreach ($images as $type => $image) {
-            if (!empty($image['image_url'])) {
+            if (! empty($image['image_url'])) {
                 $result[] = [
                     'type' => $type,
                     'url' => $image['image_url'],
                 ];
             }
 
-            if (!empty($image['small_image_url'])) {
+            if (! empty($image['small_image_url'])) {
                 $result[] = [
                     'type' => 'small',
                     'url' => $image['small_image_url'],
@@ -399,14 +405,14 @@ class JikanClient implements AnimeProvider, CharacterProvider
 
     private function mapCharacterNicknames(?array $nicknames): array
     {
-        if (!$nicknames) {
+        if (! $nicknames) {
             return [];
         }
 
         $result = [];
 
         foreach ($nicknames as $nickname) {
-            if (!empty($nickname)) {
+            if (! empty($nickname)) {
                 $result[] = $nickname;
             }
         }
