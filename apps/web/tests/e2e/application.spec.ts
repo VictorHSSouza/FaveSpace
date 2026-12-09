@@ -171,3 +171,43 @@ test('página do anime: explorar, ver as temporadas e extras e adicionar', async
       .getByRole('link', { name: /Anterior\s*Integration anime/ }),
   ).toBeVisible();
 });
+
+test('sinopses: importar um lote revisado e ver a sinopse em português', async ({ page }) => {
+  const fixtures = seedBrowser();
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail', { exact: true }).fill('admin@integration.example.test');
+  await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+
+  await page.goto('/admin/descricoes');
+  const batch = {
+    items: [
+      {
+        type: 'anime',
+        mal_id: fixtures.anime_mal_id,
+        language: 'pt-BR',
+        text: 'Uma sinopse revisada para o teste.',
+        source_credit: 'Crunchyroll',
+      },
+      { type: 'anime', mal_id: 1, language: 'pt-BR', text: 'Fora do catálogo.' },
+    ],
+  };
+  await page.getByLabel('JSON do lote').fill(JSON.stringify(batch));
+  await page.getByRole('button', { name: 'Ver prévia' }).click();
+
+  // A prévia separa o que entra do que não existe neste ambiente, sem gravar nada.
+  await expect(page.getByRole('heading', { name: 'Prévia' })).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Novas' }).getByText('Integration anime'),
+  ).toBeVisible();
+  await expect(
+    page.getByRole('region', { name: 'Não encontradas no catálogo' }).getByText('MAL 1').first(),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Importar 1 item' }).click();
+  await expect(page.getByRole('heading', { name: 'Importação concluída' })).toBeVisible();
+
+  await page.goto(`/anime/${fixtures.franchise_id}`);
+  await expect(page.getByText('Uma sinopse revisada para o teste.')).toBeVisible();
+  await expect(page.getByText('Texto do FaveSpace · Fonte original: Crunchyroll')).toBeVisible();
+});

@@ -1,21 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { cleanAbout, timeAgo } from '@/lib/format';
+import { descriptionBadge, timeAgo } from '@/lib/format';
 
-describe('cleanAbout', () => {
-  it('remove spoilers, links, negrito e <br> do markdown do AniList', () => {
-    const about =
-      '__Height:__ 155 cm<br>Uma **elfa** de [Frieren](https://anilist.co/x).\n\n\n~!Spoiler aqui!~Fim.';
-    expect(cleanAbout(about)).toBe('Height: 155 cm\nUma elfa de Frieren.\n\nFim.');
+describe('descriptionBadge', () => {
+  const base = { text: 'Texto.', language: 'pt-BR', has_spoilers: false };
+
+  it('mostra o original em inglês com o provedor e o crédito', () => {
+    expect(
+      descriptionBadge({ ...base, language: 'en', origin: 'provider', provider: 'anilist' }),
+    ).toBe('Original em inglês · Fonte: AniList');
+    expect(
+      descriptionBadge({
+        ...base,
+        language: 'en',
+        origin: 'provider',
+        provider: 'jikan',
+        source_credit: 'Crunchyroll',
+      }),
+    ).toBe('Original em inglês · Fonte: MyAnimeList · Crédito: Crunchyroll');
   });
 
-  it('remove itálico sem mexer em nomes com sublinhado', () => {
-    expect(cleanAbout('Protagonista de _Sousou no Frieren_ e *mestra* de snake_case.')).toBe(
-      'Protagonista de Sousou no Frieren e mestra de snake_case.',
+  it('identifica texto revisado, sugestão e tradução automática', () => {
+    expect(descriptionBadge({ ...base, origin: 'favespace', source_credit: 'Crunchyroll' })).toBe(
+      'Texto do FaveSpace · Fonte original: Crunchyroll',
     );
-  });
-
-  it('devolve texto vazio sem conteúdo', () => {
-    expect(cleanAbout(null)).toBe('');
+    expect(descriptionBadge({ ...base, origin: 'community', author: { id: 3, name: 'Ana' } })).toBe(
+      'Sugerida por Ana',
+    );
+    expect(descriptionBadge({ ...base, origin: 'machine' })).toBe('Tradução automática');
   });
 });
 

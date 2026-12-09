@@ -1,4 +1,11 @@
-import type { Anime, CharacterOrigin, Franchise, Quote, Visibility } from '@/api/types';
+import type {
+  Anime,
+  CatalogDescription,
+  CharacterOrigin,
+  Franchise,
+  Quote,
+  Visibility,
+} from '@/api/types';
 
 /** Nota com uma casa decimal ("10.0", "8.5"). */
 export function formatScore(score: number | string | null | undefined) {
@@ -114,21 +121,31 @@ export function timeAgo(value?: string | null, now = Date.now()) {
   return 'agora';
 }
 
+const PROVIDER_NAMES: Record<string, string> = { anilist: 'AniList', jikan: 'MyAnimeList' };
+
 /**
- * Limpa o "about" dos provedores (markdown do AniList): tira spoilers (~!…!~), links,
- * negrito/itálico e <br>, mantendo as quebras de parágrafo.
+ * Selo de origem de uma descrição do catálogo: de onde veio o texto e, quando há, o crédito
+ * da fonte original (ex.: "(Source: Crunchyroll)" do provedor).
  */
-export function cleanAbout(text?: string | null) {
-  if (!text) return '';
-  return text
-    .replace(/~!([\s\S]*?)!~/g, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/(\*\*|__)(.+?)\1/g, '$2')
-    .replace(/(^|[^\w])([_*])([^_*\n]+)\2(?=[^\w]|$)/g, '$1$3')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+export function descriptionBadge(description: CatalogDescription) {
+  const credit = description.source_credit;
+  if (description.origin === 'provider') {
+    const provider = PROVIDER_NAMES[description.provider ?? ''] ?? 'catálogo';
+    return [
+      description.language === 'en' ? 'Original em inglês' : 'Texto do catálogo',
+      `Fonte: ${provider}`,
+      credit ? `Crédito: ${credit}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  const base =
+    description.origin === 'machine'
+      ? 'Tradução automática'
+      : description.origin === 'community'
+        ? `Sugerida por ${description.author?.name ?? 'um membro'}`
+        : 'Texto do FaveSpace';
+  return credit ? `${base} · Fonte original: ${credit}` : base;
 }
 
 /** Aceita apenas URLs http(s) vindas da API. */

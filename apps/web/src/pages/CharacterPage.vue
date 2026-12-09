@@ -6,12 +6,13 @@ import { useAsync } from '@/composables/useAsync';
 import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
-import { cleanAbout, formatDate, originTitle, quoteAuthor } from '@/lib/format';
+import { formatDate, originTitle, quoteAuthor } from '@/lib/format';
 import { characterRoute, reviewSocial } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
+import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
@@ -58,7 +59,7 @@ const facts = computed(() => {
     },
   ].filter((item) => item.value);
 });
-const about = computed(() => cleanAbout(character.data.value?.about));
+const about = computed(() => character.data.value?.description);
 const origin = computed(() => (character.data.value ? originTitle(character.data.value) : ''));
 const backRoute = computed(() =>
   isMe.value ? '/personagens' : { name: 'user-characters', params: { id: ownerId.value } },
@@ -268,11 +269,9 @@ function remove() {
         <!-- Sobre -->
         <section v-if="about" class="flex flex-col gap-4">
           <h2 class="text-2xl font-bold">Sobre</h2>
-          <p
-            class="max-w-3xl leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-300"
-          >
-            {{ about }}
-          </p>
+          <div class="max-w-3xl">
+            <DescriptionBlock :description="about" empty="" />
+          </div>
         </section>
 
         <CharacterEditor

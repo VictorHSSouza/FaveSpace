@@ -19,6 +19,7 @@ export const mainNavigation: NavItem[] = [
   { label: 'Desafios', to: '/desafios', icon: 'trophy' },
   { label: 'Coleções', to: '/colecoes', icon: 'compact' },
   { label: 'Citações', to: '/admin/citacoes', icon: 'quote', admin: true },
+  { label: 'Sinopses', to: '/admin/descricoes', icon: 'diary', admin: true },
   { label: 'Moderar desafios', to: '/admin/desafios', icon: 'trophy', admin: true },
 ];
 

@@ -62,6 +62,8 @@ async function request<T>(
 ): Promise<T> {
   const headers: Record<string, string> = {
     Accept: 'application/json',
+    // A interface é em português: a API escolhe as descrições do catálogo em pt-BR, senão em inglês.
+    'Accept-Language': 'pt-BR',
     'X-Requested-With': 'XMLHttpRequest',
   };
   const xsrf = readCookie('XSRF-TOKEN');

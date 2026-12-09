@@ -9,6 +9,8 @@ export interface Fixtures {
   franchise_id: number;
   related_franchise_id: number;
   completed_status_id: number;
+  admin_id: number;
+  anime_mal_id: number;
 }
 export function seedBrowser(): Fixtures {
   if (

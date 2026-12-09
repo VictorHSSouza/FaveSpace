@@ -12,6 +12,7 @@ import { animeTypeLabel, groupSeasons, hasPremiered, premiereLabel } from '@/lib
 import AsyncState from '@/components/ui/AsyncState.vue';
 import ChipList from '@/components/ui/ChipList.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
+import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
 import SeasonEditor from '@/components/anime/SeasonEditor.vue';
@@ -65,7 +66,7 @@ const work = computed(() => {
     title: workTitle(anime),
     original: anime.title_japanese || (anime.title !== workTitle(anime) ? anime.title : ''),
     image: anime.image,
-    synopsis: anime.synopsis,
+    description: anime.description,
     genres: anime.genres?.map((genre) => genre.name) ?? [],
     meta: [
       animeTypeLabel(anime.type),
@@ -197,9 +198,7 @@ function onSaved(updated: SeasonEntry) {
             v-if="details.loading.value && !details.data.value"
             class="h-24 animate-pulse rounded-lg bg-hover"
           />
-          <p v-else class="leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-300">
-            {{ work.synopsis || 'Sinopse indisponível.' }}
-          </p>
+          <DescriptionBlock v-else :description="work.description" empty="Sinopse indisponível." />
         </div>
 
         <div class="flex flex-col gap-6">

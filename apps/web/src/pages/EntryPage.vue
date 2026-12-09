@@ -16,6 +16,7 @@ import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import ChipList from '@/components/ui/ChipList.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
+import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
@@ -100,7 +101,7 @@ const work = computed(() => {
       details?.title_japanese ||
       (details && details.title !== workTitle(details) ? details.title : ''),
     image: details?.image ?? data.franchise.image,
-    synopsis: details?.synopsis,
+    description: details?.description,
     genres: details?.genres?.map((genre) => genre.name) ?? [],
     meta: [
       yearRange(details?.year_start, details?.year_end),
@@ -297,12 +298,11 @@ function remove() {
             <div class="flex flex-col gap-4">
               <h2 class="text-2xl font-bold">Sinopse</h2>
               <p v-if="franchise.loading.value" class="h-24 animate-pulse rounded-lg bg-hover" />
-              <p
+              <DescriptionBlock
                 v-else
-                class="leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-300"
-              >
-                {{ work.synopsis || 'Sinopse indisponível.' }}
-              </p>
+                :description="work.description"
+                empty="Sinopse indisponível."
+              />
             </div>
             <p v-if="seasonsLine" class="text-sm text-muted">
               {{ seasonsLine }} ·

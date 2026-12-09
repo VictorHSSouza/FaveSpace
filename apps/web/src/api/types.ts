@@ -27,6 +27,18 @@ export interface Studio extends Named {
   is_main?: boolean;
 }
 
+/** Descrição publicada de um anime, franquia ou personagem, no idioma pedido (pt-BR, senão inglês). */
+export interface CatalogDescription {
+  text: string;
+  language: string;
+  /** provider: original do catálogo; favespace: revisada pela moderação; community: sugerida; machine: tradução automática. */
+  origin: 'provider' | 'favespace' | 'community' | 'machine';
+  provider?: string | null;
+  source_credit?: string | null;
+  has_spoilers?: boolean;
+  author?: { id: number; name: string; username?: string | null } | null;
+}
+
 export interface Anime {
   id: number;
   franchise_id: number;
@@ -37,7 +49,9 @@ export interface Anime {
   episodes?: number | null;
   status?: string | null;
   score?: number | null;
-  synopsis?: string | null;
+  description?: CatalogDescription | null;
+  /** Idiomas com descrição publicada. */
+  description_languages?: string[];
   season?: string | null;
   season_year?: number | null;
   start_date?: string | null;
@@ -55,7 +69,9 @@ export interface Franchise {
   title: string;
   title_english?: string | null;
   title_japanese?: string | null;
-  synopsis?: string | null;
+  description?: CatalogDescription | null;
+  /** Idiomas com descrição publicada. */
+  description_languages?: string[];
   image?: string | null;
   seasons_count?: number | null;
   episodes_total?: number | null;
@@ -187,7 +203,9 @@ export interface Character {
   id: number;
   name: string;
   name_kanji?: string | null;
-  about?: string | null;
+  description?: CatalogDescription | null;
+  /** Idiomas com descrição publicada. */
+  description_languages?: string[];
   image?: string | null;
   favourites?: number | null;
   role?: string | null;
@@ -589,4 +607,33 @@ export interface Recap {
   }[];
   /** Comparação com quem você segue; `null` se você não segue ninguém. */
   following: { count: number; percent_above: number; average: number } | null;
+}
+
+/** Resultado de um item na importação de descrições (prévia ou confirmação). */
+export type DescriptionImportStatus = 'new' | 'replace' | 'unchanged' | 'not_found' | 'invalid';
+
+export interface DescriptionImportItem {
+  index: number;
+  status: DescriptionImportStatus;
+  type: 'anime' | 'character' | null;
+  anilist_id: number | null;
+  mal_id: number | null;
+  language: string | null;
+  target: { id: number; name: string } | null;
+  current: {
+    text: string;
+    origin: CatalogDescription['origin'];
+    source_credit?: string | null;
+    has_spoilers?: boolean;
+  } | null;
+  text: string | null;
+  source_credit: string | null;
+  has_spoilers: boolean;
+  error: string | null;
+}
+
+export interface DescriptionImportResult {
+  dry_run: boolean;
+  summary: Record<DescriptionImportStatus, number>;
+  items: DescriptionImportItem[];
 }

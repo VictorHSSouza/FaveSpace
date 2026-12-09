@@ -17,6 +17,7 @@ import type {
   CollectionDetail,
   CollectionItem,
   Compatibility,
+  DescriptionImportResult,
   LibraryStats,
   FeedItem,
   FollowRequest,
@@ -251,6 +252,17 @@ export const quoteAdminApi = {
       : http.post<{ data: Quote }>('/moderation/character-quotes', body),
   remove: (id: number, keepalive = false) =>
     http.delete(`/moderation/character-quotes/${id}`, { keepalive }),
+};
+
+/** Descrições revisadas do catálogo, importadas em lote (só administradores). */
+export const descriptionAdminApi = {
+  import: async (items: unknown[], dryRun: boolean) =>
+    (
+      await http.post<{ data: DescriptionImportResult }>('/moderation/descriptions/import', {
+        dry_run: dryRun,
+        items,
+      })
+    ).data,
 };
 
 export const favoritesApi = {
