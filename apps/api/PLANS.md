@@ -950,3 +950,59 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 3. Pokémon separa Ash, Horizontes e os spin-offs grandes (08/12/2026).
 
 **Operação:** sem migration. O recálculo agendado aplica os cortes depois do deploy, então o primeiro recálculo no banco da aplicação deve ser feito à mão, com backup, depois de conferir o `--dry-run`. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Escala de tiers personalizável — plano de 09/12/2026
+
+**Origem:** o dono quer que cada pessoa configure a própria tier list: mudar as notas de corte, ter mais tiers, dar nomes próprios e, em outro modo, escolher o tier sem precisar dar nota. A API já guarda uma escala por usuário e categoria (`franchise`, `anime`, `character`). `PUT /me/tier-settings/{category}` já aceita de 1 a 30 tiers, nome de até 50 caracteres e nota mínima, com `expected_revision` (conflito 409). Também já valida que as notas mínimas são distintas, decrescentes e incluem zero, e recusa com 422 a remoção de um tier que tenha itens fixados à mão. Cada entrada aceita `tier_mode` (`automatic`/`manual`) e `tier_id`. A web só lê a escala: a `TierListPage` mostra "nota ≥ X", não há tela para editar a escala nem onde fixar o tier de um item, e a cor do tier (`tierTone`) depende do nome S–F, então um nome próprio fica sem cor. Este registro autoriza só o planejamento. A web é na `frontend` e os ajustes de API na `backend`.
+
+### Etapa 1 — Editor da escala (frontend; pequenos ajustes na backend)
+
+**Objetivo:** a pessoa ajustar notas de corte e criar, renomear, reordenar e remover tiers em cada categoria.
+
+- Tela de configuração da escala por categoria (Franquias, Temporadas, Personagens), acessível pela tier list e pelas configurações. Linhas com nome e nota mínima, adicionar, remover e reordenar. A última faixa fica fixa em 0 e as outras são decrescentes.
+- Modelos prontos para começar: o padrão S–F, "5 tiers" (S/A/B/C/D) e "3 tiers" (Amei/Gostei/Não gostei), editáveis depois.
+- Prévia antes de salvar: quantos itens automáticos mudam de tier. Se um tier removido tiver itens fixados à mão, a tela diz quais são e não deixa salvar até movê-los (a regra atual da API).
+- Conflito 409: avisar que a escala mudou em outra aba e recarregar.
+- Cores: trocar a cor por nome por cor por posição na escala (do primeiro ao último tier), para nomes próprios terem cor também na tier list, nos selos e na imagem de compartilhamento.
+- API: mensagens de validação em português e, no 422 de tier com itens manuais, devolver os ids e títulos desses itens para a tela mostrar. Contrato no `openapi.json`.
+
+**Aceite:** mudar a nota de corte reclassifica os itens automáticos e mantém os manuais; criar até 30 tiers com nomes próprios aparece na tier list, nos selos e no compartilhamento com cores coerentes; a remoção bloqueada explica quais itens mover.
+
+**Testes:** Vitest da validação da escala e da cor por posição; Feature da API para as mensagens e a lista de itens no 422; e2e editando a escala e conferindo a tier list.
+
+### Etapa 2 — Fixar o tier de um item (frontend; depende da 1)
+
+**Objetivo:** escolher o tier de um item à mão, independentemente da nota, e voltar ao automático.
+
+- Na página da entrada, da temporada e do personagem: seletor de tier com "Automático (pela nota)" e os tiers da escala. Na tier list do dono, arrastar o item para outra faixa fixa o tier (o arraste dentro da faixa já usa `PATCH .../position`).
+- Selo discreto "fixado" nos itens manuais, com a ação "voltar ao automático".
+
+**Aceite:** um item com nota 9 pode ficar no tier C; o selo aparece; voltar ao automático devolve o tier da nota.
+
+**Testes:** Vitest do seletor; e2e fixando e desfazendo.
+
+### Etapa 3 — Modo "só tier" (backend e frontend; depende da 2)
+
+**Objetivo:** a pessoa usar a tier list sem notas, só escolhendo o tier.
+
+- Coluna `tier_settings.mode` (`score` por padrão, ou `tier_only`), em migration aditiva. No modo `tier_only`, a nota mínima deixa de ser exigida e de ser mostrada, e itens novos entram como "sem tier" até a pessoa escolher. A nota continua opcional em cada entrada e não muda o tier.
+- Trocar de modo: de `score` para `tier_only`, os tiers atuais viram manuais (nada muda de lugar). De `tier_only` para `score`, perguntar se os itens fixados continuam fixados ou voltam ao automático.
+- Contrato, Resources e textos da tier list ("nota ≥ X" some nesse modo).
+
+**Aceite:** no modo "só tier", a pessoa monta a lista inteira sem dar nenhuma nota; trocar de modo não perde nenhuma posição sem a pessoa decidir.
+
+**Testes:** Feature (migração do modo, troca nos dois sentidos, entrada nova sem tier); SQLite e PostgreSQL; e2e no modo "só tier".
+
+### Princípios propostos (a confirmar)
+
+1. A escala continua por pessoa e por categoria; o tier não é usado para comparar pessoas (compatibilidade, ranking e retrospectiva continuam pela nota).
+2. Não se inventa nota a partir do tier.
+
+### Decisões pendentes
+
+1. Ao remover um tier com itens fixados, além de bloquear (hoje), oferecer mover os itens para outro tier na mesma operação?
+2. Cor escolhida pela pessoa por tier (coluna nova) ou só a cor por posição?
+3. Na troca de `tier_only` para `score`, o padrão é manter os itens fixados ou voltar ao automático?
+4. Recursos que hoje usam a nota (estatísticas, retrospectiva) devem considerar o tier de quem usa o modo "só tier"?
+
+**Operação:** a migration da etapa 3 no banco local ou da aplicação é uma operação à parte, com backup. Integração por PR `backend` → `main` antes de `frontend` → `main`, com merge commit, sincronizando as branches permanentes.
