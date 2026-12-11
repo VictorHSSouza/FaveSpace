@@ -8,7 +8,7 @@ export function useTierDownload() {
   return useAction(async () => {
     const [settings, entries, { downloadTierList }] = await Promise.all([
       tierApi.settings('franchise'),
-      libraryApi.all({ sort: 'tier', order: 'asc' }),
+      libraryApi.all({ sort: 'tier', order: 'asc', view: 'tier' }),
       import('@/lib/tierExport'),
     ]);
     await downloadTierList(settings, entries);

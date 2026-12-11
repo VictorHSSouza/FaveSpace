@@ -25,7 +25,7 @@ const added = reactive(new Map<number, { entryId?: number; pending?: boolean }>(
 const owned = useAsync(
   async (signal) =>
     new Map(
-      (await libraryApi.all({ sort: 'title', order: 'asc' }, signal)).map((entry) => [
+      (await libraryApi.all({ sort: 'title', order: 'asc', view: 'tier' }, signal)).map((entry) => [
         entry.franchise_id,
         entry.id,
       ]),
