@@ -26,7 +26,7 @@ class AnimeResource extends JsonResource
             'status' => $this->status,
             'score' => $this->score,
             'popularity' => $this->popularity,
-            'synopsis' => $this->synopsis,
+            ...DescriptionFields::for($this->resource, $request),
             'season' => $this->season,
             'season_year' => $this->season_year,
             'start_date' => $this->start_date?->toDateString(),

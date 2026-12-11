@@ -151,6 +151,16 @@
                 "minimum": 1
               }
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
+            }
           }
         ],
         "responses": {
@@ -205,7 +215,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
       }
     },
     "/api/v1/anime/all": {
@@ -564,6 +574,16 @@
               "type": "integer",
               "minimum": 0
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
+            }
           }
         ],
         "responses": {
@@ -618,7 +638,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
       }
     },
     "/api/v1/anime/franchises/search": {
@@ -780,6 +800,16 @@
               "type": "integer",
               "minimum": 0
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
+            }
           }
         ],
         "responses": {
@@ -834,7 +864,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
       }
     },
     "/api/v1/anime/franchises/{franchise}": {
@@ -844,7 +874,7 @@
           "Franchises"
         ],
         "summary": "FranchiseController@show",
-        "description": "Franchise details with every season, movie, OVA and special ordered by premiere. Each season has spin_off: true for a TV, TV short or web series outside the main line (the sequel, prequel and alternative chain from the franchise's main anime), such as spin-offs and short comedy series; movies, OVAs and specials are always false. viewer_list_id is the viewer's own library entry for this franchise, or null when it is not in the library. related_franchises lists other franchises linked to this one by a continuity relation between members (separated by config/franchise_splits.php), each with id, title, title_english, image, type, year, is_adult and relation (prequel, sequel or related, from this franchise's point of view). Both fields only appear here, not in the franchise index.",
+        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed.",
         "security": [
           {
             "bearerAuth": []
@@ -861,6 +891,16 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
             }
           }
         ],
@@ -925,8 +965,7 @@
               }
             }
           }
-        },
-        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        }
       }
     },
     "/api/v1/anime/franchises/{franchise}/videos": {
@@ -2683,6 +2722,16 @@
                 "minimum": 1
               }
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
+            }
           }
         ],
         "responses": {
@@ -2737,7 +2786,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
       }
     },
     "/api/v1/anime/users/{user}/lists": {
@@ -3923,6 +3972,16 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
+            }
           }
         ],
         "responses": {
@@ -3987,7 +4046,7 @@
             }
           }
         },
-        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": " Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
       }
     },
     "/api/v1/blocks": {
@@ -4176,6 +4235,16 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
+            }
           }
         ],
         "responses": {
@@ -4230,7 +4299,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
       }
     },
     "/api/v1/character/import": {
@@ -4424,6 +4493,16 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
+            }
           }
         ],
         "responses": {
@@ -4478,7 +4557,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
       }
     },
     "/api/v1/character/{character}": {
@@ -4504,6 +4583,16 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "required": false,
+            "description": "Preferred description language (pt-BR or en). Unknown values fall back to Accept-Language, then pt-BR, then en.",
+            "schema": {
+              "type": "string",
+              "example": "pt-BR"
             }
           }
         ],
@@ -4569,7 +4658,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
       }
     },
     "/api/v1/comments/{comment}": {
@@ -12248,6 +12337,329 @@
         ]
       }
     },
+    "/api/v1/users/{user}/tier-settings/{category}": {
+      "get": {
+        "operationId": "get_users_user_tier_settings_category",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "TierController@userTiers",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "The tiers of a profile, in scale order and without ids: {name, minimum_score, rank, color}. Includes tiers with no visible entries, so the scale can be copied as a template. 404 for suspended or blocked users and for profiles whose content the viewer cannot see.",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "anime",
+                "character"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/me/tier-templates": {
+      "get": {
+        "operationId": "get_me_tier_templates",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "TierController@templates",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "My saved tier list templates (id, name, tiers), oldest first. They hold only the tiers, not the entries, and work for every category."
+      },
+      "post": {
+        "operationId": "post_me_tier_templates",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "TierController@storeTemplate",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Template replaced.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Template created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Saves a template, under the same scale rules as tier-settings. A template with the same name (ignoring case) is replaced (200); otherwise 201. Up to 20 per user.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TierTemplateInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/tier-templates/{template}": {
+      "delete": {
+        "operationId": "delete_me_tier_templates_template",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "TierController@destroyTemplate",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Deletes one of my templates. Scales that used it do not change.",
+        "parameters": [
+          {
+            "name": "template",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/me/tier-settings/{category}": {
       "get": {
         "operationId": "get_api_v1_me_tier_settings_category",
@@ -12433,7 +12845,7 @@
             }
           }
         },
-        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers.",
+        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers. Validation messages are in Portuguese. Each tier may carry a color from a fixed palette; omitting it clears the color.",
         "requestBody": {
           "required": true,
           "content": {
@@ -17378,6 +17790,87 @@
           }
         ]
       }
+    },
+    "/api/v1/moderation/descriptions/import": {
+      "post": {
+        "operationId": "post_api_v1_moderation_descriptions_import",
+        "tags": [
+          "Descriptions"
+        ],
+        "summary": "POST /api/v1/moderation/descriptions/import",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required; requires descriptions.manage (admins). Imports reviewed descriptions in batches of up to 200 items. With dry_run=true nothing is written and each item is classified as new, replace (shows the current text), unchanged, not_found or invalid (with error). With dry_run=false, new/replace items are written in one transaction as origin=favespace, status=approved, reviewed_by the moderator; the previous approved text of the same item and language becomes replaced. unchanged, not_found and invalid items do not block the others. Resending the same batch changes nothing.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DescriptionImportInput"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18855,9 +19348,31 @@
                   "minimum": 0,
                   "maximum": 10,
                   "multipleOf": 0.1
+                },
+                "color": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "red",
+                    "orange",
+                    "yellow",
+                    "lime",
+                    "green",
+                    "teal",
+                    "blue",
+                    "purple",
+                    "pink",
+                    "gray"
+                  ],
+                  "description": "Cor escolhida para o tier; nula (ou omitida) usa a cor da posição na escala."
                 }
               }
             }
+          },
+          "release_pinned": {
+            "type": "boolean",
+            "default": false,
+            "description": "Ao remover um tier, devolve ao modo automático os itens fixados nele, em vez de recusar com 422."
           }
         }
       },
@@ -18876,6 +19391,72 @@
             "type": "integer",
             "nullable": true,
             "minimum": 1
+          },
+          "tier_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Move o item para este tier (fixando-o) antes de posicioná-lo."
+          },
+          "tier_mode": {
+            "type": "string",
+            "enum": [
+              "automatic"
+            ],
+            "description": "Devolve o item ao tier da nota. Não combina com tier_id."
+          }
+        }
+      },
+      "TierTemplateInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "tiers"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "tiers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "minimum_score"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                "minimum_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "multipleOf": 0.1
+                },
+                "color": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "red",
+                    "orange",
+                    "yellow",
+                    "lime",
+                    "green",
+                    "teal",
+                    "blue",
+                    "purple",
+                    "pink",
+                    "gray"
+                  ],
+                  "description": "Cor escolhida para o tier; nula (ou omitida) usa a cor da posição na escala."
+                }
+              }
+            }
           }
         }
       },
@@ -18897,6 +19478,125 @@
           "is_spoiler": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "Description": {
+        "type": "object",
+        "nullable": true,
+        "description": "Published catalog description in the first language of the chain (?lang=, then Accept-Language, then pt-BR, then en). origin tells the badge: provider (original English text, with provider and source_credit), favespace (reviewed by moderation), community (author set) or machine (automatic translation). has_spoilers marks texts written for FaveSpace.",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string",
+            "example": "pt-BR"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "provider",
+              "favespace",
+              "community",
+              "machine"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "anilist",
+              "jikan",
+              null
+            ]
+          },
+          "source_credit": {
+            "type": "string",
+            "nullable": true
+          },
+          "has_spoilers": {
+            "type": "boolean"
+          },
+          "author": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "username": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "DescriptionImportInput": {
+        "type": "object",
+        "required": [
+          "dry_run",
+          "items"
+        ],
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "description": "true: only classifies items (new, replace, unchanged, not_found, invalid). false: writes new/replace items in one transaction."
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "language",
+                "text"
+              ],
+              "description": "Exactly one of anilist_id (rows imported from AniList) or mal_id (any provider, active provider first). Internal ids are not accepted.",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "anime",
+                    "character"
+                  ]
+                },
+                "anilist_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "mal_id": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "language": {
+                  "type": "string",
+                  "enum": [
+                    "pt-BR"
+                  ]
+                },
+                "text": {
+                  "type": "string",
+                  "maxLength": 10000,
+                  "description": "Normalized like provider texts; a trailing (Source: X) becomes source_credit when none is given."
+                },
+                "source_credit": {
+                  "type": "string",
+                  "nullable": true,
+                  "maxLength": 120
+                },
+                "has_spoilers": {
+                  "type": "boolean",
+                  "default": false
+                }
+              }
+            }
           }
         }
       }

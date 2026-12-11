@@ -605,6 +605,79 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 
 **Testes:** Feature da cadeia de idiomas e do contrato; Vitest do selo; Playwright na página do Subaru.
 
+**Prioridade (09/12/2026):** vem antes das etapas 3 e 4, junto com a 2B: sem ela, nenhuma pt-BR gravada aparece no site.
+
+**Execução (09/12/2026):**
+- `DescriptionLanguages` monta a cadeia: `?lang=`, depois o primeiro idioma conhecido do `Accept-Language` (`pt`, `pt_BR` e `pt-BR` viram `pt-BR`; `en-US` vira `en`), depois `pt-BR` e `en`. A web envia `Accept-Language: pt-BR` em todas as chamadas, porque o navegador pode mandar `en`.
+- `Anime` e `Character` carregam por padrão `approvedDescriptions` (uma consulta por lote, no lugar de `providerDescription`). `HasDescriptions::describeIn` escolhe o texto em memória, sem N+1.
+- `DescriptionFields` monta `description` e `description_languages` em `AnimeResource`, `CharacterResource` e `FranchiseResource`; a franquia usa o representante. `synopsis` e `about` saíram das respostas, mas continuam como atributos do modelo, para uso interno.
+- `author` só é preenchido em textos `community`, carregado sob demanda, porque não existem antes da etapa 3.
+- O OpenAPI documenta o schema `Description`, o parâmetro `lang` nas leituras do catálogo e a saída de `synopsis`/`about`.
+- Web: `DescriptionBlock` mostra o texto, o `SpoilerGuard` e o selo de origem (`descriptionBadge`: "Original em inglês · Fonte: AniList · Crédito: X", "Texto do FaveSpace · Fonte original: X", "Sugerida por …", "Tradução automática"). Ele é usado nas páginas do anime, da entrada, da temporada e do personagem; os cards do Explorar usam o texto sem spoiler. `cleanAbout` saiu, porque a limpeza já é feita no servidor.
+- Fora desta entrega: o convite "Escrever em português", que depende da etapa 3.
+
+### Etapa 2B — Importação em lote pela moderação (registrada em 09/12/2026)
+
+**Depende de:** 1 (a web depende também da 2).
+
+**Origem:** o dono prepara sinopses e descrições revisadas em pt-BR num chat de apoio editorial, em lotes. Elas precisam chegar a qualquer ambiente sem acesso ao servidor, sem passar pelo Git e com registro de quem aprovou. Por isso o conteúdo editorial é gravado pela própria aplicação em cada ambiente, e não por comando nem por seeder.
+
+**API:**
+- Permissão nova `descriptions.manage` em `RolesAndPermissionsSeeder`, inicialmente só para administradores, no mesmo molde de `character.quotes.manage`.
+- `POST /moderation/descriptions/import` com `{dry_run, items[]}`. Cada item tem:
+  - o alvo, `{type: "anime"|"character", anilist_id?, mal_id?}`, com exatamente um dos ids;
+  - `language` (de início só `pt-BR`), `text`, `source_credit?` e `has_spoilers?`.
+- O alvo é resolvido pelos ids externos: `source = anilist` com `external_id`, ou então `mal_id`. Os ids internos mudam de um ambiente para outro e nunca são aceitos.
+- O texto passa por `DescriptionText::normalize`, que separa o crédito final quando `source_credit` não vier. Os limites (itens por lote e tamanho do texto) ficam definidos na implementação.
+- **Prévia** (`dry_run: true`): nada é gravado. A resposta classifica cada item como `new` (sem pt-BR aprovada), `replace` (com o texto atual), `unchanged` (texto igual ao aprovado), `not_found` ou `invalid` (com o erro).
+- **Confirmação** (`dry_run: false`): grava em uma transação, item a item:
+  - linha `origin = favespace`, `status = approved`, `reviewed_by` com o moderador e `reviewed_at`;
+  - a aprovada anterior do mesmo item e idioma passa a `replaced`, preservada para histórico e desfazer;
+  - itens `unchanged`, `not_found` ou `invalid` não bloqueiam os demais e voltam no relatório.
+- Reenviar o mesmo lote não duplica nada: os itens voltam como `unchanged`.
+- O contrato vai no `openapi.json`.
+
+**Web:**
+- Aba ou página irmã de `/admin/citacoes`, visível com `descriptions.manage`.
+- O moderador cola o JSON ou envia o arquivo e vê a prévia agrupada por situação: texto atual e novo lado a lado nos `replace`, e lista dos não encontrados.
+- O botão "Importar" grava só depois da prévia e mostra o relatório final.
+
+**Formato do lote** (o que o chat editorial entrega):
+```json
+{"items": [{"type": "anime", "anilist_id": 21, "language": "pt-BR", "text": "…", "source_credit": "Crunchyroll", "has_spoilers": false}]}
+```
+
+**Aceite:**
+- A prévia nunca grava.
+- Com a etapa 2 entregue, a pt-BR confirmada aparece no site.
+- Nunca há duas aprovadas no mesmo item e idioma; a anterior fica `replaced`.
+- O mesmo lote funciona em qualquer ambiente que tenha o item no catálogo.
+- Sem a permissão, a resposta é 403.
+
+**Testes:**
+- Feature: permissão, resolução por `anilist_id`/`mal_id`, prévia sem escrita, `replace`/`unchanged`/`not_found`, idempotência e o índice de aprovada única.
+- Vitest da tela de prévia.
+- Playwright: importar e ver a sinopse na página do anime.
+
+**Execução (09/12/2026):**
+- `POST /moderation/descriptions/import` (`DescriptionImportController` e `DescriptionImporter`) aceita até 200 itens e textos de até 10.000 caracteres. A permissão `descriptions.manage` fica só com o papel `admin`.
+- Itens com `anilist_id` e `mal_id` ao mesmo tempo, ou repetidos no lote (mesmo alvo e idioma), voltam como `invalid`.
+- O crédito final "(Source: X)" do texto vira `source_credit` quando o campo não vem.
+- A confirmação marca a aprovada anterior como `replaced` antes de criar a nova, numa transação.
+- Web: página `/admin/descricoes` ("Sinopses" no menu de administração). O lote é colado ou enviado em arquivo, a prévia aparece agrupada por situação e o botão "Importar N itens" só fica ativo com uma prévia do texto atual. Mudar o texto descarta a prévia.
+- `FrontendIntegrationSeeder` ganhou um administrador e um `mal_id` fixo no anime, para o teste de navegador.
+- Validação:
+  - API: suíte completa em SQLite (411 aprovados, 58 pulados) e PostgreSQL (468 aprovados, 1 pulado), com Pint. Inclui os testes novos de `DescriptionTest` e `DescriptionImportTest`.
+  - Web: Vitest (80), typecheck e lint.
+  - O Playwright novo (importar e ver a sinopse) não rodou localmente, porque falta o navegador do Playwright nesta máquina; fica para o CI.
+  - No navegador local, conferi a sinopse e o selo na entrada, no personagem e no Explorar, e o redirecionamento de quem não é administrador.
+  - Tela de importação no banco local (09/12/2026), depois de um backup (`favespace-local-before-descriptions-permission-20261209-172516.dump`) e do `RolesAndPermissionsSeeder`. A conta de teste recebeu `admin` só durante o teste.
+    - Conferido: prévia com novo, não encontrado e inválido; importação; nova prévia como "sem mudança"; sinopse em pt-BR com selo na página do anime; prévia de substituição lado a lado; edição do lote desativando o "Importar".
+    - O texto de teste foi apagado e o papel removido; a permissão ficou criada.
+    - O teste mostrou erros por item em inglês, então o importador passou a ter mensagens próprias em português.
+
+**Operação:** não há migration além da permissão nova no seeder, que o deploy aplica ao rodar o `DatabaseSeeder`; no banco local, rodar `RolesAndPermissionsSeeder` é uma operação separada. Importar lotes pela tela é uso normal da aplicação, como aprovar uma citação, e não exige backup a cada lote; o banco de produção é a fonte da verdade desses textos, e ambientes de teste usam apenas exemplos inventados. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
 ### Etapa 3 — Sugestão e moderação
 
 **Depende de:** 1 (a web depende também da 2).
@@ -612,6 +685,7 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 **API:**
 - `POST /anime/{id}/descriptions` e `POST /characters/{id}/descriptions` (e-mail verificado, rate limit, uma pendente por usuário/item/idioma), `GET /me/description-suggestions` e moderação em `/moderation/descriptions` com a permissão nova `descriptions.manage`, inicialmente só de administradores.
 - Aprovar substitui, em transação, a aprovada anterior do mesmo idioma; se ela for uma tradução automática, passa a `replaced`. Mesmo desenho de `CharacterQuoteController` (`suggest`, `mine`, `adminIndex`, `update`).
+- Reaproveita a permissão `descriptions.manage`, a regra de substituição e a tela de moderação criadas na 2B.
 
 **Web:**
 - Diálogo "Escrever em português" a partir de `SuggestQuoteDialog.vue`; fila de moderação como aba em `QuotesAdminPage.vue` ou página irmã.
@@ -646,6 +720,7 @@ Pontos para o plano: casar os 76 com `mal_id` pelo catálogo local e os 24 resta
 
 1. As colunas `synopsis`/`about` são removidas na etapa 1, depois da cópia, com rollback que as restaura.
 2. Tradução automática com Claude, publicada com selo "Tradução automática" e com uma configuração para ligar e desligar.
+3. (09/12/2026) Sinopses e descrições revisadas são conteúdo, não código. Elas são gravadas pela aplicação em cada ambiente, pela importação em lote da 2B, e não por comando no servidor nem por seeder. O banco de produção é a fonte da verdade, e os itens são identificados pelos ids do AniList ou do MAL. As etapas 2 e 2B vêm antes da 3 e da 4.
 
 ### Decisões pendentes
 
@@ -875,3 +950,76 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 3. Pokémon separa Ash, Horizontes e os spin-offs grandes (08/12/2026).
 
 **Operação:** sem migration. O recálculo agendado aplica os cortes depois do deploy, então o primeiro recálculo no banco da aplicação deve ser feito à mão, com backup, depois de conferir o `--dry-run`. Integração por PR `backend`/`frontend` → `main` com merge commit, sincronizando as branches permanentes.
+
+## Escala de tiers personalizável — plano de 09/12/2026
+
+**Origem:** o dono quer que cada pessoa configure a própria tier list: mudar as notas de corte, ter mais tiers, dar nomes próprios e, em outro modo, escolher o tier sem precisar dar nota. A API já guarda uma escala por usuário e categoria (`franchise`, `anime`, `character`). `PUT /me/tier-settings/{category}` já aceita de 1 a 30 tiers, nome de até 50 caracteres e nota mínima, com `expected_revision` (conflito 409). Também já valida que as notas mínimas são distintas, decrescentes e incluem zero, e recusa com 422 a remoção de um tier que tenha itens fixados à mão. Cada entrada aceita `tier_mode` (`automatic`/`manual`) e `tier_id`. A web só lê a escala: a `TierListPage` mostra "nota ≥ X", não há tela para editar a escala nem onde fixar o tier de um item, e a cor do tier (`tierTone`) depende do nome S–F, então um nome próprio fica sem cor. Este registro autoriza só o planejamento. A web é na `frontend` e os ajustes de API na `backend`.
+
+### Etapa 1 — Editor da escala (frontend; pequenos ajustes na backend)
+
+**Objetivo:** a pessoa ajustar notas de corte e criar, renomear, reordenar e remover tiers em cada categoria.
+
+- Tela de configuração da escala por categoria (Franquias, Temporadas, Personagens), acessível pela tier list e pelas configurações. Linhas com nome e nota mínima, adicionar, remover e reordenar. A última faixa fica fixa em 0 e as outras são decrescentes.
+- Modelos prontos para começar: o padrão S–F, "5 tiers" (S/A/B/C/D) e "3 tiers" (Amei/Gostei/Não gostei), editáveis depois.
+- Prévia antes de salvar: quantos itens automáticos mudam de tier. Se um tier removido tiver itens fixados à mão, a tela diz quais são e não deixa salvar até movê-los (a regra atual da API).
+- Conflito 409: avisar que a escala mudou em outra aba e recarregar.
+- Cores: trocar a cor por nome por cor por posição na escala (do primeiro ao último tier), para nomes próprios terem cor também na tier list, nos selos e na imagem de compartilhamento.
+- API: mensagens de validação em português e, no 422 de tier com itens manuais, devolver os ids e títulos desses itens para a tela mostrar. Contrato no `openapi.json`.
+
+**Aceite:** mudar a nota de corte reclassifica os itens automáticos e mantém os manuais; criar até 30 tiers com nomes próprios aparece na tier list, nos selos e no compartilhamento com cores coerentes; a remoção bloqueada explica quais itens mover.
+
+**Testes:** Vitest da validação da escala e da cor por posição; Feature da API para as mensagens e a lista de itens no 422; e2e editando a escala e conferindo a tier list.
+
+**Execução (09/12/2026):**
+- API: `POST /me/tier-settings/{category}/preview` recebe o mesmo corpo do `PUT` e devolve `moved`, `changes` (tier antigo → novo, com a contagem; renomear um tier não conta como mudança) e `blocked` (itens fixados à mão num tier removido, com título, até 50). A prévia aplica a escala dentro de uma transação e a desfaz. O `PUT` continua recusando com 422 enquanto houver itens bloqueados; a lista fica na prévia, e não no erro.
+- Mensagens da escala em português (validação, notas fora de ordem, tier de outra escala, conflito 409). Nomes repetidos são comparados sem diferenciar maiúsculas.
+- Bug corrigido: quando a escala misturava tiers existentes e novos, o validador do Laravel devolvia os itens fora de ordem e a API recusava uma escala válida. O serviço volta a ordenar pelos índices.
+- Web: página `/tiers/escala` (botão "Editar escala" na tier list), com abas Animes, Temporadas e Personagens; modelos "Padrão (S a F)", "5 tiers" e "3 tiers", que reaproveitam os tiers atuais pela posição; adicionar, remover, subir e descer (as notas ficam na posição, o tier muda de lugar); validação na tela; "Salvar escala" só com a prévia do que está na tela.
+- Cor pela posição na escala (`tierTone(rank)`): a padrão S…F mantém as cores; do sétimo tier em diante, cinza. A tier list, os selos e a imagem de compartilhamento usam essa cor. Nomes longos diminuem na tier list e quebram em linhas na imagem.
+- Validação: suíte da API em SQLite (414 aprovados, 61 pulados) e PostgreSQL (474 aprovados, 1 pulado), com 3 testes novos em `PersonalTierTest`; Vitest (91, com `tiers.test.ts` e o nome do tier na imagem), typecheck e lint. No navegador local, com a conta de teste: modelo de 3 tiers, nome longo, prévia, salvar, tier list com cores e nome quebrado, erro de nota fora de ordem e layout no celular; a escala da conta voltou ao padrão depois. O Playwright novo ("escala de tiers: trocar por três tiers…") fica para o CI.
+- Cor escolhida (decisão pendente 2, decidida em 09/12/2026): migration aditiva `2026_12_09_200000_add_color_to_personal_tiers` (`personal_tiers.color`, nula). Paleta fixa de 10 cores (`TierService::COLORS`: red, orange, yellow, lime, green, teal, blue, purple, pink, gray); cor fora dela volta 422 em português. O `PUT` recebe a lista completa, então omitir a cor de um tier a limpa. Sem cor, a web usa a da posição. No editor, o número de cada tier abre a paleta, com "Automática (…)" e as 10 cores; a cor acompanha o tier ao subir ou descer, e os modelos voltam às cores automáticas. Tier list, selos e imagem de compartilhamento usam a cor escolhida. Migration aplicada no PostgreSQL local depois de backup (`backups/favespace-local-before-tier-colors-20261209-234140.dump`). Validação: suíte da API em SQLite (415 aprovados, 62 pulados) e PostgreSQL (476 aprovados, 1 pulado); Vitest (91); no navegador, escolher rosa, salvar e ver na tier list, e voltar à automática.
+- Tier list editável (10/12/2026), no estilo do TierMaker, a pedido do dono. Substitui a página `/tiers/escala`, que foi removida, e a rota de prévia, também removida:
+  - A própria `/tiers` é o editor. Faixas com a cor do tier; arrastar um item muda o tier (fixando-o) e a ordem, com o mouse ou segurando o dedo; o botão "…" do item faz o mesmo sem arrastar e devolve ao tier da nota. Itens sem nota ficam em "Sem tier". Nova aba Temporadas, sem link público.
+  - Clicar no nome de um tier (ou no lápis) abre nome, nota mínima e cor, com tier novo acima ou abaixo e remover; setas mudam a ordem; os três modelos continuam. Cada mudança é salva na hora.
+  - API: `PATCH .../items/{id}/position` aceita `tier_id` (muda de faixa, fixando) ou `tier_mode: automatic` (volta ao tier da nota); `PUT` aceita `release_pinned`, que devolve ao automático os itens fixados num tier removido. Sem ele, a recusa com 422 continua.
+  - Validação: API em SQLite (416 aprovados, 63 pulados) e PostgreSQL (478 aprovados, 1 pulado); Vitest (92), typecheck e lint. No navegador local, com a conta de teste: arrastar entre faixas com o mouse, criar, editar e remover tier, voltar à nota e reordenar; no celular, o arraste por toque foi simulado por eventos. A conta de teste voltou ao estado anterior. O Playwright ("tier list: editar um tier e arrastar um item") fica para o CI.
+- Modelos salvos (10/12/2026): tabela `tier_templates` (migration aditiva `2026_12_10_120000`, aplicada no PostgreSQL local depois de backup), `GET`/`POST /me/tier-templates` e `DELETE /me/tier-templates/{id}`. Guardam só os tiers, até 20 por pessoa; nome repetido substitui. Na tier list, o botão "Modelos" abre a janela com os salvos, os prontos e o campo para salvar.
+- Copiar modelo (11/12/2026): `GET /users/{user}/tier-settings/{category}` devolve os tiers de um perfil visível, sem ids; na tier list de outra pessoa, "Copiar modelo" salva nos modelos de quem copia.
+- A parte de arrastar na tier list da etapa 2 está feita; resta o seletor de tier nas páginas da entrada, da temporada e do personagem, com o selo "fixado".
+
+### Etapa 2 — Fixar o tier de um item (frontend; depende da 1)
+
+**Objetivo:** escolher o tier de um item à mão, independentemente da nota, e voltar ao automático.
+
+- Na página da entrada, da temporada e do personagem: seletor de tier com "Automático (pela nota)" e os tiers da escala. Na tier list do dono, arrastar o item para outra faixa fixa o tier (o arraste dentro da faixa já usa `PATCH .../position`).
+- Selo discreto "fixado" nos itens manuais, com a ação "voltar ao automático".
+
+**Aceite:** um item com nota 9 pode ficar no tier C; o selo aparece; voltar ao automático devolve o tier da nota.
+
+**Testes:** Vitest do seletor; e2e fixando e desfazendo.
+
+### Etapa 3 — Modo "só tier" (backend e frontend; depende da 2)
+
+**Objetivo:** a pessoa usar a tier list sem notas, só escolhendo o tier.
+
+- Coluna `tier_settings.mode` (`score` por padrão, ou `tier_only`), em migration aditiva. No modo `tier_only`, a nota mínima deixa de ser exigida e de ser mostrada, e itens novos entram como "sem tier" até a pessoa escolher. A nota continua opcional em cada entrada e não muda o tier.
+- Trocar de modo: de `score` para `tier_only`, os tiers atuais viram manuais (nada muda de lugar). De `tier_only` para `score`, perguntar se os itens fixados continuam fixados ou voltam ao automático.
+- Contrato, Resources e textos da tier list ("nota ≥ X" some nesse modo).
+
+**Aceite:** no modo "só tier", a pessoa monta a lista inteira sem dar nenhuma nota; trocar de modo não perde nenhuma posição sem a pessoa decidir.
+
+**Testes:** Feature (migração do modo, troca nos dois sentidos, entrada nova sem tier); SQLite e PostgreSQL; e2e no modo "só tier".
+
+### Princípios propostos (a confirmar)
+
+1. A escala continua por pessoa e por categoria; o tier não é usado para comparar pessoas (compatibilidade, ranking e retrospectiva continuam pela nota).
+2. Não se inventa nota a partir do tier.
+
+### Decisões pendentes
+
+1. Ao remover um tier com itens fixados, além de bloquear (hoje), oferecer mover os itens para outro tier na mesma operação?
+2. ~~Cor escolhida pela pessoa por tier (coluna nova) ou só a cor por posição?~~ Decidido em 09/12/2026: cor escolhida, de uma paleta fixa, com a da posição quando não houver.
+3. Na troca de `tier_only` para `score`, o padrão é manter os itens fixados ou voltar ao automático?
+4. Recursos que hoje usam a nota (estatísticas, retrospectiva) devem considerar o tier de quem usa o modo "só tier"?
+
+**Operação:** a migration da etapa 3 no banco local ou da aplicação é uma operação à parte, com backup. Integração por PR `backend` → `main` antes de `frontend` → `main`, com merge commit, sincronizando as branches permanentes.

@@ -174,7 +174,7 @@ class ListaAnimesMatcher
      */
     private function animes(): Builder
     {
-        return Anime::query()->without('providerDescription')
+        return Anime::query()->without('approvedDescriptions')
             ->select(['id', 'source', 'external_id', 'franchise_id', 'mal_id', 'title', 'title_english', 'title_japanese', 'type', 'season_year', 'popularity']);
     }
 

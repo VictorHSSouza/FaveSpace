@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\TierTemplate;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,5 +113,165 @@ class PersonalTierTest extends TestCase
         $this->patchJson('/api/v1/anime/lists/'.$id, ['score' => 9])->assertOk()->assertJsonPath('data.tier.name', 'S');
         $this->patchJson("/api/v1/anime/lists/{$id}/seasons/{$season}", ['score' => 1])->assertOk();
         $this->getJson('/api/v1/anime/lists')->assertOk()->assertJsonPath('data.0.tier.name', 'S');
+    }
+
+    public function test_removing_a_tier_can_release_its_pinned_entries(): void
+    {
+        $this->login();
+        $s = $this->getJson('/api/v1/me/tier-settings/character')->json('data');
+        $scored = $this->postJson('/api/v1/character/lists', ['character_id' => Character::factory()->create()->id, 'score' => 1, 'tier_mode' => 'manual', 'tier_id' => $s['tiers'][1]['id']])->json('data.id');
+        $unscored = $this->postJson('/api/v1/character/lists', ['character_id' => Character::factory()->create()->id, 'tier_mode' => 'manual', 'tier_id' => $s['tiers'][1]['id']])->json('data.id');
+        $s = $this->getJson('/api/v1/me/tier-settings/character')->json('data');
+        $scale = ['expected_revision' => $s['revision'], 'tiers' => [
+            ['id' => $s['tiers'][0]['id'], 'name' => 'Amei', 'minimum_score' => 8],
+            ['name' => 'Gostei', 'minimum_score' => 5],
+            ['id' => $s['tiers'][6]['id'], 'name' => 'Não gostei', 'minimum_score' => 0],
+        ]];
+
+        $this->putJson('/api/v1/me/tier-settings/character', $scale)->assertUnprocessable()
+            ->assertJsonPath('errors.tiers.0', 'Mova os itens fixados à mão antes de remover o tier deles.');
+        $this->putJson('/api/v1/me/tier-settings/character', $scale + ['release_pinned' => true])->assertOk()->assertJsonCount(3, 'data.tiers');
+        $entries = collect($this->getJson('/api/v1/character/lists')->json('data'))->keyBy('id');
+        $this->assertSame(['automatic', 'Não gostei'], [$entries[$scored]['tier_mode'], $entries[$scored]['tier']['name']]);
+        $this->assertSame(['automatic', null], [$entries[$unscored]['tier_mode'], $entries[$unscored]['tier']]);
+    }
+
+    public function test_an_entry_can_be_dropped_into_another_tier_and_returned_to_automatic(): void
+    {
+        $this->login();
+        $ids = [];
+        foreach ([9, 9, 4] as $score) {
+            $ids[] = $this->postJson('/api/v1/character/lists', ['character_id' => Character::factory()->create()->id, 'score' => $score])->json('data.id');
+        }
+        $s = $this->getJson('/api/v1/me/tier-settings/character')->json('data');
+        $top = $s['tiers'][0]['id'];
+        $path = '/api/v1/me/tier-settings/character/items/'.$ids[2].'/position';
+        $revision = $this->patchJson($path, ['expected_revision' => $s['revision'], 'tier_id' => $top, 'before_id' => $ids[1]])->assertOk()->json('data.revision');
+        $list = fn () => collect($this->getJson('/api/v1/character/lists?sort=tier&order=asc')->json('data'));
+        $this->assertSame([$ids[0], $ids[2], $ids[1]], $list()->pluck('id')->all());
+        $this->assertSame('manual', $list()->firstWhere('id', $ids[2])['tier_mode']);
+
+        $revision = $this->patchJson($path, ['expected_revision' => $revision, 'tier_mode' => 'automatic', 'before_id' => null])->assertOk()->json('data.revision');
+        $this->assertSame(['automatic', 'E'], [$list()->firstWhere('id', $ids[2])['tier_mode'], $list()->firstWhere('id', $ids[2])['tier']['name']]);
+
+        $this->login();
+        $foreign = $this->getJson('/api/v1/me/tier-settings/character')->json('data.tiers.0.id');
+        $own = $this->postJson('/api/v1/character/lists', ['character_id' => Character::factory()->create()->id, 'score' => 4])->json('data.id');
+        $revision = $this->getJson('/api/v1/me/tier-settings/character')->json('data.revision');
+        $this->patchJson("/api/v1/me/tier-settings/character/items/{$own}/position", ['expected_revision' => $revision, 'tier_id' => $top, 'before_id' => null])->assertUnprocessable();
+        $this->patchJson($path, ['expected_revision' => $revision, 'tier_id' => $foreign, 'before_id' => null])->assertNotFound();
+    }
+
+    public function test_a_custom_scale_with_more_tiers_and_own_names_reclassifies_entries(): void
+    {
+        $this->login();
+        $id = $this->postJson('/api/v1/character/lists', ['character_id' => Character::factory()->create()->id, 'score' => 9.6])->json('data.id');
+        $s = $this->getJson('/api/v1/me/tier-settings/character')->json('data');
+        $tiers = array_map(fn ($minimum) => ['name' => "Faixa {$minimum}", 'minimum_score' => $minimum], [9.5, 9, 8, 7, 6, 5, 4, 3, 2, 0]);
+        $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $s['revision'], 'tiers' => $tiers])->assertOk()->assertJsonCount(10, 'data.tiers')->assertJsonPath('data.tiers.0.name', 'Faixa 9.5');
+        $this->getJson('/api/v1/character/lists')->assertOk()->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.tier.name', 'Faixa 9.5');
+    }
+
+    public function test_each_tier_keeps_its_chosen_color_or_none(): void
+    {
+        $this->login();
+        $this->postJson('/api/v1/character/lists', ['character_id' => Character::factory()->create()->id, 'score' => 9])->assertCreated();
+        $s = $this->getJson('/api/v1/me/tier-settings/character')->assertJsonPath('data.tiers.0.color', null)->json('data');
+        $tiers = [['id' => $s['tiers'][0]['id'], 'name' => 'Amei', 'minimum_score' => 8, 'color' => 'pink'], ['name' => 'Resto', 'minimum_score' => 0]];
+        $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $s['revision'], 'tiers' => $tiers])->assertOk()
+            ->assertJsonPath('data.tiers.0.color', 'pink')->assertJsonPath('data.tiers.1.color', null);
+        $this->getJson('/api/v1/character/lists')->assertJsonPath('data.0.tier.color', 'pink');
+
+        $tiers[1]['color'] = 'gold';
+        $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $s['revision'] + 1, 'tiers' => $tiers])->assertUnprocessable()
+            ->assertJsonValidationErrors(['tiers.1.color' => 'Escolha uma das cores da paleta.']);
+    }
+
+    public function test_scale_errors_are_in_portuguese(): void
+    {
+        $this->login();
+        $s = $this->getJson('/api/v1/me/tier-settings/character')->json('data');
+        $put = fn (array $tiers) => $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $s['revision'], 'tiers' => $tiers])->assertUnprocessable();
+
+        $put([['name' => 'S', 'minimum_score' => 5], ['name' => 's', 'minimum_score' => 0]])->assertJsonValidationErrors(['tiers.1.name' => 'Cada tier precisa de um nome diferente.']);
+        $put([['name' => '', 'minimum_score' => 0]])->assertJsonPath('errors', ['tiers.0.name' => ['Dê um nome a cada tier.']]);
+        $put([['name' => 'A', 'minimum_score' => 11]])->assertJsonPath('errors', ['tiers.0.minimum_score' => ['A nota mínima vai de 0 a 10.']]);
+        $put([['name' => 'A', 'minimum_score' => 5.25], ['name' => 'B', 'minimum_score' => 0]])->assertJsonPath('errors', ['tiers.0.minimum_score' => ['Use no máximo uma casa decimal na nota mínima.']]);
+        $put(array_map(fn ($i) => ['name' => "T{$i}", 'minimum_score' => 0], range(1, 31)))->assertJsonPath('errors.tiers', ['A escala pode ter no máximo 30 tiers.']);
+        $put([['name' => 'A', 'minimum_score' => 0], ['name' => 'B', 'minimum_score' => 5]])->assertJsonPath('errors.tiers', ['As notas mínimas precisam ser diferentes, em ordem decrescente, e o último tier começa em 0.']);
+        $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $s['revision'] + 1, 'tiers' => [['name' => 'A', 'minimum_score' => 0]]])->assertConflict()->assertJsonPath('message', 'A escala mudou em outra aba. Recarregue antes de salvar.');
+    }
+
+    public function test_templates_are_saved_replaced_by_name_and_deleted(): void
+    {
+        $this->login();
+        $tiers = [['name' => 'Amei', 'minimum_score' => 7.5, 'color' => 'pink'], ['name' => 'Resto', 'minimum_score' => 0]];
+        $id = $this->postJson('/api/v1/me/tier-templates', ['name' => 'Meu modelo', 'tiers' => $tiers])->assertCreated()->json('data.id');
+        $this->getJson('/api/v1/me/tier-templates')->assertOk()->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.tiers.0.name', 'Amei')->assertJsonPath('data.0.tiers.0.minimum_score', 7.5)
+            ->assertJsonPath('data.0.tiers.0.color', 'pink')->assertJsonPath('data.0.tiers.1.color', null);
+
+        $this->postJson('/api/v1/me/tier-templates', ['name' => 'MEU MODELO', 'tiers' => [['name' => 'Tudo', 'minimum_score' => 0]]])->assertOk()->assertJsonPath('data.id', $id);
+        $this->getJson('/api/v1/me/tier-templates')->assertJsonCount(1, 'data')->assertJsonPath('data.0.name', 'MEU MODELO')->assertJsonCount(1, 'data.0.tiers');
+
+        $this->deleteJson("/api/v1/me/tier-templates/{$id}")->assertOk();
+        $this->getJson('/api/v1/me/tier-templates')->assertJsonCount(0, 'data');
+    }
+
+    public function test_templates_belong_to_their_owner(): void
+    {
+        $this->login();
+        $id = $this->postJson('/api/v1/me/tier-templates', ['name' => 'Meu', 'tiers' => [['name' => 'A', 'minimum_score' => 0]]])->json('data.id');
+        $this->login();
+        $this->getJson('/api/v1/me/tier-templates')->assertJsonCount(0, 'data');
+        $this->deleteJson("/api/v1/me/tier-templates/{$id}")->assertNotFound();
+        $this->assertDatabaseCount('tier_templates', 1);
+    }
+
+    public function test_template_errors_and_limit(): void
+    {
+        $user = $this->login();
+        $valid = [['name' => 'A', 'minimum_score' => 0]];
+        $post = fn (array $body) => $this->postJson('/api/v1/me/tier-templates', $body)->assertUnprocessable();
+        $post(['name' => ' ', 'tiers' => $valid])->assertJsonPath('errors', ['name' => ['Dê um nome ao modelo.']]);
+        $post(['name' => str_repeat('a', 51), 'tiers' => $valid])->assertJsonPath('errors', ['name' => ['O nome do modelo pode ter até 50 caracteres.']]);
+        $post(['name' => 'X', 'tiers' => [['name' => 'A', 'minimum_score' => 0], ['name' => 'B', 'minimum_score' => 5]]])->assertJsonValidationErrors('tiers');
+        $post(['name' => 'X', 'tiers' => []])->assertJsonPath('errors.tiers', ['A escala precisa de pelo menos um tier.']);
+        foreach (range(1, TierTemplate::MAX_PER_USER) as $number) {
+            TierTemplate::create(['user_id' => $user->id, 'name' => "Modelo {$number}", 'tiers' => $valid]);
+        }
+        $post(['name' => 'Mais um', 'tiers' => $valid])->assertJsonPath('errors', ['name' => ['Você já tem 20 modelos salvos. Apague um para salvar outro.']]);
+        $this->postJson('/api/v1/me/tier-templates', ['name' => 'Modelo 1', 'tiers' => $valid])->assertOk();
+    }
+
+    public function test_the_tiers_of_a_visible_profile_can_be_read_for_copying(): void
+    {
+        $owner = $this->login();
+        $revision = $this->getJson('/api/v1/me/tier-settings/character')->json('data.revision');
+        $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $revision, 'tiers' => [['name' => 'Amei', 'minimum_score' => 7.5, 'color' => 'pink'], ['name' => 'Resto', 'minimum_score' => 0]]])->assertOk();
+
+        $this->login();
+        $this->getJson("/api/v1/users/{$owner->id}/tier-settings/character")->assertOk()->assertJsonPath('data', [
+            ['name' => 'Amei', 'minimum_score' => 7.5, 'rank' => 0, 'color' => 'pink'],
+            ['name' => 'Resto', 'minimum_score' => 0, 'rank' => 1, 'color' => null],
+        ]);
+        // Sem escala própria, vem a padrão, e a leitura não cria nada na conta da outra pessoa.
+        $this->getJson("/api/v1/users/{$owner->id}/tier-settings/anime")->assertOk()->assertJsonCount(7, 'data')->assertJsonPath('data.0.name', 'S');
+        $this->assertDatabaseMissing('tier_settings', ['user_id' => $owner->id, 'category' => 'anime']);
+    }
+
+    public function test_the_tiers_of_a_hidden_profile_cannot_be_read(): void
+    {
+        $private = User::factory()->create(['visibility' => 'private']);
+        $suspended = User::factory()->create(['suspended_at' => now()]);
+        $blocked = User::factory()->create();
+        $viewer = $this->login();
+        $url = fn (User $user) => "/api/v1/users/{$user->id}/tier-settings/franchise";
+        $this->getJson($url($blocked))->assertOk();
+        $this->postJson("/api/v1/users/{$blocked->id}/block")->assertSuccessful();
+        foreach ([$private, $suspended, $blocked] as $hidden) {
+            $this->getJson($url($hidden))->assertNotFound();
+        }
+        $this->getJson($url($viewer))->assertOk();
     }
 }
