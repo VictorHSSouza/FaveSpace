@@ -178,11 +178,14 @@ class FranchiseListService
                 $list->touch();
             }
 
-            return $season->fresh()->load([
+            $season = $season->fresh()->load([
                 'tier', 'anime.genres', 'anime.images', 'status', 'reviewPublication',
-                'reviews' => fn ($reviews) => $reviews->current()->visibleTo($list->user)->withInteractionCounts($list->user)->withSavedState($list->user),
                 'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             ]);
+            CurrentReviews::load([$season], 'current_anime_review_id', fn ($reviews) => $reviews->current()
+                ->visibleTo($list->user)->withInteractionCounts($list->user)->withSavedState($list->user));
+
+            return $season;
         });
     }
 
@@ -190,14 +193,16 @@ class FranchiseListService
     {
         $viewer = $list->user;
 
-        return $this->withSpinOffs($list->fresh()->load([
+        $list = $list->fresh()->load([
             'tier', 'seasons.tier', 'franchise.representative.images', 'franchise.representative.genres', 'status', 'reviewPublication', 'seasons.reviewPublication',
-            'reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             'seasons.anime.genres', 'seasons.anime.images', 'seasons.status',
-            'seasons.reviews' => fn ($reviews) => $reviews->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'seasons.scores' => fn ($scores) => $scores->latest('id')->limit(10),
-        ]));
+        ]);
+        CurrentReviews::loadWithSeasons([$list], fn ($reviews) => $reviews->current()->visibleTo($viewer)
+            ->withInteractionCounts($viewer)->withSavedState($viewer));
+
+        return $this->withSpinOffs($list);
     }
 
     /** Marca as temporadas fora da linha principal da franquia (ver FranchiseService::markSpinOffs). */

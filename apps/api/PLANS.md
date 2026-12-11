@@ -1059,4 +1059,24 @@ Tempo médio por resposta. Com o Redis, a vazão sob carga subiu cerca de 27%.
 
 A meta de 95% em até 300 ms não foi atingida: mesmo sem carga, biblioteca (0,4–0,7 s, 21 consultas com resenhas e temporadas das 25 entradas), entrada da biblioteca e salvar nota passam de 300 ms. As outras telas comuns ficam abaixo.
 
-**Pendências:** biblioteca, entrada e nota mais leves (próximo alvo); feed (refeito na etapa 4, com cursor); repetir a carga no servidor de publicação (etapa 9), com CPU própria para o banco. Migrations no PostgreSQL local só com backup e autorização.
+**Teste na VM de homologação (11/12/2026):** 2 vCPUs e 8 GB; pilha separada (`~/favespace-perf`, rede própria) com cópia do banco de homologação e 300 contas sintéticas de 100 franquias populares; k6 em contêiner na própria VM; a homologação ficou no ar. Mediana / p95, sem nenhuma falha em todos os níveis:
+
+| Pessoas | Main `5bfabf2` | Biblioteca mais leve |
+| --- | --- | --- |
+| 5 | 0,10 s / 0,48 s | 0,09 s / 0,37 s |
+| 10 | 0,11 s / 0,72 s | 0,10 s / 0,40 s |
+| 20 | 0,27 s / 1,5 s | 0,12 s / 0,61 s |
+| 30 | 0,69 s / 2,2 s | 0,29 s / 1,3 s |
+| 50 | 2,5 s / 3,9 s | 1,4 s / 3,0 s |
+| 200 | 13,6 s / 17,7 s | 10,5 s / 13,1 s |
+| 500 | 37,8 s / 46,9 s | 23 s / 35 s |
+
+Vazão máxima: de cerca de 12 para 16–18 pedidos por segundo. O banco usa um núcleo inteiro e o PHP quase outro.
+
+**Biblioteca mais leve (11/12/2026):**
+- `view=card` em `GET /anime/lists` e `/anime/users/{user}/lists`: tier, status, capa, temporadas sem detalhes e a resenha atual sem contadores de curtidas, comentários e salvamentos; 25 por página. A biblioteca, a home e o perfil usam esse formato (0,44–0,5 s → 0,14–0,2 s). A grade do catálogo e o download da tier list passam a usar `view=tier`.
+- Resenhas atuais (`CurrentReviews`): só são consultadas para entradas e temporadas cuja publicação aponta para uma resenha atual; as outras recebem a lista vazia, o mesmo resultado sem a consulta, que custava cerca de 50 ms só de planejamento. Vale para a lista completa, a página da entrada, as temporadas e as respostas de salvar.
+- Salvar nota numa franquia concluída conferia as temporadas de todas as pessoas com a franquia, uma consulta por pessoa (301 com 300 contas). Agora uma consulta acha só as entradas a que falta alguma temporada: de 2 s e 347 consultas para 0,24–0,36 s e 45.
+- As 55 respostas de referência e 10 de entradas, temporadas e biblioteca pública são idênticas às de antes.
+
+**Pendências:** página da entrada (0,2–0,45 s, com resenhas e históricos) e feed, que concentram a cauda do p95; feed (refeito na etapa 4, com cursor); repetir a carga no servidor de publicação (etapa 9), com CPU própria para o banco. Migrations no PostgreSQL local só com backup e autorização.

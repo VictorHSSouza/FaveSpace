@@ -133,6 +133,24 @@ class FranchiseListPrivacyTest extends TestCase
             ->assertJsonMissing(['review' => 'Private franchise review']);
     }
 
+    public function test_formato_card_traz_a_resenha_atual_sem_contadores_e_respeita_a_privacidade(): void
+    {
+        $list = $this->listWithReviews();
+
+        $own = $this->actingAs($list->user, 'sanctum')->getJson('/api/v1/anime/lists?view=card')->assertOk()
+            ->assertJsonCount(1, 'data.0.reviews')->assertJsonPath('data.0.reviews.0.review', 'Private franchise review')
+            ->assertJsonCount(1, 'data.0.seasons');
+        foreach (['scores', 'review_publication_id'] as $heavy) {
+            $this->assertArrayNotHasKey($heavy, $own->json('data.0'));
+        }
+        $this->assertArrayNotHasKey('reviews', $own->json('data.0.seasons.0'));
+
+        $visitor = User::factory()->create();
+        $visitor->assignRole('user');
+        $this->actingAs($visitor, 'sanctum')->getJson("/api/v1/anime/users/{$list->user_id}/lists?view=card")->assertOk()
+            ->assertJsonMissing(['review' => 'Private franchise review']);
+    }
+
     private function listWithReviews(): FranchiseList
     {
         $owner = User::factory()->create();
