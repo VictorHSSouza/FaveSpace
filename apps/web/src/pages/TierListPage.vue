@@ -400,120 +400,121 @@ const emptyText = computed(() =>
       <p v-if="!isMe && owner.data.value && !canView" class="text-muted">
         Este perfil é privado. Siga {{ name }} para ver a tier list.
       </p>
-      <AsyncState
-        v-else
-        :id="`panel-${tab}`"
-        role="tabpanel"
-        :aria-labelledby="`tab-${tab}`"
-        :loading="board.loading.value || (!isMe && owner.loading.value)"
-        :error="board.error.value"
-        :empty="!isMe && !items.length"
-        :empty-text="emptyText"
-        @retry="board.reload"
-      >
-        <div class="flex flex-col gap-6" v-on="isMe ? drag.board : {}">
-          <ol class="flex flex-col gap-1" aria-label="Tiers">
-            <li
-              v-for="(row, index) in visibleRows"
-              :key="row.key"
-              :data-tier="isMe ? row.key : undefined"
-              class="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] overflow-hidden rounded-lg border border-line transition-colors sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
-              :class="target?.tier === row.key ? 'bg-brand/20' : 'bg-hover/40'"
-            >
-              <component
-                :is="isMe ? 'button' : 'div'"
-                :type="isMe ? 'button' : undefined"
-                class="flex flex-col items-center justify-center gap-1 p-2 text-center text-black"
-                :class="{ 'focus-ring -outline-offset-4 hover:brightness-110': isMe }"
-                :style="{ background: row.color }"
-                :title="isMe ? 'Editar este tier' : undefined"
-                :disabled="isMe ? savingScale : undefined"
-                @click="isMe && (editing = { index })"
+      <div v-else :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`">
+        <AsyncState
+          :loading="board.loading.value || (!isMe && owner.loading.value)"
+          :error="board.error.value"
+          :empty="!isMe && !items.length"
+          :empty-text="emptyText"
+          @retry="board.reload"
+        >
+          <div class="flex flex-col gap-6" v-on="isMe ? drag.board : {}">
+            <ol class="flex flex-col gap-1" aria-label="Tiers">
+              <li
+                v-for="(row, index) in visibleRows"
+                :key="row.key"
+                :data-tier="isMe ? row.key : undefined"
+                class="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] overflow-hidden rounded-lg border border-line transition-colors sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
+                :class="target?.tier === row.key ? 'bg-brand/20' : 'bg-hover/40'"
               >
-                <span class="max-w-full leading-tight font-black" :class="tierLabelSize(row.name)">
-                  {{ row.name }}
-                </span>
-                <span class="text-[10px] sm:text-xs">{{ row.hint }}</span>
-              </component>
+                <component
+                  :is="isMe ? 'button' : 'div'"
+                  :type="isMe ? 'button' : undefined"
+                  class="flex flex-col items-center justify-center gap-1 p-2 text-center text-black"
+                  :class="{ 'focus-ring -outline-offset-4 hover:brightness-110': isMe }"
+                  :style="{ background: row.color }"
+                  :title="isMe ? 'Editar este tier' : undefined"
+                  :disabled="isMe ? savingScale : undefined"
+                  @click="isMe && (editing = { index })"
+                >
+                  <span
+                    class="max-w-full leading-tight font-black"
+                    :class="tierLabelSize(row.name)"
+                  >
+                    {{ row.name }}
+                  </span>
+                  <span class="text-[10px] sm:text-xs">{{ row.hint }}</span>
+                </component>
+                <TierItems
+                  :items="row.items"
+                  :label="row.name"
+                  :drag="isMe ? drag : undefined"
+                  @options="moving = $event"
+                />
+                <div
+                  v-if="isMe"
+                  class="flex flex-col items-center justify-center border-s border-line bg-canvas"
+                >
+                  <IconButton
+                    icon="chevronUp"
+                    :label="`Subir ${row.name}`"
+                    class="disabled:opacity-30"
+                    :disabled="index === 0 || savingScale"
+                    @click="saveScale(moveTier(currentDraft(), index, -1))"
+                  />
+                  <IconButton
+                    icon="pencil"
+                    :label="`Editar ${row.name}`"
+                    :disabled="savingScale"
+                    @click="editing = { index }"
+                  />
+                  <IconButton
+                    icon="chevronDown"
+                    :label="`Descer ${row.name}`"
+                    class="disabled:opacity-30"
+                    :disabled="index === rows.length - 1 || savingScale"
+                    @click="saveScale(moveTier(currentDraft(), index, 1))"
+                  />
+                </div>
+              </li>
+            </ol>
+
+            <div v-if="isMe" class="flex flex-wrap items-center gap-2">
+              <BaseButton
+                variant="outline"
+                size="sm"
+                icon="plus"
+                :disabled="savingScale || rows.length >= MAX_TIERS"
+                @click="editing = { index: rows.length, add: true }"
+              >
+                Novo tier
+              </BaseButton>
+              <BaseButton
+                variant="outline"
+                size="sm"
+                icon="bookmark"
+                :disabled="!tiers.length"
+                @click="showTemplates = true"
+              >
+                Modelos
+              </BaseButton>
+            </div>
+
+            <section
+              v-if="isMe || loose.length"
+              :data-tier="isMe ? 'none' : undefined"
+              class="flex flex-col gap-2"
+            >
+              <h2 class="font-semibold text-ink-strong">Sem tier</h2>
+              <p v-if="isMe" class="text-sm text-muted">
+                {{
+                  items.length
+                    ? 'O que ainda não tem nota fica aqui até você arrastar para um tier.'
+                    : emptyText
+                }}
+              </p>
               <TierItems
-                :items="row.items"
-                :label="row.name"
+                :items="loose"
+                label="Sem tier"
                 :drag="isMe ? drag : undefined"
+                class="rounded-lg border border-dashed border-line transition-colors"
+                :class="{ 'bg-brand/20': target?.tier === 'none' }"
                 @options="moving = $event"
               />
-              <div
-                v-if="isMe"
-                class="flex flex-col items-center justify-center border-s border-line bg-canvas"
-              >
-                <IconButton
-                  icon="chevronUp"
-                  :label="`Subir ${row.name}`"
-                  class="disabled:opacity-30"
-                  :disabled="index === 0 || savingScale"
-                  @click="saveScale(moveTier(currentDraft(), index, -1))"
-                />
-                <IconButton
-                  icon="pencil"
-                  :label="`Editar ${row.name}`"
-                  :disabled="savingScale"
-                  @click="editing = { index }"
-                />
-                <IconButton
-                  icon="chevronDown"
-                  :label="`Descer ${row.name}`"
-                  class="disabled:opacity-30"
-                  :disabled="index === rows.length - 1 || savingScale"
-                  @click="saveScale(moveTier(currentDraft(), index, 1))"
-                />
-              </div>
-            </li>
-          </ol>
-
-          <div v-if="isMe" class="flex flex-wrap items-center gap-2">
-            <BaseButton
-              variant="outline"
-              size="sm"
-              icon="plus"
-              :disabled="savingScale || rows.length >= MAX_TIERS"
-              @click="editing = { index: rows.length, add: true }"
-            >
-              Novo tier
-            </BaseButton>
-            <BaseButton
-              variant="outline"
-              size="sm"
-              icon="bookmark"
-              :disabled="!tiers.length"
-              @click="showTemplates = true"
-            >
-              Modelos
-            </BaseButton>
+            </section>
           </div>
-
-          <section
-            v-if="isMe || loose.length"
-            :data-tier="isMe ? 'none' : undefined"
-            class="flex flex-col gap-2"
-          >
-            <h2 class="font-semibold text-ink-strong">Sem tier</h2>
-            <p v-if="isMe" class="text-sm text-muted">
-              {{
-                items.length
-                  ? 'O que ainda não tem nota fica aqui até você arrastar para um tier.'
-                  : emptyText
-              }}
-            </p>
-            <TierItems
-              :items="loose"
-              label="Sem tier"
-              :drag="isMe ? drag : undefined"
-              class="rounded-lg border border-dashed border-line transition-colors"
-              :class="{ 'bg-brand/20': target?.tier === 'none' }"
-              @options="moving = $event"
-            />
-          </section>
-        </div>
-      </AsyncState>
+        </AsyncState>
+      </div>
     </div>
     <template v-if="isMe">
       <EditTierDialog

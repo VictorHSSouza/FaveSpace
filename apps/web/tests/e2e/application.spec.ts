@@ -229,6 +229,8 @@ test('tier list: editar um tier e arrastar um item', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
 
+  // Tudo na tela: se a página rolar entre o clique e o movimento, o Chrome não começa o arraste.
+  await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto('/tiers');
   const openTemplates = () => page.getByRole('button', { name: 'Modelos', exact: true }).click();
   const useTemplate = async (name: string) => {
