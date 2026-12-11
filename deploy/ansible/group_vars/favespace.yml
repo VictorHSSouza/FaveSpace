@@ -1,0 +1,16 @@
+---
+# Checkout no servidor. Numa instalação que já existe, aponte para a pasta dela.
+favespace_dir: "{{ ansible_facts['env']['HOME'] }}/FaveSpace"
+favespace_backup_dir: "{{ ansible_facts['env']['HOME'] }}/favespace-backups"
+favespace_repo: https://github.com/VictorHSSouza/FaveSpace.git
+favespace_branch: main
+
+# Porta da web no servidor (só em 127.0.0.1) e o endereço que as pessoas abrem no navegador.
+# O endereço só é usado ao criar o .env.staging; depois, mude-o no próprio arquivo.
+favespace_web_port: 8080
+favespace_public_url: "http://localhost:{{ favespace_web_port }}"
+
+# Seeders. O DatabaseSeeder recriaria desafios oficiais apagados por um administrador, então só
+# roda na primeira instalação. Inclua aqui um seeder que uma versão nova peça.
+favespace_install_seeders: [DatabaseSeeder]
+favespace_update_seeders: [RolesAndPermissionsSeeder]

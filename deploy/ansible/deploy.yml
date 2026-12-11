@@ -1,0 +1,26 @@
+---
+# Instala ou atualiza o FaveSpace com os Composes do repositório. Uso: README.md desta pasta.
+- name: Subir o FaveSpace
+  hosts: favespace
+  gather_facts: true
+  gather_subset: [min]
+  vars:
+    env_file: "{{ favespace_dir }}/apps/api/.env.staging"
+    api_compose: [docker, compose, --env-file, "{{ env_file }}", -f, "{{ favespace_dir }}/apps/api/compose.yaml"]
+    web_compose: [docker, compose, -f, "{{ favespace_dir }}/apps/web/compose.yaml"]
+    web_env:
+      FAVESPACE_WEB_PORT: "{{ favespace_web_port | string }}"
+    artisan: "{{ api_compose + ['run', '--rm', '-T', 'artisan', 'php', 'artisan'] }}"
+    writers: [php, api, worker, scheduler]
+    backup_dir: "{{ favespace_backup_dir }}/{{ ansible_facts['date_time']['iso8601_basic_short'] }}"
+
+  tasks:
+    - name: Preparar
+      ansible.builtin.import_tasks: tasks/prepare.yml
+
+    - name: Parar e fazer o backup
+      ansible.builtin.import_tasks: tasks/backup.yml
+      when: not first_install
+
+    - name: Migrar e subir
+      ansible.builtin.import_tasks: tasks/release.yml

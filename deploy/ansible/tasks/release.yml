@@ -1,0 +1,65 @@
+---
+- name: Migrar, subir e conferir
+  block:
+    - name: Subir o banco e o Mailpit
+      ansible.builtin.command:
+        argv: "{{ api_compose + ['up', '-d', '--no-build', '--wait', 'db', 'mailpit'] }}"
+      changed_when: true
+
+    - name: Aplicar as migrations
+      ansible.builtin.command:
+        argv: "{{ artisan + ['migrate', '--force', '--no-interaction'] }}"
+      register: migrate
+      changed_when: "'Nothing to migrate' not in migrate.stdout"
+
+    - name: Rodar os seeders
+      ansible.builtin.command:
+        argv: "{{ artisan + ['db:seed', '--class=' ~ item, '--force', '--no-interaction'] }}"
+      loop: "{{ favespace_install_seeders if first_install else favespace_update_seeders }}"
+      changed_when: true
+
+    - name: Subir a API, o worker e o agendador
+      ansible.builtin.command:
+        argv: "{{ api_compose + ['up', '-d', '--no-build', '--wait', '--force-recreate'] + writers }}"
+      changed_when: true
+
+    - name: Subir a web
+      ansible.builtin.command:
+        argv: "{{ web_compose + ['up', '-d', '--no-build', '--wait', 'web'] }}"
+      environment: "{{ web_env }}"
+      changed_when: true
+
+    # Sem sessão, a API responde 401: prova que a web chega até ela.
+    - name: Conferir o site
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ favespace_web_port }}{{ item.path }}"
+        headers:
+          Accept: application/json
+        status_code: "{{ item.status }}"
+        use_proxy: false
+      loop:
+        - {path: /healthz, status: 200}
+        - {path: /, status: 200}
+        - {path: /api/v1/user, status: 401}
+        - {path: /sanctum/csrf-cookie, status: 204}
+      loop_control:
+        label: "{{ item.path }}"
+      register: check
+      until: check is succeeded
+      retries: 5
+      delay: 3
+
+    - name: Mostrar o resultado
+      ansible.builtin.debug:
+        msg:
+          - "FaveSpace no ar, versão {{ revision.stdout }}."
+          - "No servidor: http://127.0.0.1:{{ favespace_web_port }}"
+          - "{{ 'Primeira instalação: guarde uma cópia de ' ~ env_file if first_install else 'Backup de antes: ' ~ backup_dir }}"
+  rescue:
+    - name: Avisar onde parou
+      ansible.builtin.fail:
+        msg: >-
+          A versão {{ revision.stdout }} falhou em "{{ ansible_failed_task.name }}". O site pode
+          estar fora do ar, e as migrations podem ter rodado em parte. Corrija a causa e rode o
+          playbook de novo.
+          {{ '' if first_install else 'Backup de antes: ' ~ backup_dir }}
