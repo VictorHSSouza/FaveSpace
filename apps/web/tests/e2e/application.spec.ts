@@ -289,6 +289,7 @@ test('tier list: editar um tier e arrastar um item', async ({ page }) => {
   await expect.poll(scrolled).toBeLessThan(before);
   await page.mouse.move(700, 4); // Parado na borda de cima: a página sobe sozinha.
   await expect.poll(scrolled).toBe(0);
+  await page.mouse.move(700, 210); // Fora da borda, senão a página voltaria a subir.
   await page.mouse.wheel(0, (await top.boundingBox())!.y - 180);
   await expect.poll(async () => (await top.boundingBox())!.y).toBeLessThan(250);
   await dropOn(top);
