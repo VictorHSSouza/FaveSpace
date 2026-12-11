@@ -12337,6 +12337,329 @@
         ]
       }
     },
+    "/api/v1/users/{user}/tier-settings/{category}": {
+      "get": {
+        "operationId": "get_users_user_tier_settings_category",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "TierController@userTiers",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "The tiers of a profile, in scale order and without ids: {name, minimum_score, rank, color}. Includes tiers with no visible entries, so the scale can be copied as a template. 404 for suspended or blocked users and for profiles whose content the viewer cannot see.",
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "anime",
+                "character"
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/me/tier-templates": {
+      "get": {
+        "operationId": "get_me_tier_templates",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "TierController@templates",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "My saved tier list templates (id, name, tiers), oldest first. They hold only the tiers, not the entries, and work for every category."
+      },
+      "post": {
+        "operationId": "post_me_tier_templates",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "TierController@storeTemplate",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Template replaced.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Template created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Saves a template, under the same scale rules as tier-settings. A template with the same name (ignoring case) is replaced (200); otherwise 201. Up to 20 per user.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TierTemplateInput"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/tier-templates/{template}": {
+      "delete": {
+        "operationId": "delete_me_tier_templates_template",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "TierController@destroyTemplate",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Deletes one of my templates. Scales that used it do not change.",
+        "parameters": [
+          {
+            "name": "template",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
     "/api/v1/me/tier-settings/{category}": {
       "get": {
         "operationId": "get_api_v1_me_tier_settings_category",
@@ -12522,7 +12845,7 @@
             }
           }
         },
-        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers.",
+        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers. Validation messages are in Portuguese. Each tier may carry a color from a fixed palette; omitting it clears the color.",
         "requestBody": {
           "required": true,
           "content": {
@@ -19025,9 +19348,31 @@
                   "minimum": 0,
                   "maximum": 10,
                   "multipleOf": 0.1
+                },
+                "color": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "red",
+                    "orange",
+                    "yellow",
+                    "lime",
+                    "green",
+                    "teal",
+                    "blue",
+                    "purple",
+                    "pink",
+                    "gray"
+                  ],
+                  "description": "Cor escolhida para o tier; nula (ou omitida) usa a cor da posição na escala."
                 }
               }
             }
+          },
+          "release_pinned": {
+            "type": "boolean",
+            "default": false,
+            "description": "Ao remover um tier, devolve ao modo automático os itens fixados nele, em vez de recusar com 422."
           }
         }
       },
@@ -19046,6 +19391,72 @@
             "type": "integer",
             "nullable": true,
             "minimum": 1
+          },
+          "tier_id": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Move o item para este tier (fixando-o) antes de posicioná-lo."
+          },
+          "tier_mode": {
+            "type": "string",
+            "enum": [
+              "automatic"
+            ],
+            "description": "Devolve o item ao tier da nota. Não combina com tier_id."
+          }
+        }
+      },
+      "TierTemplateInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "tiers"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 50
+          },
+          "tiers": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 30,
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "minimum_score"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                "minimum_score": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 10,
+                  "multipleOf": 0.1
+                },
+                "color": {
+                  "type": "string",
+                  "nullable": true,
+                  "enum": [
+                    "red",
+                    "orange",
+                    "yellow",
+                    "lime",
+                    "green",
+                    "teal",
+                    "blue",
+                    "purple",
+                    "pink",
+                    "gray"
+                  ],
+                  "description": "Cor escolhida para o tier; nula (ou omitida) usa a cor da posição na escala."
+                }
+              }
+            }
           }
         }
       },

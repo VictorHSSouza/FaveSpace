@@ -101,6 +101,10 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/users/{user}/achievements', [AchievementController::class, 'show'])->whereNumber('user');
         Route::post('/me/tier-shares/{category}', [TierShareController::class, 'store'])->where('category', 'franchise|character')->middleware('throttle:social');
         Route::delete('/me/tier-shares/{category}', [TierShareController::class, 'destroy'])->where('category', 'franchise|character');
+        Route::get('/users/{user}/tier-settings/{category}', [TierController::class, 'userTiers'])->whereNumber('user')->where('category', 'franchise|anime|character');
+        Route::get('/me/tier-templates', [TierController::class, 'templates']);
+        Route::post('/me/tier-templates', [TierController::class, 'storeTemplate']);
+        Route::delete('/me/tier-templates/{template}', [TierController::class, 'destroyTemplate'])->whereNumber('template');
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
         Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
         Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');

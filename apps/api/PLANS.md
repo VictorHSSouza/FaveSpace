@@ -970,6 +970,23 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 
 **Testes:** Vitest da validação da escala e da cor por posição; Feature da API para as mensagens e a lista de itens no 422; e2e editando a escala e conferindo a tier list.
 
+**Execução (09/12/2026):**
+- API: `POST /me/tier-settings/{category}/preview` recebe o mesmo corpo do `PUT` e devolve `moved`, `changes` (tier antigo → novo, com a contagem; renomear um tier não conta como mudança) e `blocked` (itens fixados à mão num tier removido, com título, até 50). A prévia aplica a escala dentro de uma transação e a desfaz. O `PUT` continua recusando com 422 enquanto houver itens bloqueados; a lista fica na prévia, e não no erro.
+- Mensagens da escala em português (validação, notas fora de ordem, tier de outra escala, conflito 409). Nomes repetidos são comparados sem diferenciar maiúsculas.
+- Bug corrigido: quando a escala misturava tiers existentes e novos, o validador do Laravel devolvia os itens fora de ordem e a API recusava uma escala válida. O serviço volta a ordenar pelos índices.
+- Web: página `/tiers/escala` (botão "Editar escala" na tier list), com abas Animes, Temporadas e Personagens; modelos "Padrão (S a F)", "5 tiers" e "3 tiers", que reaproveitam os tiers atuais pela posição; adicionar, remover, subir e descer (as notas ficam na posição, o tier muda de lugar); validação na tela; "Salvar escala" só com a prévia do que está na tela.
+- Cor pela posição na escala (`tierTone(rank)`): a padrão S…F mantém as cores; do sétimo tier em diante, cinza. A tier list, os selos e a imagem de compartilhamento usam essa cor. Nomes longos diminuem na tier list e quebram em linhas na imagem.
+- Validação: suíte da API em SQLite (414 aprovados, 61 pulados) e PostgreSQL (474 aprovados, 1 pulado), com 3 testes novos em `PersonalTierTest`; Vitest (91, com `tiers.test.ts` e o nome do tier na imagem), typecheck e lint. No navegador local, com a conta de teste: modelo de 3 tiers, nome longo, prévia, salvar, tier list com cores e nome quebrado, erro de nota fora de ordem e layout no celular; a escala da conta voltou ao padrão depois. O Playwright novo ("escala de tiers: trocar por três tiers…") fica para o CI.
+- Cor escolhida (decisão pendente 2, decidida em 09/12/2026): migration aditiva `2026_12_09_200000_add_color_to_personal_tiers` (`personal_tiers.color`, nula). Paleta fixa de 10 cores (`TierService::COLORS`: red, orange, yellow, lime, green, teal, blue, purple, pink, gray); cor fora dela volta 422 em português. O `PUT` recebe a lista completa, então omitir a cor de um tier a limpa. Sem cor, a web usa a da posição. No editor, o número de cada tier abre a paleta, com "Automática (…)" e as 10 cores; a cor acompanha o tier ao subir ou descer, e os modelos voltam às cores automáticas. Tier list, selos e imagem de compartilhamento usam a cor escolhida. Migration aplicada no PostgreSQL local depois de backup (`backups/favespace-local-before-tier-colors-20261209-234140.dump`). Validação: suíte da API em SQLite (415 aprovados, 62 pulados) e PostgreSQL (476 aprovados, 1 pulado); Vitest (91); no navegador, escolher rosa, salvar e ver na tier list, e voltar à automática.
+- Tier list editável (10/12/2026), no estilo do TierMaker, a pedido do dono. Substitui a página `/tiers/escala`, que foi removida, e a rota de prévia, também removida:
+  - A própria `/tiers` é o editor. Faixas com a cor do tier; arrastar um item muda o tier (fixando-o) e a ordem, com o mouse ou segurando o dedo; o botão "…" do item faz o mesmo sem arrastar e devolve ao tier da nota. Itens sem nota ficam em "Sem tier". Nova aba Temporadas, sem link público.
+  - Clicar no nome de um tier (ou no lápis) abre nome, nota mínima e cor, com tier novo acima ou abaixo e remover; setas mudam a ordem; os três modelos continuam. Cada mudança é salva na hora.
+  - API: `PATCH .../items/{id}/position` aceita `tier_id` (muda de faixa, fixando) ou `tier_mode: automatic` (volta ao tier da nota); `PUT` aceita `release_pinned`, que devolve ao automático os itens fixados num tier removido. Sem ele, a recusa com 422 continua.
+  - Validação: API em SQLite (416 aprovados, 63 pulados) e PostgreSQL (478 aprovados, 1 pulado); Vitest (92), typecheck e lint. No navegador local, com a conta de teste: arrastar entre faixas com o mouse, criar, editar e remover tier, voltar à nota e reordenar; no celular, o arraste por toque foi simulado por eventos. A conta de teste voltou ao estado anterior. O Playwright ("tier list: editar um tier e arrastar um item") fica para o CI.
+- Modelos salvos (10/12/2026): tabela `tier_templates` (migration aditiva `2026_12_10_120000`, aplicada no PostgreSQL local depois de backup), `GET`/`POST /me/tier-templates` e `DELETE /me/tier-templates/{id}`. Guardam só os tiers, até 20 por pessoa; nome repetido substitui. Na tier list, o botão "Modelos" abre a janela com os salvos, os prontos e o campo para salvar.
+- Copiar modelo (11/12/2026): `GET /users/{user}/tier-settings/{category}` devolve os tiers de um perfil visível, sem ids; na tier list de outra pessoa, "Copiar modelo" salva nos modelos de quem copia.
+- A parte de arrastar na tier list da etapa 2 está feita; resta o seletor de tier nas páginas da entrada, da temporada e do personagem, com o selo "fixado".
+
 ### Etapa 2 — Fixar o tier de um item (frontend; depende da 1)
 
 **Objetivo:** escolher o tier de um item à mão, independentemente da nota, e voltar ao automático.
@@ -1001,7 +1018,7 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 ### Decisões pendentes
 
 1. Ao remover um tier com itens fixados, além de bloquear (hoje), oferecer mover os itens para outro tier na mesma operação?
-2. Cor escolhida pela pessoa por tier (coluna nova) ou só a cor por posição?
+2. ~~Cor escolhida pela pessoa por tier (coluna nova) ou só a cor por posição?~~ Decidido em 09/12/2026: cor escolhida, de uma paleta fixa, com a da posição quando não houver.
 3. Na troca de `tier_only` para `score`, o padrão é manter os itens fixados ou voltar ao automático?
 4. Recursos que hoje usam a nota (estatísticas, retrospectiva) devem considerar o tier de quem usa o modo "só tier"?
 
