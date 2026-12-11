@@ -246,7 +246,7 @@ class ListaAnimesImporter
      */
     private function anime(?array $match): Anime
     {
-        $animes = Anime::query()->without('providerDescription')->select(['id', 'franchise_id']);
+        $animes = Anime::query()->without('approvedDescriptions')->select(['id', 'franchise_id']);
         $anime = match (true) {
             is_string($match['source'] ?? null) && is_int($match['external_id'] ?? null) => $animes->where('source', $match['source'])->where('external_id', $match['external_id'])->first(),
             is_int($match['anime_id'] ?? null) => $animes->find($match['anime_id']),

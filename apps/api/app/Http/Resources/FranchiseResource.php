@@ -27,7 +27,8 @@ class FranchiseResource extends JsonResource
             'title' => $franchise->title ?? $representative?->title,
             'title_english' => $franchise->title_english ?? $representative?->title_english,
             'title_japanese' => $representative?->title_japanese,
-            'synopsis' => $representative?->synopsis,
+            // A descrição da franquia é a do anime representante.
+            ...DescriptionFields::for($representative, $request),
             'image' => $representative?->coverImageUrl(),
             'source' => $franchise->source,
             'representative_anime_id' => $franchise->representative_anime_id,

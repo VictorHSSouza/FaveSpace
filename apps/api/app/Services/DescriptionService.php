@@ -31,6 +31,6 @@ class DescriptionService
             );
         }
 
-        $describable->unsetRelation('providerDescription');
+        $describable->unsetRelation('providerDescription')->unsetRelation('approvedDescriptions');
     }
 }

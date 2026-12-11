@@ -19,8 +19,8 @@ class Anime extends Model
     use HasDescriptions;
     use HasFactory;
 
-    /** O texto do provedor responde pelo antigo campo `synopsis` da API. */
-    protected $with = ['providerDescription'];
+    /** As descrições publicadas, para a API escolher o idioma (HasDescriptions::describeIn). */
+    protected $with = ['approvedDescriptions'];
 
     protected $fillable = [
         'external_id',

@@ -58,18 +58,72 @@ class DescriptionTest extends TestCase
         $this->assertDatabaseHas('descriptions', ['id' => $written->id]);
     }
 
-    public function test_catalog_endpoints_keep_serving_the_provider_text(): void
+    public function test_character_shows_the_provider_text_until_a_pt_br_is_approved(): void
     {
         $this->seed(RolesAndPermissionsSeeder::class);
         $user = User::factory()->create();
         $user->assignRole('user');
+        $author = User::factory()->create(['name' => 'Autora']);
         $character = Character::factory()->create();
-        Description::factory()->for($character, 'describable')->create(['text' => 'Pirate captain.']);
-        Description::factory()->for($character, 'describable')->community()->create(['text' => 'Capitão pirata.']);
+        Description::factory()->for($character, 'describable')->create(['text' => 'Pirate captain.', 'source_credit' => 'AniDB']);
+        $pending = Description::factory()->for($character, 'describable')->community()->create([
+            'text' => 'Capitão pirata.', 'submitted_by' => $author->id,
+        ]);
 
+        // A sugestão pendente não aparece: cai no inglês do provedor, com a origem.
         $this->actingAs($user, 'sanctum')->getJson("/api/v1/character/{$character->id}")
             ->assertOk()
-            ->assertJsonPath('data.about', 'Pirate captain.');
+            ->assertJsonMissingPath('data.about')
+            ->assertJsonPath('data.description.text', 'Pirate captain.')
+            ->assertJsonPath('data.description.language', 'en')
+            ->assertJsonPath('data.description.origin', 'provider')
+            ->assertJsonPath('data.description.source_credit', 'AniDB')
+            ->assertJsonPath('data.description.author', null)
+            ->assertJsonPath('data.description_languages', ['en']);
+
+        $pending->update(['status' => 'approved']);
+
+        $this->actingAs($user, 'sanctum')->getJson("/api/v1/character/{$character->id}", ['Accept-Language' => 'pt-BR'])
+            ->assertJsonPath('data.description.text', 'Capitão pirata.')
+            ->assertJsonPath('data.description.origin', 'community')
+            ->assertJsonPath('data.description.author.name', 'Autora')
+            ->assertJsonPath('data.description_languages', ['en', 'pt-BR']);
+    }
+
+    public function test_language_chain_follows_lang_then_accept_language_then_pt_br(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $user = User::factory()->create();
+        $user->assignRole('user');
+        $anime = Anime::factory()->create();
+        Description::factory()->for($anime, 'describable')->create(['text' => 'English text.']);
+        Description::factory()->for($anime, 'describable')->create([
+            'language' => 'pt-BR', 'origin' => 'favespace', 'provider' => null, 'text' => 'Texto em português.',
+        ]);
+        $show = fn (string $query = '', array $headers = []) => $this->actingAs($user, 'sanctum')
+            ->getJson("/api/v1/anime/{$anime->id}{$query}", $headers)->assertOk();
+
+        // Sem pedido, o pt-BR vem primeiro; idioma desconhecido cai na cadeia.
+        $show('', ['Accept-Language' => ''])->assertJsonPath('data.description.text', 'Texto em português.');
+        $show('?lang=fr', ['Accept-Language' => 'fr-FR'])->assertJsonPath('data.description.language', 'pt-BR');
+        $show('?lang=en')->assertJsonPath('data.description.text', 'English text.');
+        $show('', ['Accept-Language' => 'en-US,en;q=0.9'])->assertJsonPath('data.description.language', 'en');
+        $show('?lang=pt-BR', ['Accept-Language' => 'en-US'])->assertJsonPath('data.description.language', 'pt-BR');
+        $show('', ['Accept-Language' => 'pt'])->assertJsonPath('data.description.language', 'pt-BR');
+    }
+
+    public function test_lists_resolve_the_language_with_one_query_for_all_descriptions(): void
+    {
+        $animes = Anime::factory()->count(3)->create();
+        $animes->each(fn (Anime $anime) => Description::factory()->for($anime, 'describable')->create());
+
+        DB::enableQueryLog();
+        $loaded = Anime::query()->whereIn('id', $animes->pluck('id'))->get();
+        $texts = $loaded->map(fn (Anime $anime) => $anime->describeIn(['pt-BR', 'en'])?->text);
+
+        $this->assertCount(3, $texts->filter());
+        // Uma consulta para os animes e uma para as descrições de todos eles.
+        $this->assertCount(2, DB::getQueryLog());
     }
 
     public function test_only_one_approved_description_per_item_and_language(): void

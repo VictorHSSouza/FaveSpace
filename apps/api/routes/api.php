@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\CharacterQuoteController;
 use App\Http\Controllers\Api\CloseFriendController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\CompatibilityController;
+use App\Http\Controllers\Api\DescriptionImportController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
 use App\Http\Controllers\Api\FeedController;
@@ -100,6 +101,10 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/users/{user}/achievements', [AchievementController::class, 'show'])->whereNumber('user');
         Route::post('/me/tier-shares/{category}', [TierShareController::class, 'store'])->where('category', 'franchise|character')->middleware('throttle:social');
         Route::delete('/me/tier-shares/{category}', [TierShareController::class, 'destroy'])->where('category', 'franchise|character');
+        Route::get('/users/{user}/tier-settings/{category}', [TierController::class, 'userTiers'])->whereNumber('user')->where('category', 'franchise|anime|character');
+        Route::get('/me/tier-templates', [TierController::class, 'templates']);
+        Route::post('/me/tier-templates', [TierController::class, 'storeTemplate']);
+        Route::delete('/me/tier-templates/{template}', [TierController::class, 'destroyTemplate'])->whereNumber('template');
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
         Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
         Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');
@@ -139,6 +144,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::post('/moderation/character-quotes', [CharacterQuoteController::class, 'store']);
         Route::patch('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'update'])->whereNumber('quote');
         Route::delete('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'destroy'])->whereNumber('quote');
+        Route::post('/moderation/descriptions/import', [DescriptionImportController::class, 'store']);
         Route::get('/feed', [FeedController::class, 'index']);
         Route::get('/me/favorites/texts', [FavoriteController::class, 'texts']);
         Route::get('/me/favorites/catalog', [FavoriteController::class, 'catalog']);
