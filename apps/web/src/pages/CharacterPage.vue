@@ -145,7 +145,7 @@ function remove() {
               <RecordStrip
                 v-if="entry.data.value"
                 :score="entry.data.value.score"
-                :tier="entry.data.value.tier?.name"
+                :tier="entry.data.value.tier"
                 :score-label="isMe ? 'Sua nota' : `Nota de ${name}`"
               />
               <div class="flex flex-wrap items-center gap-3">

@@ -35,6 +35,12 @@ import type {
   SeasonEntry,
   SeasonFriends,
   Suggestion,
+  TierCategory,
+  SavedTierTemplate,
+  TierPlacement,
+  TierScaleRow,
+  TierTemplateInput,
+  TierScaleInput,
   TierSetting,
   TierShare,
   User,
@@ -113,6 +119,15 @@ export const libraryApi = {
   /** Todas as páginas (para a tier list), com limite de segurança. */
   all: (query: LibraryQuery, signal?: AbortSignal, userId?: number) =>
     allPages((page) => libraryApi.list(page, query, signal, userId)),
+  /** Todas as temporadas acompanhadas (para a tier list). */
+  allSeasons: (query: LibraryQuery, signal?: AbortSignal, userId?: number) =>
+    allPages((page) =>
+      getPage<SeasonEntry & { franchise_list_id: number }>(
+        userId ? `/anime/users/${userId}/lists/seasons` : '/anime/lists/seasons',
+        { page, ...query },
+        signal,
+      ),
+    ),
 };
 
 export const catalogApi = {
@@ -271,8 +286,27 @@ export const favoritesApi = {
 };
 
 export const tierApi = {
-  settings: (category: 'franchise' | 'anime' | 'character', signal?: AbortSignal) =>
+  settings: (category: TierCategory, signal?: AbortSignal) =>
     getResource<TierSetting>(`/me/tier-settings/${category}`, undefined, signal),
+  save: async (category: TierCategory, body: TierScaleInput) =>
+    (await http.put<{ data: TierSetting }>(`/me/tier-settings/${category}`, body)).data,
+  templates: (signal?: AbortSignal) =>
+    getResource<SavedTierTemplate[]>('/me/tier-templates', undefined, signal),
+  /** Os tiers de outra pessoa, para copiar como modelo. */
+  ofUser: (userId: number, category: TierCategory) =>
+    getResource<TierScaleRow[]>(`/users/${userId}/tier-settings/${category}`),
+  /** Salva um modelo; um de mesmo nome é substituído. */
+  saveTemplate: async (body: TierTemplateInput) =>
+    (await http.post<{ data: SavedTierTemplate }>('/me/tier-templates', body)).data,
+  removeTemplate: (id: number) => http.delete(`/me/tier-templates/${id}`),
+  /** Muda o item de lugar; com `tier_id`, fixa nesse tier; com `tier_mode`, volta ao da nota. */
+  place: async (category: TierCategory, entryId: number, body: TierPlacement) =>
+    (
+      await http.patch<{ data: TierSetting }>(
+        `/me/tier-settings/${category}/items/${entryId}/position`,
+        body,
+      )
+    ).data,
 };
 
 export const notificationApi = {

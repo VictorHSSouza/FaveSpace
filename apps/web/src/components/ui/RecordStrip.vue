@@ -1,10 +1,18 @@
 <script setup lang="ts">
+import type { Tier } from '@/api/types';
 import { formatScore } from '@/lib/format';
 import TierBadge from './TierBadge.vue';
 
-withDefaults(defineProps<{ score?: number | null; tier?: string | null; scoreLabel?: string }>(), {
-  scoreLabel: 'Sua nota',
-});
+withDefaults(
+  defineProps<{
+    score?: number | null;
+    tier?: Pick<Tier, 'name' | 'rank' | 'color'> | null;
+    scoreLabel?: string;
+  }>(),
+  {
+    scoreLabel: 'Sua nota',
+  },
+);
 </script>
 
 <!-- Registro pessoal em uma linha, como numa ficha: nota, tier e o que vier no slot (status…). -->

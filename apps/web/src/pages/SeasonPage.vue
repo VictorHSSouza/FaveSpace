@@ -164,7 +164,7 @@ function onSaved(updated: SeasonEntry) {
 
             <RecordStrip
               :score="season.score"
-              :tier="season.tier?.name"
+              :tier="season.tier"
               :score-label="isMe ? 'Sua nota' : `Nota de ${name}`"
             >
               <div>

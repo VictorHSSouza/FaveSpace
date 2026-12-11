@@ -108,12 +108,45 @@ export interface Tier {
   name: string;
   minimum_score: number;
   rank: number;
+  /** Cor escolhida (`TIER_PALETTE`); nula usa a cor da posição na escala. */
+  color?: string | null;
 }
+
+/** Tier de outra pessoa, para copiar a escala (sem id). */
+export type TierScaleRow = Omit<Tier, 'id'>;
 
 export interface TierSetting {
   id: number;
   revision: number;
   tiers: Tier[];
+}
+
+/** Escalas de tier de cada pessoa: franquias, temporadas e personagens. */
+export type TierCategory = 'franchise' | 'anime' | 'character';
+
+export interface TierScaleInput {
+  expected_revision: number;
+  /** Devolve ao tier da nota os itens fixados num tier removido. */
+  release_pinned?: boolean;
+  tiers: { id?: number; name: string; minimum_score: number; color: string | null }[];
+}
+
+/** Modelo de tier list salvo pela pessoa: só os tiers, na ordem da escala. */
+export interface TierTemplateInput {
+  name: string;
+  tiers: { name: string; minimum_score: number; color: string | null }[];
+}
+
+export interface SavedTierTemplate extends TierTemplateInput {
+  id: number;
+}
+
+export interface TierPlacement {
+  expected_revision: number;
+  /** Item do mesmo tier que fica logo depois; `null` põe no fim. */
+  before_id: number | null;
+  tier_id?: number;
+  tier_mode?: 'automatic';
 }
 
 export interface ListStatus {
@@ -165,6 +198,7 @@ export interface SeasonEntry {
   status?: ListStatus | null;
   progress: number | null;
   score: number | null;
+  tier_mode?: 'automatic' | 'manual';
   tier?: Tier | null;
   /** Resenha atual visível para quem lê (a API manda só ela em `reviews`). */
   reviews?: Review[];
@@ -230,6 +264,7 @@ export interface CharacterEntry {
   character_id: number;
   character: Character;
   score: number | null;
+  tier_mode?: 'automatic' | 'manual';
   tier?: Tier | null;
   reviews?: Review[];
 }

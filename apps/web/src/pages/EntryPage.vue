@@ -214,7 +214,7 @@ function remove() {
             <!-- Registro pessoal em uma linha, como numa ficha: nota, tier e status. -->
             <RecordStrip
               :score="entry.data.value.score"
-              :tier="entry.data.value.tier?.name"
+              :tier="entry.data.value.tier"
               :score-label="isMe ? 'Sua nota' : `Nota de ${name}`"
             >
               <div>

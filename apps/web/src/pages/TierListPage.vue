@@ -1,108 +1,315 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { useRoute, useRouter, type RouteLocationRaw } from 'vue-router';
+import { computed, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { characterApi, libraryApi, tierApi, tierShareApi } from '@/api';
-import type { Tier, TierShare } from '@/api/types';
+import type {
+  SavedTierTemplate,
+  Tier,
+  TierCategory,
+  TierScaleRow,
+  TierSetting,
+  TierShare,
+} from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { useOwner } from '@/composables/useOwner';
-import { characterRoute, entryView } from '@/lib/library';
-import { formatScore, originTitle, tierTone } from '@/lib/format';
+import { useTierDrag, type DropTarget } from '@/composables/useTierDrag';
+import { useConfirm } from '@/composables/useConfirm';
+import { useToast } from '@/composables/useToast';
+import { TIER_PALETTE, formatScore, originTitle, tierColor, workTitle } from '@/lib/format';
+import { errorMessage } from '@/lib/http';
+import { characterRoute, entryView, seasonRoute } from '@/lib/library';
+import {
+  MAX_TIERS,
+  applyTemplate,
+  draftFromTiers,
+  moveTier,
+  scalePayload,
+  tierLabelSize,
+  type TierDraft,
+  type TierItem,
+  type TierTemplate,
+} from '@/lib/tiers';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import CoverImage from '@/components/ui/CoverImage.vue';
+import IconButton from '@/components/ui/IconButton.vue';
 import PageHero from '@/components/ui/PageHero.vue';
+import CopyTemplateDialog from '@/components/tier/CopyTemplateDialog.vue';
+import EditTierDialog from '@/components/tier/EditTierDialog.vue';
+import MoveItemDialog from '@/components/tier/MoveItemDialog.vue';
 import ShareTierDialog from '@/components/tier/ShareTierDialog.vue';
+import TemplatesDialog from '@/components/tier/TemplatesDialog.vue';
+import TierItems from '@/components/tier/TierItems.vue';
 
-/** Sem `id`: a minha tier list. Com `id`: a de outra pessoa (só leitura). */
+/** Sem `id`: a minha tier list, editável. Com `id`: a de outra pessoa (só leitura). */
 const props = defineProps<{ id?: string }>();
 const { ownerId, isMe, name, canView, owner } = useOwner(() => props.id);
+const { confirm } = useConfirm();
+const toast = useToast();
 
-type Tab = 'animes' | 'characters';
+type Tab = 'animes' | 'seasons' | 'characters';
 const tabs = [
   { value: 'animes' as const, label: 'Animes' },
+  { value: 'seasons' as const, label: 'Temporadas' },
   { value: 'characters' as const, label: 'Personagens' },
 ];
+const queries: Record<Tab, string | undefined> = {
+  animes: undefined,
+  seasons: 'temporadas',
+  characters: 'personagens',
+};
+const categories: Record<Tab, TierCategory> = {
+  animes: 'franchise',
+  seasons: 'anime',
+  characters: 'character',
+};
+const nouns: Record<Tab, string> = {
+  animes: 'animes',
+  seasons: 'temporadas',
+  characters: 'personagens',
+};
 const route = useRoute();
 const router = useRouter();
 const tab = computed<Tab>({
-  get: () => (route.query.aba === 'personagens' ? 'characters' : 'animes'),
-  set: (value) =>
-    void router.replace({ query: value === 'characters' ? { aba: 'personagens' } : {} }),
+  get: () => tabs.find(({ value }) => queries[value] === route.query.aba)?.value ?? 'animes',
+  set: (value) => void router.replace({ query: queries[value] ? { aba: queries[value] } : {} }),
 });
 
-interface Item {
-  id: number;
-  title: string;
-  image?: string | null;
-  score: number | null;
-  tierId: number | null;
-  to: RouteLocationRaw;
+async function loadItems(
+  which: Tab,
+  signal?: AbortSignal,
+): Promise<{ items: TierItem[]; tiers: Tier[] }> {
+  const query = { sort: 'tier', order: 'asc' } as const;
+  const common = (entry: { tier?: Tier | null; tier_mode?: string }) => ({
+    tierId: entry.tier?.id ?? null,
+    pinned: entry.tier_mode === 'manual',
+  });
+  if (which === 'characters') {
+    const entries = await characterApi.all(query, signal, ownerId.value);
+    return {
+      tiers: entries.flatMap((entry) => entry.tier ?? []),
+      items: entries.map((entry) => ({
+        ...common(entry),
+        id: entry.id,
+        title: [entry.character.name, originTitle(entry.character)].filter(Boolean).join(' · '),
+        image: entry.character.image,
+        score: entry.score,
+        to: characterRoute(entry.character_id, ownerId.value),
+      })),
+    };
+  }
+  if (which === 'seasons') {
+    const entries = await libraryApi.allSeasons(query, signal, ownerId.value);
+    return {
+      tiers: entries.flatMap((entry) => entry.tier ?? []),
+      items: entries.map((entry) => ({
+        ...common(entry),
+        id: entry.id,
+        title: workTitle(entry.anime),
+        image: entry.anime.image,
+        score: entry.score,
+        to: seasonRoute(entry.franchise_list_id, entry.id, ownerId.value),
+      })),
+    };
+  }
+  const entries = await libraryApi.all(query, signal, ownerId.value);
+  return {
+    tiers: entries.flatMap((entry) => entry.tier ?? []),
+    items: entries.map((entry) => ({
+      ...entryView(entry, { userId: ownerId.value }),
+      ...common(entry),
+    })),
+  };
 }
 
-// Itens e faixas de cada categoria. As faixas configuradas só podem ser lidas por quem é
-// dono; para outra pessoa, elas vêm das próprias entradas (cada uma traz o seu tier).
-const board = useAsync(
-  async (signal) => {
-    if (!canView.value) return null;
-    const category = tab.value === 'characters' ? 'character' : 'franchise';
-    const loadItems = async (): Promise<{ items: Item[]; tiers: Tier[] }> => {
-      if (tab.value === 'characters') {
-        const entries = await characterApi.all(
-          { sort: 'tier', order: 'asc' },
-          signal,
-          ownerId.value,
-        );
-        return {
-          tiers: entries.flatMap((entry) => entry.tier ?? []),
-          items: entries.map((entry) => ({
-            id: entry.id,
-            title: [entry.character.name, originTitle(entry.character)].filter(Boolean).join(' · '),
-            image: entry.character.image,
-            score: entry.score,
-            tierId: entry.tier?.id ?? null,
-            to: characterRoute(entry.character_id, ownerId.value),
-          })),
-        };
-      }
-      const entries = await libraryApi.all({ sort: 'tier', order: 'asc' }, signal, ownerId.value);
-      return {
-        tiers: entries.flatMap((entry) => entry.tier ?? []),
-        items: entries.map((entry) => {
-          const view = entryView(entry, { userId: ownerId.value });
-          return { ...view, tierId: entry.tier?.id ?? null };
-        }),
-      };
-    };
-    const [settings, loaded] = await Promise.all([
-      isMe.value ? tierApi.settings(category, signal) : Promise.resolve(null),
-      loadItems(),
-    ]);
-    const tiers = new Map((settings?.tiers ?? loaded.tiers).map((tier) => [tier.id, tier]));
-    return { tiers: [...tiers.values()].sort((a, b) => a.rank - b.rank), items: loaded.items };
-  },
-  { watch: [tab, ownerId, canView] },
-);
+// As faixas configuradas só podem ser lidas por quem é dono; para outra pessoa, elas vêm das
+// próprias entradas (cada uma traz o seu tier).
+async function loadBoard(signal?: AbortSignal) {
+  if (!canView.value) return null;
+  const which = tab.value;
+  const [settings, loaded] = await Promise.all([
+    isMe.value ? tierApi.settings(categories[which], signal) : Promise.resolve(null),
+    loadItems(which, signal),
+  ]);
+  const tiers = new Map((settings?.tiers ?? loaded.tiers).map((tier) => [tier.id, tier]));
+  return {
+    tab: which,
+    revision: settings?.revision ?? 0,
+    tiers: [...tiers.values()].sort((a, b) => a.rank - b.rank),
+    items: loaded.items,
+  };
+}
+const board = useAsync(loadBoard, { watch: [tab, ownerId, canView] });
+const tiers = computed(() => board.data.value?.tiers ?? []);
 
-/** Linhas na ordem das faixas, mais "Sem tier". */
-const rows = computed(() => {
-  const data = board.data.value;
-  if (!data) return [];
-  const byTier = new Map<number | null, Item[]>();
-  for (const item of data.items)
-    byTier.set(item.tierId, [...(byTier.get(item.tierId) ?? []), item]);
-  return [
-    ...data.tiers.map((tier) => ({
-      key: String(tier.id),
-      name: tier.name,
-      hint: `nota ≥ ${formatScore(tier.minimum_score)}`,
-      items: byTier.get(tier.id) ?? [],
-    })),
-    { key: 'none', name: '—', hint: 'sem tier', items: byTier.get(null) ?? [] },
-  ].filter((row) => isMe.value || row.items.length);
-});
+// Itens na ordem da tela: mudam na hora ao arrastar, antes da resposta da API.
+const items = ref<TierItem[]>([]);
+watch(board.data, (loaded) => (items.value = loaded?.items ?? []));
+
+const rows = computed(() =>
+  tiers.value.map((tier) => ({
+    key: String(tier.id),
+    name: tier.name,
+    color: TIER_PALETTE[tierColor(tier.rank, tier.color) ?? 'gray'].hex,
+    hint: `nota ≥ ${formatScore(tier.minimum_score)}`,
+    items: items.value.filter((item) => item.tierId === tier.id),
+  })),
+);
+const visibleRows = computed(() => rows.value.filter((row) => isMe.value || row.items.length));
+const loose = computed(() => items.value.filter((item) => item.tierId === null));
+
+// Cada mudança espera a anterior terminar, porque a API confere a revisão da escala. A tela só é
+// recarregada (sem o "Carregando") quando a fila esvazia, para não desfazer o que ainda vai.
+let queue = Promise.resolve();
+let waiting = 0;
+let stale = false;
+function enqueue(action: (category: TierCategory, revision: number) => Promise<TierSetting>) {
+  const state = board.data.value;
+  if (!state) return queue;
+  waiting++;
+  queue = queue.then(async () => {
+    // Um recarregamento pode ter trocado o estado desde que a mudança entrou na fila.
+    const current = board.data.value?.tab === state.tab ? board.data.value : state;
+    try {
+      current.revision = (await action(categories[state.tab], current.revision)).revision;
+    } catch (error) {
+      toast.error(errorMessage(error));
+      stale = true;
+    }
+    waiting--;
+    if (!stale || waiting) return;
+    stale = false;
+    if (tab.value !== state.tab) return;
+    try {
+      const fresh = await loadBoard();
+      if (fresh?.tab === tab.value) board.data.value = fresh;
+    } catch (error) {
+      toast.error(errorMessage(error));
+    }
+  });
+  return queue;
+}
+
+function place(id: number, { tier, before }: DropTarget) {
+  const item = items.value.find((other) => other.id === id);
+  if (!item) return;
+  if (tier === 'none') {
+    if (item.pinned) unpin(item);
+    else if (item.tierId !== null)
+      toast.info('Este item está no tier da nota dele. Para deixá-lo sem tier, apague a nota.');
+    return;
+  }
+  const tierId = Number(tier);
+  const moved = tierId !== item.tierId;
+  const rest = items.value.filter((other) => other.id !== id);
+  const at = before === null ? -1 : rest.findIndex((other) => other.id === before);
+  rest.splice(at < 0 ? rest.length : at, 0, { ...item, tierId, pinned: item.pinned || moved });
+  items.value = rest;
+  void enqueue((category, revision) =>
+    tierApi.place(category, id, {
+      expected_revision: revision,
+      before_id: before,
+      ...(moved && { tier_id: tierId }),
+    }),
+  );
+}
+function unpin(item: TierItem) {
+  stale = true;
+  void enqueue((category, revision) =>
+    tierApi.place(category, item.id, {
+      expected_revision: revision,
+      before_id: null,
+      tier_mode: 'automatic',
+    }),
+  );
+}
+const drag = useTierDrag(place);
+const { target } = drag;
+const moving = ref<TierItem | null>(null);
+
+// Edição da escala: cada mudança é salva na hora.
+const editing = ref<{ index: number; add?: boolean } | null>(null);
+const savingScale = ref(false);
+async function saveScale(draft: TierDraft[]) {
+  if (savingScale.value) return;
+  savingScale.value = true;
+  stale = true;
+  await enqueue((category, revision) =>
+    tierApi.save(category, {
+      expected_revision: revision,
+      release_pinned: true,
+      tiers: scalePayload(draft),
+    }),
+  );
+  savingScale.value = false;
+  editing.value = null;
+}
+const currentDraft = () => draftFromTiers(tiers.value);
+const pinnedIn = (index: number) =>
+  items.value.filter((item) => item.pinned && item.tierId === tiers.value[index]?.id).length;
+async function useTemplate(template: TierTemplate) {
+  const ok = await confirm({
+    title: 'Trocar os tiers?',
+    message: `Os seus tiers atuais dão lugar aos do modelo “${template.label}”.`,
+    action: 'Trocar',
+  });
+  if (!ok) return;
+  showTemplates.value = false;
+  void saveScale(applyTemplate(currentDraft(), template));
+}
+
+// Modelos salvos pela pessoa (valem para as três abas).
+const templates = useAsync((signal) => tierApi.templates(signal));
+const savedTemplates = computed(() => templates.data.value ?? []);
+const showTemplates = ref(false);
+function onTemplateSaved(template: SavedTierTemplate, action?: { label: string; run: () => void }) {
+  const others = savedTemplates.value.filter(({ id }) => id !== template.id);
+  templates.data.value = [...others, template].sort((a, b) => a.id - b.id);
+  toast.success(`Modelo “${template.name}” salvo.`, action);
+}
+async function removeTemplate(template: SavedTierTemplate) {
+  const ok = await confirm({
+    title: 'Apagar modelo?',
+    message: `O modelo “${template.name}” será apagado. A sua tier list não muda.`,
+    action: 'Apagar',
+    danger: true,
+  });
+  if (!ok) return;
+  try {
+    await tierApi.removeTemplate(template.id);
+    templates.data.value = savedTemplates.value.filter(({ id }) => id !== template.id);
+  } catch (error) {
+    toast.error(errorMessage(error));
+  }
+}
+
+// Na tier list de outra pessoa: copiar os tiers dela para os meus modelos.
+const copying = ref<TierScaleRow[] | null>(null);
+const loadingCopy = ref(false);
+async function openCopy() {
+  if (!ownerId.value) return;
+  const which = tab.value;
+  loadingCopy.value = true;
+  try {
+    const scale = await tierApi.ofUser(ownerId.value, categories[which]);
+    if (which === tab.value) copying.value = scale;
+  } catch (error) {
+    toast.error(errorMessage(error));
+  } finally {
+    loadingCopy.value = false;
+  }
+}
+function onTemplateCopied(template: SavedTierTemplate) {
+  const { aba } = route.query;
+  copying.value = null;
+  onTemplateSaved(template, {
+    label: 'Ver minha tier list',
+    run: () => void router.push({ name: 'tiers', query: { aba } }),
+  });
+}
 
 // Link público da tier list (só a minha): o que está publicado e o diálogo para publicar.
+// Temporadas não têm link público.
 const shares = useAsync(
   (signal) => (isMe.value ? tierShareApi.mine(signal) : Promise.resolve([])),
   {
@@ -124,8 +331,8 @@ function onShareChanged(share: TierShare | null) {
 const sharing = ref(false);
 const shareBoard = computed(() => ({
   heading: `Minha TierList · ${tab.value === 'characters' ? 'Personagens' : 'Animes'}`,
-  tiers: board.data.value?.tiers ?? [],
-  items: (board.data.value?.items ?? []).map((item) => ({
+  tiers: tiers.value,
+  items: items.value.map((item) => ({
     id: item.id,
     title: item.title,
     image: item.image,
@@ -133,12 +340,11 @@ const shareBoard = computed(() => ({
   })),
 }));
 
-const emptyText = computed(() => {
-  const what = tab.value === 'characters' ? 'personagens' : 'animes';
-  return isMe.value
-    ? `Dê notas aos seus ${what} para montar sua tier list.`
-    : `${name.value} ainda não tem ${what} na tier list.`;
-});
+const emptyText = computed(() =>
+  isMe.value
+    ? `Você ainda não tem ${nouns[tab.value]} na sua lista.`
+    : `${name.value} ainda não tem ${nouns[tab.value]} na tier list.`,
+);
 </script>
 
 <template>
@@ -148,15 +354,15 @@ const emptyText = computed(() => {
       :title="isMe ? 'Do S ao F, sem medo.' : `O ranking de ${name}.`"
       :subtitle="
         isMe
-          ? 'Os tiers são calculados pelas suas notas ou escolhidos manualmente em cada item.'
+          ? 'Tudo começa no tier da nota que você deu. Arraste para mudar de tier e clique no nome de um tier para editá-lo.'
           : 'Só aparece o que essa pessoa deixou visível para você.'
       "
     >
       <template #actions>
         <BaseButton
-          v-if="isMe"
+          v-if="isMe && tab !== 'seasons'"
           icon="sparkles"
-          :disabled="!board.data.value?.items.length"
+          :disabled="!items.length"
           @click="sharing = true"
         >
           {{ currentShare ? 'Link compartilhado' : 'Compartilhar' }}
@@ -170,7 +376,15 @@ const emptyText = computed(() => {
           {{ tab === 'characters' ? 'Ver meus personagens' : 'Voltar à biblioteca' }}
         </BaseButton>
         <BaseButton
-          v-else
+          v-if="!isMe && canView"
+          icon="bookmark"
+          :loading="loadingCopy"
+          @click="openCopy"
+        >
+          Copiar modelo
+        </BaseButton>
+        <BaseButton
+          v-if="!isMe"
           :to="{ name: 'profile', params: { id: ownerId } }"
           icon="user"
           variant="outline"
@@ -193,51 +407,160 @@ const emptyText = computed(() => {
         :aria-labelledby="`tab-${tab}`"
         :loading="board.loading.value || (!isMe && owner.loading.value)"
         :error="board.error.value"
-        :empty="!board.data.value?.items.length"
+        :empty="!isMe && !items.length"
         :empty-text="emptyText"
         @retry="board.reload"
       >
-        <ol class="flex flex-col overflow-hidden rounded-xl border-2 border-line">
-          <li
-            v-for="row in rows"
-            :key="row.key"
-            class="grid grid-cols-[4.5rem_1fr] border-line not-last:border-b-2 sm:grid-cols-[6rem_1fr]"
-          >
-            <div
-              class="flex flex-col items-center justify-center gap-1 border-e-2 border-line surface-gradient p-2 text-center"
+        <div class="flex flex-col gap-6" v-on="isMe ? drag.board : {}">
+          <ol class="flex flex-col gap-1" aria-label="Tiers">
+            <li
+              v-for="(row, index) in visibleRows"
+              :key="row.key"
+              :data-tier="isMe ? row.key : undefined"
+              class="grid grid-cols-[4.5rem_minmax(0,1fr)_auto] overflow-hidden rounded-lg border border-line transition-colors sm:grid-cols-[7rem_minmax(0,1fr)_auto]"
+              :class="target?.tier === row.key ? 'bg-brand/20' : 'bg-hover/40'"
             >
-              <span class="text-3xl font-black sm:text-4xl" :class="tierTone(row.name)">
-                {{ row.name }}
-              </span>
-              <span class="text-[10px] text-muted sm:text-xs">{{ row.hint }}</span>
-            </div>
-            <ul class="flex min-h-28 flex-wrap content-start gap-2 p-2">
-              <li v-for="item in row.items" :key="item.id" class="w-16 sm:w-20">
-                <RouterLink
-                  :to="item.to"
-                  :title="`${item.title} — ★ ${formatScore(item.score)}`"
-                  class="block overflow-hidden rounded-md border border-line focus-ring transition hover:-translate-y-0.5 hover:border-brand-strong"
-                >
-                  <CoverImage
-                    :src="item.image"
-                    :alt="item.title"
-                    class="aspect-2/3 w-full text-xs"
-                  />
-                </RouterLink>
-              </li>
-            </ul>
-          </li>
-        </ol>
+              <component
+                :is="isMe ? 'button' : 'div'"
+                :type="isMe ? 'button' : undefined"
+                class="flex flex-col items-center justify-center gap-1 p-2 text-center text-black"
+                :class="{ 'focus-ring -outline-offset-4 hover:brightness-110': isMe }"
+                :style="{ background: row.color }"
+                :title="isMe ? 'Editar este tier' : undefined"
+                :disabled="isMe ? savingScale : undefined"
+                @click="isMe && (editing = { index })"
+              >
+                <span class="max-w-full leading-tight font-black" :class="tierLabelSize(row.name)">
+                  {{ row.name }}
+                </span>
+                <span class="text-[10px] sm:text-xs">{{ row.hint }}</span>
+              </component>
+              <TierItems
+                :items="row.items"
+                :label="row.name"
+                :drag="isMe ? drag : undefined"
+                @options="moving = $event"
+              />
+              <div
+                v-if="isMe"
+                class="flex flex-col items-center justify-center border-s border-line bg-canvas"
+              >
+                <IconButton
+                  icon="chevronUp"
+                  :label="`Subir ${row.name}`"
+                  class="disabled:opacity-30"
+                  :disabled="index === 0 || savingScale"
+                  @click="saveScale(moveTier(currentDraft(), index, -1))"
+                />
+                <IconButton
+                  icon="pencil"
+                  :label="`Editar ${row.name}`"
+                  :disabled="savingScale"
+                  @click="editing = { index }"
+                />
+                <IconButton
+                  icon="chevronDown"
+                  :label="`Descer ${row.name}`"
+                  class="disabled:opacity-30"
+                  :disabled="index === rows.length - 1 || savingScale"
+                  @click="saveScale(moveTier(currentDraft(), index, 1))"
+                />
+              </div>
+            </li>
+          </ol>
+
+          <div v-if="isMe" class="flex flex-wrap items-center gap-2">
+            <BaseButton
+              variant="outline"
+              size="sm"
+              icon="plus"
+              :disabled="savingScale || rows.length >= MAX_TIERS"
+              @click="editing = { index: rows.length, add: true }"
+            >
+              Novo tier
+            </BaseButton>
+            <BaseButton
+              variant="outline"
+              size="sm"
+              icon="bookmark"
+              :disabled="!tiers.length"
+              @click="showTemplates = true"
+            >
+              Modelos
+            </BaseButton>
+          </div>
+
+          <section
+            v-if="isMe || loose.length"
+            :data-tier="isMe ? 'none' : undefined"
+            class="flex flex-col gap-2"
+          >
+            <h2 class="font-semibold text-ink-strong">Sem tier</h2>
+            <p v-if="isMe" class="text-sm text-muted">
+              {{
+                items.length
+                  ? 'O que ainda não tem nota fica aqui até você arrastar para um tier.'
+                  : emptyText
+              }}
+            </p>
+            <TierItems
+              :items="loose"
+              label="Sem tier"
+              :drag="isMe ? drag : undefined"
+              class="rounded-lg border border-dashed border-line transition-colors"
+              :class="{ 'bg-brand/20': target?.tier === 'none' }"
+              @options="moving = $event"
+            />
+          </section>
+        </div>
       </AsyncState>
     </div>
-    <ShareTierDialog
-      v-if="isMe"
-      :open="sharing"
-      :category="shareCategory"
-      :board="shareBoard"
-      :share="currentShare"
-      @changed="onShareChanged"
-      @close="sharing = false"
+    <template v-if="isMe">
+      <EditTierDialog
+        :target="editing"
+        :tiers="tiers"
+        :pinned="pinnedIn"
+        :saving="savingScale"
+        @save="saveScale"
+        @close="editing = null"
+      />
+      <TemplatesDialog
+        :open="showTemplates"
+        :draft="currentDraft()"
+        :saved="savedTemplates"
+        :loading="templates.loading.value"
+        :error="templates.error.value"
+        :busy="savingScale"
+        @use="useTemplate"
+        @remove="removeTemplate"
+        @saved="onTemplateSaved"
+        @retry="templates.reload"
+        @close="showTemplates = false"
+      />
+      <MoveItemDialog
+        :item="moving"
+        :rows="rows"
+        @move="(id, tier) => place(id, { tier, before: null })"
+        @unpin="unpin"
+        @close="moving = null"
+      />
+      <ShareTierDialog
+        :open="sharing"
+        :category="shareCategory"
+        :board="shareBoard"
+        :share="currentShare"
+        @changed="onShareChanged"
+        @close="sharing = false"
+      />
+    </template>
+    <CopyTemplateDialog
+      v-else
+      :tiers="copying"
+      :owner="name"
+      :saved="savedTemplates"
+      :disabled="!templates.data.value"
+      @saved="onTemplateCopied"
+      @close="copying = null"
     />
   </section>
 </template>

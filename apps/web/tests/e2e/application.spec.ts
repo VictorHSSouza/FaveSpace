@@ -122,6 +122,15 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
   await expect(page.getByRole('heading', { name: /^Resenha de / })).toBeVisible();
   await expect(page.getByText('O filme fecha a história.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Avaliar' })).toHaveCount(0);
+
+  // Na tier list de outra pessoa, dá para copiar os tiers dela para os meus modelos.
+  await page.goto(`/perfil/${fixtures.owner_id}/tiers`);
+  await page.getByRole('button', { name: 'Copiar modelo' }).click();
+  await page.getByLabel('Salvar nos meus modelos como').fill('Modelo copiado');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await page.getByRole('button', { name: 'Ver minha tier list' }).click();
+  await page.getByRole('button', { name: 'Modelos', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Usar o modelo Modelo copiado' })).toBeVisible();
 });
 
 test('página do anime: explorar, ver as temporadas e extras e adicionar', async ({ page }) => {
@@ -210,4 +219,50 @@ test('sinopses: importar um lote revisado e ver a sinopse em português', async 
   await page.goto(`/anime/${fixtures.franchise_id}`);
   await expect(page.getByText('Uma sinopse revisada para o teste.')).toBeVisible();
   await expect(page.getByText('Texto do FaveSpace · Fonte original: Crunchyroll')).toBeVisible();
+});
+
+test('tier list: editar um tier e arrastar um item', async ({ page }) => {
+  seedBrowser();
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+  await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+
+  await page.goto('/tiers');
+  const openTemplates = () => page.getByRole('button', { name: 'Modelos', exact: true }).click();
+  const useTemplate = async (name: string) => {
+    await page.getByRole('button', { name: `Usar o modelo ${name}` }).click();
+    await page.getByRole('button', { name: 'Trocar', exact: true }).click();
+  };
+  await openTemplates();
+  await useTemplate('3 tiers');
+  await page.getByRole('button', { name: 'Editar Amei' }).click();
+  await page.getByLabel('Nome', { exact: true }).fill('Obra-prima');
+  await page.getByLabel('Nota a partir de').fill('8,5');
+  await page.getByRole('button', { name: 'Rosa', exact: true }).click();
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByText('nota ≥ 8.5')).toBeVisible();
+
+  // Salva os tiers como modelo, troca por outro e volta ao salvo.
+  await openTemplates();
+  await page.getByLabel('Salvar os tiers atuais como modelo').fill('Meu modelo');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Apagar o modelo Meu modelo' })).toBeVisible();
+  await useTemplate('5 tiers');
+  await expect(page.getByText('nota ≥ 7.5')).toBeVisible();
+  await openTemplates();
+  await useTemplate('Meu modelo');
+  await expect(page.getByText('nota ≥ 8.5')).toBeVisible();
+
+  // O item fica no tier em que foi solto e continua lá depois de recarregar.
+  const top = page.getByRole('list', { name: 'Itens em Obra-prima' });
+  const others = page.getByRole('tabpanel').locator('[data-item]');
+  const id = await others.first().getAttribute('data-item');
+  const dropped = top.locator(`[data-item="${id}"]`);
+  const saved = page.waitForResponse((response) => response.url().endsWith('/position'));
+  await page.locator(`[data-item="${id}"]`).dragTo(top);
+  expect((await saved).ok()).toBe(true);
+  await page.reload();
+  await expect(dropped).toBeVisible();
 });
