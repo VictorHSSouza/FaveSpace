@@ -8,8 +8,8 @@ declare module 'vue-router' {
     title?: string;
     /** Rotas públicas não exigem login (ex.: tela de entrada). */
     public?: boolean;
-    /** Só administradores (a API confirma; quem não é volta para a Home). */
-    admin?: boolean;
+    /** Permissão exigida (a API confirma; quem não tem volta para a Home). */
+    permission?: string;
   }
 }
 
@@ -195,19 +195,19 @@ export const router = createRouter({
       path: '/admin/desafios',
       name: 'admin-challenges',
       component: () => import('@/pages/ChallengesAdminPage.vue'),
-      meta: { title: 'Moderar desafios', admin: true },
+      meta: { title: 'Moderar desafios', permission: 'challenges.manage' },
     },
     {
       path: '/admin/citacoes',
       name: 'admin-quotes',
       component: () => import('@/pages/QuotesAdminPage.vue'),
-      meta: { title: 'Citações', admin: true },
+      meta: { title: 'Citações', permission: 'character.quotes.manage' },
     },
     {
       path: '/admin/descricoes',
       name: 'admin-descriptions',
       component: () => import('@/pages/DescriptionsAdminPage.vue'),
-      meta: { title: 'Sinopses e descrições', admin: true },
+      meta: { title: 'Sinopses e descrições', permission: 'descriptions.manage' },
     },
     {
       // Tier list compartilhada por link: aberta sem login.
@@ -260,11 +260,7 @@ router.beforeEach(async (to) => {
   if (!to.meta.public && !session.isAuthenticated.value)
     return { name: 'auth', query: to.fullPath !== '/' ? { redirect: to.fullPath } : {} };
   if (to.name === 'auth' && session.isAuthenticated.value) return { path: '/' };
-  if (to.meta.admin) {
-    const admin = useAdmin();
-    await admin.ready();
-    if (!admin.isAdmin.value) return { path: '/' };
-  }
+  if (to.meta.permission && !useAdmin().can(to.meta.permission)) return { path: '/' };
 });
 
 router.afterEach((to) => {

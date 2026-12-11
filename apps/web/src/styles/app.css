@@ -171,3 +171,10 @@
 @utility cover-grid {
   @apply grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] sm:gap-4 xl:grid-cols-[repeat(auto-fill,minmax(210px,1fr))];
 }
+
+/* Arrastando um item da tier list: cursor de "segurando" e nada de selecionar texto. */
+.dragging,
+.dragging * {
+  cursor: grabbing !important;
+  user-select: none;
+}

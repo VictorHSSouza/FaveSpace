@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { seedBrowser } from './setup';
 
 test('sessão Sanctum e edição persistida na biblioteca', async ({ page, context }) => {
@@ -229,8 +229,11 @@ test('tier list: editar um tier e arrastar um item', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
 
-  // Tudo na tela: se a página rolar entre o clique e o movimento, o Chrome não começa o arraste.
-  await page.setViewportSize({ width: 1280, height: 1600 });
+  // Uma conta comum não bate em rotas de administração (o console ficava com um 403).
+  const refused: string[] = [];
+  page.on('response', (response) => {
+    if (response.status() === 403) refused.push(response.url());
+  });
   await page.goto('/tiers');
   const openTemplates = () => page.getByRole('button', { name: 'Modelos', exact: true }).click();
   const useTemplate = async (name: string) => {
@@ -257,14 +260,47 @@ test('tier list: editar um tier e arrastar um item', async ({ page }) => {
   await useTemplate('Meu modelo');
   await expect(page.getByText('nota ≥ 8.5')).toBeVisible();
 
-  // O item fica no tier em que foi solto e continua lá depois de recarregar.
+  // Numa tela baixa, o item vai até o primeiro tier sem soltar: pela roda do mouse e pela borda.
+  await page.setViewportSize({ width: 1280, height: 420 });
   const top = page.getByRole('list', { name: 'Itens em Obra-prima' });
   const others = page.getByRole('tabpanel').locator('[data-item]');
   const id = await others.first().getAttribute('data-item');
   const dropped = top.locator(`[data-item="${id}"]`);
-  const saved = page.waitForResponse((response) => response.url().endsWith('/position'));
-  await page.locator(`[data-item="${id}"]`).dragTo(top);
-  expect((await saved).ok()).toBe(true);
+  const scrolled = () => page.evaluate(() => window.scrollY);
+  const lift = async (item: Locator) => {
+    await item.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    const box = (await item.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 20, box.y + box.height / 2);
+    return scrolled();
+  };
+  const dropOn = async (list: Locator) => {
+    const box = (await list.boundingBox())!;
+    const saved = page.waitForResponse((response) => response.url().endsWith('/position'));
+    await page.mouse.move(box.x + box.width - 20, box.y + box.height / 2);
+    await page.mouse.up();
+    expect((await saved).ok()).toBe(true);
+  };
+
+  const before = await lift(others.first());
+  expect(before).toBeGreaterThan(0);
+  await page.mouse.wheel(0, -200);
+  await expect.poll(scrolled).toBeLessThan(before);
+  await page.mouse.move(700, 4); // Parado na borda de cima: a página sobe sozinha.
+  await expect.poll(scrolled).toBe(0);
+  await page.mouse.wheel(0, (await top.boundingBox())!.y - 180);
+  await expect.poll(async () => (await top.boundingBox())!.y).toBeLessThan(250);
+  await dropOn(top);
   await page.reload();
   await expect(dropped).toBeVisible();
+
+  // Esc desiste do arraste, e um clique simples continua abrindo o item.
+  await lift(dropped);
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(page).toHaveURL((url) => url.pathname === '/tiers');
+  await dropped.getByRole('link').click();
+  await expect(page).not.toHaveURL((url) => url.pathname === '/tiers');
+  expect(refused).toEqual([]);
 });
