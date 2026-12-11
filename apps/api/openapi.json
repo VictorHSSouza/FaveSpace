@@ -1301,7 +1301,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "tier"
+                "tier",
+                "card"
               ]
             }
           }
@@ -2966,7 +2967,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "tier"
+                "tier",
+                "card"
               ]
             }
           }
@@ -11148,7 +11150,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "tier"
+                "tier",
+                "card"
               ]
             }
           }
@@ -11374,7 +11377,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "tier"
+                "tier",
+                "card"
               ]
             }
           }

@@ -853,8 +853,15 @@ class FranchiseService
             ->where('status', 'Completed')
             ->value('id');
 
+        // Só as entradas a que falta alguma temporada: conferir cada uma custava uma consulta por
+        // pessoa com a franquia, a cada nota salva numa franquia concluída.
         FranchiseList::query()
             ->where('franchise_id', $franchiseId)
+            ->whereExists(fn ($animes) => $animes->selectRaw('1')->from('animes')
+                ->whereColumn('animes.franchise_id', 'franchise_lists.franchise_id')
+                ->whereNotExists(fn ($seasons) => $seasons->selectRaw('1')->from('anime_lists')
+                    ->whereColumn('anime_lists.franchise_list_id', 'franchise_lists.id')
+                    ->whereColumn('anime_lists.anime_id', 'animes.id')))
             ->with('status')
             ->each(function (FranchiseList $list) use ($animeIds, $completedStatusId) {
                 $existing = $list->seasons()->pluck('anime_id')->all();

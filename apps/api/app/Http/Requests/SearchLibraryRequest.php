@@ -36,7 +36,7 @@ class SearchLibraryRequest extends FilterRequest
             'sort' => ['sometimes', 'nullable', Rule::in($seasons ? LibrarySearch::SEASON_SORTS : LibrarySearch::LIST_SORTS)],
             'order' => ['sometimes', 'nullable', Rule::in(['asc', 'desc'])],
             // `tier`: só o que a tier list desenha, 100 por página.
-            'view' => ['sometimes', 'nullable', Rule::in(['tier'])],
+            'view' => ['sometimes', 'nullable', Rule::in(['tier', 'card'])],
         ];
     }
 }
