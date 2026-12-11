@@ -105,4 +105,21 @@ class AuthTest extends TestCase
 
         $response->assertStatus(401);
     }
+
+    public function test_sessao_informa_so_as_permissoes_de_administracao(): void
+    {
+        $user = User::factory()->create(['password' => 'password']);
+        $user->assignRole('user');
+        $login = fn () => $this->postJson('/api/v1/login', ['email' => $user->email, 'password' => 'password'])->assertOk();
+
+        $response = $login()->assertJsonPath('user.permissions', []);
+        $this->withToken($response->json('token'))->getJson('/api/v1/user')->assertOk()
+            ->assertJsonPath('permissions', [])
+            ->assertJsonMissingPath('roles')->assertJsonMissingPath('password');
+
+        $user->syncRoles('admin');
+        $login()->assertJsonPath('user.permissions', [
+            'challenges.manage', 'character.quotes.manage', 'descriptions.manage', 'users.manage',
+        ]);
+    }
 }

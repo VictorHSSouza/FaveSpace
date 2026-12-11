@@ -79,7 +79,7 @@ class AuthController extends Controller
 
     private function authenticatedResponse(Request $request, User $user, int $status = 200): JsonResponse
     {
-        $payload = ['message' => 'Authenticated successfully.', 'user' => $user];
+        $payload = ['message' => 'Authenticated successfully.', 'user' => $user->sessionData()];
         if ($request->hasSession()) {
             Auth::guard('web')->login($user);
             $request->session()->regenerate();

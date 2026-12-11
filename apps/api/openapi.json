@@ -17932,6 +17932,14 @@
           "show_spoilers": {
             "type": "boolean",
             "description": "Show reviews marked as spoilers without the warning."
+          },
+          "permissions": {
+            "type": "array",
+            "description": "Administrative permissions of the authenticated user; empty for regular accounts.",
+            "items": {
+              "type": "string",
+              "enum": ["challenges.manage", "character.quotes.manage", "descriptions.manage", "users.manage"]
+            }
           }
         }
       },
