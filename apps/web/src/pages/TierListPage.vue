@@ -32,6 +32,7 @@ import {
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import CoverImage from '@/components/ui/CoverImage.vue';
 import IconButton from '@/components/ui/IconButton.vue';
 import PageHero from '@/components/ui/PageHero.vue';
 import CopyTemplateDialog from '@/components/tier/CopyTemplateDialog.vue';
@@ -224,7 +225,8 @@ function unpin(item: TierItem) {
   );
 }
 const drag = useTierDrag(place);
-const { target } = drag;
+const { target, pointer } = drag;
+const carried = computed(() => items.value.find((item) => item.id === drag.dragging.value));
 const moving = ref<TierItem | null>(null);
 
 // Edição da escala: cada mudança é salva na hora.
@@ -408,7 +410,7 @@ const emptyText = computed(() =>
           :empty-text="emptyText"
           @retry="board.reload"
         >
-          <div class="flex flex-col gap-6" v-on="isMe ? drag.board : {}">
+          <div class="flex flex-col gap-6">
             <ol class="flex flex-col gap-1" aria-label="Tiers">
               <li
                 v-for="(row, index) in visibleRows"
@@ -517,6 +519,19 @@ const emptyText = computed(() =>
       </div>
     </div>
     <template v-if="isMe">
+      <!-- O item que está sendo levado acompanha o mouse ou o dedo. -->
+      <Teleport to="body">
+        <CoverImage
+          v-if="carried"
+          :src="carried.image"
+          :alt="carried.title"
+          class="pointer-events-none fixed top-0 left-0 z-50 aspect-2/3 w-16 rounded-md border-2 border-brand-strong text-xs opacity-90 shadow-xl sm:w-20"
+          :style="{
+            transform: `translate(${pointer.x}px, ${pointer.y}px) translate(-50%, -60%) rotate(3deg)`,
+          }"
+          aria-hidden="true"
+        />
+      </Teleport>
       <EditTierDialog
         :target="editing"
         :tiers="tiers"

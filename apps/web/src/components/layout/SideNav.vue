@@ -12,8 +12,10 @@ import UserAvatar from '@/components/ui/UserAvatar.vue';
 
 const { collapsed, mobileOpen, closeMobile } = useSidebar();
 const { user, logout } = useSession();
-const { isAdmin } = useAdmin();
-const items = computed(() => mainNavigation.filter((item) => !item.admin || isAdmin.value));
+const { can } = useAdmin();
+const items = computed(() =>
+  mainNavigation.filter((item) => !item.permission || can(item.permission)),
+);
 const route = useRoute();
 const router = useRouter();
 

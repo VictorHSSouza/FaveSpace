@@ -16,6 +16,8 @@ export interface User {
   email_verified_at: string | null;
   /** Mostrar resenhas marcadas como spoiler sem o aviso. */
   show_spoilers?: boolean;
+  /** O que a pessoa pode administrar (vazio nas contas comuns). */
+  permissions?: string[];
 }
 
 export interface Named {

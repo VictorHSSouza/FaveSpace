@@ -4,8 +4,8 @@ export interface NavItem {
   label: string;
   to: string;
   icon: IconName;
-  /** Só aparece para administradores. */
-  admin?: boolean;
+  /** Só aparece para quem tem esta permissão. */
+  permission?: string;
 }
 
 /** Telas disponíveis. Novas páginas entram aqui e no router. */
@@ -18,9 +18,19 @@ export const mainNavigation: NavItem[] = [
   { label: 'Tier List', to: '/tiers', icon: 'tiers' },
   { label: 'Desafios', to: '/desafios', icon: 'trophy' },
   { label: 'Coleções', to: '/colecoes', icon: 'compact' },
-  { label: 'Citações', to: '/admin/citacoes', icon: 'quote', admin: true },
-  { label: 'Sinopses', to: '/admin/descricoes', icon: 'diary', admin: true },
-  { label: 'Moderar desafios', to: '/admin/desafios', icon: 'trophy', admin: true },
+  {
+    label: 'Citações',
+    to: '/admin/citacoes',
+    icon: 'quote',
+    permission: 'character.quotes.manage',
+  },
+  { label: 'Sinopses', to: '/admin/descricoes', icon: 'diary', permission: 'descriptions.manage' },
+  {
+    label: 'Moderar desafios',
+    to: '/admin/desafios',
+    icon: 'trophy',
+    permission: 'challenges.manage',
+  },
 ];
 
 export const footerLinks: NavItem[] = [

@@ -28,7 +28,6 @@ defineEmits<{ options: [item: TierItem] }>();
         'cursor-grab select-none [-webkit-touch-callout:none]': drag,
         'opacity-40': drag?.dragging.value === item.id,
       }"
-      :draggable="!!drag"
       v-on="drag ? drag.item(item.id) : {}"
     >
       <span
