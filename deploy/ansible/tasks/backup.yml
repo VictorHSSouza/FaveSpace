@@ -1,0 +1,78 @@
+---
+# Para o site e copia o banco, os arquivos enviados e o .env.staging. Se algo falhar aqui, o
+# banco ainda não mudou: a versão que estava no ar volta.
+- name: Parar e copiar
+  block:
+    - name: Parar a web
+      ansible.builtin.command:
+        argv: "{{ web_compose + ['stop', 'web'] }}"
+      environment: "{{ web_env }}"
+      changed_when: true
+
+    - name: Parar a API, o worker e o agendador
+      ansible.builtin.command:
+        argv: "{{ api_compose + ['stop'] + writers }}"
+      changed_when: true
+
+    - name: Garantir o banco no ar
+      ansible.builtin.command:
+        argv: "{{ api_compose + ['up', '-d', '--no-build', '--no-recreate', '--wait', 'db'] }}"
+      changed_when: false
+
+    - name: Criar a pasta do backup
+      ansible.builtin.file:
+        path: "{{ backup_dir }}"
+        state: directory
+        mode: "0700"
+
+    - name: Copiar o banco
+      ansible.builtin.shell:
+        cmd: >-
+          umask 077 && {{ api_compose | map('quote') | join(' ') }} exec -T db
+          sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc'
+          > {{ (backup_dir ~ '/banco.dump') | quote }}
+      changed_when: true
+
+    - name: Conferir se a cópia do banco abre
+      ansible.builtin.shell:
+        cmd: >-
+          {{ api_compose | map('quote') | join(' ') }} exec -T db pg_restore -l
+          < {{ (backup_dir ~ '/banco.dump') | quote }}
+      register: dump
+      changed_when: false
+      failed_when: dump.rc != 0 or 'TABLE DATA public users' not in dump.stdout
+
+    - name: Copiar os arquivos enviados
+      ansible.builtin.shell:
+        cmd: >-
+          umask 077 && {{ api_compose | map('quote') | join(' ') }} run --rm -T --no-deps
+          --entrypoint tar artisan -C /var/www/html/storage -czf - app
+          > {{ (backup_dir ~ '/arquivos.tar.gz') | quote }}
+      changed_when: true
+
+    - name: Copiar o .env.staging
+      ansible.builtin.copy:
+        src: "{{ env_file }}"
+        dest: "{{ backup_dir }}/env.staging"
+        remote_src: true
+        mode: "0600"
+  rescue:
+    - name: Religar a versão que estava no ar
+      ansible.builtin.command:
+        argv: "{{ item }}"
+      environment: "{{ web_env }}"
+      loop:
+        - "{{ api_compose + ['start'] + writers }}"
+        - "{{ web_compose + ['start', 'web'] }}"
+      loop_control:
+        label: "{{ item | join(' ') }}"
+      register: restart
+      changed_when: true
+      ignore_errors: true
+
+    - name: Avisar que nada foi atualizado
+      ansible.builtin.fail:
+        msg: >-
+          O backup falhou em "{{ ansible_failed_task.name }}" e o banco não foi alterado.
+          {{ 'A versão anterior NÃO voltou: religue os serviços.' if restart is failed
+          else 'A versão anterior está de volta no ar.' }}

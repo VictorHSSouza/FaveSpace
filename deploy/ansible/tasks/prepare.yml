@@ -1,0 +1,124 @@
+---
+# Nada aqui mexe no que está no ar: uma falha nesta etapa não derruba o site.
+- name: Conferir o Docker Compose e o Git
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  loop:
+    - [docker, compose, version]
+    - [docker, info]
+    - [git, --version]
+  loop_control:
+    label: "{{ item | join(' ') }}"
+  changed_when: false
+
+- name: Procurar o banco de uma instalação anterior
+  ansible.builtin.command:
+    argv: [docker, volume, inspect, favespace-api-test_postgres_data]
+  register: database_volume
+  failed_when: database_volume.rc != 0 and 'no such volume' not in database_volume.stderr | lower
+  changed_when: false
+
+- name: Procurar o .env.staging
+  ansible.builtin.stat:
+    path: "{{ env_file }}"
+  register: env_stat
+
+- name: Definir se é a primeira instalação
+  ansible.builtin.set_fact:
+    first_install: "{{ database_volume.rc != 0 }}"
+
+# Chaves novas não abririam o banco antigo.
+- name: Recusar um banco sem o .env.staging dele
+  ansible.builtin.assert:
+    that: first_install or env_stat.stat.exists
+    fail_msg: >-
+      Já existe um banco do FaveSpace neste servidor, mas {{ env_file }} não existe. Aponte
+      favespace_dir para a pasta da instalação atual, ou devolva o arquivo a esse lugar.
+
+# O umask fica em 022: o build copia as permissões, e o PHP precisa ler os arquivos. Não
+# descarta nada: com alterações locais ou histórico divergente, falha.
+- name: Atualizar o código
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      umask 022
+      if [ ! -d "$DIR/.git" ]; then
+        git clone --branch "$BRANCH" "$REPO" "$DIR"
+      fi
+      cd "$DIR"
+      if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+        echo "Há alterações locais em $DIR:" >&2
+        git status --short --untracked-files=no >&2
+        exit 1
+      fi
+      git fetch origin "+refs/heads/$BRANCH:refs/remotes/origin/$BRANCH"
+      if git show-ref --quiet --verify "refs/heads/$BRANCH"; then
+        git checkout --quiet "$BRANCH"
+      else
+        git checkout --quiet --no-track -b "$BRANCH" "origin/$BRANCH"
+      fi
+      git merge --ff-only "origin/$BRANCH"
+  environment:
+    DIR: "{{ favespace_dir }}"
+    REPO: "{{ favespace_repo }}"
+    BRANCH: "{{ favespace_branch }}"
+    GIT_TERMINAL_PROMPT: "0"
+    GIT_SSH_COMMAND: ssh -o BatchMode=yes
+  register: code
+  changed_when: "'Already up to date' not in code.stdout"
+
+- name: Ler a versão
+  ansible.builtin.command:
+    argv: [git, -C, "{{ favespace_dir }}", rev-parse, --short, HEAD]
+  register: revision
+  changed_when: false
+
+- name: Gerar a APP_KEY
+  ansible.builtin.shell:
+    cmd: head -c 32 /dev/urandom | base64
+  register: app_key
+  when: not env_stat.stat.exists
+  changed_when: false
+  no_log: true
+
+- name: Criar o .env.staging
+  ansible.builtin.template:
+    src: env.staging.j2
+    dest: "{{ env_file }}"
+    mode: "0600"
+    force: false
+  when: not env_stat.stat.exists
+  no_log: true
+
+- name: Procurar a rede entre a web e a API
+  ansible.builtin.command:
+    argv: [docker, network, inspect, favespace-test]
+  register: network
+  failed_when: network.rc != 0 and 'not found' not in network.stderr | lower and 'no such network' not in network.stderr | lower
+  changed_when: false
+
+- name: Criar a rede
+  ansible.builtin.command:
+    argv: [docker, network, create, favespace-test]
+  when: network.rc != 0
+  changed_when: true
+
+- name: Conferir a configuração dos Composes
+  ansible.builtin.command:
+    argv: "{{ item + ['config', '--quiet'] }}"
+  environment: "{{ web_env }}"
+  loop: ["{{ api_compose }}", "{{ web_compose }}"]
+  loop_control:
+    label: "{{ item | last }}"
+  changed_when: false
+
+- name: Construir as imagens (pode levar alguns minutos)
+  ansible.builtin.command:
+    argv: "{{ item }}"
+  environment: "{{ web_env }}"
+  loop:
+    - "{{ api_compose + ['build', 'php', 'api', 'db'] }}"
+    - "{{ web_compose + ['build', 'web'] }}"
+  loop_control:
+    label: "{{ item | join(' ') }}"
+  changed_when: true
