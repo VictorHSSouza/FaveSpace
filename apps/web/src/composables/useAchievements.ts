@@ -6,10 +6,10 @@ let running: Promise<void> | undefined;
 
 /**
  * Procura conquistas novas e avisa com um toast. Chamado ao trocar de página e junto com
- * o contador de notificações; no máximo uma vez a cada 10 s.
+ * o contador de notificações; no máximo uma vez por minuto.
  */
 export function checkAchievements() {
-  if (running || Date.now() - last < 10_000) return running;
+  if (running || Date.now() - last < 60_000) return running;
   last = Date.now();
   running = (async () => {
     try {

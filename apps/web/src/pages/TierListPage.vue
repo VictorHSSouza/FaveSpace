@@ -81,6 +81,8 @@ async function loadItems(
   signal?: AbortSignal,
 ): Promise<{ items: TierItem[]; tiers: Tier[] }> {
   const query = { sort: 'tier', order: 'asc' } as const;
+  // Animes e temporadas vêm no formato enxuto: a tier list não usa resenhas nem histórico.
+  const slim = { ...query, view: 'tier' } as const;
   const common = (entry: { tier?: Tier | null; tier_mode?: string }) => ({
     tierId: entry.tier?.id ?? null,
     pinned: entry.tier_mode === 'manual',
@@ -100,7 +102,7 @@ async function loadItems(
     };
   }
   if (which === 'seasons') {
-    const entries = await libraryApi.allSeasons(query, signal, ownerId.value);
+    const entries = await libraryApi.allSeasons(slim, signal, ownerId.value);
     return {
       tiers: entries.flatMap((entry) => entry.tier ?? []),
       items: entries.map((entry) => ({
@@ -113,7 +115,7 @@ async function loadItems(
       })),
     };
   }
-  const entries = await libraryApi.all(query, signal, ownerId.value);
+  const entries = await libraryApi.all(slim, signal, ownerId.value);
   return {
     tiers: entries.flatMap((entry) => entry.tier ?? []),
     items: entries.map((entry) => ({

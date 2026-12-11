@@ -463,6 +463,8 @@ export interface LibraryQuery {
   score_max?: number;
   sort?: LibrarySort;
   order?: 'asc' | 'desc';
+  /** `tier`: só o que a tier list desenha, 100 por página. */
+  view?: 'tier';
 }
 
 /** Uma posição do Top num desafio: 1 personagem, um casal, um trio… */
