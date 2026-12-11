@@ -4,7 +4,9 @@ FROM php:8.5-fpm-bookworm AS php-base
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libpq-dev libzip-dev unzip libfcgi-bin \
     && docker-php-ext-install -j"$(nproc)" pdo_pgsql zip pcntl bcmath \
-    && rm -rf /var/lib/apt/lists/*
+    && pecl install redis-6.3.0 \
+    && docker-php-ext-enable redis \
+    && rm -rf /var/lib/apt/lists/* /tmp/pear
 
 WORKDIR /var/www/html
 

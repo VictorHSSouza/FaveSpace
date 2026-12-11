@@ -1023,3 +1023,40 @@ As decisões do dono (status, modo e data/hora de cada anime, mais as correçõe
 4. Recursos que hoje usam a nota (estatísticas, retrospectiva) devem considerar o tier de quem usa o modo "só tier"?
 
 **Operação:** a migration da etapa 3 no banco local ou da aplicação é uma operação à parte, com backup. Integração por PR `backend` → `main` antes de `frontend` → `main`, com merge commit, sincronizando as branches permanentes.
+
+## Velocidade e teste de carga — 11/12/2026
+
+**Origem:** etapa 2 do plano de lançamento. Telas lentas na cópia local (personagens 2–5 s, filtros de franquias 3–8 s, página funda de personagens mais de 2 min) e nenhuma medida de quantas pessoas o servidor aguenta.
+
+**Execução (11/12/2026):**
+- Causa principal: chaves estrangeiras sem índice (o PostgreSQL não cria sozinho). Migration aditiva `2026_12_11_120000_add_foreign_key_indexes` com os índices `fk_*` das tabelas de vínculo, biblioteca, resenhas e relações.
+- `2026_12_11_120100_add_character_listing_columns`: coluna `characters.adult_only` (personagem só de animes vedados), atualizada ao importar anime ou personagem e ao reconstruir franquias; índice de listagem `(source, adult_only, name, id)`; extensão `pg_trgm` com índices de busca em nome, nome em japonês e apelidos (só PostgreSQL).
+- `/character`: pagina pelos IDs com a marca gravada e completa só os 25 da página, que continuam conferidos um a um contra conteúdo adulto. A conferência passou a olhar só os personagens em questão (antes calculava todos os escondidos, 0,45 s por pedido, inclusive no middleware das páginas de personagem).
+- Opções de filtro em cache por 1 h, limpo ao importar ou reconstruir (`FilterOptions::forget`).
+- `/anime/franchises`: o resumo só entra na consulta quando um filtro ou ordem o usa; gêneros, tags e estúdios dos cards vêm em três consultas para a página toda.
+- Busca de texto por `IN (… UNION …)` em vez de `OR` com subconsultas; animes hentai por `NOT IN` de uma lista fixa.
+- `jit = off` na conexão PostgreSQL: o JIT somava segundos às consultas grandes sem ganho.
+- Notificações: sem notificação nenhuma, a lista e o contador respondem sem a consulta de visibilidade.
+- Franquias relacionadas: filtro pelos membros, para usar os índices de `anime_relations`.
+- `view=tier` em `GET /anime/lists`, `/anime/lists/seasons` e nas versões públicas: só tier, nota e capa, 100 por página. A tier list da web usa esse formato (de 525 KB para cerca de 10 KB por página).
+- `2026_12_11_120200_add_franchise_listing_column`: coluna `franchises.listed` (tem anime e nenhum adulto ou hentai), atualizada quando um anime muda de franquia ou de classificação, ao importar e ao reconstruir; índice na ordem padrão `(source, listed, title IS NULL, title, id)`; índices `pg_trgm` nos títulos de franquias e animes. A lista e a contagem leem a marca; os itens da página continuam conferidos ao vivo. Página de franquias: 77 ms → 10 ms por consulta; busca por título: 50 ms → 8 ms.
+- Redis na homologação em Docker (`redis:8.2-alpine`, só na rede interna, sem disco, 256 MB) para cache, locks e o limitador de pedidos; extensão `phpredis` 6.3.0 na imagem da API. Sessões continuam no banco, porque "sair de todos os aparelhos" apaga as linhas da tabela; a fila também, por entrar no backup.
+- gzip no Nginx da API (JSON) e da web (CSS, JS, JSON, SVG). A web confere conquistas no máximo uma vez por minuto (antes, a cada 10 s de navegação).
+
+**Medição (mesma cópia isolada, PostgreSQL 17 em Docker, um pedido por vez):** personagens 3,8 s → 0,15 s; personagens página 300 mais de 2 min → 0,2 s; filtros de franquias 3–8 s → 0,2 s (em cache); contador de notificações 0,3 s → 0,02 s; franquias por temporadas 3,3 s → 0,46 s; tier list 525 KB → 10 KB por página. As 55 respostas medidas são idênticas às de antes.
+
+**Teste de carga (k6, pilha de homologação em Docker com 4 CPUs para banco, PHP e o próprio k6; 300 contas de teste com cópia da biblioteca; pausas de 2–5 s; leitura, busca, biblioteca, tier list e nota):**
+
+| Pessoas ao mesmo tempo | Antes | Depois, cache no banco | Depois, cache no Redis |
+| --- | --- | --- | --- |
+| 50 | 35 s, 24% de falhas | 3,6 s (p95 6,2 s), sem falhas | 3,4 s (p95 5,6 s), sem falhas |
+| 200 | 58 s, 100% de falhas | 19 s (p95 25 s), sem falhas | 15 s (p95 19 s), sem falhas |
+| 500 | 57 s, 100% de falhas | 41 s, 5% de falhas | 35 s (p95 49 s), sem falhas |
+
+Tempo médio por resposta. Com o Redis, a vazão sob carga subiu cerca de 27%.
+
+**Limite desta máquina (Redis, 60 s por nível):** 5 pessoas: mediana 0,17 s, p95 0,60 s; 10: 0,20 s e 0,77 s; 20: 0,47 s e 1,9 s; 30: 2,1 s e 4,9 s. Cerca de 9 pedidos por segundo antes da fila crescer, o que equivale a 10–20 pessoas clicando sem parar. Banco e PHP dividem a CPU por igual (cerca de 0,3 s de CPU por pedido somados).
+
+A meta de 95% em até 300 ms não foi atingida: mesmo sem carga, biblioteca (0,4–0,7 s, 21 consultas com resenhas e temporadas das 25 entradas), entrada da biblioteca e salvar nota passam de 300 ms. As outras telas comuns ficam abaixo.
+
+**Pendências:** biblioteca, entrada e nota mais leves (próximo alvo); feed (refeito na etapa 4, com cursor); repetir a carga no servidor de publicação (etapa 9), com CPU própria para o banco. Migrations no PostgreSQL local só com backup e autorização.

@@ -3,13 +3,14 @@
 namespace App\Services;
 
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 class QueryFilters
 {
-    public static function text(Builder $query, array $columns, string $term): void
+    public static function text(Builder|QueryBuilder $query, array $columns, string $term): void
     {
         $pattern = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], mb_strtolower(trim($term))).'%';
-        $query->where(function (Builder $search) use ($columns, $pattern): void {
+        $query->where(function (Builder|QueryBuilder $search) use ($columns, $pattern): void {
             foreach ($columns as $column) {
                 $search->orWhereRaw("LOWER({$column}) LIKE ? ESCAPE '!'", [$pattern]);
             }
@@ -30,8 +31,12 @@ class QueryFilters
         $expression = $expressions[$filters['sort'] ?? $default];
         $direction = ($filters['order'] ?? $direction) === 'desc' ? 'desc' : 'asc';
 
-        return $query->orderByRaw("({$expression}) IS NULL ASC")
-            ->orderByRaw("({$expression}) {$direction}")
+        // Coluna que nunca é nula dispensa o teste de nulo, e assim o índice dela serve à ordenação.
+        if ($expression !== 'characters.name') {
+            $query->orderByRaw("({$expression}) IS NULL ASC");
+        }
+
+        return $query->orderByRaw("({$expression}) {$direction}")
             ->orderBy($query->qualifyColumn('id'), $direction);
     }
 

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\CharacterNickname;
 use App\Models\Franchise;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -41,19 +42,25 @@ class CatalogSearch
         ], $filters, 'title');
     }
 
-    public static function franchiseBase(): Builder
+    /** Filtros de franquia que dependem do resumo dos animes dela. */
+    private const SUMMARY_FILTERS = ['year', 'season_year', 'year_from', 'year_to', 'score_min', 'score_max', 'episodes_min', 'episodes_max', 'seasons_min', 'seasons_max'];
+
+    public static function franchiseBase(bool $summary = true): Builder
     {
-        $summary = Anime::query()->select('franchise_id')->groupBy('franchise_id')
+        $query = Franchise::forActiveProvider()->where('franchises.listed', true)->select('franchises.*');
+        if (! $summary) {
+            return $query;
+        }
+        $summaries = Anime::query()->select('franchise_id')->groupBy('franchise_id')
             ->selectRaw('COUNT(*) AS seasons_count, SUM(COALESCE(episodes, 0)) AS episodes_total, ROUND(CAST(AVG(score) AS NUMERIC), 2) AS score_average, MAX(NULLIF(popularity, 0)) AS popularity_max, MIN(start_date) AS start_date')
             ->selectRaw('COALESCE(MIN(season_year), CAST(SUBSTR(CAST(MIN(start_date) AS TEXT), 1, 4) AS INTEGER)) AS year_start');
 
-        return Franchise::forActiveProvider()->withoutHentai()->has('animes')->select('franchises.*')
-            ->joinSub($summary, 'catalog_summary', fn ($join) => $join->on('catalog_summary.franchise_id', '=', 'franchises.id'));
+        return $query->joinSub($summaries, 'catalog_summary', fn ($join) => $join->on('catalog_summary.franchise_id', '=', 'franchises.id'));
     }
 
     public static function franchise(array $filters): Builder
     {
-        $query = self::franchiseBase();
+        $query = self::franchiseBase(summary: (bool) array_intersect(self::SUMMARY_FILTERS, array_keys($filters)) || ($filters['sort'] ?? 'title') !== 'title');
         foreach (['q', 'title'] as $field) {
             if (isset($filters[$field])) {
                 self::franchiseText($query, $filters[$field]);
@@ -82,29 +89,28 @@ class CatalogSearch
 
     public static function franchiseText(Builder $query, string $term): void
     {
-        $query->where(function (Builder $titles) use ($term): void {
-            QueryFilters::text($titles, ['franchises.title', 'franchises.title_english'], $term);
-            $titles->orWhereHas('animes', function (Builder $animes) use ($term): void {
-                QueryFilters::text($animes, ['animes.title', 'animes.title_english', 'animes.title_japanese'], $term);
-            });
-        });
+        $titles = Franchise::query()->toBase()->select('franchises.id');
+        QueryFilters::text($titles, ['franchises.title', 'franchises.title_english'], $term);
+        $animes = Anime::query()->toBase()->select('animes.franchise_id')->whereNotNull('animes.franchise_id');
+        QueryFilters::text($animes, ['animes.title', 'animes.title_english', 'animes.title_japanese'], $term);
+        $query->whereIn('franchises.id', $titles->union($animes));
     }
 
     public static function character(array $filters, ?Builder $query = null): Builder
     {
-        $query = ($query ?? Character::query())->forActiveProvider()->withoutAdultOnly();
+        $query = ($query ?? Character::query())->listable();
         foreach (['q', 'name'] as $field) {
             if (! isset($filters[$field])) {
                 continue;
             }
-            $query->where(function (Builder $names) use ($filters, $field): void {
-                QueryFilters::text($names, ['characters.name', 'characters.name_kanji'], $filters[$field]);
-                if ($field === 'q') {
-                    $names->orWhereHas('characterNicknames', function (Builder $nicknames) use ($filters, $field): void {
-                        QueryFilters::text($nicknames, ['character_nicknames.nickname'], $filters[$field]);
-                    });
-                }
-            });
+            $matches = Character::query()->toBase()->select('characters.id');
+            QueryFilters::text($matches, ['characters.name', 'characters.name_kanji'], $filters[$field]);
+            if ($field === 'q') {
+                $nicknames = CharacterNickname::query()->toBase()->select('character_nicknames.character_id');
+                QueryFilters::text($nicknames, ['character_nicknames.nickname'], $filters[$field]);
+                $matches->union($nicknames);
+            }
+            $query->whereIn('characters.id', $matches);
         }
         foreach (['gender', 'age', 'blood_type'] as $field) {
             if (isset($filters[$field])) {

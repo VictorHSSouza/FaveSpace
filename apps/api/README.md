@@ -36,7 +36,7 @@ Os seeders criam roles/permissões, status de listas e fontes/tipos de vídeos. 
 | `SANCTUM_EXPIRATION` | `43200` | Validade máxima dos tokens Bearer, em minutos; padrão de 30 dias |
 | `SESSION_DRIVER` | `database` | Sessões persistidas no banco; necessário para a revogação global de sessões implementada |
 | `QUEUE_CONNECTION` | `database` | Fila para notificações; importações HTTP usam explicitamente a conexão `database` |
-| `CACHE_STORE` | `database` | Cache compartilhado para limites e locks; não usar `array` entre workers reais |
+| `CACHE_STORE` | `database` | Cache compartilhado para limites e locks; não usar `array` entre workers reais. A homologação em Docker usa `redis` |
 | `ANILIST_REQUESTS_PER_MINUTE` | `30` | Orçamento compartilhado de chamadas ao AniList; respeita também o cooldown de `Retry-After` |
 | `ANIME_BULK_IMPORT_ENABLED` | `false` | Habilita os agendamentos de coleta e reinicialização de importações |
 | `ANILIST_PUBLIC_USE_APPROVED` | `false` | Registro operacional de que o uso público foi esclarecido/autorizado; não concede autorização por si só |

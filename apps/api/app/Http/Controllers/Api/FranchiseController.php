@@ -17,8 +17,8 @@ class FranchiseController extends Controller
     {
         return [
             'representative.images',
-            'animes' => fn ($query) => $query->select(['id', 'franchise_id', 'source', 'score', 'episodes', 'popularity', 'start_date', 'end_date', 'season_year', 'is_adult'])
-                ->with(['genres', 'tags', 'studios']),
+            'animes' => fn ($query) => $query->without('approvedDescriptions')
+                ->select(['id', 'franchise_id', 'source', 'score', 'episodes', 'popularity', 'start_date', 'end_date', 'season_year', 'is_adult']),
         ];
     }
 
@@ -30,6 +30,10 @@ class FranchiseController extends Controller
         $franchises = CatalogSearch::franchise($request->filters())
             ->withPublicFavoriteState($request->user())->with($this->summaryRelations())
             ->paginate(25)->withQueryString();
+        // A marca gravada percorre o catálogo; os itens da página são conferidos ao vivo.
+        $visible = Franchise::query()->withoutHentai()->whereKey($franchises->getCollection()->modelKeys())->pluck('id')->all();
+        $franchises->setCollection($franchises->getCollection()->filter(fn (Franchise $franchise) => in_array($franchise->id, $visible, true))->values());
+        $this->franchiseService->loadCatalogLabels($franchises->getCollection()->flatMap->animes);
         $franchises->setCollection($franchises->getCollection()->map(
             fn (Franchise $franchise) => $this->franchiseService->details($franchise, withSeasons: false, withStaff: false)
         ));

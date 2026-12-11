@@ -1292,6 +1292,18 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "`tier`: only what the tier list draws (cover, title, score and tier), 100 per page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tier"
+              ]
+            }
           }
         ],
         "responses": {
@@ -2944,6 +2956,18 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "`tier`: only what the tier list draws (cover, title, score and tier), 100 per page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tier"
+              ]
             }
           }
         ],
@@ -11115,6 +11139,18 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "`tier`: only what the tier list draws (cover, title, score and tier), 100 per page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tier"
+              ]
+            }
           }
         ],
         "responses": {
@@ -11328,6 +11364,18 @@
             "schema": {
               "type": "integer",
               "minimum": 1
+            }
+          },
+          {
+            "name": "view",
+            "in": "query",
+            "required": false,
+            "description": "`tier`: only what the tier list draws (cover, title, score and tier), 100 per page.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "tier"
+              ]
             }
           }
         ],
@@ -17938,7 +17986,12 @@
             "description": "Administrative permissions of the authenticated user; empty for regular accounts.",
             "items": {
               "type": "string",
-              "enum": ["challenges.manage", "character.quotes.manage", "descriptions.manage", "users.manage"]
+              "enum": [
+                "challenges.manage",
+                "character.quotes.manage",
+                "descriptions.manage",
+                "users.manage"
+              ]
             }
           }
         }
