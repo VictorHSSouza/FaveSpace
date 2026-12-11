@@ -80,7 +80,7 @@ const subtitle = (franchise: Franchise) =>
       :image="franchise.image"
       :score="franchise.score_average"
       :subtitle="subtitle(franchise)"
-      :text="franchise.synopsis ?? undefined"
+      :text="franchise.description?.has_spoilers ? undefined : franchise.description?.text"
       :to="entryRoute(franchise.id) ?? animeRoute(franchise.id)"
     >
       <BaseButton

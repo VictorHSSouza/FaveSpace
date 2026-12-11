@@ -12,6 +12,8 @@ export default ts.config(
   { files: ['**/*.vue'], languageOptions: { parserOptions: { parser: ts.parser } } },
   {
     rules: {
+      // Confirmações usam o ConfirmDialog (composables/useConfirm), não a janela do navegador.
+      'no-alert': 'error',
       // Prettier cuida da formatação; estas regras de estilo do Vue conflitam com ele.
       'vue/max-attributes-per-line': 'off',
       'vue/singleline-html-element-content-newline': 'off',

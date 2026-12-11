@@ -11,6 +11,7 @@ import type {
 } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { useSession } from '@/composables/useSession';
+import { useConfirm } from '@/composables/useConfirm';
 import { useToast } from '@/composables/useToast';
 import { audiences, formatDate, originTitle, plural, timeAgo, workTitle } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
@@ -26,6 +27,7 @@ import CollectionFormDialog from '@/components/collection/CollectionFormDialog.v
 
 const props = defineProps<{ id: string }>();
 const router = useRouter();
+const { confirm } = useConfirm();
 const toast = useToast();
 const { user, isVerified } = useSession();
 
@@ -107,7 +109,13 @@ function onEdited(saved: CollectionCard) {
   toast.success('Coleção atualizada.');
 }
 async function destroy() {
-  if (!window.confirm('Apagar esta coleção? Não dá para desfazer.')) return;
+  const ok = await confirm({
+    title: 'Apagar coleção?',
+    message: 'Não dá para desfazer.',
+    action: 'Apagar',
+    danger: true,
+  });
+  if (!ok) return;
   try {
     await collectionApi.remove(Number(props.id));
     toast.info('Coleção apagada.');

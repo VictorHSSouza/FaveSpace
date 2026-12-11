@@ -1,16 +1,8 @@
 import type { LibraryEntry, Tier, TierSetting } from '@/api/types';
-import { safeImage, workTitle } from './format';
+import { TIER_PALETTE, safeImage, tierColor, workTitle } from './format';
 import { exportableImage } from './http';
 
-const TIER_COLORS: Record<string, string> = {
-  S: '#f87171',
-  A: '#fb923c',
-  B: '#facc15',
-  C: '#4ade80',
-  D: '#60a5fa',
-  E: '#c084fc',
-  F: '#9ca3af',
-};
+const NO_TIER_COLOR = TIER_PALETTE.gray.hex;
 
 /** Um item da tier list na imagem: capa (ou título) dentro da faixa `tierId`. */
 export interface TierBoardItem {
@@ -23,7 +15,7 @@ export interface TierBoardItem {
 export interface TierBoard {
   /** Texto ao lado da marca ("Minha TierList · Animes"). */
   heading: string;
-  tiers: Pick<Tier, 'id' | 'name' | 'rank'>[];
+  tiers: Pick<Tier, 'id' | 'name' | 'rank' | 'color'>[];
   items: TierBoardItem[];
 }
 
@@ -36,8 +28,12 @@ export function boardRows(board: TierBoard, compact = false) {
   const rows = [
     ...[...board.tiers]
       .sort((a, b) => a.rank - b.rank)
-      .map((tier) => ({ name: tier.name, items: board.items.filter((i) => i.tierId === tier.id) })),
-    { name: '—', items: board.items.filter((i) => i.tierId === null) },
+      .map((tier, position) => ({
+        name: tier.name,
+        color: TIER_PALETTE[tierColor(position, tier.color) ?? 'gray'].hex,
+        items: board.items.filter((i) => i.tierId === tier.id),
+      })),
+    { name: '—', color: NO_TIER_COLOR, items: board.items.filter((i) => i.tierId === null) },
   ];
   return compact ? rows.filter((row) => row.items.length) : rows;
 }
@@ -63,6 +59,67 @@ async function loadCover(url: string | undefined, signal?: AbortSignal) {
   } catch {
     return undefined; // Capa indisponível: desenha o título no lugar.
   }
+}
+
+const LABEL_WIDTH = 96;
+
+/**
+ * Quebra `text` em linhas de até `width` px com a fonte já definida no contexto. `split` diz se
+ * alguma palavra precisou ser cortada no meio, por ser mais larga que a coluna.
+ */
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, width: number) {
+  const lines: string[] = [];
+  let line = '';
+  let split = false;
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (ctx.measureText(candidate).width <= width) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = '';
+    for (const char of word) {
+      if (ctx.measureText(line + char).width > width && line) {
+        lines.push(line);
+        line = '';
+        split = true;
+      }
+      line += char;
+    }
+  }
+  if (line) lines.push(line);
+  return { lines, split };
+}
+
+const LABEL_SIZES = [44, 32, 24, 18, 14];
+const lineHeight = (size: number) => size * 1.15;
+
+/**
+ * Nome do tier na coluna da esquerda: o maior tamanho em que ele cabe na faixa sem cortar
+ * palavras; depois, cortando palavras; se nem o menor couber, a última linha vira reticências.
+ */
+export function fitLabel(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  width: number,
+  height: number,
+) {
+  const attempts = LABEL_SIZES.map((size) => {
+    ctx.font = `bold ${size}px system-ui, sans-serif`;
+    return { size, ...wrapLines(ctx, text, width) };
+  });
+  const fits = (a: (typeof attempts)[number]) => a.lines.length * lineHeight(a.size) <= height;
+  const best = attempts.find((a) => fits(a) && !a.split) ?? attempts.find(fits);
+  if (best) return { size: best.size, lines: best.lines };
+  const smallest = attempts[attempts.length - 1];
+  ctx.font = `bold ${smallest.size}px system-ui, sans-serif`;
+  const max = Math.max(1, Math.floor(height / lineHeight(smallest.size)));
+  const kept = smallest.lines.slice(0, max);
+  let last = kept[max - 1];
+  while (last && ctx.measureText(`${last}…`).width > width) last = last.slice(0, -1);
+  kept[max - 1] = `${last}…`;
+  return { size: smallest.size, lines: kept };
 }
 
 /** Desenha a tier list e devolve o PNG (usado para baixar e para o link público). */
@@ -106,13 +163,19 @@ export async function renderTierBoard(
       const h = Math.max(1, Math.ceil(row.items.length / COLUMNS)) * ROW_HEIGHT;
       ctx.fillStyle = '#111827';
       ctx.fillRect(20, y, WIDTH - 40, h);
-      ctx.fillStyle = '#0a0a0a';
+      ctx.fillStyle = row.color;
       ctx.fillRect(20, y, 110, h);
-      ctx.fillStyle = TIER_COLORS[row.name.toUpperCase()] ?? '#9ca3af';
-      ctx.font = 'bold 44px system-ui, sans-serif';
+      ctx.fillStyle = '#0a0a0a';
       ctx.textAlign = 'center';
-      ctx.fillText(row.name.slice(0, 4), 75, y + h / 2 + 15);
+      ctx.textBaseline = 'middle';
+      const label = fitLabel(ctx, row.name, LABEL_WIDTH, h - 16);
+      ctx.font = `bold ${label.size}px system-ui, sans-serif`;
+      label.lines.forEach((line, index) => {
+        const offset = (index - (label.lines.length - 1) / 2) * label.size * 1.15;
+        ctx.fillText(line, 75, y + h / 2 + offset);
+      });
       ctx.textAlign = 'start';
+      ctx.textBaseline = 'alphabetic';
       row.items.forEach((item, index) => {
         const x = 150 + (index % COLUMNS) * 102;
         const top = y + 12 + Math.floor(index / COLUMNS) * ROW_HEIGHT;

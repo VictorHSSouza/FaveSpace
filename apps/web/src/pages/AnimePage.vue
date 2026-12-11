@@ -15,6 +15,7 @@ import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import ChipList from '@/components/ui/ChipList.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
+import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
 import CatalogSeasonItem from '@/components/anime/CatalogSeasonItem.vue';
@@ -74,7 +75,7 @@ const work = computed(() => {
     title: workTitle(details),
     original: details.title_japanese || (details.title !== workTitle(details) ? details.title : ''),
     image: details.image,
-    synopsis: details.synopsis,
+    description: details.description,
     score: tenScale(details.score_average),
     genres: details.genres?.map((genre) => genre.name) ?? [],
     meta: [
@@ -224,9 +225,7 @@ const favorite = useAction(async () => {
           >
             <div class="flex flex-col gap-4">
               <h2 class="text-2xl font-bold">Sinopse</h2>
-              <p class="leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-300">
-                {{ work.synopsis || 'Sinopse indisponível.' }}
-              </p>
+              <DescriptionBlock :description="work.description" empty="Sinopse indisponível." />
             </div>
             <p v-if="seasonsLine" class="text-sm text-muted">
               {{ seasonsLine }} ·

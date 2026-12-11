@@ -62,7 +62,7 @@ export function entryView(
     title: workTitle(entry.franchise),
     image: entry.franchise.image,
     score: entry.score,
-    tier: entry.tier?.name ?? null,
+    tier: entry.tier ?? null,
     status: entry.status?.status ?? null,
     favorite: entry.favorite || !!entry.viewer_favorited,
     review: review?.review ?? '',

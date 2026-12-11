@@ -27,6 +27,18 @@ export interface Studio extends Named {
   is_main?: boolean;
 }
 
+/** Descrição publicada de um anime, franquia ou personagem, no idioma pedido (pt-BR, senão inglês). */
+export interface CatalogDescription {
+  text: string;
+  language: string;
+  /** provider: original do catálogo; favespace: revisada pela moderação; community: sugerida; machine: tradução automática. */
+  origin: 'provider' | 'favespace' | 'community' | 'machine';
+  provider?: string | null;
+  source_credit?: string | null;
+  has_spoilers?: boolean;
+  author?: { id: number; name: string; username?: string | null } | null;
+}
+
 export interface Anime {
   id: number;
   franchise_id: number;
@@ -37,7 +49,9 @@ export interface Anime {
   episodes?: number | null;
   status?: string | null;
   score?: number | null;
-  synopsis?: string | null;
+  description?: CatalogDescription | null;
+  /** Idiomas com descrição publicada. */
+  description_languages?: string[];
   season?: string | null;
   season_year?: number | null;
   start_date?: string | null;
@@ -55,7 +69,9 @@ export interface Franchise {
   title: string;
   title_english?: string | null;
   title_japanese?: string | null;
-  synopsis?: string | null;
+  description?: CatalogDescription | null;
+  /** Idiomas com descrição publicada. */
+  description_languages?: string[];
   image?: string | null;
   seasons_count?: number | null;
   episodes_total?: number | null;
@@ -92,12 +108,45 @@ export interface Tier {
   name: string;
   minimum_score: number;
   rank: number;
+  /** Cor escolhida (`TIER_PALETTE`); nula usa a cor da posição na escala. */
+  color?: string | null;
 }
+
+/** Tier de outra pessoa, para copiar a escala (sem id). */
+export type TierScaleRow = Omit<Tier, 'id'>;
 
 export interface TierSetting {
   id: number;
   revision: number;
   tiers: Tier[];
+}
+
+/** Escalas de tier de cada pessoa: franquias, temporadas e personagens. */
+export type TierCategory = 'franchise' | 'anime' | 'character';
+
+export interface TierScaleInput {
+  expected_revision: number;
+  /** Devolve ao tier da nota os itens fixados num tier removido. */
+  release_pinned?: boolean;
+  tiers: { id?: number; name: string; minimum_score: number; color: string | null }[];
+}
+
+/** Modelo de tier list salvo pela pessoa: só os tiers, na ordem da escala. */
+export interface TierTemplateInput {
+  name: string;
+  tiers: { name: string; minimum_score: number; color: string | null }[];
+}
+
+export interface SavedTierTemplate extends TierTemplateInput {
+  id: number;
+}
+
+export interface TierPlacement {
+  expected_revision: number;
+  /** Item do mesmo tier que fica logo depois; `null` põe no fim. */
+  before_id: number | null;
+  tier_id?: number;
+  tier_mode?: 'automatic';
 }
 
 export interface ListStatus {
@@ -149,6 +198,7 @@ export interface SeasonEntry {
   status?: ListStatus | null;
   progress: number | null;
   score: number | null;
+  tier_mode?: 'automatic' | 'manual';
   tier?: Tier | null;
   /** Resenha atual visível para quem lê (a API manda só ela em `reviews`). */
   reviews?: Review[];
@@ -187,7 +237,9 @@ export interface Character {
   id: number;
   name: string;
   name_kanji?: string | null;
-  about?: string | null;
+  description?: CatalogDescription | null;
+  /** Idiomas com descrição publicada. */
+  description_languages?: string[];
   image?: string | null;
   favourites?: number | null;
   role?: string | null;
@@ -212,6 +264,7 @@ export interface CharacterEntry {
   character_id: number;
   character: Character;
   score: number | null;
+  tier_mode?: 'automatic' | 'manual';
   tier?: Tier | null;
   reviews?: Review[];
 }
@@ -589,4 +642,33 @@ export interface Recap {
   }[];
   /** Comparação com quem você segue; `null` se você não segue ninguém. */
   following: { count: number; percent_above: number; average: number } | null;
+}
+
+/** Resultado de um item na importação de descrições (prévia ou confirmação). */
+export type DescriptionImportStatus = 'new' | 'replace' | 'unchanged' | 'not_found' | 'invalid';
+
+export interface DescriptionImportItem {
+  index: number;
+  status: DescriptionImportStatus;
+  type: 'anime' | 'character' | null;
+  anilist_id: number | null;
+  mal_id: number | null;
+  language: string | null;
+  target: { id: number; name: string } | null;
+  current: {
+    text: string;
+    origin: CatalogDescription['origin'];
+    source_credit?: string | null;
+    has_spoilers?: boolean;
+  } | null;
+  text: string | null;
+  source_credit: string | null;
+  has_spoilers: boolean;
+  error: string | null;
+}
+
+export interface DescriptionImportResult {
+  dry_run: boolean;
+  summary: Record<DescriptionImportStatus, number>;
+  items: DescriptionImportItem[];
 }

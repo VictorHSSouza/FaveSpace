@@ -28,9 +28,15 @@ describe('format', () => {
     expect(yearRange(2023, 2023)).toBe('2023');
   });
 
-  it('usa cor própria para cada tier', () => {
-    expect(tierTone('S')).toContain('red');
-    expect(tierTone('custom')).toBe('text-muted');
+  it('dá a cor do tier pela posição na escala', () => {
+    expect(tierTone(0)).toContain('red');
+    expect(tierTone(5)).toContain('purple');
+    expect(tierTone(6)).toContain('gray');
+    expect(tierTone(12)).toContain('gray');
+    expect(tierTone(null)).toBe('text-muted');
+    expect(tierTone(0, 'teal')).toContain('teal');
+    expect(tierTone(null, 'pink')).toContain('pink');
+    expect(tierTone(2, 'gold')).toContain('yellow');
   });
 
   it('rejeita URLs de imagem que não são http(s)', () => {
@@ -75,7 +81,7 @@ describe('entryView', () => {
     } as unknown as LibraryEntry);
     expect(view).toMatchObject({
       title: 'Frieren',
-      tier: 'S',
+      tier: { name: 'S', rank: 1 },
       favorite: true,
       review: 'Obra-prima',
       meta: 'Completo · 2 temporadas',

@@ -204,6 +204,12 @@ export const router = createRouter({
       meta: { title: 'Citações', admin: true },
     },
     {
+      path: '/admin/descricoes',
+      name: 'admin-descriptions',
+      component: () => import('@/pages/DescriptionsAdminPage.vue'),
+      meta: { title: 'Sinopses e descrições', admin: true },
+    },
+    {
       // Tier list compartilhada por link: aberta sem login.
       path: '/t/:token([A-Za-z0-9]{20})',
       name: 'tier-share',

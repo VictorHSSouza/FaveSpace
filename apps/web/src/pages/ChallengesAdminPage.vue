@@ -3,6 +3,7 @@ import { reactive, ref } from 'vue';
 import { challengeAdminApi } from '@/api';
 import type { Challenge, ChallengeStatus } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
+import { useConfirm } from '@/composables/useConfirm';
 import { useToast } from '@/composables/useToast';
 import { formatDate, plural } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
@@ -13,6 +14,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import PageHero from '@/components/ui/PageHero.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 
+const { confirm } = useConfirm();
 const toast = useToast();
 type Tab = 'suggested' | 'active' | 'closed' | 'rejected';
 const tabs = [
@@ -50,8 +52,13 @@ async function update(challenge: Challenge, body: Partial<Challenge>, message: s
   }
 }
 async function remove(challenge: Challenge) {
-  if (!window.confirm(`Apagar "${challenge.title}" e todos os votos? Não dá para desfazer.`))
-    return;
+  const ok = await confirm({
+    title: 'Apagar desafio?',
+    message: `“${challenge.title}” e todos os votos serão apagados. Não dá para desfazer.`,
+    action: 'Apagar',
+    danger: true,
+  });
+  if (!ok) return;
   busy.add(challenge.id);
   try {
     await challengeAdminApi.remove(challenge.id);

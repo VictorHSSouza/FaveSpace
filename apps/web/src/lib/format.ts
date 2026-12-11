@@ -1,4 +1,11 @@
-import type { Anime, CharacterOrigin, Franchise, Quote, Visibility } from '@/api/types';
+import type {
+  Anime,
+  CatalogDescription,
+  CharacterOrigin,
+  Franchise,
+  Quote,
+  Visibility,
+} from '@/api/types';
 
 /** Nota com uma casa decimal ("10.0", "8.5"). */
 export function formatScore(score: number | string | null | undefined) {
@@ -42,18 +49,38 @@ export function statusTone(status?: string | null) {
   return (status && tones[status]) || 'bg-gray-400';
 }
 
-const TIER_TONES: Record<string, string> = {
-  S: 'text-red-600 dark:text-red-400',
-  A: 'text-orange-600 dark:text-orange-400',
-  B: 'text-yellow-600 dark:text-yellow-400',
-  C: 'text-green-600 dark:text-green-400',
-  D: 'text-blue-600 dark:text-blue-400',
-  E: 'text-purple-600 dark:text-purple-400',
-  F: 'text-gray-500 dark:text-gray-400',
-};
+/**
+ * Paleta dos tiers (a mesma da API, `TierService::COLORS`): classe do texto na interface e cor da
+ * imagem de compartilhamento. Um tier sem cor escolhida usa a da posição na escala: na padrão,
+ * S…F ficam com as cores de sempre; do sétimo tier em diante, cinza.
+ */
+export const TIER_PALETTE = {
+  red: { label: 'Vermelho', text: 'text-red-600 dark:text-red-400', hex: '#f87171' },
+  orange: { label: 'Laranja', text: 'text-orange-600 dark:text-orange-400', hex: '#fb923c' },
+  yellow: { label: 'Amarelo', text: 'text-yellow-600 dark:text-yellow-400', hex: '#facc15' },
+  lime: { label: 'Lima', text: 'text-lime-600 dark:text-lime-400', hex: '#a3e635' },
+  green: { label: 'Verde', text: 'text-green-600 dark:text-green-400', hex: '#4ade80' },
+  teal: { label: 'Turquesa', text: 'text-teal-600 dark:text-teal-400', hex: '#2dd4bf' },
+  blue: { label: 'Azul', text: 'text-blue-600 dark:text-blue-400', hex: '#60a5fa' },
+  purple: { label: 'Roxo', text: 'text-purple-600 dark:text-purple-400', hex: '#c084fc' },
+  pink: { label: 'Rosa', text: 'text-pink-600 dark:text-pink-400', hex: '#f472b6' },
+  gray: { label: 'Cinza', text: 'text-gray-500 dark:text-gray-400', hex: '#9ca3af' },
+} as const;
+export type TierColor = keyof typeof TIER_PALETTE;
 
-export const tierTone = (tier?: string | null) =>
-  (tier && TIER_TONES[tier.toUpperCase()]) || 'text-muted';
+const BY_POSITION: TierColor[] = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'gray'];
+
+/** Cor do tier: a escolhida, ou a da posição (0 = o mais alto); `null` sem nenhuma das duas. */
+export function tierColor(rank?: number | null, color?: string | null): TierColor | null {
+  if (color && color in TIER_PALETTE) return color as TierColor;
+  if (rank == null || rank < 0) return null;
+  return BY_POSITION[Math.min(rank, BY_POSITION.length - 1)];
+}
+
+export const tierTone = (rank?: number | null, color?: string | null) => {
+  const key = tierColor(rank, color);
+  return key ? TIER_PALETTE[key].text : 'text-muted';
+};
 
 const SEASONS: Record<string, string> = {
   WINTER: 'Inverno',
@@ -114,21 +141,31 @@ export function timeAgo(value?: string | null, now = Date.now()) {
   return 'agora';
 }
 
+const PROVIDER_NAMES: Record<string, string> = { anilist: 'AniList', jikan: 'MyAnimeList' };
+
 /**
- * Limpa o "about" dos provedores (markdown do AniList): tira spoilers (~!…!~), links,
- * negrito/itálico e <br>, mantendo as quebras de parágrafo.
+ * Selo de origem de uma descrição do catálogo: de onde veio o texto e, quando há, o crédito
+ * da fonte original (ex.: "(Source: Crunchyroll)" do provedor).
  */
-export function cleanAbout(text?: string | null) {
-  if (!text) return '';
-  return text
-    .replace(/~!([\s\S]*?)!~/g, '')
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
-    .replace(/(\*\*|__)(.+?)\1/g, '$2')
-    .replace(/(^|[^\w])([_*])([^_*\n]+)\2(?=[^\w]|$)/g, '$1$3')
-    .replace(/<[^>]+>/g, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+export function descriptionBadge(description: CatalogDescription) {
+  const credit = description.source_credit;
+  if (description.origin === 'provider') {
+    const provider = PROVIDER_NAMES[description.provider ?? ''] ?? 'catálogo';
+    return [
+      description.language === 'en' ? 'Original em inglês' : 'Texto do catálogo',
+      `Fonte: ${provider}`,
+      credit ? `Crédito: ${credit}` : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
+  const base =
+    description.origin === 'machine'
+      ? 'Tradução automática'
+      : description.origin === 'community'
+        ? `Sugerida por ${description.author?.name ?? 'um membro'}`
+        : 'Texto do FaveSpace';
+  return credit ? `${base} · Fonte original: ${credit}` : base;
 }
 
 /** Aceita apenas URLs http(s) vindas da API. */
