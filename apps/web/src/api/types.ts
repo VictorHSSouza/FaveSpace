@@ -463,8 +463,11 @@ export interface LibraryQuery {
   score_max?: number;
   sort?: LibrarySort;
   order?: 'asc' | 'desc';
-  /** `tier`: só o que a tier list desenha, 100 por página. */
-  view?: 'tier';
+  /**
+   * `tier`: só o que a tier list desenha, 100 por página. `card`: o que o card da entrada mostra
+   * (resenha atual sem curtidas, temporadas sem detalhes nem histórico).
+   */
+  view?: 'tier' | 'card';
 }
 
 /** Uma posição do Top num desafio: 1 personagem, um casal, um trio… */

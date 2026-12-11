@@ -102,7 +102,8 @@ const statusOptions = computed(() => [
   { value: 'none', label: 'Sem status' },
 ]);
 const library = useAsync(
-  (signal) => libraryApi.list(page.value, filters.value, signal, ownerId.value),
+  (signal) =>
+    libraryApi.list(page.value, { ...filters.value, view: 'card' }, signal, ownerId.value),
   { watch: [page, filters, ownerId] },
 );
 

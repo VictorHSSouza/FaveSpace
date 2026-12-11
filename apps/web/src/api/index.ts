@@ -250,7 +250,11 @@ export const profileApi = {
     getResource<LibraryStats>(`/anime/users/${id}/stats`, undefined, signal),
   /** Biblioteca pública de outro usuário (só o que ele deixou visível). */
   library: (id: number, signal?: AbortSignal) =>
-    getPage<LibraryEntry>(`/anime/users/${id}/lists`, { sort: 'score', order: 'desc' }, signal),
+    getPage<LibraryEntry>(
+      `/anime/users/${id}/lists`,
+      { sort: 'score', order: 'desc', view: 'card' },
+      signal,
+    ),
 };
 
 export const feedApi = {

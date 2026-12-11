@@ -19,7 +19,9 @@ import SeasonFriendsCarousel from '@/components/anime/SeasonFriendsCarousel.vue'
 import RecapBanner from '@/components/recap/RecapBanner.vue';
 
 // Requisições independentes: cada bloco carrega e falha sozinho.
-const top = useAsync((signal) => libraryApi.list(1, { sort: 'score', order: 'desc' }, signal));
+const top = useAsync((signal) =>
+  libraryApi.list(1, { sort: 'score', order: 'desc', view: 'card' }, signal),
+);
 const stats = useAsync(async (signal) => {
   const [favorites, perfect] = await Promise.all([
     favoritesApi.count(signal),

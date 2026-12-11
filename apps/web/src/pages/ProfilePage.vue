@@ -44,7 +44,7 @@ const canView = computed(() => isMe.value || !!profile.data.value?.can_view_cont
 const animes = useAsync(
   async (signal) => {
     const page = isMe.value
-      ? await libraryApi.list(1, { sort: 'score', order: 'desc' }, signal)
+      ? await libraryApi.list(1, { sort: 'score', order: 'desc', view: 'card' }, signal)
       : await profileApi.library(userId.value!, signal);
     const items = page.data
       .filter((entry) => entry.score != null)
