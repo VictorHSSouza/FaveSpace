@@ -64,7 +64,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/imports/{importRun}', [ImportRunController::class, 'show']);
         Route::delete('/imports/{importRun}', [ImportRunController::class, 'destroy']);
         Route::get('/user', function (Request $request) {
-            return $request->user();
+            return $request->user()->sessionData();
         });
 
         Route::get('/profile/me', [ProfileController::class, 'me']);

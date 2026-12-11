@@ -52,6 +52,22 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
+    /** Permissões que liberam telas de administração. */
+    public const ADMIN_PERMISSIONS = ['users.manage', 'character.quotes.manage', 'challenges.manage', 'descriptions.manage'];
+
+    /**
+     * A própria pessoa, para a sessão dela: os dados da conta e o que ela pode administrar.
+     *
+     * @return array<string, mixed>
+     */
+    public function sessionData(): array
+    {
+        return [
+            ...$this->attributesToArray(),
+            'permissions' => $this->getAllPermissions()->pluck('name')->intersect(self::ADMIN_PERMISSIONS)->sort()->values()->all(),
+        ];
+    }
+
     public function franchiseLists()
     {
         return $this->hasMany(FranchiseList::class);
