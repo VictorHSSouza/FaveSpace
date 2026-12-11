@@ -110,6 +110,8 @@ class CharacterService
 
         $this->descriptions->syncProviderText($characterModel, $character->about, $character->source);
         $this->syncRelations($characterModel, $character, $anime);
+        Character::refreshAdultOnly([$characterModel->id]);
+        FilterOptions::forget();
     }
 
     private function syncRelations(Character $characterModel, CharacterData $character, Anime $anime): void

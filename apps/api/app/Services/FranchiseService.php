@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Anime;
 use App\Models\AnimeList;
 use App\Models\AnimeListStatus;
+use App\Models\Character;
 use App\Models\Franchise;
 use App\Models\FranchiseList;
 use Illuminate\Support\Collection;
@@ -84,6 +85,11 @@ class FranchiseService
             if ($exception !== $rollback) {
                 throw $exception;
             }
+        }
+        if (! $dryRun) {
+            Character::refreshAdultOnly();
+            Franchise::refreshListed();
+            FilterOptions::forget();
         }
 
         return $updates;
@@ -770,12 +776,14 @@ class FranchiseService
      */
     public function relatedFranchises(Franchise $franchise): array
     {
+        // Os membros vêm antes: o filtro pelas pontas da relação usa os índices de anime_relations.
+        $members = DB::table('animes')->where('franchise_id', $franchise->id)->pluck('id')->all();
         $edges = DB::table('anime_relations as r')
             ->join('animes as a', 'a.id', '=', 'r.anime_id')
             ->join('animes as b', 'b.id', '=', 'r.related_anime_id')
             ->whereIn('r.relation_type', self::CONTINUITY_TYPES)
             ->whereColumn('a.franchise_id', '<>', 'b.franchise_id')
-            ->where(fn ($query) => $query->where('a.franchise_id', $franchise->id)->orWhere('b.franchise_id', $franchise->id))
+            ->where(fn ($query) => $query->whereIn('r.anime_id', $members)->orWhereIn('r.related_anime_id', $members))
             ->get(['a.franchise_id as from_franchise', 'b.franchise_id as to_franchise', 'r.relation_type']);
 
         // Tipo da ligação, visto daqui: a relação sai de um membro desta franquia ("a outra é o
@@ -871,6 +879,37 @@ class FranchiseService
                     ]);
                 }
             });
+    }
+
+    /**
+     * Gêneros, tags e estúdios dos animes, como linhas simples em vez de modelos: uma franquia longa
+     * tem centenas de ligações, e montar um modelo para cada uma custava mais do que a consulta.
+     * O formato é o que `details` lê (`$tag->pivot->rank` e afins).
+     *
+     * @param  Collection<int, Anime>  $animes
+     */
+    public function loadCatalogLabels(Collection $animes): void
+    {
+        $ids = $animes->map(fn (Anime $anime) => $anime->getKey())->all();
+        $rows = fn (string $table, string $pivot, string $key, array $columns, array $pivotColumns) => DB::table($pivot)
+            ->join($table, "{$table}.id", '=', "{$pivot}.{$key}")->whereIn("{$pivot}.anime_id", $ids)
+            ->get([...array_map(fn ($column) => "{$table}.{$column}", $columns), "{$pivot}.anime_id as pivot_anime_id", ...array_map(fn ($column) => "{$pivot}.{$column} as pivot_{$column}", $pivotColumns)])
+            ->map(function (object $row) use ($pivotColumns): object {
+                $row->pivot = (object) collect($pivotColumns)->mapWithKeys(fn ($column) => [$column => $row->{'pivot_'.$column}])->all();
+
+                return $row;
+            })
+            ->groupBy('pivot_anime_id');
+        $labels = [
+            'genres' => $ids === [] ? collect() : $rows('genres', 'anime_genre', 'genre_id', ['id', 'external_id', 'name', 'slug'], []),
+            'tags' => $ids === [] ? collect() : $rows('tags', 'anime_tags', 'tag_id', ['id', 'external_id', 'name', 'category', 'is_adult'], ['rank', 'is_media_spoiler']),
+            'studios' => $ids === [] ? collect() : $rows('studios', 'anime_studios', 'studio_id', ['id', 'external_id', 'name', 'is_animation_studio', 'url'], ['is_main']),
+        ];
+        foreach ($animes as $anime) {
+            foreach ($labels as $relation => $byAnime) {
+                $anime->setRelation($relation, collect($byAnime->get($anime->id, [])));
+            }
+        }
     }
 
     /**

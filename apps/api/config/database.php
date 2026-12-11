@@ -97,6 +97,8 @@ return [
             'prefix_indexes' => true,
             'search_path' => 'public',
             'sslmode' => env('DB_SSLMODE', 'prefer'),
+            // Compilar a consulta (JIT) custa mais do que ela: as daqui são curtas, mas o PostgreSQL as estima caras.
+            'server_options' => ['jit' => 'off'],
         ],
 
         'sqlsrv' => [

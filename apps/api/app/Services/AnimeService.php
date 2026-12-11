@@ -6,6 +6,8 @@ use App\Contracts\AnimeProvider;
 use App\DTOs\AnimeData;
 use App\Models\Anime;
 use App\Models\AnimeImage;
+use App\Models\Character;
+use App\Models\Franchise;
 use App\Models\Genre;
 use App\Models\Staff;
 use App\Models\StaffImage;
@@ -73,6 +75,10 @@ class AnimeService
 
             $this->descriptions->syncProviderText($animeModel, $anime->synopsis, $anime->source);
             $this->syncCatalogRelations($animeModel, $anime);
+            Character::refreshAdultOnly($animeModel->characters()->pluck('characters.id'));
+            Franchise::refreshListed([$animeModel->franchise_id]);
+
+            FilterOptions::forget();
 
             return $animeModel->refresh();
         });

@@ -48,18 +48,9 @@ class FranchiseListController extends Controller
         $lists = LibrarySearch::lists($request->user(), $request->user()->id, $request->filters())
             ->withPublicFavoriteState($request->user())
             ->available()
-            ->with([
-                'tier', 'seasons.tier', 'franchise.representative.images', 'franchise.representative.genres',
-                'status', 'reviewPublication', 'seasons.reviewPublication',
-                'reviews' => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
-                'scores' => fn ($query) => $query->latest('id')->limit(10),
-                'seasons.anime.genres',
-                'seasons.status',
-                'seasons.reviews' => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
-                'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
-            ])
+            ->with($this->listRelations($request))
             ->where('user_id', $request->user()->id)
-            ->paginate(25)->withQueryString();
+            ->paginate($this->perPage($request))->withQueryString();
 
         return FranchiseListResource::collection($lists);
     }
@@ -71,22 +62,43 @@ class FranchiseListController extends Controller
         $lists = LibrarySearch::lists($request->user(), $user->id, $request->filters())
             ->withPublicFavoriteState($request->user())
             ->available()
-            ->with([
-                'tier', 'seasons.tier', 'franchise.representative.images', 'franchise.representative.genres',
-                'status', 'reviewPublication', 'seasons.reviewPublication',
-                'reviews' => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
-                'scores' => fn ($query) => $query->latest('id')->limit(10),
-                'seasons.anime.genres',
-                'seasons.status',
-                'seasons.reviews' => fn ($query) => $query->current()->visibleTo($request->user())->withInteractionCounts($request->user())->withSavedState($request->user())->latest('id')->limit(10),
-                'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
-            ])
+            ->with($this->listRelations($request))
             ->where('user_id', $user->id)
             ->whereNotIn('user_id', $request->user()->blockedUserIds())
             ->visibleTo($request->user())
-            ->paginate(25)->withQueryString();
+            ->paginate($this->perPage($request))->withQueryString();
 
         return FranchiseListResource::collection($lists);
+    }
+
+    /** A tier list só desenha capa, título, nota e tier: o resto da entrada fica de fora. */
+    private function isTierView(SearchLibraryRequest $request): bool
+    {
+        return ($request->filters()['view'] ?? null) === 'tier';
+    }
+
+    private function perPage(SearchLibraryRequest $request): int
+    {
+        return $this->isTierView($request) ? 100 : 25;
+    }
+
+    private function listRelations(SearchLibraryRequest $request): array
+    {
+        if ($this->isTierView($request)) {
+            return ['tier', 'franchise.representative.images'];
+        }
+        $viewer = $request->user();
+
+        return [
+            'tier', 'seasons.tier', 'franchise.representative.images', 'franchise.representative.genres',
+            'status', 'reviewPublication', 'seasons.reviewPublication',
+            'reviews' => fn ($query) => $query->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer)->latest('id')->limit(10),
+            'scores' => fn ($query) => $query->latest('id')->limit(10),
+            'seasons.anime.genres',
+            'seasons.status',
+            'seasons.reviews' => fn ($query) => $query->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer)->latest('id')->limit(10),
+            'seasons.scores' => fn ($query) => $query->latest('id')->limit(10),
+        ];
     }
 
     public function seasons(SearchLibraryRequest $request)
@@ -102,12 +114,12 @@ class FranchiseListController extends Controller
     private function seasonCollection(SearchLibraryRequest $request, int $ownerId)
     {
         $viewer = $request->user();
-        $seasons = LibrarySearch::seasons($viewer, $ownerId, $request->filters())->with([
+        $seasons = LibrarySearch::seasons($viewer, $ownerId, $request->filters())->with($this->isTierView($request) ? ['tier', 'anime.images'] : [
             'tier', 'anime.images', 'anime.genres', 'anime.studios', 'anime.tags', 'anime.staff',
             'status', 'reviewPublication',
             'reviews' => fn ($query) => $query->current()->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
             'scores' => fn ($query) => $query->latest('id')->limit(10),
-        ])->paginate(25)->withQueryString();
+        ])->paginate($this->perPage($request))->withQueryString();
 
         return AnimeListResource::collection($seasons);
     }

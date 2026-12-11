@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class Anime extends Model
 {
@@ -77,7 +80,24 @@ class Anime extends Model
             ]);
 
             $anime->forceFill(['franchise_id' => $franchise->id])->saveQuietly();
+            self::refreshFranchises($anime, [$franchise->id]);
         });
+        // Mudou de franquia ou de classificação: a marca de listagem das franquias envolvidas.
+        static::saved(function (Anime $anime) {
+            if (! $anime->wasRecentlyCreated && ! $anime->wasChanged(['franchise_id', 'is_adult'])) {
+                return;
+            }
+            self::refreshFranchises($anime, [$anime->franchise_id, $anime->getRawOriginal('franchise_id')]);
+        });
+        static::deleted(fn (Anime $anime) => self::refreshFranchises($anime, [$anime->franchise_id]));
+    }
+
+    /** Esquemas anteriores à coluna `listed` (testes de migração) não têm o que atualizar. */
+    private static function refreshFranchises(Anime $anime, array $ids): void
+    {
+        if (Schema::connection($anime->getConnectionName())->hasColumn('franchises', 'listed')) {
+            Franchise::refreshListed($ids);
+        }
     }
 
     public function scopeForActiveProvider(Builder $query): Builder
@@ -102,9 +122,17 @@ class Anime extends Model
             ->where(function (Builder $builder) {
                 $builder->where('is_adult', false)->orWhereNull('is_adult');
             })
-            ->whereDoesntHave('genres', function (Builder $builder) {
-                $builder->whereRaw('LOWER(name) = ?', ['hentai']);
-            });
+            ->whereNotIn($query->qualifyColumn('id'), self::hentaiIds());
+    }
+
+    /**
+     * Ids dos animes do gênero hentai. Não depende da consulta de fora, então o banco resolve uma vez
+     * só, em vez de uma vez por anime.
+     */
+    public static function hentaiIds(): QueryBuilder
+    {
+        return DB::table('anime_genre')->select('anime_genre.anime_id')
+            ->whereIn('anime_genre.genre_id', DB::table('genres')->select('genres.id')->whereRaw('LOWER(genres.name) = ?', ['hentai']));
     }
 
     public function franchise(): BelongsTo

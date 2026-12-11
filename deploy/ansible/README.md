@@ -69,3 +69,4 @@ Isso não volta o código. Antes de religar, deixe o checkout na versão compat�
 
 - O ambiente é o de homologação: a web fica em `127.0.0.1:8080`, acessada por túnel SSH, e os e-mails vão para o Mailpit. HTTPS e e-mail de verdade pedem mudanças nos Composes.
 - O site fica fora do ar do backup até o fim da atualização.
+- O Redis só guarda cache e fica fora do backup; reiniciá-lo não perde dados do usuário.

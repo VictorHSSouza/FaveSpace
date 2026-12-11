@@ -10,11 +10,38 @@ use App\Models\Studio;
 use App\Models\Tag;
 use App\Visibility;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class FilterOptions
 {
+    /** As opções do catálogo só mudam quando ele é importado, que então as apaga (`forget`). */
+    private const TTL = 3600;
+
     public static function catalog(bool $franchises = false): array
+    {
+        return Cache::remember(self::key($franchises ? 'franchises' : 'animes'), self::TTL, fn () => self::loadCatalog($franchises));
+    }
+
+    public static function characters(): array
+    {
+        return Cache::remember(self::key('characters'), self::TTL, fn () => self::loadCharacters());
+    }
+
+    /** Depois de importar ou reagrupar o catálogo. */
+    public static function forget(): void
+    {
+        foreach (['animes', 'franchises', 'characters'] as $kind) {
+            Cache::forget(self::key($kind));
+        }
+    }
+
+    private static function key(string $kind): string
+    {
+        return 'catalog-filters:'.config('services.anime.provider').':'.$kind;
+    }
+
+    private static function loadCatalog(bool $franchises): array
     {
         $animes = Anime::forActiveProvider()->withoutHentai();
         if ($franchises) {
@@ -32,9 +59,9 @@ class FilterOptions
         ];
     }
 
-    public static function characters(): array
+    private static function loadCharacters(): array
     {
-        $characters = Character::forActiveProvider()->withoutAdultOnly();
+        $characters = Character::listable();
         $roles = Anime::forActiveProvider()->withoutHentai()
             ->whereHas('franchise', fn (Builder $query) => $query->forActiveProvider()->withoutHentai())
             ->join('anime_character', 'anime_character.anime_id', '=', 'animes.id')

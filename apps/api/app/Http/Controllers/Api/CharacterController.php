@@ -19,7 +19,13 @@ class CharacterController extends Controller
             ], 403);
         }
 
-        $characters = CatalogSearch::character($request->filters())->withImage()->withOrigin()->paginate(25)->withQueryString();
+        // Primeiro os 25 da página, depois os detalhes só deles: juntos, o banco calcularia imagem e
+        // origem também dos que ficaram nas páginas anteriores.
+        $characters = CatalogSearch::character($request->filters())->select('characters.id')->without('approvedDescriptions')
+            ->paginate(25)->withQueryString();
+        $ids = $characters->getCollection()->modelKeys();
+        $characters->setCollection(Character::query()->withoutAdultOnly()->withImage()->withOrigin()->findMany($ids)
+            ->sortBy(fn (Character $character) => array_search($character->id, $ids, true))->values());
 
         return CharacterResource::collection($characters);
     }

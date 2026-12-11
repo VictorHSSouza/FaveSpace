@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 class Character extends Model
 {
@@ -37,7 +39,11 @@ class Character extends Model
         'mal_id' => 'integer',
         'birth_date' => 'date',
         'favourites' => 'integer',
+        'adult_only' => 'boolean',
     ];
+
+    /** Uso interno da listagem; não sai na API. */
+    protected $hidden = ['adult_only'];
 
     /** Texto do provedor, guardado em `descriptions`; a coluna `about` saiu da tabela. */
     protected function about(): Attribute
@@ -86,12 +92,51 @@ class Character extends Model
         ]);
     }
 
+    /**
+     * Confere cada personagem pelos seus vínculos. A contagem impede o PostgreSQL de transformar a
+     * subconsulta numa junção que calcula todos os personagens escondidos para conferir poucos.
+     */
     public function scopeWithoutAdultOnly(Builder $query): Builder
     {
-        return $query->where(function (Builder $builder) {
-            $builder->doesntHave('animes')
-                ->orWhereHas('animes', fn (Builder $animes) => $animes->forActiveProvider()->withoutHentai());
-        });
+        return $query->where(fn (QueryBuilder $only) => self::constrainAdultOnly($only)->selectRaw('count(*)')
+            ->whereColumn('anime_character.character_id', 'characters.id'), '=', 0);
+    }
+
+    /**
+     * O mesmo, pela marca gravada (`adult_only`): para percorrer o catálogo inteiro. Quem mostra o
+     * resultado confere os itens da página com `withoutAdultOnly`.
+     */
+    public function scopeListable(Builder $query): Builder
+    {
+        return $query->forActiveProvider()->where('characters.adult_only', false);
+    }
+
+    /**
+     * Atualiza a marca `adult_only` depois de importar.
+     *
+     * @param  iterable<int>|null  $ids  só estes personagens; nulo: todos
+     */
+    public static function refreshAdultOnly(?iterable $ids = null): void
+    {
+        $hidden = self::constrainAdultOnly(DB::table('anime_character'))->select('anime_character.character_id');
+        $scope = fn (): QueryBuilder => DB::table('characters')
+            ->when($ids !== null, fn (QueryBuilder $query) => $query->whereIn('id', [...$ids]));
+
+        $scope()->where('adult_only', false)->whereIn('id', clone $hidden)->update(['adult_only' => true]);
+        $scope()->where('adult_only', true)->whereNotIn('id', clone $hidden)->update(['adult_only' => false]);
+    }
+
+    /** Personagens que estão num anime vedado e em nenhum permitido (sem anime nenhum, ficam de fora). */
+    private static function constrainAdultOnly(QueryBuilder $query): QueryBuilder
+    {
+        return $query->from('anime_character')
+            ->whereIn('anime_character.anime_id', DB::table('animes')->select('animes.id')
+                ->where('animes.source', '<>', config('services.anime.provider'))
+                ->orWhere('animes.is_adult', true)
+                ->orWhereIn('animes.id', Anime::hentaiIds()))
+            ->whereNotExists(fn (QueryBuilder $allowed) => $allowed->selectRaw('1')->from('anime_character as other')
+                ->whereColumn('other.character_id', 'anime_character.character_id')
+                ->whereIn('other.anime_id', Anime::forActiveProvider()->withoutHentai()->select('animes.id')));
     }
 
     public function scopeSearch(Builder $query, array $filters): Builder

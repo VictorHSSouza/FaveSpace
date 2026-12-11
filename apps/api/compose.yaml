@@ -27,6 +27,7 @@ x-application: &application
     DB_USERNAME: ${FAVESPACE_DB_USER:-favespace_staging}
     DB_PASSWORD: ${FAVESPACE_DB_PASSWORD:?Set an exclusive staging database password}
     DB_URL: ''
+    # Sessões ficam no banco: "sair de todos os aparelhos" apaga as linhas da tabela.
     SESSION_DRIVER: database
     SESSION_CONNECTION: pgsql
     SESSION_DOMAIN: 'null'
@@ -34,10 +35,13 @@ x-application: &application
     SESSION_SECURE_COOKIE: ${FAVESPACE_SESSION_SECURE_COOKIE:-false}
     SESSION_SAME_SITE: lax
     SESSION_COOKIE: favespace_staging_session
-    CACHE_STORE: database
-    DB_CACHE_CONNECTION: pgsql
-    DB_CACHE_LOCK_CONNECTION: pgsql
+    # Cache, locks e o limitador de pedidos no Redis: tiram do banco duas gravações por pedido.
+    # A fila continua no banco, que entra no backup.
+    CACHE_STORE: redis
     CACHE_PREFIX: favespace_staging
+    REDIS_CLIENT: phpredis
+    REDIS_HOST: redis
+    REDIS_PORT: '6379'
     QUEUE_CONNECTION: database
     DB_QUEUE_CONNECTION: pgsql
     DB_QUEUE_RETRY_AFTER: '90'
@@ -63,6 +67,8 @@ x-application: &application
     - outbound
   depends_on:
     db:
+      condition: service_healthy
+    redis:
       condition: service_healthy
   logging: &logging
     driver: json-file
@@ -113,6 +119,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
       mailpit:
         condition: service_started
 
@@ -144,6 +152,21 @@ services:
     networks: [private]
     healthcheck:
       test: [CMD-SHELL, 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    logging: *logging
+
+  # Só na rede interna, sem senha. Só guarda cache: perder os dados não perde nada do usuário.
+  # No limite de memória, descarta as chaves menos usadas.
+  redis:
+    image: redis:8.2-alpine
+    restart: unless-stopped
+    command: [redis-server, --appendonly, 'no', --save, '', --maxmemory, 256mb, --maxmemory-policy, allkeys-lru]
+    security_opt: [no-new-privileges:true]
+    networks: [private]
+    healthcheck:
+      test: [CMD, redis-cli, ping]
       interval: 5s
       timeout: 3s
       retries: 15

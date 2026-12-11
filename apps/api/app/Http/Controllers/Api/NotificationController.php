@@ -9,12 +9,16 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class NotificationController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $items = $this->visible($request)->orderByDesc('created_at')->orderByDesc('id')->paginate(25);
+        // Montar a consulta de visibilidade custa caro ao banco; sem aviso nenhum, ela é dispensada.
+        $items = $request->user()->notifications()->exists()
+            ? $this->visible($request)->orderByDesc('created_at')->orderByDesc('id')->paginate(25)
+            : new LengthAwarePaginator(new Collection, 0, 25, LengthAwarePaginator::resolveCurrentPage(), ['path' => $request->url()]);
         $this->loadTargets($items->getCollection());
         $items->setCollection($items->getCollection()->map(
             fn (SocialNotification $notification) => (new NotificationResource($notification))->resolve($request),
@@ -25,7 +29,12 @@ class NotificationController extends Controller
 
     public function unreadCount(Request $request): JsonResponse
     {
-        return response()->json(['data' => ['unread' => $this->visible($request)->whereNull('read_at')->count()]]);
+        // O caso comum (nada novo) não precisa conferir a visibilidade de cada aviso.
+        $unread = $request->user()->unreadNotifications()->exists()
+            ? $this->visible($request)->whereNull('read_at')->count()
+            : 0;
+
+        return response()->json(['data' => ['unread' => $unread]]);
     }
 
     public function update(Request $request, string $notification): JsonResponse
