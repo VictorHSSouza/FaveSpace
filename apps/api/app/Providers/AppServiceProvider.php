@@ -10,6 +10,7 @@ use App\Notifications\Channels\SocialDatabaseChannel;
 use App\Services\AniListClient;
 use App\Services\JikanClient;
 use App\Services\MyAnimeListClient;
+use App\Services\TmdbClient;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -35,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
                     'mal' => app(MyAnimeListClient::class),
                     'jikan' => app(JikanClient::class),
                     'anilist' => app(AniListClient::class),
+                    'tmdb' => app(TmdbClient::class),
                     default => app(JikanClient::class),
                 };
             }
@@ -47,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
                     'mal' => app(MyAnimeListClient::class),
                     'jikan' => app(JikanClient::class),
                     'anilist' => app(AniListClient::class),
+                    'tmdb' => app(TmdbClient::class),
                     default => app(JikanClient::class),
                 };
             }

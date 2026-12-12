@@ -1080,3 +1080,47 @@ Vazão máxima: de cerca de 12 para 16–18 pedidos por segundo. O banco usa um 
 - As 55 respostas de referência e 10 de entradas, temporadas e biblioteca pública são idênticas às de antes.
 
 **Pendências:** página da entrada (0,2–0,45 s, com resenhas e históricos) e feed, que concentram a cauda do p95; feed (refeito na etapa 4, com cursor); repetir a carga no servidor de publicação (etapa 9), com CPU própria para o banco. Migrations no PostgreSQL local só com backup e autorização.
+
+## Plano B do catálogo: MyAnimeList e TMDB + Wikidata — plano de 11/12/2026
+
+Objetivo: deixar duas fontes alternativas ao AniList prontas para comparar e escolher depois, sem trocar a fonte em uso. A troca de verdade continua dependendo de um segundo "sim", com backup e serviços parados.
+
+### Etapa 1 — Fonte MyAnimeList, API oficial (backend)
+- `MyAnimeListClient` completo (`ANIME_PROVIDER=mal`), com `MAL_CLIENT_ID` e o limitador de pedidos.
+- Normaliza para o vocabulário que o resto do código usa (formatos `TV`, `MOVIE`…, situação `FINISHED`…, relações `SEQUEL`…).
+- Sem personagens: a API oficial não os oferece.
+- Aceite: `anime:import` e `anime:import-relations` funcionam com `mal`; testes com respostas simuladas.
+
+### Etapa 2 — Fonte TMDB + Wikidata (backend e frontend)
+- `TmdbClient` (`ANIME_PROVIDER=tmdb`, `TMDB_TOKEN`): cada temporada de série e cada filme vira um anime. O ID externo junta tipo e número: filme `id×10+1`; temporada `série×1000 + temporada×10 + 2`.
+- Título e sinopse em português quando o TMDB tem; capa e fundo de `image.tmdb.org`.
+- Relações: temporadas em sequência; especiais (temporada 0) como história paralela; filmes ligados à série pela coleção do TMDB ou pelo Wikidata.
+- `WikidataClient`: liga IDs do AniList e do MyAnimeList aos do TMDB.
+- Renovação dos dados a cada 5 meses (o limite do TMDB é 6). Crédito do TMDB no rodapé quando a fonte for `tmdb`.
+- Aceite: importação e relações com `tmdb`; testes com respostas simuladas.
+
+### Etapa 3 — Pareamento com o catálogo atual (backend)
+- Tabela `catalog_matches` (anime atual → ID na fonte nova, método e confiança).
+- `catalog:match {mal|tmdb}`: pareia automaticamente (MyAnimeList pelo `mal_id`; TMDB pelo Wikidata e pela data de estreia da temporada), relata a cobertura (bibliotecas primeiro) e exporta e importa CSV para o pareamento manual.
+- Aceite: relatório de cobertura das 100 franquias e do catálogo; CSV de ida e volta testado.
+
+### Etapa 4 — Troca ensaiada (backend)
+- `catalog:fetch {fonte}`: baixa os dados dos pareados para uma área de preparo, aos poucos e retomável.
+- `catalog:switch {fonte}`: só simula por padrão. Com `--apply`, numa transação, reescreve cada anime pareado mantendo o ID interno, troca as relações, refaz as franquias (que mantêm os IDs) e deixa os personagens sem foto.
+- Aceite: ensaio na cópia do banco com as mesmas contagens de bibliotecas, notas, tiers e resenhas antes e depois, e as 100 entradas do usuário intactas.
+
+### Situação em 11/12/2026
+- Etapas 1 a 4 escritas e testadas com respostas simuladas (14 testes em `tests/Feature/Catalog`).
+- Ensaio do pareamento com o MyAnimeList na cópia local: 100 de 100 franquias em bibliotecas; 541 de 557 temporadas ligadas a bibliotecas; 20.962 de 22.609 animes no catálogo; 27 duplicados (dois animes do AniList no mesmo item).
+- Ensaio com as chaves, só nos animes ligados a bibliotecas (cópia local com 300 contas de teste):
+  - MyAnimeList: 570 animes baixados sem bloqueio (30 pedidos por minuto). Simulação: entradas de franquia, notas, resenhas e as 603 temporadas com registro próprio iguais antes e depois; somem só temporadas vazias, que o recálculo refaz.
+  - TMDB: 294 de 557 temporadas pareadas (136 pelo Wikidata, 139 pela busca por título com a mesma estreia, marcadas "Conferir"; 25 conferidas, todas certas). As 100 franquias têm alguma temporada com par. 257 de 291 itens com sinopse em português. Simulação com os mesmos totais antes e depois.
+  - Corrigido no ensaio: séries que o TMDB separa (Naruto e Naruto Shippuden) ligadas pelo Wikidata, e relação para uma temporada sem par levada à temporada pareada mais próxima da mesma série. A simulação agora lista as franquias que se dividiriam.
+- Falta: baixar o catálogo inteiro (MyAnimeList ~11 h a 30 pedidos por minuto) e revisar os pares "Conferir" e os sem par do TMDB pelo CSV.
+- Fluxo: `catalog:match {fonte}` → `--export`/`--import` para os pares manuais → `catalog:fetch {fonte}` até "Faltam: 0" → `catalog:switch {fonte}` (simula) → com backup e serviços parados, `--apply` → `ANIME_PROVIDER={fonte}`.
+
+### Decisões pendentes
+- Chaves: você cria o Client ID do MyAnimeList e o token do TMDB e os põe no `.env` local; sem elas, só os testes simulados rodam.
+- MyAnimeList: as capas podem ser usadas? As traduções das sinopses exigem autorização deles.
+- Os dados do AniList que sobrarem depois de uma troca (personagens, textos, animes sem par fora das bibliotecas): apagar ou manter até a resposta do AniList.
+- Logo do TMDB: baixar o arquivo oficial deles para o rodapé.

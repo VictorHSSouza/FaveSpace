@@ -40,6 +40,8 @@ Os seeders criam roles/permissões, status de listas e fontes/tipos de vídeos. 
 | `ANILIST_REQUESTS_PER_MINUTE` | `30` | Orçamento compartilhado de chamadas ao AniList; respeita também o cooldown de `Retry-After` |
 | `ANIME_BULK_IMPORT_ENABLED` | `false` | Habilita os agendamentos de coleta e reinicialização de importações |
 | `ANILIST_PUBLIC_USE_APPROVED` | `false` | Registro operacional de que o uso público foi esclarecido/autorizado; não concede autorização por si só |
+| `MAL_CLIENT_ID` | vazio | Client ID pessoal da API oficial do MyAnimeList (`ANIME_PROVIDER=mal`); nunca versionar |
+| `TMDB_TOKEN` | vazio | Token de leitura do TMDB (`ANIME_PROVIDER=tmdb`); nunca versionar. Os termos limitam o cache a 6 meses: `catalog:refresh` renova os dados |
 
 Para produção, configure `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, `SESSION_SECURE_COOKIE=true`, origens permitidas e `SESSION_DOMAIN` conforme o domínio real. Use SMTP/provedor de e-mail próprio; o desenvolvimento local usa o SMTP do Mailpit, conforme a seção de preparação do backend. O frontend deve existir em `FRONTEND_URL/reset-password` para receber o link de recuperação.
 
@@ -167,7 +169,7 @@ Notificações usam a fila configurada; se ela for diferente de `database`, exec
 
 Os comandos `anime:import`, `character:import` e `anime:import-relations` permanecem disponíveis para operação controlada. O rebuild de franquias e a limpeza de tokens expirados têm agendamento próprio. Coleta em massa e resets periódicos ficam desativados por padrão.
 
-O usuário informou intenção de produto público e ausência de autorização do AniList. Os [termos do provider](https://docs.anilist.co/guide/terms-of-use) e sua compatibilidade com este produto ainda precisam ser esclarecidos antes da publicação. Requisições AniList em ambiente de produção ficam impedidas enquanto `ANILIST_PUBLIC_USE_APPROVED=false`. Não ativar a opção sem resolver a autorização; outra fonte também precisa de avaliação própria.
+O usuário informou intenção de produto público e ausência de autorização do AniList. Os [termos do provider](https://docs.anilist.co/guide/terms-of-use) e sua compatibilidade com este produto ainda precisam ser esclarecidos antes da publicação. Requisições AniList em ambiente de produção ficam impedidas enquanto `ANILIST_PUBLIC_USE_APPROVED=false`. Não ativar a opção sem resolver a autorização; outra fonte também precisa de avaliação própria. As fontes alternativas (MyAnimeList e TMDB + Wikidata) e a troca que mantém as bibliotecas estão descritas no plano B do catálogo em [PLANS.md](PLANS.md).
 
 ## Contrato e compatibilidade
 
