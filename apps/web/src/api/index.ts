@@ -131,6 +131,8 @@ export const libraryApi = {
 };
 
 export const catalogApi = {
+  /** Fonte do catálogo em uso (anilist, mal, tmdb), para o crédito que cada uma exige. */
+  source: () => getResource<{ source: string }>('/public/catalog-source'),
   /** Anime sorteado pela API (sempre com imagem). */
   randomAnime: (signal?: AbortSignal) => getResource<Anime>('/anime/random', undefined, signal),
   franchises: (page: number, q: string, signal?: AbortSignal) =>

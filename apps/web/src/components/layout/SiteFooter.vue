@@ -1,9 +1,21 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import { catalogApi } from '@/api';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BrandLogo from './BrandLogo.vue';
 import { footerLinks } from './navigation';
 
 const year = new Date().getFullYear();
+
+// Crédito que a fonte do catálogo exige. Os termos do TMDB pedem este aviso, em destaque.
+const source = ref<string | null>(null);
+onMounted(async () => {
+  try {
+    source.value = (await catalogApi.source()).source;
+  } catch {
+    source.value = null;
+  }
+});
 </script>
 
 <template>
@@ -34,6 +46,26 @@ const year = new Date().getFullYear();
       class="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-xs text-muted"
     >
       <p>&copy; {{ year }} FaveSpace. Todos os direitos reservados.</p>
+      <p v-if="source === 'tmdb'" data-testid="catalog-credit">
+        Este site usa a API do
+        <a
+          href="https://www.themoviedb.org/"
+          target="_blank"
+          rel="noopener"
+          class="underline hover:text-accent"
+          >TMDB</a
+        >, mas não é endossado, certificado nem aprovado pelo TMDB.
+      </p>
+      <p v-else-if="source === 'mal'" data-testid="catalog-credit">
+        Dados de anime:
+        <a
+          href="https://myanimelist.net/"
+          target="_blank"
+          rel="noopener"
+          class="underline hover:text-accent"
+          >MyAnimeList</a
+        >.
+      </p>
       <p class="flex items-center gap-2">
         <AppIcon name="heart" class="size-4 text-accent" />
         Feito para fãs, por fãs.
