@@ -26,6 +26,11 @@ if ($bulkImportEnabled) {
     Schedule::command('anime:reset-import-relations')->weeklyOn(1, '00:00');
 }
 
+// O TMDB limita o cache a 6 meses: renova o que estiver para vencer.
+if (config('services.anime.provider') === 'tmdb') {
+    Schedule::command('catalog:refresh')->everyFiveMinutes()->withoutOverlapping(30);
+}
+
 // Avisa quem tem o anime na biblioteca uma semana antes da estreia de uma temporada nova.
 Schedule::command('anime:notify-premieres')->dailyAt('09:00')->withoutOverlapping(60);
 

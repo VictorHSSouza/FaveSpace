@@ -33,4 +33,27 @@ class DescriptionService
 
         $describable->unsetRelation('providerDescription')->unsetRelation('approvedDescriptions');
     }
+
+    /**
+     * Sinopse em português que a própria fonte oferece. Só ocupa o lugar de outra da mesma fonte:
+     * uma tradução revisada ou enviada por alguém continua valendo.
+     */
+    public function syncProviderTranslation(Anime|Character $describable, ?string $rawText, string $provider): void
+    {
+        $current = $describable->descriptions()->where('language', 'pt-BR')->where('status', 'approved')->first();
+        if ($current !== null && ($current->origin !== 'provider' || $current->provider !== $provider)) {
+            return;
+        }
+        $normalized = DescriptionText::normalize($rawText);
+        if ($normalized['text'] === null) {
+            $current?->delete();
+        } else {
+            $describable->descriptions()->updateOrCreate(
+                ['origin' => 'provider', 'language' => 'pt-BR'],
+                ['text' => $normalized['text'], 'provider' => $provider, 'source_credit' => $normalized['source_credit'], 'status' => 'approved'],
+            );
+        }
+
+        $describable->unsetRelation('approvedDescriptions');
+    }
 }

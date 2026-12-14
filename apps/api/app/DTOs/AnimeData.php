@@ -36,7 +36,24 @@ class AnimeData
         public readonly ?array $staff = null,
         /** Quanto de startDate o provedor conhece: day, month ou year (o resto é preenchido com 01). */
         public readonly ?string $startDatePrecision = null,
+        /** Sinopse em português dada pela própria fonte (o TMDB tem traduções). */
+        public readonly ?string $synopsisPtBr = null,
     ) {}
+
+    /** Inverso de {@see toArray()}, para os dados guardados na área de preparo da troca. */
+    public static function fromArray(array $data): self
+    {
+        return new self(
+            externalId: (int) $data['external_id'], malId: $data['mal_id'] ?? null, title: (string) $data['title'],
+            titleEnglish: $data['title_english'] ?? null, titleJapanese: $data['title_japanese'] ?? null, type: $data['type'] ?? null,
+            episodes: $data['episodes'] ?? null, status: $data['status'] ?? null, score: isset($data['score']) ? (float) $data['score'] : null,
+            synopsis: $data['synopsis'] ?? null, source: (string) $data['source'], popularity: $data['popularity'] ?? null,
+            season: $data['season'] ?? null, seasonYear: $data['season_year'] ?? null, startDate: $data['start_date'] ?? null,
+            endDate: $data['end_date'] ?? null, isAdult: (bool) ($data['is_adult'] ?? false), genres: $data['genres'] ?? null,
+            images: $data['images'] ?? null, studios: $data['studios'] ?? null, tags: $data['tags'] ?? null, staff: $data['staff'] ?? null,
+            startDatePrecision: $data['start_date_precision'] ?? null, synopsisPtBr: $data['synopsis_pt_br'] ?? null,
+        );
+    }
 
     public function toArray(): array
     {
@@ -52,6 +69,7 @@ class AnimeData
             'score' => $this->score,
             'popularity' => $this->popularity,
             'synopsis' => $this->synopsis,
+            'synopsis_pt_br' => $this->synopsisPtBr,
             'season' => $this->season,
             'season_year' => $this->seasonYear,
             'start_date' => $this->startDate,

@@ -17771,6 +17771,55 @@
         "security": []
       }
     },
+    "/api/v1/public/catalog-source": {
+      "get": {
+        "operationId": "get_public_catalog_source",
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "CatalogSourceController",
+        "responses": {
+          "200": {
+            "description": "Catalog source in use (anilist, mal or tmdb), so the site shows the credit each one requires.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "source"
+                      ],
+                      "properties": {
+                        "source": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public, cacheable for an hour.",
+        "security": []
+      }
+    },
     "/api/v1/me/recap/{year}": {
       "get": {
         "operationId": "get_me_recap_year",

@@ -66,6 +66,7 @@ class AnimeService
                 $payload['tags'],
                 $payload['staff'],
                 $payload['synopsis'],
+                $payload['synopsis_pt_br'],
             );
 
             $animeModel = Anime::query()->updateOrCreate(
@@ -74,6 +75,7 @@ class AnimeService
             );
 
             $this->descriptions->syncProviderText($animeModel, $anime->synopsis, $anime->source);
+            $this->descriptions->syncProviderTranslation($animeModel, $anime->synopsisPtBr, $anime->source);
             $this->syncCatalogRelations($animeModel, $anime);
             Character::refreshAdultOnly($animeModel->characters()->pluck('characters.id'));
             Franchise::refreshListed([$animeModel->franchise_id]);
@@ -82,6 +84,30 @@ class AnimeService
 
             return $animeModel->refresh();
         });
+    }
+
+    /**
+     * Troca do catálogo: o mesmo anime (mesmo ID interno, as bibliotecas continuam ligadas) passa a
+     * ter os dados de outra fonte. Capas, gêneros, estúdios, tags, equipe e o texto da fonte antiga
+     * saem; os da nova entram. Sem `mal_id` na fonte nova, fica o que já se sabia.
+     */
+    public function rewriteAnime(Anime $animeModel, AnimeData $anime): Anime
+    {
+        $payload = array_diff_key($anime->toArray(), array_flip(['genres', 'images', 'studios', 'tags', 'staff', 'synopsis', 'synopsis_pt_br']));
+        $payload['mal_id'] ??= $animeModel->mal_id;
+        $animeModel->forceFill($payload)->save();
+
+        $animeModel->images()->delete();
+        $animeModel->genres()->detach();
+        $animeModel->studios()->detach();
+        $animeModel->tags()->detach();
+        $animeModel->staff()->detach();
+        $animeModel->descriptions()->where('origin', 'provider')->delete();
+        $this->descriptions->syncProviderText($animeModel, $anime->synopsis, $anime->source);
+        $this->descriptions->syncProviderTranslation($animeModel, $anime->synopsisPtBr, $anime->source);
+        $this->syncCatalogRelations($animeModel, $anime);
+
+        return $animeModel;
     }
 
     /**
