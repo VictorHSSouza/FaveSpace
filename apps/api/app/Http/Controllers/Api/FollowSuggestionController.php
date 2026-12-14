@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserProfileResource;
 use App\Models\User;
+use App\Services\TasteCompatibility;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -18,7 +19,7 @@ class FollowSuggestionController extends Controller
      * por mais gente que você segue, e por fim os perfis mais seguidos. Fica de fora quem você
      * já segue ou pediu para seguir, bloqueios, contas suspensas e você.
      */
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, TasteCompatibility $taste): JsonResponse
     {
         $viewer = $request->user();
         $following = DB::table('follows')->where('follower_id', $viewer->id)->select('following_id');
@@ -37,6 +38,7 @@ class FollowSuggestionController extends Controller
             ->limit(self::LIMIT)->get();
 
         $names = $this->mutualNames($viewer, $users->pluck('id')->all());
+        $cards = $taste->cards($viewer, $users->pluck('id')->all());
 
         return response()->json(['data' => $users->map(fn (User $user) => [
             ...(new UserProfileResource($user))->resolve($request),
@@ -45,6 +47,7 @@ class FollowSuggestionController extends Controller
                 'mutual_count' => (int) $user->mutual_count,
                 'mutuals' => $names[$user->id] ?? [],
             ],
+            ...($cards[$user->id] ?? ['compatibility' => ['percent' => null, 'common_count' => 0], 'favorites' => []]),
         ])->values()]);
     }
 

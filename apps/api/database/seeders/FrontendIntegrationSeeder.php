@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Services\FranchiseListService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use LogicException;
 
 class FrontendIntegrationSeeder extends Seeder
@@ -38,6 +39,10 @@ class FrontendIntegrationSeeder extends Seeder
         $list = FranchiseList::factory()->public()->create(['user_id' => $owner->id, 'franchise_id' => $anime->franchise_id]);
         app(FranchiseListService::class)->createSeasonStubs($list);
         $list->reviews()->create(['review' => 'Initial opinion', 'visibility' => 'public']);
+        // Contas prontas: o primeiro acesso não se mete nos testes da interface.
+        if (Schema::hasColumn('users', 'onboarded_at')) {
+            User::query()->whereNull('onboarded_at')->update(['onboarded_at' => now()]);
+        }
         $this->command?->line(json_encode(['character_id' => $character->id, 'owner_id' => $owner->id, 'member_id' => $member->id, 'list_id' => $list->id, 'franchise_id' => $anime->franchise_id, 'related_franchise_id' => $sequel->franchise_id, 'completed_status_id' => AnimeListStatus::where('status', 'Completed')->value('id'), 'admin_id' => $admin->id, 'anime_mal_id' => $anime->mal_id], JSON_THROW_ON_ERROR));
     }
 }

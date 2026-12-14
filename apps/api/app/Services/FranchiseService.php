@@ -2,12 +2,14 @@
 
 namespace App\Services;
 
+use App\Http\Resources\FranchiseResource;
 use App\Models\Anime;
 use App\Models\AnimeList;
 use App\Models\AnimeListStatus;
 use App\Models\Character;
 use App\Models\Franchise;
 use App\Models\FranchiseList;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -895,6 +897,37 @@ class FranchiseService
      *
      * @param  Collection<int, Anime>  $animes
      */
+    /** O que um cartão do catálogo precisa (sem temporadas completas nem equipe). */
+    public static function summaryRelations(): array
+    {
+        return [
+            'representative.images',
+            'animes' => fn ($query) => $query->without('approvedDescriptions')
+                ->select(['id', 'franchise_id', 'source', 'score', 'episodes', 'popularity', 'start_date', 'end_date', 'season_year', 'is_adult']),
+        ];
+    }
+
+    /**
+     * Cartões do catálogo (formato de FranchiseResource) para estas franquias, na ordem pedida. Ficam de fora as que não
+     * aparecem no catálogo (adultas, hentai ou de outra fonte).
+     *
+     * @param  list<int>  $ids
+     * @return list<array<string, mixed>>
+     */
+    public function summaries(array $ids, User $viewer): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $franchises = Franchise::query()->forActiveProvider()->withoutHentai()->whereKey($ids)
+            ->withPublicFavoriteState($viewer)->with(self::summaryRelations())->get()->keyBy('id');
+        $this->loadCatalogLabels($franchises->flatMap->animes);
+
+        return collect($ids)->filter(fn (int $id) => $franchises->has($id))
+            ->map(fn (int $id) => (new FranchiseResource($this->details($franchises[$id], withSeasons: false, withStaff: false)))->resolve(request()))
+            ->values()->all();
+    }
+
     public function loadCatalogLabels(Collection $animes): void
     {
         $ids = $animes->map(fn (Anime $anime) => $anime->getKey())->all();
