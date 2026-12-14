@@ -2,7 +2,14 @@
 import { computed, ref, watch } from 'vue';
 import type { Tier } from '@/api/types';
 import { useConfirm } from '@/composables/useConfirm';
-import { TIER_PALETTE, plural, tierColor, type TierColor } from '@/lib/format';
+import {
+  TIER_PALETTE,
+  isCustomColor,
+  plural,
+  tierColor,
+  tierHex,
+  type TierColor,
+} from '@/lib/format';
 import {
   MAX_TIERS,
   MAX_TIER_NAME,
@@ -53,8 +60,16 @@ const issue = computed(() => {
 });
 const range = computed(() => (tier.value ? tierRange(draft.value, index.value) : ''));
 const palette = Object.entries(TIER_PALETTE) as [TierColor, (typeof TIER_PALETTE)[TierColor]][];
+/** Valor do seletor de cor própria: a cor atual do tier, para começar dela. */
+const customValue = computed(() =>
+  tier.value ? tierHex(index.value, tier.value.color, last.value) : '#000000',
+);
+function pickCustom(event: Event) {
+  if (tier.value)
+    tier.value.color = (event.target as HTMLInputElement).value.toLowerCase() as `#${string}`;
+}
 const automatic = computed(() =>
-  TIER_PALETTE[tierColor(index.value) ?? 'gray'].label.toLowerCase(),
+  TIER_PALETTE[tierColor(index.value, null, last.value) ?? 'gray'].label.toLowerCase(),
 );
 
 function save() {
@@ -129,6 +144,25 @@ async function remove() {
             :aria-pressed="tier.color === value"
             @click="tier.color = value"
           />
+          <!-- Cor própria: o seletor do navegador, num círculo como os da paleta. -->
+          <label
+            class="relative grid size-9 cursor-pointer place-items-center overflow-hidden rounded-full border-3 border-transparent transition focus-within:ring-2 focus-within:ring-brand hover:scale-110"
+            :class="isCustomColor(tier.color) && 'border-ink'"
+            :style="{
+              background: isCustomColor(tier.color)
+                ? tier.color
+                : 'conic-gradient(#f87171, #facc15, #4ade80, #60a5fa, #c084fc, #f472b6, #f87171)',
+            }"
+            title="Cor personalizada"
+          >
+            <input
+              type="color"
+              class="absolute inset-0 size-full cursor-pointer opacity-0"
+              aria-label="Cor personalizada"
+              :value="customValue"
+              @input="pickCustom"
+            />
+          </label>
           <BaseButton variant="ghost" size="sm" :disabled="!tier.color" @click="tier.color = null">
             Automática ({{ automatic }})
           </BaseButton>

@@ -6,7 +6,7 @@ import TierBadge from './TierBadge.vue';
 withDefaults(
   defineProps<{
     score?: number | null;
-    tier?: Pick<Tier, 'name' | 'rank' | 'color'> | null;
+    tier?: (Pick<Tier, 'name' | 'rank' | 'color'> & Partial<Pick<Tier, 'minimum_score'>>) | null;
     scoreLabel?: string;
   }>(),
   {

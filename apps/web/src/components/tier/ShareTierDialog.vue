@@ -5,14 +5,17 @@ import type { TierShare } from '@/api/types';
 import { useToast } from '@/composables/useToast';
 import { formatDate, plural } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
-import { type TierBoard, renderTierBoard } from '@/lib/tierExport';
+import { type TierBoard, renderTierBoard, saveImage } from '@/lib/tierExport';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 
 const props = defineProps<{
   open: boolean;
-  category: TierShare['category'];
+  /** Sem categoria (temporadas): não há link público, só a imagem para baixar. */
+  category: TierShare['category'] | null;
   board: TierBoard;
+  /** Nome do arquivo ao baixar a imagem. */
+  filename: string;
   /** Link já publicado para essa categoria (se houver). */
   share?: TierShare | null;
 }>();
@@ -53,9 +56,15 @@ onBeforeUnmount(() => {
   if (preview.value) URL.revokeObjectURL(preview.value);
 });
 
+function download() {
+  if (!blob.value) return;
+  saveImage(blob.value, props.filename);
+  toast.success('Sua TierList foi baixada.');
+}
+
 const publishing = ref(false);
 async function publish() {
-  if (!blob.value) return;
+  if (!blob.value || !props.category) return;
   publishing.value = true;
   try {
     const share = await tierShareApi.publish(props.category, blob.value);
@@ -72,6 +81,7 @@ async function publish() {
 
 const removing = ref(false);
 async function remove() {
+  if (!props.category) return;
   removing.value = true;
   try {
     await tierShareApi.remove(props.category);
@@ -107,19 +117,24 @@ async function shareLink() {
   }
 }
 
-const label = computed(() => (props.category === 'character' ? 'personagens' : 'animes'));
+const label = computed(() =>
+  props.category === 'character' ? 'personagens' : props.category ? 'animes' : 'temporadas',
+);
 </script>
 
-<!-- Publicar a tier list num link público (com prévia nas redes), copiar e desativar. -->
+<!-- Baixar a imagem da tier list e, com categoria, publicá-la num link público, copiar e desativar. -->
 <template>
   <AppDialog
     :open="open"
     :title="`Compartilhar tier list de ${label}`"
-    eyebrow="Link público"
+    :eyebrow="category ? 'Imagem e link público' : 'Imagem'"
     @close="emit('close')"
   >
     <div class="flex flex-col gap-5">
-      <p class="text-sm text-muted">
+      <p v-if="!category" class="text-sm text-muted">
+        Baixe a imagem para enviar ou postar onde quiser. Temporadas não têm link público.
+      </p>
+      <p v-else class="text-sm text-muted">
         Qualquer pessoa com o link vê esta imagem, mesmo sem conta, e no WhatsApp ou no X ela
         aparece como prévia. Seus itens privados também entram na imagem; confira antes.
       </p>
@@ -168,6 +183,15 @@ const label = computed(() => (props.category === 'character' ? 'personagens' : '
         </BaseButton>
         <BaseButton variant="ghost" @click="emit('close')">Fechar</BaseButton>
         <BaseButton
+          icon="download"
+          :variant="category ? 'outline' : undefined"
+          :disabled="!blob || rendering"
+          @click="download"
+        >
+          Baixar imagem
+        </BaseButton>
+        <BaseButton
+          v-if="category"
           icon="sparkles"
           :loading="publishing"
           :disabled="!blob || rendering || removing"

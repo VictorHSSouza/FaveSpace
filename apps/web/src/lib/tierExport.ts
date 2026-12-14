@@ -1,5 +1,5 @@
 import type { LibraryEntry, Tier, TierSetting } from '@/api/types';
-import { TIER_PALETTE, safeImage, tierColor, workTitle } from './format';
+import { TIER_PALETTE, readableInk, safeImage, tierHex, workTitle } from './format';
 import { exportableImage } from './http';
 
 const NO_TIER_COLOR = TIER_PALETTE.gray.hex;
@@ -28,9 +28,9 @@ export function boardRows(board: TierBoard, compact = false) {
   const rows = [
     ...[...board.tiers]
       .sort((a, b) => a.rank - b.rank)
-      .map((tier, position) => ({
+      .map((tier, position, sorted) => ({
         name: tier.name,
-        color: TIER_PALETTE[tierColor(position, tier.color) ?? 'gray'].hex,
+        color: tierHex(position, tier.color, position === sorted.length - 1),
         items: board.items.filter((i) => i.tierId === tier.id),
       })),
     { name: '—', color: NO_TIER_COLOR, items: board.items.filter((i) => i.tierId === null) },
@@ -46,19 +46,56 @@ export const boardHeight = (rows: ReturnType<typeof boardRows>) =>
     0,
   );
 
+/** Quantas capas são buscadas ao mesmo tempo: o servidor responde poucas por vez. */
+const PARALLEL_COVERS = 6;
+/** Tentativas por capa; a espera dobra a cada uma (1, 2, 4 s), ou segue o Retry-After. */
+const COVER_TRIES = 4;
+
+const pause = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal?.addEventListener('abort', () => (clearTimeout(timer), reject(signal.reason)), {
+      once: true,
+    });
+  });
+
+/** Uma capa pelo repasse da API; tenta de novo quando a API pede para esperar ou falha. */
 async function loadCover(url: string | undefined, signal?: AbortSignal) {
   if (!url) return undefined;
-  try {
-    const response = await fetch(exportableImage(url), {
-      credentials: 'include',
-      signal: signal
-        ? AbortSignal.any([signal, AbortSignal.timeout(8000)])
-        : AbortSignal.timeout(8000),
-    });
-    return response.ok ? await createImageBitmap(await response.blob()) : undefined;
-  } catch {
-    return undefined; // Capa indisponível: desenha o título no lugar.
+  for (let attempt = 1; attempt <= COVER_TRIES; attempt++) {
+    signal?.throwIfAborted();
+    try {
+      const response = await fetch(exportableImage(url), {
+        credentials: 'include',
+        signal: signal
+          ? AbortSignal.any([signal, AbortSignal.timeout(15000)])
+          : AbortSignal.timeout(15000),
+      });
+      if (response.ok) return await createImageBitmap(await response.blob());
+      // 4xx que não seja limite (host não permitido, endereço inválido): não adianta tentar.
+      if (response.status !== 429 && response.status < 500) return undefined;
+      const wait = Number(response.headers.get('Retry-After')) || 2 ** (attempt - 1);
+      if (attempt < COVER_TRIES) await pause(Math.min(wait, 10) * 1000, signal);
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (attempt < COVER_TRIES) await pause(2 ** (attempt - 1) * 1000, signal);
+    }
   }
+  return undefined; // Capa indisponível: desenha o título no lugar.
+}
+
+/** Busca as capas `PARALLEL_COVERS` por vez, guardando-as pelo id do item. */
+export async function loadCovers(items: TierBoardItem[], signal?: AbortSignal) {
+  const covers = new Map<number, ImageBitmap>();
+  const queue = [...items];
+  const worker = async () => {
+    for (let item = queue.shift(); item; item = queue.shift()) {
+      const bitmap = await loadCover(safeImage(item.image), signal);
+      if (bitmap) covers.set(item.id, bitmap);
+    }
+  };
+  await Promise.all(Array.from({ length: PARALLEL_COVERS }, worker));
+  return covers;
 }
 
 const LABEL_WIDTH = 96;
@@ -149,13 +186,7 @@ export async function renderTierBoard(
   ctx.font = '18px system-ui, sans-serif';
   ctx.fillText(board.heading, 220, 60);
 
-  const covers = new Map<number, ImageBitmap>();
-  await Promise.all(
-    board.items.map(async (item) => {
-      const bitmap = await loadCover(safeImage(item.image), options.signal);
-      if (bitmap) covers.set(item.id, bitmap);
-    }),
-  );
+  const covers = await loadCovers(board.items, options.signal);
 
   try {
     let y = 90;
@@ -165,7 +196,7 @@ export async function renderTierBoard(
       ctx.fillRect(20, y, WIDTH - 40, h);
       ctx.fillStyle = row.color;
       ctx.fillRect(20, y, 110, h);
-      ctx.fillStyle = '#0a0a0a';
+      ctx.fillStyle = readableInk(row.color);
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       const label = fitLabel(ctx, row.name, LABEL_WIDTH, h - 16);
@@ -209,6 +240,21 @@ export async function renderTierBoard(
   }
 }
 
+/** Salva uma imagem já gerada com o nome `filename`. */
+export function saveImage(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/** Gera o PNG de `board` e inicia o download com o nome `filename`. */
+export async function downloadTierBoard(board: TierBoard, filename: string, signal?: AbortSignal) {
+  saveImage(await renderTierBoard(board, { signal }), filename);
+}
+
 /** Gera o PNG da tier list de animes e inicia o download (Biblioteca). */
 export async function downloadTierList(
   settings: TierSetting,
@@ -216,7 +262,7 @@ export async function downloadTierList(
   signal?: AbortSignal,
 ) {
   if (!entries.length) throw new Error('Adicione animes antes de baixar sua TierList.');
-  const blob = await renderTierBoard(
+  await downloadTierBoard(
     {
       heading: 'Minha TierList',
       tiers: settings.tiers,
@@ -227,12 +273,7 @@ export async function downloadTierList(
         tierId: entry.tier_id ?? null,
       })),
     },
-    { signal },
+    'favespace-tierlist.png',
+    signal,
   );
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'favespace-tierlist.png';
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
