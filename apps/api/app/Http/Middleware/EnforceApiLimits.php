@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Http\Controllers\Api\AccountSecurityController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ImageProxyController;
 use App\Http\Controllers\Api\ImportRunController;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\ProfileController;
@@ -20,6 +21,10 @@ class EnforceApiLimits
     {
         $route = $request->route();
         if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
+            // Capas para a imagem da tier list: limite próprio, sem gastar o das leituras.
+            if ($route->getControllerClass() === ImageProxyController::class) {
+                return $this->throttle->handle($request, $next, 'media');
+            }
             $additionalLimit = match (true) {
                 $route->getActionMethod() === 'search' || $request->filled('q') || $request->filled('title') || $request->filled('name') => 'search',
                 $request->is('api/v1/moderation/*') => 'moderation',

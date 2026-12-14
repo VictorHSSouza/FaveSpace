@@ -23,6 +23,22 @@ class ImageProxyTest extends TestCase
         $this->actingAs($user, 'sanctum');
     }
 
+    public function test_covers_have_their_own_limit_and_do_not_use_up_reads(): void
+    {
+        Http::fake(['s4.anilist.co/*' => Http::response(self::PNG, 200, ['Content-Type' => 'image/png'])]);
+        config(['api_limits.read' => 2, 'api_limits.media' => 3]);
+        $cover = '/api/v1/media/image?url='.urlencode('https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/b1.png');
+
+        foreach (range(1, 3) as $request) {
+            $this->get($cover)->assertOk();
+        }
+        $this->get($cover)->assertTooManyRequests()->assertHeader('Retry-After');
+        // As capas não gastaram as leituras.
+        $this->getJson('/api/v1/profile/me')->assertOk();
+        $this->getJson('/api/v1/profile/me')->assertOk();
+        $this->getJson('/api/v1/profile/me')->assertTooManyRequests();
+    }
+
     public function test_catalog_images_are_relayed_with_cache_headers(): void
     {
         Http::fake(['s4.anilist.co/*' => Http::response(self::PNG, 200, ['Content-Type' => 'image/png'])]);

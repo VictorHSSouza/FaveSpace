@@ -274,7 +274,7 @@ As notificações sociais usam referências explícitas com SET NULL e preservam
 
 ## Limites, suspensão e auditoria
 
-Os limites por usuário ficam em config/api_limits.php e aceitam variáveis API_READ_PER_MINUTE, API_SEARCH_PER_MINUTE, API_WRITE_PER_MINUTE, API_PROFILE_PER_MINUTE, API_MODERATION_PER_MINUTE e API_IMPORT_PER_MINUTE. Os padrões são 120 leituras por minuto, 30 buscas adicionais, 30 escritas sociais compartilhadas, 10 alterações adicionais de perfil, 20 operações administrativas e 5 escritas de importação. Leituras administrativas também consomem o limite administrativo. Respostas de limite retornam 429 e Retry-After.
+Os limites por usuário ficam em config/api_limits.php e aceitam variáveis API_READ_PER_MINUTE, API_MEDIA_PER_MINUTE, API_SEARCH_PER_MINUTE, API_WRITE_PER_MINUTE, API_PROFILE_PER_MINUTE, API_MODERATION_PER_MINUTE e API_IMPORT_PER_MINUTE. Os padrões são 120 leituras por minuto, 600 capas repassadas para gerar a imagem da tier list (contadas à parte das leituras), 30 buscas adicionais, 30 escritas sociais compartilhadas, 10 alterações adicionais de perfil, 20 operações administrativas e 5 escritas de importação. Leituras administrativas também consomem o limite administrativo. Respostas de limite retornam 429 e Retry-After.
 
 PATCH /api/v1/moderation/users/{user}/suspension recebe suspended booleano e reason obrigatório, aparado e limitado a 1.000 caracteres. Exige users.manage, e-mail verificado e conta ativa. A própria conta e contas admin são protegidas. Repetir o estado atual retorna o estado sem produzir outro evento.
 

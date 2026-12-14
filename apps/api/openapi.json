@@ -13388,7 +13388,7 @@
             }
           }
         },
-        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers.",
+        "description": "Owner-only scale for franchise, anime or character. Defaults S9/A8/B7/C6/D5/E4/F0. Descending distinct lower bounds, starting at zero. PUT takes the complete ordered list; retain IDs to preserve manual assignments. Removing a manually used tier returns 422. expected_revision detects concurrent changes (409). Position uses another entry from the same tier, or null to append. Changes in score/configuration preserve manual tiers. Reordenar dentro de um tier liga a ordem própria dele (`custom_order`); sem ela, os itens do tier seguem a maior nota primeiro e, empatando, o que entrou antes na biblioteca.",
         "requestBody": {
           "required": true,
           "content": {
@@ -13399,6 +13399,100 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/me/tier-settings/{category}/tiers/{tier}/custom-order": {
+      "delete": {
+        "operationId": "delete_api_v1_me_tier_settings_category_tiers_tier_custom_order",
+        "tags": [
+          "Personal tiers"
+        ],
+        "summary": "DELETE /api/v1/me/tier-settings/{category}/tiers/{tier}/custom-order",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "anime",
+                "character"
+              ]
+            }
+          },
+          {
+            "name": "tier",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tier not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Volta o tier à ordem padrão: maior nota primeiro e, empatando, o que entrou antes na biblioteca. Devolve a escala atualizada."
       }
     },
     "/api/v1/character/lists": {
@@ -19843,19 +19937,8 @@
                 "color": {
                   "type": "string",
                   "nullable": true,
-                  "enum": [
-                    "red",
-                    "orange",
-                    "yellow",
-                    "lime",
-                    "green",
-                    "teal",
-                    "blue",
-                    "purple",
-                    "pink",
-                    "gray"
-                  ],
-                  "description": "Cor escolhida para o tier; nula (ou omitida) usa a cor da posição na escala."
+                  "pattern": "^(?:red|orange|yellow|lime|green|teal|blue|purple|fuchsia|pink|gray|#[0-9a-fA-F]{6})$",
+                  "description": "Cor do tier: uma da paleta (red, orange, yellow, lime, green, teal, blue, purple, fuchsia, pink, gray) ou uma cor própria em #rrggbb; nula (ou omitida) usa a cor da posição na escala."
                 }
               }
             }
@@ -19932,19 +20015,8 @@
                 "color": {
                   "type": "string",
                   "nullable": true,
-                  "enum": [
-                    "red",
-                    "orange",
-                    "yellow",
-                    "lime",
-                    "green",
-                    "teal",
-                    "blue",
-                    "purple",
-                    "pink",
-                    "gray"
-                  ],
-                  "description": "Cor escolhida para o tier; nula (ou omitida) usa a cor da posição na escala."
+                  "pattern": "^(?:red|orange|yellow|lime|green|teal|blue|purple|fuchsia|pink|gray|#[0-9a-fA-F]{6})$",
+                  "description": "Cor do tier: uma da paleta (red, orange, yellow, lime, green, teal, blue, purple, fuchsia, pink, gray) ou uma cor própria em #rrggbb; nula (ou omitida) usa a cor da posição na escala."
                 }
               }
             }
