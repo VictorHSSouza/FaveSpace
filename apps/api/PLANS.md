@@ -1124,3 +1124,33 @@ Objetivo: deixar duas fontes alternativas ao AniList prontas para comparar e esc
 - MyAnimeList: as capas podem ser usadas? As traduções das sinopses exigem autorização deles.
 - Os dados do AniList que sobrarem depois de uma troca (personagens, textos, animes sem par fora das bibliotecas): apagar ou manter até a resposta do AniList.
 - Logo do TMDB: baixar o arquivo oficial deles para o rodapé.
+
+## Primeiro acesso, Explorar e card de pessoas — plano de 14/12/2026
+
+Objetivo: uma conta nova chega a um Explorar personalizado em menos de um minuto, sem vazar conteúdo privado.
+
+### Etapa 1 — Primeiro acesso (backend e frontend)
+- Arquivos: migration (`users.onboarded_at`, contas existentes já marcadas), `OnboardingController`, janela `OnboardingDialog` sobre o site.
+- `GET /me/onboarding/picks`: populares de gêneros variados. `POST /me/onboarding`: até 20 animes, com nota opcional, pelo `FranchiseListService` e com a privacidade padrão da pessoa; `complete` grava `onboarded_at`.
+- Funciona antes de confirmar o e-mail (só enquanto o primeiro acesso não terminou); depois disso vale a regra de sempre.
+- Aceite: conta nova vê a janela com o fundo escurecido (Esc e clique fora não fecham); pular ou concluir não volta a mostrar; "Ajustar meus gostos" reabre a janela.
+
+### Etapa 2 — Explorar personalizado (backend e frontend)
+- Arquivos: `Recommendations`, `DiscoverController`, tabela `discover_dismissals`, seções na `ExplorePage`.
+- `GET /me/discover`: Para você, Em alta, Da temporada e Porque você gostou de…, cada item com o motivo. `PUT`/`DELETE /me/discover/dismissals/{franchise}` para "Não tenho interesse".
+- Pontos: gêneros e estúdios das notas altas, pessoas seguidas (só entradas visíveis ao leitor), popularidade e atividade dos últimos 30 dias; no máximo 3 itens por gênero principal em cada seção.
+- Fora: adulto e hentai, o que a pessoa já tem, dispensados, contas bloqueadas ou suspensas.
+- Sem busca, o Explorar mostra só destaques (seções personalizadas, personagens mais favoritados, sugestões de pessoas); o catálogo paginado aparece apenas como resultado de busca.
+
+### Etapa 3 — Card de pessoas (backend e frontend)
+- Sugestões trazem compatibilidade (porcentagem e animes em comum) e até 3 capas das entradas mais bem avaliadas que o leitor pode ver.
+- `SuggestedPeople` em lista (linhas de `UserRow`), com as capas à direita; no celular, sem as capas. Perfil privado mostra só o básico.
+
+Testes: privacidade das recomendações e do card, exclusões, primeiro acesso sem e-mail confirmado, contrato OpenAPI.
+
+### Situação em 14/12/2026
+- Feito: as três etapas, com testes de privacidade (o que o leitor não vê não conta nas recomendações nem nos cards), exclusões e primeiro acesso sem e-mail confirmado.
+- Na cópia local com o catálogo real: Explorar em 260–390 ms com as listas de todos (populares, temporada, em alta) guardadas por 10 minutos; a primeira montagem leva cerca de 500 ms.
+- A janela de primeiro acesso só abre quando a API manda `onboarded_at: null`.
+- Migration aplicada no banco local em 14/12/2026, com backup antes e as mesmas contagens depois.
+- A lista de busca de pessoas (`PeopleList`) continua sem compatibilidade e capas: a busca da API não manda esses dados.

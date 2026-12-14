@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Http\Controllers\Api\AccountSecurityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ImportRunController;
+use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\ProfileController;
 use Closure;
 use Illuminate\Http\Request;
@@ -34,7 +35,9 @@ class EnforceApiLimits
         if (in_array($controller, [AuthController::class, AccountSecurityController::class], true)) {
             return $next($request);
         }
-        abort_unless($request->user()->hasVerifiedEmail(), 403, 'Your email address is not verified.');
+        // Primeiro acesso: dá para escolher animes e pessoas antes de confirmar o e-mail.
+        $onboarding = $controller === OnboardingController::class && $request->user()->onboarded_at === null;
+        abort_unless($onboarding || $request->user()->hasVerifiedEmail(), 403, 'Your email address is not verified.');
         $limiter = match (true) {
             $request->is('api/v1/moderation/*') => 'moderation',
             $controller === ImportRunController::class => 'import',

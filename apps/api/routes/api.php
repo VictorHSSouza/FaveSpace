@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\CloseFriendController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\CompatibilityController;
 use App\Http\Controllers\Api\DescriptionImportController;
+use App\Http\Controllers\Api\DiscoverController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
 use App\Http\Controllers\Api\FeedController;
@@ -30,6 +31,7 @@ use App\Http\Controllers\Api\ImportRunController;
 use App\Http\Controllers\Api\LibraryStatsController;
 use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
+use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\RecapController;
@@ -83,6 +85,11 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/users/{user}/following', [FollowController::class, 'following']);
 
         Route::get('/me/suggestions', [FollowSuggestionController::class, 'index']);
+        Route::get('/me/discover', [DiscoverController::class, 'index']);
+        Route::put('/me/discover/dismissals/{franchise}', [DiscoverController::class, 'dismiss'])->whereNumber('franchise');
+        Route::delete('/me/discover/dismissals/{franchise}', [DiscoverController::class, 'restore'])->whereNumber('franchise');
+        Route::get('/me/onboarding/picks', [OnboardingController::class, 'picks']);
+        Route::post('/me/onboarding', [OnboardingController::class, 'store'])->middleware('throttle:social');
         Route::get('/me/follow-requests', [FollowRequestController::class, 'index']);
         Route::middleware(['verified', 'throttle:social'])->group(function (): void {
             Route::patch('/follow-requests/{followRequest}', [FollowRequestController::class, 'update'])->whereNumber('followRequest');

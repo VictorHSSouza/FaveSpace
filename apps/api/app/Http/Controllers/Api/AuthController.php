@@ -31,7 +31,7 @@ class AuthController extends Controller
             }
             event(new Registered($user));
 
-            return $this->authenticatedResponse($request, $user, 201);
+            return $this->authenticatedResponse($request, $user->refresh(), 201);
         });
     }
 
