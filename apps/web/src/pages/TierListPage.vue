@@ -15,7 +15,14 @@ import { useOwner } from '@/composables/useOwner';
 import { useTierDrag, type DropTarget } from '@/composables/useTierDrag';
 import { useConfirm } from '@/composables/useConfirm';
 import { useToast } from '@/composables/useToast';
-import { TIER_PALETTE, formatScore, originTitle, tierColor, workTitle } from '@/lib/format';
+import {
+  formatScore,
+  isLastTier,
+  originTitle,
+  readableInk,
+  tierHex,
+  workTitle,
+} from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import { characterRoute, entryView, seasonRoute } from '@/lib/library';
 import {
@@ -147,14 +154,23 @@ const tiers = computed(() => board.data.value?.tiers ?? []);
 
 // Itens na ordem da tela: mudam na hora ao arrastar, antes da resposta da API.
 const items = ref<TierItem[]>([]);
-watch(board.data, (loaded) => (items.value = loaded?.items ?? []));
+// Ordem própria ligada ou desligada na tela antes da resposta (por id do tier).
+const customOrder = ref(new Map<number, boolean>());
+watch(board.data, (loaded) => {
+  items.value = loaded?.items ?? [];
+  customOrder.value = new Map();
+});
+const setCustom = (tierId: number, custom: boolean) =>
+  (customOrder.value = new Map(customOrder.value).set(tierId, custom));
 
 const rows = computed(() =>
   tiers.value.map((tier) => ({
     key: String(tier.id),
     name: tier.name,
-    color: TIER_PALETTE[tierColor(tier.rank, tier.color) ?? 'gray'].hex,
+    color: tierHex(tier.rank, tier.color, isLastTier(tier)),
     hint: `nota ≥ ${formatScore(tier.minimum_score)}`,
+    // Sem ordem própria, os itens seguem a nota (maior primeiro).
+    custom: customOrder.value.get(tier.id) ?? !!tier.custom_order,
     items: items.value.filter((item) => item.tierId === tier.id),
   })),
 );
@@ -208,6 +224,7 @@ function place(id: number, { tier, before }: DropTarget) {
   const at = before === null ? -1 : rest.findIndex((other) => other.id === before);
   rest.splice(at < 0 ? rest.length : at, 0, { ...item, tierId, pinned: item.pinned || moved });
   items.value = rest;
+  setCustom(tierId, true);
   void enqueue((category, revision) =>
     tierApi.place(category, id, {
       expected_revision: revision,
@@ -215,6 +232,17 @@ function place(id: number, { tier, before }: DropTarget) {
       ...(moved && { tier_id: tierId }),
     }),
   );
+}
+/** "Ordenar por nota": maior nota primeiro; empatando, o que entrou antes na biblioteca. */
+function sortByScore(tierId: number) {
+  const inTier = items.value
+    .filter((item) => item.tierId === tierId)
+    .sort((a, b) => (b.score ?? -1) - (a.score ?? -1) || a.id - b.id);
+  let next = 0;
+  items.value = items.value.map((item) => (item.tierId === tierId ? inTier[next++] : item));
+  setCustom(tierId, false);
+  stale = true;
+  void enqueue((category) => tierApi.sortByScore(category, tierId));
 }
 function unpin(item: TierItem) {
   stale = true;
@@ -320,21 +348,31 @@ const shares = useAsync(
     watch: [isMe],
   },
 );
-const shareCategory = computed<TierShare['category']>(() =>
-  tab.value === 'characters' ? 'character' : 'franchise',
+// Temporadas não têm link público: a janela só mostra a imagem para baixar.
+const shareCategory = computed<TierShare['category'] | null>(() =>
+  tab.value === 'seasons' ? null : tab.value === 'characters' ? 'character' : 'franchise',
 );
 const changedShares = ref(new Map<TierShare['category'], TierShare | null>());
-const currentShare = computed(() =>
-  changedShares.value.has(shareCategory.value)
-    ? changedShares.value.get(shareCategory.value)
-    : (shares.data.value?.find((share) => share.category === shareCategory.value) ?? null),
-);
+const currentShare = computed(() => {
+  const category = shareCategory.value;
+  if (!category) return null;
+  return changedShares.value.has(category)
+    ? changedShares.value.get(category)
+    : (shares.data.value?.find((share) => share.category === category) ?? null);
+});
 function onShareChanged(share: TierShare | null) {
-  changedShares.value = new Map(changedShares.value).set(shareCategory.value, share);
+  const category = shareCategory.value;
+  if (category) changedShares.value = new Map(changedShares.value).set(category, share);
 }
 const sharing = ref(false);
+const headings: Record<Tab, string> = {
+  animes: 'Animes',
+  seasons: 'Temporadas',
+  characters: 'Personagens',
+};
+// A imagem (para o link e para baixar) segue a tela: mesmos tiers, cores e ordem.
 const shareBoard = computed(() => ({
-  heading: `Minha TierList · ${tab.value === 'characters' ? 'Personagens' : 'Animes'}`,
+  heading: `Minha TierList · ${headings[tab.value]}`,
   tiers: tiers.value,
   items: items.value.map((item) => ({
     id: item.id,
@@ -363,12 +401,7 @@ const emptyText = computed(() =>
       "
     >
       <template #actions>
-        <BaseButton
-          v-if="isMe && tab !== 'seasons'"
-          icon="sparkles"
-          :disabled="!items.length"
-          @click="sharing = true"
-        >
+        <BaseButton v-if="isMe" icon="sparkles" :disabled="!items.length" @click="sharing = true">
           {{ currentShare ? 'Link compartilhado' : 'Compartilhar' }}
         </BaseButton>
         <BaseButton
@@ -424,9 +457,9 @@ const emptyText = computed(() =>
                 <component
                   :is="isMe ? 'button' : 'div'"
                   :type="isMe ? 'button' : undefined"
-                  class="flex flex-col items-center justify-center gap-1 p-2 text-center text-black"
+                  class="flex flex-col items-center justify-center gap-1 p-2 text-center"
                   :class="{ 'focus-ring -outline-offset-4 hover:brightness-110': isMe }"
-                  :style="{ background: row.color }"
+                  :style="{ background: row.color, color: readableInk(row.color) }"
                   :title="isMe ? 'Editar este tier' : undefined"
                   :disabled="isMe ? savingScale : undefined"
                   @click="isMe && (editing = { index })"
@@ -461,6 +494,13 @@ const emptyText = computed(() =>
                     :label="`Editar ${row.name}`"
                     :disabled="savingScale"
                     @click="editing = { index }"
+                  />
+                  <IconButton
+                    v-if="row.custom"
+                    icon="sortDown"
+                    :label="`Ordenar ${row.name} por nota`"
+                    :disabled="savingScale"
+                    @click="sortByScore(Number(row.key))"
                   />
                   <IconButton
                     icon="chevronDown"
@@ -567,6 +607,7 @@ const emptyText = computed(() =>
         :category="shareCategory"
         :board="shareBoard"
         :share="currentShare"
+        :filename="`favespace-tierlist-${nouns[tab]}.png`"
         @changed="onShareChanged"
         @close="sharing = false"
       />

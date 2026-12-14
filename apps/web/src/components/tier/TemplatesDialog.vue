@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { SavedTierTemplate } from '@/api/types';
-import { TIER_PALETTE, plural, tierColor } from '@/lib/format';
+import { plural, tierHex } from '@/lib/format';
 import { savedTemplate, tierTemplates, type TierDraft, type TierTemplate } from '@/lib/tiers';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -39,7 +39,7 @@ const groups = computed(() =>
   ].filter((group) => group.rows.length),
 );
 const colors = (template: TierTemplate) =>
-  template.tiers.map((tier, rank) => TIER_PALETTE[tierColor(rank, tier.color) ?? 'gray'].hex);
+  template.tiers.map((tier, rank) => tierHex(rank, tier.color, rank === template.tiers.length - 1));
 </script>
 
 <template>

@@ -29,10 +29,24 @@ describe('format', () => {
   });
 
   it('dá a cor do tier pela posição na escala', () => {
-    expect(tierTone(0)).toContain('red');
-    expect(tierTone(5)).toContain('purple');
-    expect(tierTone(6)).toContain('gray');
+    // As 11 cores na ordem da paleta; o último tier da escala é sempre cinza.
+    const order = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((rank) => tierTone(rank).split('-')[1]);
+    expect(order).toEqual([
+      'red',
+      'orange',
+      'yellow',
+      'lime',
+      'green',
+      'teal',
+      'blue',
+      'purple',
+      'fuchsia',
+      'pink',
+    ]);
+    expect(tierTone(10)).toContain('gray');
     expect(tierTone(12)).toContain('gray');
+    expect(tierTone(6, null, true)).toContain('gray');
+    expect(tierTone(0, 'teal', true)).toContain('teal');
     expect(tierTone(null)).toBe('text-muted');
     expect(tierTone(0, 'teal')).toContain('teal');
     expect(tierTone(null, 'pink')).toContain('pink');

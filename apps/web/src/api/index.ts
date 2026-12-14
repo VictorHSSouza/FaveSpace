@@ -332,6 +332,13 @@ export const tierApi = {
         body,
       )
     ).data,
+  /** Volta o tier à ordem padrão: maior nota primeiro, empatando pelo que entrou antes. */
+  sortByScore: async (category: TierCategory, tierId: number) =>
+    (
+      await http.delete<{ data: TierSetting }>(
+        `/me/tier-settings/${category}/tiers/${tierId}/custom-order`,
+      )
+    ).data,
 };
 
 export const notificationApi = {

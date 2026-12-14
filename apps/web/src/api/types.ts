@@ -112,8 +112,10 @@ export interface Tier {
   name: string;
   minimum_score: number;
   rank: number;
-  /** Cor escolhida (`TIER_PALETTE`); nula usa a cor da posição na escala. */
+  /** Cor escolhida (`TIER_PALETTE` ou `#rrggbb`); nula usa a cor da posição na escala. */
   color?: string | null;
+  /** A pessoa arrastou itens neste tier: ele segue a ordem dela, não a nota. */
+  custom_order?: boolean;
 }
 
 /** Tier de outra pessoa, para copiar a escala (sem id). */

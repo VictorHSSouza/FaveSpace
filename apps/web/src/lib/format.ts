@@ -63,22 +63,57 @@ export const TIER_PALETTE = {
   teal: { label: 'Turquesa', text: 'text-teal-600 dark:text-teal-400', hex: '#2dd4bf' },
   blue: { label: 'Azul', text: 'text-blue-600 dark:text-blue-400', hex: '#60a5fa' },
   purple: { label: 'Roxo', text: 'text-purple-600 dark:text-purple-400', hex: '#c084fc' },
+  fuchsia: { label: 'Fúcsia', text: 'text-fuchsia-600 dark:text-fuchsia-400', hex: '#e879f9' },
   pink: { label: 'Rosa', text: 'text-pink-600 dark:text-pink-400', hex: '#f472b6' },
   gray: { label: 'Cinza', text: 'text-gray-500 dark:text-gray-400', hex: '#9ca3af' },
 } as const;
 export type TierColor = keyof typeof TIER_PALETTE;
+/** Cor própria escolhida pela pessoa, no formato `#rrggbb`. */
+export type CustomTierColor = `#${string}`;
 
-const BY_POSITION: TierColor[] = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'gray'];
+export const isCustomColor = (color?: string | null): color is CustomTierColor =>
+  !!color && /^#[0-9a-f]{6}$/i.test(color);
 
-/** Cor do tier: a escolhida, ou a da posição (0 = o mais alto); `null` sem nenhuma das duas. */
-export function tierColor(rank?: number | null, color?: string | null): TierColor | null {
+/** Cores automáticas na ordem da paleta; o último tier da escala é sempre cinza. */
+const BY_POSITION = Object.keys(TIER_PALETTE).filter((key) => key !== 'gray') as TierColor[];
+
+/**
+ * Cor do tier: a escolhida, ou a da posição (0 = o mais alto) seguindo a paleta; o último da
+ * escala (`last`) e os que passam das cores disponíveis ficam cinza. `null` sem posição nem cor.
+ */
+export function tierColor(
+  rank?: number | null,
+  color?: string | null,
+  last = false,
+): TierColor | null {
   if (color && color in TIER_PALETTE) return color as TierColor;
   if (rank == null || rank < 0) return null;
-  return BY_POSITION[Math.min(rank, BY_POSITION.length - 1)];
+  return last ? 'gray' : (BY_POSITION[rank] ?? 'gray');
 }
 
-export const tierTone = (rank?: number | null, color?: string | null) => {
-  const key = tierColor(rank, color);
+/** Hex da cor do tier: a própria, a da paleta ou a da posição (cinza sem nenhuma). */
+export function tierHex(rank?: number | null, color?: string | null, last = false): string {
+  if (isCustomColor(color)) return color;
+  return TIER_PALETTE[tierColor(rank, color, last) ?? 'gray'].hex;
+}
+
+/** O último tier da escala é o que começa em 0 (a API garante que há exatamente um). */
+export const isLastTier = (tier: { minimum_score?: number | string | null }) =>
+  tier.minimum_score != null && Number(tier.minimum_score) === 0;
+
+/** Preto ou branco, o que dá mais leitura sobre a cor `hex` (luminância relativa, WCAG). */
+export function readableInk(hex: string): '#000000' | '#ffffff' {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  // Contraste com preto: (L + 0.05) / 0.05; com branco: 1.05 / (L + 0.05). Iguais em L ≈ 0.179.
+  return luminance > 0.179 ? '#000000' : '#ffffff';
+}
+
+export const tierTone = (rank?: number | null, color?: string | null, last = false) => {
+  const key = tierColor(rank, color, last);
   return key ? TIER_PALETTE[key].text : 'text-muted';
 };
 

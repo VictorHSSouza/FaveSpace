@@ -64,6 +64,14 @@ describe('escala de tiers', () => {
     expect(draft.map((tier) => tier.minimum)).toEqual(['9', '8,5', '7', '0']);
   });
 
+  it('mantém cores próprias e descarta as que não conhece', () => {
+    const draft = draftFromTiers([
+      { id: 1, name: 'S', minimum_score: 9, rank: 0, color: '#1A2B3C' },
+      { id: 2, name: 'A', minimum_score: 0, rank: 1, color: 'gold' },
+    ]);
+    expect(draft.map((tier) => tier.color)).toEqual(['#1A2B3C', null]);
+  });
+
   it('aceita vírgula ou ponto na nota mínima', () => {
     expect(parseMinimum('8,5')).toBe(8.5);
     expect(parseMinimum(' 7.5 ')).toBe(7.5);

@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { boardHeight, boardRows, fitLabel, type TierBoard } from '@/lib/tierExport';
+import { describe, expect, it, vi } from 'vitest';
+import { boardHeight, boardRows, fitLabel, loadCovers, type TierBoard } from '@/lib/tierExport';
+import { TIER_PALETTE, isCustomColor, readableInk, tierHex } from '@/lib/format';
 
 const board: TierBoard = {
   heading: 'Minha TierList',
@@ -57,5 +58,75 @@ describe('nome do tier na imagem', () => {
     const label = fitLabel(ctx, 'palavra '.repeat(30).trim(), 96, 40);
     expect(label.size).toBe(14);
     expect(label.lines.at(-1)?.endsWith('…')).toBe(true);
+  });
+});
+
+describe('cores dos tiers', () => {
+  it('usa a cor própria, a da paleta (fúcsia inclusive) ou a da posição', () => {
+    const colored: TierBoard = {
+      ...board,
+      tiers: [
+        { id: 1, name: 'S', rank: 0, color: '#1a2b3c' },
+        { id: 2, name: 'A', rank: 1, color: 'fuchsia' },
+        { id: 3, name: 'B', rank: 2 },
+      ],
+    };
+    expect(boardRows(colored).map((row) => row.color)).toEqual([
+      '#1a2b3c',
+      TIER_PALETTE.fuchsia.hex,
+      // O último tier da escala fica cinza, como a faixa "sem tier".
+      TIER_PALETTE.gray.hex,
+      TIER_PALETTE.gray.hex,
+    ]);
+  });
+
+  it('reconhece só cores próprias no formato #rrggbb', () => {
+    expect(['#A1b2C3', '#000000'].every(isCustomColor)).toBe(true);
+    expect(['red', '#abc', '#12345g', 'url(#a)', null].some(isCustomColor)).toBe(false);
+    expect(tierHex(0, 'gold')).toBe(TIER_PALETTE.red.hex);
+  });
+
+  it('escreve em preto nas cores claras e em branco nas escuras', () => {
+    expect(readableInk('#facc15')).toBe('#000000');
+    expect(readableInk('#e879f9')).toBe('#000000');
+    expect(readableInk('#1a2b3c')).toBe('#ffffff');
+    expect(readableInk('#0000ff')).toBe('#ffffff');
+  });
+});
+
+describe('capas da imagem', () => {
+  it('busca poucas por vez e tenta de novo quando a API pede para esperar', async () => {
+    vi.useFakeTimers();
+    let active = 0;
+    let peak = 0;
+    const calls = new Map<string, number>();
+    vi.stubGlobal('createImageBitmap', async () => ({ close() {} }));
+    vi.stubGlobal('fetch', async (input: string) => {
+      const count = (calls.get(input) ?? 0) + 1;
+      calls.set(input, count);
+      active++;
+      peak = Math.max(peak, active);
+      await Promise.resolve();
+      active--;
+      // A primeira capa pede para esperar uma vez; as outras vêm de primeira.
+      if (input.includes('cover-0') && count === 1)
+        return new Response(null, { status: 429, headers: { 'Retry-After': '1' } });
+      return new Response(new Blob(['png']), { status: 200 });
+    });
+    const items = Array.from({ length: 20 }, (_, id) => ({
+      id,
+      title: `${id}`,
+      image: `https://s4.anilist.co/cover-${id}.png`,
+      tierId: 1,
+    }));
+
+    const loading = loadCovers(items);
+    await vi.advanceTimersByTimeAsync(1500);
+    const covers = await loading;
+
+    expect(covers.size).toBe(20);
+    expect(peak).toBeLessThanOrEqual(6);
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
   });
 });

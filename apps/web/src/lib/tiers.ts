@@ -1,6 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router';
 import type { SavedTierTemplate, Tier, TierScaleRow } from '@/api/types';
-import { TIER_PALETTE, type TierColor } from './format';
+import { TIER_PALETTE, isCustomColor, type CustomTierColor, type TierColor } from './format';
 
 /**
  * Edição da escala de tiers (`/me/tier-settings/{category}`). O rascunho é a lista na ordem da
@@ -13,8 +13,8 @@ export interface TierDraft {
   id?: number;
   name: string;
   minimum: string;
-  /** Cor escolhida; `null` usa a da posição na escala. */
-  color: TierColor | null;
+  /** Cor da paleta ou própria (`#rrggbb`); `null` usa a da posição na escala. */
+  color: TierColor | CustomTierColor | null;
 }
 
 /** Um anime, temporada ou personagem na tier list. */
@@ -37,8 +37,8 @@ const key = () => `tier-${++nextKey}`;
 
 const decimal = (value: number) => String(Math.round(value * 10) / 10).replace('.', ',');
 
-const knownColor = (color?: string | null) =>
-  color && color in TIER_PALETTE ? (color as TierColor) : null;
+const knownColor = (color?: string | null): TierColor | CustomTierColor | null =>
+  isCustomColor(color) ? color : color && color in TIER_PALETTE ? (color as TierColor) : null;
 
 export const draftFromTiers = (tiers: (TierScaleRow & Partial<Pick<Tier, 'id'>>)[]): TierDraft[] =>
   [...tiers]
@@ -154,7 +154,7 @@ export const removeTier = (draft: TierDraft[], index: number) =>
 
 export interface TierTemplate {
   label: string;
-  tiers: { name: string; minimum: number; color?: TierColor | null }[];
+  tiers: { name: string; minimum: number; color?: TierColor | CustomTierColor | null }[];
 }
 
 /** Um modelo salvo pela pessoa, no formato dos modelos prontos. */
