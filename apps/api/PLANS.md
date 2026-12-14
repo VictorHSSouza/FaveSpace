@@ -1154,3 +1154,40 @@ Testes: privacidade das recomendações e do card, exclusões, primeiro acesso s
 - A janela de primeiro acesso só abre quando a API manda `onboarded_at: null`.
 - Migration aplicada no banco local em 14/12/2026, com backup antes e as mesmas contagens depois.
 - A lista de busca de pessoas (`PeopleList`) continua sem compatibilidade e capas: a busca da API não manda esses dados.
+
+## Ajustes da tier list — plano de 14/12/2026
+
+Objetivo: baixar a tier list como imagem pela própria página, ordem padrão por nota dentro de cada tier e mais liberdade de cores. Vem antes do feed.
+
+### Etapa 1 — Baixar imagem (frontend)
+- Arquivos: `TierListPage.vue`, `useTierDownload.ts`, `lib/tierExport.ts`.
+- "Baixar imagem" dentro da janela de compartilhar da página Tier List, em todas as abas (hoje só existe em Minha Lista, só para animes). Temporadas, sem link público, abrem a janela só com a prévia e o baixar.
+- A imagem segue a ordem e as cores da tela, inclusive cores personalizadas.
+- Aceite: a imagem baixada mostra os mesmos tiers, itens e ordem da tela nas duas categorias.
+
+### Etapa 2 — Ordem por nota dentro do tier (backend e frontend)
+- Arquivos: migration (`personal_tiers.custom_order`, padrão falso), `TierService` (ordenação e reposicionamento), `TierListPage.vue`, contrato OpenAPI.
+- Padrão: maior nota primeiro; com nota igual, o que entrou antes na biblioteca.
+- Arrastar um item dentro do tier liga a ordem própria daquele tier e grava a posição de todos os itens dele.
+- Item novo num tier com ordem própria entra no fim.
+- Botão "Ordenar por nota" no tier volta ao padrão (desliga a ordem própria).
+- Aceite: dois animes no mesmo tier aparecem pela nota; depois de arrastar, a ordem escolhida fica; "Ordenar por nota" desfaz.
+
+### Etapa 3 — Cores (backend e frontend)
+- Arquivos: `TierService::COLORS` e validação, `lib/format.ts` (`TIER_PALETTE`, `tierColor`), `EditTierDialog.vue`, `TierBadge.vue`, `lib/tierExport.ts`, contrato OpenAPI.
+- Cor nova "Fúcsia", entre o roxo e o rosa.
+- Cor personalizada: seletor de cor na edição do tier; a API aceita `#rrggbb` além das cores da lista (a coluna já comporta).
+- O texto sobre a faixa usa preto ou branco conforme o contraste da cor escolhida.
+- Aceite: tier fúcsia e tier com cor personalizada aparecem iguais na tela, no compartilhamento e na imagem baixada.
+
+Testes: ordenação padrão e ordem própria (API), validação de cor, `tierExport` com cor personalizada (Vitest) e o teste de ponta a ponta da tier list.
+
+### Decisões tomadas
+- Item novo num tier com ordem própria entra no fim.
+- A cor nova se chama "Fúcsia".
+
+### Situação em 14/12/2026
+- Feito: as três etapas. Rota nova `DELETE /me/tier-settings/{category}/tiers/{tier}/custom-order`; `custom_order` vem em cada tier.
+- A migration põe todos os tiers existentes na ordem por nota; ordens arrumadas à mão antes dela não são guardadas.
+- Testado na cópia local em PostgreSQL: ordem por nota, arrastar, recarregar, "Ordenar por nota", fúcsia, cor própria e a imagem gerada.
+- Falta: aplicar a migration no banco da aplicação (com backup e o seu sim).
