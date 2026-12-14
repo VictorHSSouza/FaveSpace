@@ -17,9 +17,11 @@ import PeopleList from '@/components/social/PeopleList.vue';
 import SuggestedPeople from '@/components/social/SuggestedPeople.vue';
 import QuoteRanking from '@/components/quote/QuoteRanking.vue';
 import SeasonFriendsCarousel from '@/components/anime/SeasonFriendsCarousel.vue';
+import DiscoverSections from '@/components/anime/DiscoverSections.vue';
 
-// Uma busca para tudo, como no Instagram: "Tudo" mostra um pouco de cada tipo e as
-// outras abas mostram só um, com paginação. Aba, busca e página ficam na URL.
+// Uma busca para tudo, como no Instagram. Sem busca, só destaques (nada de catálogo inteiro
+// paginado); buscando, "Tudo" mostra um pouco de cada tipo e as abas, os resultados com páginas.
+// Aba, busca e página ficam na URL.
 type Tab = 'all' | 'animes' | 'characters' | 'people';
 const slugs: Record<Tab, string | undefined> = {
   all: undefined,
@@ -35,6 +37,8 @@ const tabs = [
 ];
 /** Quantos itens de cada tipo aparecem em "Tudo". */
 const PREVIEW = { animes: 10, characters: 6, people: 4 };
+/** Personagens em destaque (os mais favoritados) na aba Personagens sem busca. */
+const HIGHLIGHTS = 12;
 
 const route = useRoute();
 const router = useRouter();
@@ -59,12 +63,13 @@ const tabRoute = (value: Tab) => ({
   query: { ...(search.value ? { q: search.value } : {}), aba: slugs[value] },
 });
 
-// Sem busca, "Tudo" é a vitrine do catálogo de animes (com páginas).
-const browsing = computed(() => tab.value === 'all' && !search.value);
+// Sem busca, só os personagens em destaque são carregados; animes e pessoas vêm das seções.
 const wants = (kind: Exclude<Tab, 'all'>) =>
-  tab.value === kind || (tab.value === 'all' && (kind === 'animes' || !!search.value));
+  search.value
+    ? tab.value === kind || tab.value === 'all'
+    : kind === 'characters' && tab.value === kind;
 const pageFor = (kind: Exclude<Tab, 'all'>) =>
-  tab.value === kind || browsing.value ? page.value : 1;
+  tab.value === kind && search.value ? page.value : 1;
 
 const animes = useAsync(
   (signal) =>
@@ -130,7 +135,7 @@ const nothingFound = computed(
           @update:model-value="setQuery({ q: $event })"
         />
         <p
-          v-if="tab !== 'all' && total !== undefined"
+          v-if="tab !== 'all' && search && total !== undefined"
           class="shrink-0 text-sm text-muted tabular-nums"
           aria-live="polite"
         >
@@ -166,17 +171,43 @@ const nothingFound = computed(
         />
       </div>
 
-      <!-- Uma aba só (ou a vitrine de animes sem busca) -->
-      <div v-else class="flex flex-col gap-8">
-        <SeasonFriendsCarousel v-if="browsing" class="border-b border-line pb-10" />
-        <SuggestedPeople v-if="browsing" class="border-b border-line pb-10" />
-        <QuoteRanking v-if="browsing" class="border-b border-line pb-10" />
-        <template v-if="tab === 'people' && !search">
+      <!-- Sem busca: destaques de cada aba -->
+      <div v-else-if="!search" class="flex flex-col gap-8">
+        <template v-if="tab === 'all'">
+          <DiscoverSections class="border-b border-line pb-10" />
+          <SeasonFriendsCarousel class="border-b border-line pb-10" />
+          <SuggestedPeople class="border-b border-line pb-10" />
+          <QuoteRanking />
+        </template>
+        <template v-else-if="tab === 'animes'">
+          <p class="text-muted">Busque um anime pelo nome ou comece pelos destaques.</p>
+          <DiscoverSections />
+        </template>
+        <template v-else-if="tab === 'characters'">
+          <p class="text-muted">Busque um personagem pelo nome ou comece pelos mais favoritados.</p>
+          <AsyncState
+            :loading="characters.loading.value && !characters.data.value"
+            :error="characters.error.value"
+            :empty="!characters.data.value?.data.length"
+            empty-text="Nenhum personagem em destaque."
+            @retry="characters.reload"
+          >
+            <template #loading><SkeletonGrid :count="HIGHLIGHTS" /></template>
+            <section v-if="characters.data.value" class="flex flex-col gap-6">
+              <SectionHeader title="Mais favoritados" />
+              <CharacterGrid :characters="characters.data.value.data.slice(0, HIGHLIGHTS)" />
+            </section>
+          </AsyncState>
+        </template>
+        <template v-else>
           <p class="text-muted">Digite um nome ou @usuário para encontrar pessoas.</p>
           <SuggestedPeople title="Ou comece por aqui" />
         </template>
+      </div>
+
+      <!-- Buscando numa aba: resultados com páginas -->
+      <div v-else class="flex flex-col gap-8">
         <AsyncState
-          v-else
           :loading="current.loading.value && !current.data.value"
           :error="current.error.value"
           :empty="!current.data.value?.data.length"

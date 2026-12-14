@@ -5,8 +5,10 @@ import type { Profile, Suggestion } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { dismissSuggestion, dismissedSuggestions, suggestionReason } from '@/lib/suggestions';
 import IconButton from '@/components/ui/IconButton.vue';
-import UserAvatar from '@/components/ui/UserAvatar.vue';
+import { plural, workTitle } from '@/lib/format';
+import CoverImage from '@/components/ui/CoverImage.vue';
 import FollowButton from './FollowButton.vue';
+import UserRow from './UserRow.vue';
 
 withDefaults(defineProps<{ title?: string }>(), { title: 'Sugestões para você' });
 
@@ -27,57 +29,69 @@ function dismiss(id: number) {
 }
 </script>
 
-<!-- Cartões de "quem seguir", com o motivo da sugestão. Some quando não há ninguém. -->
+<!-- Lista de "quem seguir", com o motivo da sugestão. Some quando não há ninguém. -->
 <template>
   <section
     v-if="suggestions.loading.value || people.length"
-    class="flex flex-col gap-4"
+    class="flex flex-col gap-2"
     :aria-busy="suggestions.loading.value"
   >
     <h2 class="text-xl font-bold">{{ title }}</h2>
-    <ul
-      v-if="suggestions.loading.value && !suggestions.data.value"
-      class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4"
-      aria-hidden="true"
-    >
-      <li v-for="n in 4" :key="n" class="h-52 animate-pulse rounded-xl bg-hover" />
+    <ul v-if="suggestions.loading.value && !suggestions.data.value" aria-hidden="true">
+      <li v-for="n in 4" :key="n" class="flex items-center gap-4 border-b border-line py-4">
+        <span class="size-16 shrink-0 animate-pulse rounded-full bg-hover" />
+        <span class="h-10 flex-1 animate-pulse rounded-lg bg-hover" />
+      </li>
     </ul>
-    <ul v-else class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-      <li
+    <ul v-else class="flex flex-col">
+      <UserRow
         v-for="person in people"
         :key="person.id"
-        class="group relative flex flex-col items-center gap-3 card p-4 pt-6 text-center"
+        :person="person"
+        :meta="suggestionReason(person.reason)"
+        avatar-size="card"
       >
+        <template #details>
+          <span
+            v-if="person.compatibility?.common_count"
+            class="mt-1 w-fit rounded-full bg-brand/15 px-2.5 py-0.5 text-xs font-semibold text-ink-strong tabular-nums"
+          >
+            <template v-if="person.compatibility.percent !== null">
+              {{ person.compatibility.percent }}% compatíveis ·
+            </template>
+            {{ plural(person.compatibility.common_count, 'anime', 'animes') }} em comum
+          </span>
+        </template>
+        <!-- Capas das entradas mais bem avaliadas que eu posso ver (perfil fechado: nenhuma). -->
+        <template #aside>
+          <ul
+            v-if="person.favorites?.length"
+            class="hidden shrink-0 gap-1.5 sm:flex"
+            aria-label="Favoritos"
+          >
+            <li
+              v-for="favorite in person.favorites"
+              :key="favorite.id"
+              class="aspect-[2/3] w-11 overflow-hidden rounded-md"
+              :title="workTitle(favorite)"
+            >
+              <RouterLink
+                :to="{ name: 'anime', params: { id: favorite.id } }"
+                class="block size-full focus-ring"
+              >
+                <CoverImage :src="favorite.image" :alt="workTitle(favorite)" />
+              </RouterLink>
+            </li>
+          </ul>
+        </template>
+        <FollowButton :profile="person" size="sm" @changed="changed.set(person.id, $event)" />
         <IconButton
           icon="close"
           :label="`Dispensar sugestão de ${person.name}`"
-          class="absolute end-1 top-1 text-muted [&_svg]:size-4"
+          class="text-muted [&_svg]:size-4"
           @click="dismiss(person.id)"
         />
-        <RouterLink
-          :to="{ name: 'profile', params: { id: person.id } }"
-          class="flex min-w-0 flex-col items-center gap-2 rounded-xl focus-ring"
-        >
-          <UserAvatar :name="person.name" :src="person.avatar" />
-          <span class="w-full min-w-0">
-            <span class="block truncate font-semibold text-ink-strong hover:text-accent">
-              {{ person.name }}
-            </span>
-            <span v-if="person.username" class="block truncate text-xs text-muted">
-              @{{ person.username }}
-            </span>
-          </span>
-        </RouterLink>
-        <p class="line-clamp-2 min-h-8 text-xs text-muted">
-          {{ suggestionReason(person.reason) }}
-        </p>
-        <FollowButton
-          :profile="person"
-          size="sm"
-          class="mt-auto w-full"
-          @changed="changed.set(person.id, $event)"
-        />
-      </li>
+      </UserRow>
     </ul>
   </section>
 </template>

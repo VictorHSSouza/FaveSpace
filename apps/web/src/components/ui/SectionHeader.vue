@@ -9,12 +9,14 @@ defineProps<{ title: string; to?: RouteLocationRaw; linkLabel?: string }>();
     <h2 class="text-xl font-bold text-ink-strong md:text-2xl xl:text-3xl 2xl:text-5xl">
       {{ title }}
     </h2>
-    <RouterLink
-      v-if="to"
-      :to="to"
-      class="shrink-0 text-xs text-muted transition-colors hover:text-accent md:text-sm"
-    >
-      {{ linkLabel ?? 'Ver mais' }} →
-    </RouterLink>
+    <slot name="action">
+      <RouterLink
+        v-if="to"
+        :to="to"
+        class="shrink-0 text-xs text-muted transition-colors hover:text-accent md:text-sm"
+      >
+        {{ linkLabel ?? 'Ver mais' }} →
+      </RouterLink>
+    </slot>
   </div>
 </template>

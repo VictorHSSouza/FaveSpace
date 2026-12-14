@@ -11,9 +11,20 @@ import { ApiError, errorMessage } from '@/lib/http';
 import { plural, workTitle, yearRange } from '@/lib/format';
 import { animeRoute } from '@/lib/library';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import IconButton from '@/components/ui/IconButton.vue';
 import CoverCard from './CoverCard.vue';
 
-defineProps<{ franchises: Franchise[]; dimmed?: boolean }>();
+const props = defineProps<{
+  franchises: Franchise[];
+  dimmed?: boolean;
+  /** Linha no lugar do subtítulo, por franquia (ex.: o motivo de uma recomendação). */
+  notes?: Record<number, string>;
+  /** Mostra "Não tenho interesse" em cada capa. */
+  dismissible?: boolean;
+  /** A lista já exclui o que está na biblioteca: dispensa a leitura da biblioteca. */
+  notOwned?: boolean;
+}>();
+const emit = defineEmits<{ dismiss: [franchise: Franchise] }>();
 const router = useRouter();
 const { isVerified } = useSession();
 const toast = useToast();
@@ -22,14 +33,14 @@ const toast = useToast();
 const added = reactive(new Map<number, { entryId?: number; pending?: boolean }>());
 
 // O catálogo não diz o que já está na biblioteca, então ela é lida uma vez: franquia → entrada.
-const owned = useAsync(
-  async (signal) =>
-    new Map(
-      (await libraryApi.all({ sort: 'title', order: 'asc', view: 'tier' }, signal)).map((entry) => [
-        entry.franchise_id,
-        entry.id,
-      ]),
-    ),
+const owned = useAsync(async (signal) =>
+  props.notOwned
+    ? new Map<number, number>()
+    : new Map(
+        (await libraryApi.all({ sort: 'title', order: 'asc', view: 'tier' }, signal)).map(
+          (entry) => [entry.franchise_id, entry.id],
+        ),
+      ),
 );
 const { hidden } = useLibraryRemoval();
 
@@ -79,7 +90,7 @@ const subtitle = (franchise: Franchise) =>
       :title="workTitle(franchise)"
       :image="franchise.image"
       :score="franchise.score_average"
-      :subtitle="subtitle(franchise)"
+      :subtitle="props.notes?.[franchise.id] ?? subtitle(franchise)"
       :text="franchise.description?.has_spoilers ? undefined : franchise.description?.text"
       :to="entryRoute(franchise.id) ?? animeRoute(franchise.id)"
     >
@@ -101,6 +112,13 @@ const subtitle = (franchise: Franchise) =>
       >
         Adicionar
       </BaseButton>
+      <IconButton
+        v-if="dismissible"
+        icon="close"
+        :label="`Não tenho interesse em ${workTitle(franchise)}`"
+        class="ms-1 text-gray-300 [&_svg]:size-4"
+        @click="emit('dismiss', franchise)"
+      />
     </CoverCard>
   </div>
 </template>

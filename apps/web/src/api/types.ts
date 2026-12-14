@@ -18,6 +18,8 @@ export interface User {
   show_spoilers?: boolean;
   /** O que a pessoa pode administrar (vazio nas contas comuns). */
   permissions?: string[];
+  /** Quando terminou (ou pulou) o primeiro acesso; vazio numa conta nova. */
+  onboarded_at?: string | null;
 }
 
 export interface Named {
@@ -348,6 +350,24 @@ export interface Suggestion extends Profile {
     mutual_count: number;
     mutuals: { id: number; name: string }[];
   };
+  /** Porcentagem só a partir de 3 animes em comum. */
+  compatibility: { percent: number | null; common_count: number };
+  /** Até 3 das entradas mais bem avaliadas que eu posso ver. */
+  favorites: { id: number; title: string; title_english: string | null; image: string | null }[];
+}
+
+/** Motivo de uma recomendação do Explorar. */
+export type DiscoverReason =
+  | { type: 'genre'; genre: string | null }
+  | { type: 'followed' | 'trending'; count: number }
+  | { type: 'popular' | 'season' | 'similar' };
+
+/** Seção do Explorar (`/me/discover`). */
+export interface DiscoverSection {
+  key: 'for_you' | 'because' | 'season' | 'trending';
+  /** Em "Porque você gostou de…": o anime de origem. */
+  source?: { id: number; title: string; title_english: string | null };
+  items: { franchise: Franchise; reason: DiscoverReason }[];
 }
 
 /** Configurações de privacidade (`/me/privacy`). */
