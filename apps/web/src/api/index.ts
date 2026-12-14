@@ -35,6 +35,7 @@ import type {
   SeasonEntry,
   SeasonFriends,
   Suggestion,
+  DiscoverSection,
   TierCategory,
   SavedTierTemplate,
   TierPlacement,
@@ -218,6 +219,24 @@ export const characterApi = {
   },
 };
 
+/** Explorar personalizado e primeiro acesso. */
+export const discoverApi = {
+  sections: (signal?: AbortSignal) =>
+    getResource<{ sections: DiscoverSection[] }>('/me/discover', undefined, signal),
+  /** "Não tenho interesse": o anime deixa de ser sugerido. */
+  dismiss: (franchiseId: number) => http.put(`/me/discover/dismissals/${franchiseId}`),
+  restore: (franchiseId: number) => http.delete(`/me/discover/dismissals/${franchiseId}`),
+  /** Populares de gêneros variados para o primeiro acesso. */
+  starterPicks: (signal?: AbortSignal) =>
+    getResource<Franchise[]>('/me/onboarding/picks', undefined, signal),
+  /** Salva as escolhas do primeiro acesso; `complete` encerra (também ao pular). */
+  onboard: (body: {
+    items?: { franchise_id: number; score?: number | null }[];
+    follow_ids?: number[];
+    complete?: boolean;
+  }) => http.post<{ data: { added: number; onboarded_at: string | null } }>('/me/onboarding', body),
+};
+
 export const profileApi = {
   show: (id?: number, signal?: AbortSignal) =>
     getResource<Profile>(id ? `/profile/${id}` : '/profile/me', undefined, signal),
@@ -238,7 +257,7 @@ export const profileApi = {
   /** Quão parecido é o meu gosto com o dessa pessoa. */
   compatibility: (id: number, signal?: AbortSignal) =>
     getResource<Compatibility>(`/users/${id}/compatibility`, undefined, signal),
-  /** Até 12 pessoas para seguir, cada uma com o motivo. */
+  /** Até 12 pessoas para seguir, cada uma com o motivo, a compatibilidade e até 3 capas. */
   suggestions: (signal?: AbortSignal) =>
     getResource<Suggestion[]>('/me/suggestions', undefined, signal),
   /** Tira alguém dos meus seguidores. */

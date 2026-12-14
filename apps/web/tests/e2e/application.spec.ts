@@ -141,9 +141,9 @@ test('página do anime: explorar, ver as temporadas e extras e adicionar', async
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
 
-  // Quem não tem a franquia abre a página do catálogo a partir do Explorar.
-  await page.goto('/explorar');
-  await page.getByRole('link', { name: 'Integration anime' }).click();
+  // Quem não tem a franquia busca no Explorar e abre a página do catálogo.
+  await page.goto('/explorar?aba=animes&q=Integration%20anime');
+  await page.getByRole('link', { name: 'Integration anime', exact: true }).first().click();
   await expect(page).toHaveURL(`/anime/${fixtures.franchise_id}`);
   await expect(page.getByText('1 temporada · 1 filme')).toBeVisible();
   // A continuação, numa franquia própria, aparece como relacionada.

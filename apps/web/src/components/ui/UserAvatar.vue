@@ -3,12 +3,17 @@ import { computed, ref } from 'vue';
 import { initials, safeImage } from '@/lib/format';
 
 const props = withDefaults(
-  defineProps<{ name: string; src?: string | null; size?: 'sm' | 'md' | 'lg' }>(),
+  defineProps<{ name: string; src?: string | null; size?: 'sm' | 'md' | 'card' | 'lg' }>(),
   { size: 'md' },
 );
 const failed = ref(false);
 const url = computed(() => (failed.value ? undefined : safeImage(props.src)));
-const sizes = { sm: 'size-9 text-sm', md: 'size-12 text-base', lg: 'size-28 text-4xl md:size-36' };
+const sizes = {
+  sm: 'size-9 text-sm',
+  md: 'size-12 text-base',
+  card: 'size-16 text-xl',
+  lg: 'size-28 text-4xl md:size-36',
+};
 </script>
 
 <!-- Avatar do usuário: foto, ou a inicial sobre o verde da marca. -->
