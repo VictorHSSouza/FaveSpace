@@ -10694,6 +10694,383 @@
         }
       }
     },
+    "/api/v1/me/discover": {
+      "get": {
+        "operationId": "get_api_v1_me_discover",
+        "tags": [
+          "Discover"
+        ],
+        "summary": "DiscoverController@index",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Explore sections for the viewer: data.sections[] with key for_you|because|season|trending, optional source {id, title, title_english} (because), and items[] {franchise (catalog card), reason {type: genre (genre)|followed (count)|trending (count)|popular|season|similar}}. Scores the viewer's high-rated genres and main studios, people they follow (only entries the viewer can see), popularity and public additions of the last 30 days. Excludes owned and dismissed franchises and anything the catalog hides; at most 3 items per main genre in a section; for_you and because share no items, nor do season and trending."
+      }
+    },
+    "/api/v1/me/discover/dismissals/{franchise}": {
+      "put": {
+        "operationId": "put_api_v1_me_discover_dismissals_franchise",
+        "tags": [
+          "Discover"
+        ],
+        "summary": "DiscoverController@dismiss",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "franchise",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Not interested: the franchise is no longer recommended."
+      },
+      "delete": {
+        "operationId": "delete_api_v1_me_discover_dismissals_franchise",
+        "tags": [
+          "Discover"
+        ],
+        "summary": "DiscoverController@restore",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "franchise",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Done."
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Undo a dismissal."
+      }
+    },
+    "/api/v1/me/onboarding/picks": {
+      "get": {
+        "operationId": "get_api_v1_me_onboarding_picks",
+        "tags": [
+          "Discover"
+        ],
+        "summary": "OnboardingController@picks",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Up to 24 popular catalog cards from varied genres (at most 2 per distinctive genre) the viewer does not own yet, for first access."
+      }
+    },
+    "/api/v1/me/onboarding": {
+      "post": {
+        "operationId": "post_api_v1_me_onboarding",
+        "tags": [
+          "Discover"
+        ],
+        "summary": "OnboardingController@store",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "franchise_id"
+                      ],
+                      "properties": {
+                        "franchise_id": {
+                          "type": "integer"
+                        },
+                        "score": {
+                          "type": "number",
+                          "nullable": true,
+                          "minimum": 0,
+                          "maximum": 10
+                        }
+                      }
+                    }
+                  },
+                  "follow_ids": {
+                    "type": "array",
+                    "maxItems": 10,
+                    "items": {
+                      "type": "integer"
+                    }
+                  },
+                  "complete": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "First access: adds up to 20 listed franchises (optional score, default visibility of the account) through the regular library service, follows up to 10 people (blocks skipped) and, with complete=true, sets onboarded_at. Allowed before email verification only while onboarded_at is null. Returns data {added, onboarded_at}."
+      }
+    },
     "/api/v1/me/suggestions": {
       "get": {
         "operationId": "get_api_v1_me_suggestions",
@@ -10751,7 +11128,7 @@
             }
           }
         },
-        "description": "Up to 12 people to follow: first who already follows you, then people followed by those you follow (most in common first), then the most followed profiles. Excludes people you follow or asked to follow, blocks in either direction, suspended accounts and yourself. Each item is a profile plus reason {type: follows_you|mutuals|popular, mutual_count, mutuals: up to 2 {id, name}}."
+        "description": "Up to 12 people to follow: first who already follows you, then people followed by those you follow (most in common first), then the most followed profiles. Excludes people you follow or asked to follow, blocks in either direction, suspended accounts and yourself. Each item is a profile plus reason {type: follows_you|mutuals|popular, mutual_count, mutuals: up to 2 {id, name}}, compatibility {percent (null below 3 animes in common), common_count} and favorites: up to 3 of their best-rated entries the viewer can see {id, title, title_english, image}."
       }
     },
     "/api/v1/me/follow-requests": {

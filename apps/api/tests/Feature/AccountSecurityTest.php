@@ -27,7 +27,8 @@ class AccountSecurityTest extends TestCase
         $response = $this->postJson('/api/v1/register', [
             'name' => 'New user', 'email' => 'new@example.com',
             'password' => 'password123', 'password_confirmation' => 'password123',
-        ])->assertCreated();
+        ])->assertCreated()->assertJsonPath('user.onboarded_at', null);
+        $this->assertArrayHasKey('onboarded_at', $response->json('user'));
         $token = PersonalAccessToken::findToken($response->json('token'));
         $this->assertSame(now()->addMinutes(config('sanctum.expiration'))->timestamp, $token->expires_at->timestamp);
         Notification::assertSentTo($token->tokenable, VerifyAccountEmail::class);

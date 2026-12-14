@@ -23,8 +23,43 @@ class TasteCompatibility
      */
     public function between(User $viewer, User $other): array
     {
+        return $this->compare($this->scores($viewer, $viewer), $this->scores($viewer, $other));
+    }
+
+    /**
+     * Para cartões de pessoas: compatibilidade resumida e até três capas das entradas mais bem
+     * avaliadas que o leitor pode ver. Perfil que ele não pode ver fica sem nada.
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, array{compatibility: array{percent: int|null, common_count: int}, favorites: list<array{id: int, title: string, title_english: string|null, image: string|null}>}>
+     */
+    public function cards(User $viewer, array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
         $mine = $this->scores($viewer, $viewer);
-        $theirs = $this->scores($viewer, $other);
+        $lists = $this->visibleLists($viewer)->whereIn('franchise_lists.user_id', $userIds)->get()->groupBy('user_id');
+        $cards = [];
+        foreach ($userIds as $id) {
+            $theirs = $this->mapScores($lists->get($id, collect()));
+            $result = $this->compare($mine, $theirs);
+            $cards[$id] = [
+                'compatibility' => ['percent' => $result['percent'], 'common_count' => $result['common_count']],
+                'favorites' => $theirs->sortByDesc('score')->take(3)->pluck('franchise')->values()->all(),
+            ];
+        }
+
+        return $cards;
+    }
+
+    /**
+     * @param  Collection<int, array{score: float, franchise: array<string, mixed>}>  $mine
+     * @param  Collection<int, array{score: float, franchise: array<string, mixed>}>  $theirs
+     * @return array{percent: int|null, common_count: int, agreements: list<array<string, mixed>>, disagreement: array<string, mixed>|null}
+     */
+    private function compare(Collection $mine, Collection $theirs): array
+    {
         $common = $mine->intersectByKeys($theirs)->map(fn (array $entry, int $franchise) => [
             'franchise' => $entry['franchise'],
             'my_score' => $entry['score'],
@@ -62,8 +97,21 @@ class TasteCompatibility
      */
     private function scores(User $viewer, User $owner): Collection
     {
-        return FranchiseList::visibleTo($viewer)->where('franchise_lists.user_id', $owner->id)
-            ->with('franchise.representative.images')->withAvg('seasons', 'score')->get()
+        return $this->mapScores($this->visibleLists($viewer)->where('franchise_lists.user_id', $owner->id)->get());
+    }
+
+    private function visibleLists(User $viewer)
+    {
+        return FranchiseList::visibleTo($viewer)->with('franchise.representative.images')->withAvg('seasons', 'score');
+    }
+
+    /**
+     * @param  Collection<int, FranchiseList>  $lists
+     * @return Collection<int, array{score: float, franchise: array{id: int, title: string, title_english: string|null, image: string|null}>}
+     */
+    private function mapScores(Collection $lists): Collection
+    {
+        return $lists
             ->map(fn (FranchiseList $list) => ['list' => $list, 'score' => $list->effectiveScore()])
             ->filter(fn (array $entry) => $entry['score'] !== null)
             ->mapWithKeys(fn (array $entry) => [$entry['list']->franchise_id => [
