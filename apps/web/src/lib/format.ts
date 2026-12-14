@@ -141,7 +141,12 @@ export function timeAgo(value?: string | null, now = Date.now()) {
   return 'agora';
 }
 
-const PROVIDER_NAMES: Record<string, string> = { anilist: 'AniList', jikan: 'MyAnimeList' };
+const PROVIDER_NAMES: Record<string, string> = {
+  anilist: 'AniList',
+  jikan: 'MyAnimeList',
+  mal: 'MyAnimeList',
+  tmdb: 'TMDB',
+};
 
 /**
  * Selo de origem de uma descrição do catálogo: de onde veio o texto e, quando há, o crédito
