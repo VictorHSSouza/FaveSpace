@@ -19,7 +19,7 @@ return [
         'limit' => max(1, min(25, (int) env('ANIME_IMPORT_LIMIT', 10))),
         'bulk_import_enabled' => (bool) env('ANIME_BULK_IMPORT_ENABLED', false),
         // CDNs de imagens do catálogo que o proxy pode buscar (sem CORS para gerar imagens no canvas).
-        'image_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('ANIME_IMAGE_HOSTS', 's4.anilist.co,img.anili.st,cdn.myanimelist.net'))))),
+        'image_hosts' => array_values(array_filter(array_map('trim', explode(',', (string) env('ANIME_IMAGE_HOSTS', 's4.anilist.co,img.anili.st,cdn.myanimelist.net,image.tmdb.org'))))),
     ],
 
     'jikan' => [
@@ -33,6 +33,22 @@ return [
         ),
 
         'client_id' => env('MAL_CLIENT_ID'),
+        'requests_per_minute' => (int) env('MAL_REQUESTS_PER_MINUTE', 30),
+    ],
+
+    // TMDB: token de leitura (v4) no .env, nunca no repositório. Os termos limitam o cache a 6 meses.
+    'tmdb' => [
+        'base_url' => env('TMDB_BASE_URL', 'https://api.themoviedb.org/3'),
+        'image_base_url' => env('TMDB_IMAGE_BASE_URL', 'https://image.tmdb.org/t/p'),
+        'token' => env('TMDB_TOKEN'),
+        'requests_per_minute' => (int) env('TMDB_REQUESTS_PER_MINUTE', 120),
+        'refresh_after_days' => (int) env('TMDB_REFRESH_AFTER_DAYS', 150),
+    ],
+
+    'wikidata' => [
+        'sparql_url' => env('WIKIDATA_SPARQL_URL', 'https://query.wikidata.org/sparql'),
+        'user_agent' => env('WIKIDATA_USER_AGENT', 'FaveSpaceCatalog/1.0 (catalog id matching)'),
+        'requests_per_minute' => (int) env('WIKIDATA_REQUESTS_PER_MINUTE', 30),
     ],
 
     'anilist' => [

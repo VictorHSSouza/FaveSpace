@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AnimeController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CatalogFilterController;
+use App\Http\Controllers\Api\CatalogSourceController;
 use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\ChallengeModerationController;
 use App\Http\Controllers\Api\CharacterController;
@@ -54,6 +55,7 @@ Route::group(['prefix' => 'v1'], function () {
     Route::middleware('throttle:read')->group(function () {
         Route::get('/public/tier-shares/{token}', [TierShareController::class, 'show'])->where('token', '[A-Za-z0-9]{20}');
         Route::get('/public/tier-shares/{token}/image', [TierShareController::class, 'image'])->where('token', '[A-Za-z0-9]{20}');
+        Route::get('/public/catalog-source', CatalogSourceController::class);
     });
 
     Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnforceApiLimits::class])->group(function () {
