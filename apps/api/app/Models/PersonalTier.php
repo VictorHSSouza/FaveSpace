@@ -11,7 +11,7 @@ class PersonalTier extends Model
 
     protected function casts(): array
     {
-        return ['minimum_score' => 'float', 'rank' => 'integer'];
+        return ['minimum_score' => 'float', 'rank' => 'integer', 'custom_order' => 'boolean'];
     }
 
     public function setting(): BelongsTo

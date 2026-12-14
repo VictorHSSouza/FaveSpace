@@ -182,9 +182,64 @@ class PersonalTierTest extends TestCase
             ->assertJsonPath('data.tiers.0.color', 'pink')->assertJsonPath('data.tiers.1.color', null);
         $this->getJson('/api/v1/character/lists')->assertJsonPath('data.0.tier.color', 'pink');
 
-        $tiers[1]['color'] = 'gold';
-        $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $s['revision'] + 1, 'tiers' => $tiers])->assertUnprocessable()
-            ->assertJsonValidationErrors(['tiers.1.color' => 'Escolha uma das cores da paleta.']);
+        foreach (['gold', '#12345', '#12345g', 'url(#abc)'] as $invalid) {
+            $tiers[1]['color'] = $invalid;
+            $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $s['revision'] + 1, 'tiers' => $tiers])->assertUnprocessable()
+                ->assertJsonValidationErrors(['tiers.1.color' => 'Escolha uma cor da paleta ou uma cor no formato #rrggbb.']);
+        }
+
+        // Fúcsia (entre o roxo e o rosa) e uma cor própria.
+        $tiers[0]['color'] = 'fuchsia';
+        $tiers[1]['color'] = '#1A2b3C';
+        $this->putJson('/api/v1/me/tier-settings/character', ['expected_revision' => $s['revision'] + 1, 'tiers' => $tiers])->assertOk()
+            ->assertJsonPath('data.tiers.0.color', 'fuchsia')->assertJsonPath('data.tiers.1.color', '#1A2b3C');
+    }
+
+    public function test_items_of_a_tier_follow_the_score_until_dragged_and_can_go_back(): void
+    {
+        $this->login();
+        $add = fn (?float $score) => $this->postJson('/api/v1/character/lists', ['character_id' => Character::factory()->create()->id, 'score' => $score])->assertCreated()->json('data.id');
+        // Todos no tier S (9 ou mais), inseridos fora da ordem de nota.
+        $low = $add(9.1);
+        $high = $add(9.8);
+        $tieFirst = $add(9.5);
+        $tieSecond = $add(9.5);
+        $order = fn () => collect($this->getJson('/api/v1/character/lists?sort=tier&order=asc')->json('data'))->pluck('id')->all();
+
+        // Padrão: maior nota primeiro; com a mesma nota, o que entrou antes.
+        $this->assertSame([$high, $tieFirst, $tieSecond, $low], $order());
+        $s = $this->getJson('/api/v1/me/tier-settings/character')->assertJsonPath('data.tiers.0.custom_order', false)->json('data');
+        $top = $s['tiers'][0]['id'];
+
+        // Arrastar o de menor nota para o começo liga a ordem própria do tier.
+        $this->patchJson("/api/v1/me/tier-settings/character/items/{$low}/position", ['expected_revision' => $s['revision'], 'before_id' => $high])
+            ->assertOk()->assertJsonPath('data.tiers.0.custom_order', true);
+        $this->assertSame([$low, $high, $tieFirst, $tieSecond], $order());
+
+        // Um item novo num tier com ordem própria entra no fim, mesmo com nota maior.
+        $newest = $add(10);
+        $this->assertSame([$low, $high, $tieFirst, $tieSecond, $newest], $order());
+
+        // "Ordenar por nota" volta ao padrão.
+        $revision = $this->getJson('/api/v1/me/tier-settings/character')->json('data.revision');
+        $this->deleteJson("/api/v1/me/tier-settings/character/tiers/{$top}/custom-order")->assertOk()
+            ->assertJsonPath('data.tiers.0.custom_order', false)->assertJsonPath('data.revision', $revision + 1);
+        $this->assertSame([$newest, $high, $tieFirst, $tieSecond, $low], $order());
+
+        // Só o dono mexe nos próprios tiers.
+        $this->login();
+        $this->deleteJson("/api/v1/me/tier-settings/character/tiers/{$top}/custom-order")->assertNotFound();
+    }
+
+    public function test_franchise_tiers_use_the_season_average_when_there_is_no_own_score(): void
+    {
+        $this->login();
+        $byAverage = $this->postJson('/api/v1/anime/lists', ['franchise_id' => Anime::factory()->create()->franchise_id])->assertCreated();
+        $this->patchJson('/api/v1/anime/lists/'.$byAverage->json('data.id').'/seasons/'.$byAverage->json('data.seasons.0.id'), ['score' => 9.9])->assertOk();
+        $byScore = $this->postJson('/api/v1/anime/lists', ['franchise_id' => Anime::factory()->create()->franchise_id, 'score' => 9.2])->assertCreated()->json('data.id');
+
+        $this->getJson('/api/v1/anime/lists?sort=tier&order=asc')->assertOk()
+            ->assertJsonPath('data.0.id', $byAverage->json('data.id'))->assertJsonPath('data.1.id', $byScore);
     }
 
     public function test_scale_errors_are_in_portuguese(): void

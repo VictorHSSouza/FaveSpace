@@ -11,7 +11,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class TierController extends Controller
 {
@@ -39,7 +38,7 @@ class TierController extends Controller
         'tiers.*.minimum_score.required' => 'Informe a nota mínima de cada tier.',
         'tiers.*.minimum_score.decimal' => 'Use no máximo uma casa decimal na nota mínima.',
         'tiers.*.minimum_score.*' => 'A nota mínima vai de 0 a 10.',
-        'tiers.*.color.*' => 'Escolha uma das cores da paleta.',
+        'tiers.*.color.*' => 'Escolha uma cor da paleta ou uma cor no formato #rrggbb.',
     ];
 
     public function show(Request $request, string $category): JsonResponse
@@ -63,7 +62,7 @@ class TierController extends Controller
 
     private static function rules(): array
     {
-        return self::SCALE_RULES + ['tiers.*.color' => ['sometimes', 'nullable', 'string', Rule::in(TierService::COLORS)]];
+        return self::SCALE_RULES + ['tiers.*.color' => ['sometimes', 'nullable', 'string', 'regex:'.TierService::colorPattern()]];
     }
 
     public function update(Request $request, string $category): JsonResponse
@@ -94,6 +93,12 @@ class TierController extends Controller
         TierTemplate::where('user_id', $request->user()->id)->findOrFail($template)->delete();
 
         return response()->json(['message' => 'Modelo apagado.']);
+    }
+
+    /** Volta um tier à ordem padrão: maior nota primeiro. */
+    public function resetOrder(Request $request, string $category, int $tier): JsonResponse
+    {
+        return response()->json(['data' => TierService::resetOrder($request->user(), $category, $tier)]);
     }
 
     public function position(Request $request, string $category, int $entry): JsonResponse

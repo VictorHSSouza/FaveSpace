@@ -117,7 +117,8 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/me/tier-settings/{category}', [TierController::class, 'show'])->where('category', 'franchise|anime|character');
         Route::put('/me/tier-settings/{category}', [TierController::class, 'update'])->where('category', 'franchise|anime|character');
         Route::patch('/me/tier-settings/{category}/items/{entry}/position', [TierController::class, 'position'])->where('category', 'franchise|anime|character')->whereNumber('entry');
-        Route::get('/media/image', [ImageProxyController::class, 'show'])->middleware('throttle:read');
+        Route::delete('/me/tier-settings/{category}/tiers/{tier}/custom-order', [TierController::class, 'resetOrder'])->where('category', 'franchise|anime|character')->whereNumber('tier');
+        Route::get('/media/image', [ImageProxyController::class, 'show']);
         Route::get('/seasons/current/friends', [SeasonFriendsController::class, 'index']);
         Route::get('/collections', [CollectionController::class, 'index']);
         Route::get('/collections/{collection}', [CollectionController::class, 'show'])->whereNumber('collection');

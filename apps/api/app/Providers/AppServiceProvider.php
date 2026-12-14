@@ -84,7 +84,7 @@ class AppServiceProvider extends ServiceProvider
         });
 
         RateLimiter::for('account', fn (Request $request) => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()));
-        foreach (['read', 'search', 'social', 'profile', 'moderation', 'import'] as $limiter) {
+        foreach (['read', 'media', 'search', 'social', 'profile', 'moderation', 'import'] as $limiter) {
             RateLimiter::for($limiter, fn (Request $request) => Limit::perMinute(max(1, (int) config('api_limits.'.$limiter)))->by($request->user()?->id ?: $request->ip()));
         }
 

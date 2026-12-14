@@ -19,8 +19,25 @@ class TierService
 {
     public const DEFAULTS = ['S' => 9, 'A' => 8, 'B' => 7, 'C' => 6, 'D' => 5, 'E' => 4, 'F' => 0];
 
-    /** Cores que a pessoa pode dar a um tier; sem cor, a web usa a da posição na escala. */
-    public const COLORS = ['red', 'orange', 'yellow', 'lime', 'green', 'teal', 'blue', 'purple', 'pink', 'gray'];
+    /**
+     * Cores da paleta que a pessoa pode dar a um tier, além de uma cor própria em `#rrggbb`; sem
+     * cor, a web usa a da posição na escala.
+     */
+    public const COLORS = ['red', 'orange', 'yellow', 'lime', 'green', 'teal', 'blue', 'purple', 'fuchsia', 'pink', 'gray'];
+
+    /** Uma cor da paleta ou uma cor própria (`#rrggbb`). */
+    public static function colorPattern(): string
+    {
+        return '/^(?:'.implode('|', self::COLORS).'|#[0-9a-fA-F]{6})$/';
+    }
+
+    /** A nota que decide o tier: a da franquia ou, sem ela, a média das temporadas. */
+    public static function scoreSql(string $table): string
+    {
+        return $table === 'franchise_lists'
+            ? 'COALESCE(franchise_lists.score, (SELECT ROUND(CAST(AVG(anime_lists.score) AS NUMERIC), 1) FROM anime_lists WHERE anime_lists.franchise_list_id = franchise_lists.id))'
+            : "{$table}.score";
+    }
 
     public static function model(string $category): string
     {
@@ -174,10 +191,37 @@ class TierService
         });
     }
 
+    /**
+     * Ordem da tier list: tiers pela posição na escala; dentro de cada um, a ordem própria (se a
+     * pessoa arrastou itens nele) ou a maior nota primeiro, empatando pelo que entrou antes.
+     */
     public static function sort(Builder $query, string $table, array $filters): void
     {
         $direction = ($filters['order'] ?? 'asc') === 'desc' ? 'desc' : 'asc';
-        $query->orderByRaw("{$table}.tier_id IS NULL ASC")->orderByRaw("(SELECT rank FROM personal_tiers WHERE personal_tiers.id={$table}.tier_id) {$direction}")->orderBy($table.'.tier_position')->orderBy($table.'.id');
+        $custom = "COALESCE((SELECT custom_order FROM personal_tiers WHERE personal_tiers.id={$table}.tier_id), FALSE)";
+        $score = self::scoreSql($table);
+        $query->orderByRaw("{$table}.tier_id IS NULL ASC")
+            ->orderByRaw("(SELECT rank FROM personal_tiers WHERE personal_tiers.id={$table}.tier_id) {$direction}")
+            ->orderByRaw("CASE WHEN {$custom} THEN {$table}.tier_position ELSE 0 END")
+            ->orderByRaw("CASE WHEN {$custom} OR {$score} IS NOT NULL THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN {$custom} THEN NULL ELSE {$score} END DESC")
+            ->orderBy($table.'.id');
+    }
+
+    /** Volta um tier à ordem padrão (por nota). */
+    public static function resetOrder(User $owner, string $category, int $tierId): TierSetting
+    {
+        return DB::transaction(function () use ($owner, $category, $tierId) {
+            ContentVisibility::lockOwner($owner->id);
+            $setting = self::ensure($owner->id, $category);
+            $tier = $setting->tiers()->findOrFail($tierId);
+            if ($tier->custom_order) {
+                $tier->update(['custom_order' => false]);
+                $setting->increment('revision');
+            }
+
+            return $setting->fresh()->load('tiers');
+        });
     }
 
     /**
@@ -200,7 +244,10 @@ class TierService
                 self::sync($entry, ['tier_mode' => 'manual', 'tier_id' => (int) $data['tier_id']]);
             }
             abort_if($entry->tier_id === null, 422, 'Choose a tier before ordering.');
-            $ids = self::entries($owner->id, $category)->where('tier_id', $entry->tier_id)->whereKeyNot($id)->orderBy('tier_position')->orderBy('id')->pluck('id')->all();
+            // Parte da ordem que está na tela (por nota, se o tier ainda não tinha ordem própria).
+            $others = self::entries($owner->id, $category)->where('tier_id', $entry->tier_id)->whereKeyNot($id);
+            self::sort($others, $entry->getTable(), []);
+            $ids = $others->pluck($entry->getTable().'.id')->all();
             $before = isset($data['before_id']) ? (int) $data['before_id'] : null;
             $index = $before === null ? count($ids) : array_search($before, $ids, true);
             if ($index === false) {
@@ -210,6 +257,7 @@ class TierService
             foreach ($ids as $position => $item) {
                 self::entries($owner->id, $category)->whereKey($item)->toBase()->update(['tier_position' => $position + 1]);
             }
+            $setting->tiers()->whereKey($entry->tier_id)->update(['custom_order' => true]);
             $setting->increment('revision');
 
             return $setting->fresh()->load('tiers');
