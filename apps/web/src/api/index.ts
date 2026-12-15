@@ -58,7 +58,7 @@ import type {
 
 export const authApi = {
   me: () => http.get<User>('/user'),
-  async login(body: { email: string; password: string }) {
+  async login(body: { email: string; password: string; remember?: boolean }) {
     await csrf();
     return http.post<{ user: User }>('/login', body);
   },
@@ -67,6 +67,7 @@ export const authApi = {
     email: string;
     password: string;
     password_confirmation: string;
+    remember?: boolean;
   }) {
     await csrf();
     return http.post<{ user: User }>('/register', body);

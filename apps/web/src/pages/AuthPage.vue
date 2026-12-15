@@ -3,6 +3,7 @@ import { computed, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { authApi } from '@/api';
 import { useAction } from '@/composables/useAsync';
+import { useInstall } from '@/composables/useInstall';
 import { useSession } from '@/composables/useSession';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -42,10 +43,17 @@ const form = reactive({
   email: typeof route.query.email === 'string' ? route.query.email : '',
   password: '',
   password_confirmation: '',
+  // O aplicativo instalado é do próprio aparelho; o navegador pode ser de um computador compartilhado.
+  remember: useInstall().installed.value,
 });
 
 const submit = useAction(async () => {
-  if (mode.value === 'login') await session.login({ email: form.email, password: form.password });
+  if (mode.value === 'login')
+    await session.login({
+      email: form.email,
+      password: form.password,
+      remember: form.remember,
+    });
   else await session.register({ ...form });
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
   await router.replace(redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/');
@@ -141,6 +149,16 @@ const errorText = computed(() =>
           required
         />
       </FormField>
+
+      <label v-if="mode !== 'forgot'" class="flex items-start gap-3 text-sm">
+        <input v-model="form.remember" type="checkbox" class="mt-0.5 accent-lime-600" />
+        <span>
+          Continuar conectado
+          <span class="block text-muted">
+            Por 60 dias neste aparelho. Não marque em um computador compartilhado.
+          </span>
+        </span>
+      </label>
 
       <FormAlert v-if="errorText">{{ errorText }}</FormAlert>
 

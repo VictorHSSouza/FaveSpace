@@ -39,7 +39,7 @@ export function useSession() {
     isVerified: computed(() => !!user.value?.email_verified_at),
     restore,
     clear,
-    async login(body: { email: string; password: string }) {
+    async login(body: Parameters<typeof authApi.login>[0]) {
       user.value = (await authApi.login(body)).user;
       restored = true;
     },
