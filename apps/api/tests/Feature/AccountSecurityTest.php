@@ -7,6 +7,7 @@ use App\Notifications\ResetAccountPassword;
 use App\Notifications\VerifyAccountEmail;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
@@ -161,5 +162,14 @@ class AccountSecurityTest extends TestCase
         }
         $this->postJson('/api/v1/email/verification-notification')->assertTooManyRequests();
         Notification::assertSentToTimes($user, VerifyAccountEmail::class, 5);
+    }
+
+    public function test_emails_carry_the_brand_from_the_website(): void
+    {
+        config(['services.frontend_url' => 'https://fave.test/']);
+        $html = (string) (new MailMessage)->line('Oi')->render();
+
+        $this->assertStringContainsString('src="https://fave.test/icons/icon-192.png"', $html);
+        $this->assertStringContainsString('href="https://fave.test"', $html);
     }
 }
