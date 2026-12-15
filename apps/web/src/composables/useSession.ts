@@ -2,6 +2,7 @@ import { computed, ref } from 'vue';
 import { authApi } from '@/api';
 import { ApiError } from '@/lib/http';
 import type { User } from '@/api/types';
+import { checkPushOwner, clearPush, devicePushEndpoint } from './usePush';
 import { flushPending } from './useToast';
 
 const user = ref<User | null>(null);
@@ -14,6 +15,7 @@ async function restore(force = false) {
     .me()
     .then((value) => {
       user.value = value;
+      void checkPushOwner(value.id);
     })
     .catch((error) => {
       if (!(error instanceof ApiError && error.status === 401)) throw error;
@@ -41,18 +43,22 @@ export function useSession() {
     clear,
     async login(body: Parameters<typeof authApi.login>[0]) {
       user.value = (await authApi.login(body)).user;
+      void checkPushOwner(user.value.id);
       restored = true;
     },
     async register(body: Parameters<typeof authApi.register>[0]) {
       user.value = (await authApi.register(body)).user;
+      void checkPushOwner(user.value.id);
       restored = true;
     },
     async logout() {
       // Remoções aguardando "Desfazer" precisam chegar à API enquanto a sessão existe.
       await flushPending();
       try {
-        await authApi.logout();
+        await authApi.logout(await devicePushEndpoint());
       } finally {
+        // Mesmo sem a API, desfazer o cadastro no navegador já interrompe os avisos.
+        await clearPush();
         clear();
       }
     },

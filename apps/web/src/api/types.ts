@@ -385,6 +385,34 @@ export interface PrivacySettings {
   message_privacy: MessagePrivacy;
 }
 
+/** O que avisar no aparelho (`/me/push`). `hide_names` tira os nomes da tela bloqueada. */
+export interface PushPreferences {
+  messages: boolean;
+  message_requests: boolean;
+  comments: boolean;
+  follows: boolean;
+  premieres: boolean;
+  reactions: boolean;
+  hide_names: boolean;
+}
+
+export interface PushDevice {
+  id: number;
+  name: string | null;
+  /** SHA-256 do endereço do aparelho. */
+  fingerprint: string;
+  last_used_at: string | null;
+  created_at: string;
+}
+
+export interface PushSettings {
+  /** `false` quando o servidor não tem as chaves de notificação. */
+  enabled: boolean;
+  public_key: string | null;
+  preferences: PushPreferences;
+  devices: PushDevice[];
+}
+
 /** Alguém nos meus amigos próximos (`/me/close-friends`). */
 export interface CloseFriend {
   id: number;

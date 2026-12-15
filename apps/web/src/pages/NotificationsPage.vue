@@ -52,6 +52,9 @@ async function readAll() {
         <BaseButton v-if="unread" icon="check" variant="outline" @click="readAll">
           Marcar todas como lidas
         </BaseButton>
+        <BaseButton :to="{ name: 'push-settings' }" icon="bell" variant="outline">
+          Avisar no aparelho
+        </BaseButton>
       </template>
     </PageHero>
 

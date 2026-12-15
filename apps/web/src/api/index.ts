@@ -29,6 +29,9 @@ import type {
   Page,
   ListStatus,
   PrivacySettings,
+  PushDevice,
+  PushPreferences,
+  PushSettings,
   MessagePrivacy,
   Conversation,
   ChatMessage,
@@ -72,7 +75,8 @@ export const authApi = {
     await csrf();
     return http.post<{ user: User }>('/register', body);
   },
-  logout: () => http.post('/logout'),
+  /** Com o endereço de notificações, este aparelho deixa de receber avisos da conta. */
+  logout: (pushEndpoint?: string) => http.post('/logout', { push_endpoint: pushEndpoint }),
   resendVerification: () => http.post('/email/verification-notification'),
   async forgotPassword(email: string) {
     await csrf();
@@ -453,6 +457,28 @@ export const privacyApi = {
     getPage<CloseFriend>('/me/close-friends', { page }, signal),
   addCloseFriend: (userId: number) => http.post(`/users/${userId}/close-friends`),
   removeCloseFriend: (membershipId: number) => http.delete(`/close-friends/${membershipId}`),
+};
+
+/** Notificações no aparelho: preferências da conta e aparelhos ativados. */
+export const pushApi = {
+  get: (signal?: AbortSignal) => getResource<PushSettings>('/me/push', undefined, signal),
+  updatePreferences: async (changes: Partial<PushPreferences>) =>
+    (await http.patch<{ data: PushPreferences }>('/me/push/preferences', changes)).data,
+  addDevice: async (subscription: PushSubscriptionJSON, name: string) =>
+    (
+      await http.post<{ data: PushDevice }>('/me/push/devices', {
+        endpoint: subscription.endpoint,
+        keys: subscription.keys,
+        name,
+      })
+    ).data,
+  removeDevice: (id: number) => http.delete(`/me/push/devices/${id}`),
+  test: async (id: number) =>
+    (
+      await http.post<{ data: { status: 'sent' | 'gone' | 'retry' | 'failed' } }>(
+        `/me/push/devices/${id}/test`,
+      )
+    ).data.status,
 };
 
 /** Desafios: listar, votar (o Top inteiro de uma vez), ranking e sugerir. */

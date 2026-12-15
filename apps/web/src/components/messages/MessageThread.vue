@@ -10,6 +10,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { ApiError, errorMessage } from '@/lib/http';
 import { mergeMessages, messageError, messageRows, seenMessageId, timeOfDay } from '@/lib/messages';
+import { closeNotifications } from '@/lib/push';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -88,6 +89,8 @@ async function markRead() {
   current.unread_count = 0;
   try {
     await messageApi.read(current.id, lastId.value);
+    // A notificação desta conversa, se ainda estiver no aparelho, já não é novidade.
+    void closeNotifications(`conversa-${current.id}`).catch(() => undefined);
     void unread.refresh();
   } catch {
     // Sem rede: a próxima atualização tenta de novo.
