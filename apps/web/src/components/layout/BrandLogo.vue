@@ -1,13 +1,42 @@
 <script setup lang="ts">
+import {
+  BAR_RADIUS,
+  BRAND_WIDTH,
+  LETTER_STROKE,
+  WORD_X,
+  brandBars,
+  letterFill,
+  letterStrokes,
+} from '@/lib/brand';
+
+/** Acompanha o tamanho do texto (`text-2xl`…). `compact` mostra só o símbolo. */
 defineProps<{ compact?: boolean }>();
 </script>
 
 <template>
   <RouterLink
     to="/"
-    class="rounded-md font-bold tracking-tight text-ink-strong focus-ring"
+    class="inline-flex rounded-md text-ink-strong focus-ring"
     aria-label="FaveSpace — início"
   >
-    {{ compact ? 'f' : 'favespace' }}<span class="text-lime-600 dark:text-brand">.</span>
+    <svg
+      :viewBox="compact ? '0 -137 132 150' : `0 -164 ${BRAND_WIDTH} 230`"
+      class="w-auto"
+      :class="compact ? 'h-[1em]' : 'h-[1.25em]'"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <rect
+        v-for="(bar, index) in brandBars"
+        :key="index"
+        v-bind="bar"
+        :rx="BAR_RADIUS"
+        :class="{ 'text-lime-600 dark:text-brand': index === 2 }"
+      />
+      <g v-if="!compact" :transform="`translate(${WORD_X} 0)`">
+        <path :d="letterStrokes" fill="none" stroke="currentColor" :stroke-width="LETTER_STROKE" />
+        <path :d="letterFill" />
+      </g>
+    </svg>
   </RouterLink>
 </template>

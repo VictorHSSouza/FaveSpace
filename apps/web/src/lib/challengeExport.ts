@@ -1,3 +1,4 @@
+import { drawBrand } from './brand';
 import type { ChallengePick } from '@/api/types';
 import { originTitle, safeImage } from './format';
 import { exportableImage } from './http';
@@ -148,11 +149,7 @@ export async function renderTopImage(top: TopImage, signal?: AbortSignal): Promi
     // Cabeçalho: marca, "MEU TOP N" e o título do desafio.
     const story = top.format === 'story';
     let y = story ? 150 : 110;
-    ctx.font = `bold 40px ${FONT}`;
-    ctx.fillStyle = '#fafafa';
-    ctx.fillText('favespace', PAD, y);
-    ctx.fillStyle = BRAND;
-    ctx.fillText('.', PAD + ctx.measureText('favespace').width, y);
+    drawBrand(ctx, PAD, y, 36);
     y += story ? 90 : 70;
     ctx.font = `bold 30px ${FONT}`;
     ctx.fillStyle = BRAND;

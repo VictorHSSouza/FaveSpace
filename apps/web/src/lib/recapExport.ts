@@ -1,3 +1,4 @@
+import { drawBrand } from './brand';
 import type { Recap } from '@/api/types';
 import { safeImage } from './format';
 import { drawCover, loadImage, wrapLines } from './challengeExport';
@@ -43,13 +44,10 @@ export async function renderRecapImage(
 
     // Cabeçalho
     let y = 150;
-    ctx.font = `bold 40px ${FONT}`;
-    ctx.fillStyle = '#fafafa';
-    ctx.fillText('favespace', PAD, y);
-    ctx.fillStyle = BRAND;
-    ctx.fillText('.', PAD + ctx.measureText('favespace').width, y);
+    drawBrand(ctx, PAD, y, 36);
     y += 100;
     ctx.font = `bold 30px ${FONT}`;
+    ctx.fillStyle = BRAND;
     ctx.fillText(spaced('RETROSPECTIVA'), PAD, y);
     y += 120;
     ctx.font = `900 130px ${FONT}`;
