@@ -8,13 +8,31 @@ use App\Models\AnimeList;
 use App\Models\ChallengeEntry;
 use App\Models\CharacterList;
 use App\Models\FranchiseList;
+use App\Services\FeedCards;
+use App\Services\FeedRanking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class FeedController extends Controller
 {
     public function index(Request $request)
     {
+        // Com `tab`, o feed novo (eventos, cursor e cartões agrupados); sem, o formato antigo por
+        // página, mantido até a tela nova entrar.
+        if ($request->has('tab')) {
+            $data = $request->validate([
+                'tab' => ['required', Rule::in(['for_you', 'following'])],
+                'cursor' => ['nullable', 'string', 'max:120'],
+            ]);
+
+            $cursor = $data['cursor'] ?? null;
+
+            return response()->json($data['tab'] === 'for_you'
+                ? app(FeedRanking::class)->forYou($request->user(), $cursor, $request)
+                : app(FeedCards::class)->following($request->user(), $cursor, $request));
+        }
+
         $followingIds = $request->user()->following()->select('users.id');
 
         $viewer = $request->user();
@@ -32,25 +50,12 @@ class FeedController extends Controller
         $items = DB::query()->fromSub($franchises->unionAll($characters)->unionAll($seasons)->unionAll($challenges), 'feed_items')
             ->orderByDesc('activity_at')->orderByDesc('feed_kind')->orderByDesc('id')->paginate(25);
         $ids = $items->getCollection()->groupBy('feed_kind');
-        $franchiseModels = FranchiseList::whereIn('id', ($ids->get('franchise') ?? collect())->pluck('id'))->with([
-            'user', 'franchise.representative.images', 'status',
-            'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
-        ])->withPublicFavoriteState($viewer)->withAvg('seasons', 'score')->get()->keyBy('id');
-        $characterModels = CharacterList::whereIn('id', ($ids->get('character') ?? collect())->pluck('id'))->with([
-            'user', 'character' => fn ($characters) => $characters->withImage(), 'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
-        ])->get()->keyBy('id');
-        $seasonModels = AnimeList::whereIn('id', ($ids->get('season') ?? collect())->pluck('id'))->with([
-            'franchiseList.user', 'franchiseList.franchise.representative.images', 'anime.images', 'status',
-            'currentReview' => fn ($reviews) => $reviews->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer),
-        ])->get()->keyBy('id');
-        $challengeModels = ChallengeEntry::whereIn('id', ($ids->get('challenge') ?? collect())->pluck('id'))->with([
-            'user', 'challenge', 'picks.characters' => fn ($characters) => $characters->withImage()->withOrigin(),
-        ])->get()->keyBy('id');
+        $models = FeedCards::loadEntries($viewer, $ids->map(fn ($rows) => $rows->pluck('id')->all())->all());
         $items->setCollection($items->getCollection()->map(fn ($row) => match ($row->feed_kind) {
-            'character' => $characterModels->get($row->id),
-            'challenge' => $challengeModels->get($row->id),
-            'season' => $seasonModels->get($row->id),
-            default => $franchiseModels->get($row->id),
+            'character' => $models['character']->get($row->id),
+            'challenge' => $models['challenge']->get($row->id),
+            'season' => $models['season']->get($row->id),
+            default => $models['franchise']->get($row->id),
         }));
 
         return FeedItemResource::collection($items);

@@ -65,7 +65,8 @@ class ChallengeController extends Controller
     public function destroyEntry(Request $request, Challenge $challenge): JsonResponse
     {
         abort_unless($challenge->isOpen(), 422, 'Este desafio não está recebendo votos.');
-        ChallengeEntry::where('challenge_id', $challenge->id)->where('user_id', $request->user()->id)->delete();
+        // Um a um, para o evento do feed sair junto (FeedEvents).
+        ChallengeEntry::where('challenge_id', $challenge->id)->where('user_id', $request->user()->id)->get()->each->delete();
 
         return response()->json(['message' => 'Voto removido.']);
     }

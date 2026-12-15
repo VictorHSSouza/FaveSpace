@@ -54,6 +54,29 @@ class TasteCompatibility
     }
 
     /**
+     * Só a porcentagem, para muitas pessoas de uma vez (ranking do feed): lê apenas nota e
+     * franquia, e só das franquias que o leitor avaliou.
+     *
+     * @param  list<int>  $userIds
+     * @return array<int, int|null>
+     */
+    public function percents(User $viewer, array $userIds): array
+    {
+        if ($userIds === []) {
+            return [];
+        }
+        $plain = fn (Collection $lists) => $lists->map(fn (FranchiseList $list) => ['id' => $list->franchise_id, 'score' => $list->effectiveScore()])
+            ->filter(fn (array $entry) => $entry['score'] !== null)
+            ->mapWithKeys(fn (array $entry) => [$entry['id'] => ['score' => (float) $entry['score'], 'franchise' => ['id' => $entry['id']]]]);
+        $columns = ['franchise_lists.id', 'franchise_lists.user_id', 'franchise_lists.franchise_id', 'franchise_lists.score'];
+        $mine = $plain(FranchiseList::visibleTo($viewer)->where('franchise_lists.user_id', $viewer->id)->withAvg('seasons', 'score')->get($columns));
+        $lists = FranchiseList::visibleTo($viewer)->whereIn('franchise_lists.user_id', $userIds)
+            ->whereIn('franchise_lists.franchise_id', $mine->keys())->withAvg('seasons', 'score')->get($columns)->groupBy('user_id');
+
+        return collect($userIds)->mapWithKeys(fn (int $id) => [$id => $this->compare($mine, $plain($lists->get($id, collect())))['percent']])->all();
+    }
+
+    /**
      * @param  Collection<int, array{score: float, franchise: array<string, mixed>}>  $mine
      * @param  Collection<int, array{score: float, franchise: array<string, mixed>}>  $theirs
      * @return array{percent: int|null, common_count: int, agreements: list<array<string, mixed>>, disagreement: array<string, mixed>|null}

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\ReviewComment;
+use App\Services\ReviewMentions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,7 +26,7 @@ class SavedTextResource extends JsonResource
                 ...($target instanceof ReviewComment ? [] : [
                     'review_publication_id' => $target->review_publication_id, 'version_number' => (int) $target->version_number, 'is_current' => (bool) $target->is_current,
                 ]),
-                'text' => $target instanceof ReviewComment ? $target->body : $target->review,
+                'text' => $target instanceof ReviewComment ? ReviewMentions::plain($target->body, $request->user()) : $target->review,
                 'contains_spoilers' => (bool) $target->contains_spoilers,
             ] : null,
         ];
