@@ -6,17 +6,30 @@ import type { AttachmentInput, PersonSummary } from '@/api/types';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { messageError } from '@/lib/messages';
+import { shareRoute } from '@/lib/share';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import SearchField from '@/components/ui/SearchField.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
+import ShareLinks from './ShareLinks.vue';
 
 /** Sem `attachment` é "Nova mensagem": só escolhe a pessoa e abre a conversa. */
-const props = defineProps<{ open: boolean; attachment?: AttachmentInput; itemName?: string }>();
+const props = defineProps<{
+  open: boolean;
+  attachment?: AttachmentInput;
+  itemName?: string;
+  /** Só o chat, quando a tela já oferece o próprio link (a minha tier list). */
+  chatOnly?: boolean;
+}>();
 const emit = defineEmits<{ close: [] }>();
 const router = useRouter();
 const toast = useToast();
-const { user } = useSession();
+const { user, isVerified } = useSession();
+const url = computed(() =>
+  props.attachment && !props.chatOnly
+    ? new URL(router.resolve(shareRoute(props.attachment)).href, window.location.origin).href
+    : '',
+);
 
 const query = ref('');
 const note = ref('');
@@ -34,6 +47,7 @@ watch(
     if (!open) return;
     query.value = '';
     note.value = '';
+    if (!isVerified.value) return;
     try {
       // Quem já conversa com você aparece primeiro.
       const page = await messageApi.conversations('inbox', null);
@@ -87,15 +101,16 @@ async function sendTo(person: PersonSummary) {
 }
 </script>
 
-<!-- "Enviar por mensagem": escolhe uma pessoa e manda o item, com um recado opcional. -->
+<!-- Compartilhar um item do site: pelo chat, com um recado opcional, ou levando o link para fora. -->
 <template>
   <AppDialog
     :open="open"
     :title="itemName ?? 'Nova mensagem'"
-    :eyebrow="attachment && 'Enviar por mensagem'"
+    :eyebrow="attachment && (chatOnly ? 'Compartilhar via chat' : 'Compartilhar')"
     @close="emit('close')"
   >
-    <div class="flex flex-col gap-4">
+    <p v-if="!isVerified" class="text-sm text-muted">Confirme seu e-mail para enviar pelo chat.</p>
+    <div v-else class="flex flex-col gap-4">
       <SearchField v-model="query" placeholder="Buscar pessoa por nome ou @usuário" :delay="300" />
       <label v-if="attachment" class="flex flex-col gap-2 text-sm">
         <span class="font-semibold">Recado (opcional)</span>
@@ -107,7 +122,7 @@ async function sendTo(person: PersonSummary) {
         />
       </label>
       <p v-if="!query && !recent.length" class="text-sm text-muted">
-        {{ attachment ? 'Busque alguém para enviar.' : 'Busque alguém para conversar.' }}
+        {{ attachment ? 'Busque alguém para compartilhar.' : 'Busque alguém para conversar.' }}
       </p>
       <p v-else-if="query && !searching && !found.length" class="text-sm text-muted">
         Ninguém encontrado.
@@ -131,6 +146,12 @@ async function sendTo(person: PersonSummary) {
           </BaseButton>
         </li>
       </ul>
+    </div>
+    <div v-if="url" class="border-t border-line pt-5">
+      <ShareLinks :url="url" :text="`${itemName} no FaveSpace`" />
+      <p class="mt-3 text-xs text-muted">
+        O link pede login: só abre para quem tem conta e pode ver este conteúdo.
+      </p>
     </div>
   </AppDialog>
 </template>

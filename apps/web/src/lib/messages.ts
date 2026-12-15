@@ -5,8 +5,7 @@ import type {
   MessageAttachment,
   MessageAttachmentType,
 } from '@/api/types';
-import { characterRoute, animeRoute } from './library';
-import { reviewRoute } from './feed';
+import { shareRoute } from './share';
 import { ApiError, errorMessage } from './http';
 
 const attachmentNouns: Record<MessageAttachmentType, string> = {
@@ -15,8 +14,6 @@ const attachmentNouns: Record<MessageAttachmentType, string> = {
   review: 'uma resenha',
   tiers: 'uma tier list',
 };
-
-const tierTabs = { franchise: undefined, anime: 'temporadas', character: 'personagens' } as const;
 
 /** Texto da conversa na lista: a última mensagem, ou o que ela levou. */
 export function conversationPreview(conversation: Conversation, viewerId: number): string {
@@ -102,18 +99,9 @@ export function messageRows(messages: ChatMessage[], now = new Date()): MessageR
 /** Para onde leva o cartão de um anexo (nada quando está indisponível). */
 export function attachmentRoute(attachment: MessageAttachment): RouteLocationRaw | null {
   if (!attachment.available) return null;
-  switch (attachment.type) {
-    case 'franchise':
-      return animeRoute(attachment.id);
-    case 'character':
-      return characterRoute(attachment.id);
-    case 'review':
-      return reviewRoute(attachment.kind, attachment.id);
-    case 'tiers': {
-      const aba = tierTabs[attachment.kind];
-      return { name: 'user-tiers', params: { id: attachment.owner.id }, query: aba ? { aba } : {} };
-    }
-  }
+  if (attachment.type === 'tiers')
+    return shareRoute({ type: 'tiers', id: attachment.owner.id, kind: attachment.kind });
+  return shareRoute(attachment);
 }
 
 export const attachmentLabel = (type: MessageAttachmentType) => attachmentNouns[type];

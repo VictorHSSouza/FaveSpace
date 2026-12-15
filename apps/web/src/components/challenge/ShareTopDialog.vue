@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import type { ChallengePick } from '@/api/types';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
@@ -12,6 +13,7 @@ import {
 } from '@/lib/challengeExport';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import ShareLinks from '@/components/share/ShareLinks.vue';
 
 const props = defineProps<{
   open: boolean;
@@ -23,6 +25,15 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: [] }>();
 const toast = useToast();
+const router = useRouter();
+// O link é o do desafio: quem recebe monta o próprio Top.
+const url = computed(
+  () =>
+    new URL(
+      router.resolve({ name: 'challenge', params: { slug: props.slug } }).href,
+      window.location.origin,
+    ).href,
+);
 
 const formats: { value: TopFormat; label: string; hint: string }[] = [
   { value: 'feed', label: 'Feed', hint: '4:5 · 1080×1350' },
@@ -135,11 +146,22 @@ async function share() {
           :disabled="!blob || rendering"
           @click="download"
         >
-          Baixar
+          Baixar imagem
         </BaseButton>
-        <BaseButton v-if="canShare" :disabled="!blob || rendering" @click="share">
-          Compartilhar
+        <BaseButton v-if="canShare" icon="share" :disabled="!blob || rendering" @click="share">
+          Compartilhar imagem
         </BaseButton>
+      </div>
+
+      <div class="border-t border-line pt-5">
+        <ShareLinks
+          :url="url"
+          :text="`Fiz meu Top em “${title}” no FaveSpace. E o seu?`"
+          label="Link do desafio"
+        />
+        <p class="mt-3 text-xs text-muted">
+          O link leva ao desafio, não ao seu Top, e pede login para votar.
+        </p>
       </div>
     </div>
   </AppDialog>

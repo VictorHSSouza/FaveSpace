@@ -11,7 +11,7 @@ import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import FeedCardView from '@/components/social/FeedCard.vue';
 import ReviewActions from '@/components/social/ReviewActions.vue';
-import SendButton from '@/components/messages/SendButton.vue';
+import ShareButton from '@/components/share/ShareButton.vue';
 
 const props = defineProps<{ tipo: string; id: string }>();
 const router = useRouter();
@@ -44,7 +44,7 @@ function back() {
   <section class="flex flex-col gap-8 page-x py-12 md:py-16">
     <div class="flex items-center justify-between gap-3">
       <BaseButton variant="outline" size="sm" @click="back">← Voltar</BaseButton>
-      <SendButton
+      <ShareButton
         v-if="data && kind"
         size="sm"
         :attachment="{ type: 'review', kind, id: data.id }"

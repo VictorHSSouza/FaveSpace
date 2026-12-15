@@ -135,8 +135,8 @@ const meta = computed(() => {
               <div class="flex flex-wrap items-end justify-between gap-3">
                 <h2 class="text-2xl font-bold">Meu Top</h2>
                 <div class="flex flex-wrap gap-2">
-                  <BaseButton icon="download" size="sm" @click="sharing = true">
-                    Criar imagem
+                  <BaseButton icon="share" size="sm" @click="sharing = true">
+                    Compartilhar
                   </BaseButton>
                   <BaseButton
                     v-if="challenge.data.value.is_open"
