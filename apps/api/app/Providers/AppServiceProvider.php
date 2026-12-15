@@ -8,6 +8,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Notifications\Channels\SocialDatabaseChannel;
 use App\Services\AniListClient;
+use App\Services\FeedEvents;
 use App\Services\JikanClient;
 use App\Services\MyAnimeListClient;
 use App\Services\TmdbClient;
@@ -61,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        FeedEvents::register();
+
         // Apelidos curtos no tipo das descrições, sem nomes de classe no banco. Sem
         // enforceMorphMap: as permissões do Spatie já guardam o nome da classe do usuário.
         Relation::morphMap([

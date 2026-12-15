@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\SocialNotification;
+use App\Services\ReviewMentions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Str;
@@ -36,8 +37,15 @@ class NotificationResource extends JsonResource
             ] : null,
             'target' => $this->target(),
             'excerpt' => $this->relationLoaded('reviewComment') && $this->reviewComment
-                ? Str::limit($this->reviewComment->body, 140)
+                ? Str::limit(ReviewMentions::plain($this->reviewComment->body, $request->user()), 140)
                 : null,
+            // A resenha do aviso, para a interface abrir a tela dela.
+            'review' => match (true) {
+                $this->franchise_list_review_id !== null => ['kind' => 'franchise', 'id' => $this->franchise_list_review_id],
+                $this->anime_list_review_id !== null => ['kind' => 'anime', 'id' => $this->anime_list_review_id],
+                $this->character_list_review_id !== null => ['kind' => 'character', 'id' => $this->character_list_review_id],
+                default => null,
+            },
             'follow_request_id' => $this->social_kind === 'follow_requested' ? $this->follow_request_id : null,
             // Aviso de estreia: a temporada e a data prevista quando o aviso foi enviado.
             'anime' => $this->anime_id !== null && $this->relationLoaded('anime') && $this->anime ? [

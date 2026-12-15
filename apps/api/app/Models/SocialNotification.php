@@ -65,7 +65,7 @@ class SocialNotification extends DatabaseNotification
                             ->whereHas('franchiseListReview', fn ($target) => $target->visibleTo($viewer))
                             ->orWhereHas('characterListReview', fn ($target) => $target->visibleTo($viewer))
                             ->orWhereHas('animeListReview', fn ($target) => $target->visibleTo($viewer)));
-                })->orWhere(fn (Builder $comments) => $comments->where('social_kind', 'review_comment')
+                })->orWhere(fn (Builder $comments) => $comments->whereIn('social_kind', ['review_comment', 'review_mention'])
                     ->whereHas('reviewComment', fn ($comment) => $comment->visibleTo($viewer)))
                     ->orWhere(fn (Builder $lists) => $lists->where('social_kind', 'list_favorite')
                         ->whereHas('franchiseList', fn ($list) => $list->visibleTo($viewer)->where('visibility', '<>', 'private')))

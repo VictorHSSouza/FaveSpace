@@ -40,7 +40,8 @@ trait HasReviewInteractions
     public function scopeWithInteractionCounts(Builder $query, User $viewer): Builder
     {
         return $query->withVersionState()->withCount([
-            'comments' => fn ($comments) => $comments->visibleTo($viewer),
+            // A contagem acompanha uma resenha que já está sendo mostrada: não confere a resenha de novo.
+            'comments' => fn ($comments) => $comments->visibleOnShownReview($viewer),
             'interactions as likes_count' => fn ($interactions) => $interactions->where('kind', ReviewInteractionKind::Like),
             'interactions as shares_count' => fn ($interactions) => $interactions->where('kind', ReviewInteractionKind::Share),
         ]);

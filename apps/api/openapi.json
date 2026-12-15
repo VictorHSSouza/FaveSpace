@@ -5155,10 +5155,32 @@
           {
             "name": "page",
             "in": "query",
+            "description": "Old format only (without tab): page of 25 items ordered by last change. Kept until the new feed screen ships.",
             "schema": {
               "type": "integer",
               "minimum": 1,
               "default": 1
+            }
+          },
+          {
+            "name": "tab",
+            "in": "query",
+            "description": "New feed. for_you: last 30 days of followed people's activity plus public reviews (public entry, public review, public profile) by people the reader does not follow, ranked by closeness, shared taste, reactions and time (48-hour half-life); at most 2 cards per person and 1 per title in each 20; each card has reason (following, taste, trending or community). following: activity of followed people, newest first. Activity is a first score or a change of 1 point or more, completion, new review version after 24 hours, or a challenge entry; progress, privacy, tier and notes do not create activity.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "for_you",
+                "following"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "description": "meta.next_cursor of the previous page (only with tab). for_you keeps the first page's order for 15 minutes; after that, or with an invalid cursor, the answer is 422 and the feed must be reloaded. Visibility is checked again on every page.",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
             }
           }
         ],
@@ -5214,7 +5236,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes season_review_update items when a followed user writes a new version of a season review (franchise list and current review visible to the reader; ordered by review_updated_at): {franchise_list_id, user, franchise {id, title, image}, anime {id, title, title_english, type, season_year, image}, status, score, progress, review, review_id, review_publication_id, version_number, updated_at} plus the review social counters. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at. Also includes challenge_entry items (a followed user voted in a challenge): {challenge {slug, title, group_size}, picks [{position, characters}], caption}."
+        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Includes season_review_update items when a followed user writes a new version of a season review (franchise list and current review visible to the reader; ordered by review_updated_at): {franchise_list_id, user, franchise {id, title, image}, anime {id, title, title_english, type, season_year, image}, status, score, progress, review, review_id, review_publication_id, version_number, updated_at} plus the review social counters. Includes character_review_update items for accessible current reviews by followed users, ordered by review activity time. Note/tier-only changes do not create character review activity. These items contain character, user, review_id, review_publication_id, version_number, review, score and updated_at. Also includes challenge_entry items (a followed user voted in a challenge): {challenge {slug, title, group_size}, picks [{position, characters}], caption}. With tab (for_you or following) the response is {data: FeedCard[], meta: {next_cursor: string|null}}, 20 cards per page. FeedCard: {key, type: single|group, user {id, name, username, avatar}, occurred_at, reason (for_you only: following|taste|trending|community; null in following), kinds: (scored|completed|reviewed|challenge)[], items_total, items: up to 6 {kinds, score (score of the scored event, if any), occurred_at, entry (same shape as the old items: franchise_list_update, season_review_update, character_review_update or challenge_entry)}}. Updates by the same person within 6 hours of the newest one join one card; events of the same entry join one item. A challenge entry is always its own card. At most 3 cards in a row by the same person. Only entries the reader may see now are included (privacy, blocks in both directions, suspended accounts, adult content); review activity requires the current review to be visible. The cursor points at the last event used, so no event appears twice while paging."
       }
     },
     "/api/v1/imports/{importRun}": {
@@ -6773,6 +6795,18 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "with",
+            "in": "query",
+            "required": false,
+            "description": "entry: include the reviewed item.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "entry"
+              ]
+            }
           }
         ],
         "responses": {
@@ -6837,7 +6871,7 @@
             }
           }
         },
-        "description": " Includes viewer_favorited and favorite_id only for the visitor; never a public favorites_count. comments_count includes comments and replies visible to the authenticated visitor. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "A single review with likes, comments and its author (user: id, name, username, avatar). With with=entry, entry holds the anime, season or character in the feed format (cover, title, score) for the current version, or null for older versions. A review the viewer cannot see returns 404."
       }
     },
     "/api/v1/reviews/{kind}/{reviewId}/comments": {
@@ -7062,7 +7096,7 @@
             }
           }
         },
-        "description": " comments_count includes comments and replies visible to the authenticated visitor. Verified email and active account required. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute."
+        "description": "Mentions: write <@userId> in body (at most 5 people). Mentioned people who can read the review get a review_mention notification; the review author and the parent comment author get review_comment instead. Comment responses include mentions (id, name, username, avatar) for the people the viewer can see."
       }
     },
     "/api/v1/reviews/{kind}/{reviewId}/reports": {
@@ -18442,6 +18476,120 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/reviews/{kind}/{reviewId}/mentions": {
+      "get": {
+        "operationId": "get_api_v1_reviews_kind_reviewId_mentions",
+        "tags": [
+          "Reviews"
+        ],
+        "summary": "ReviewInteractionController@mentionable",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "anime",
+                "character"
+              ]
+            }
+          },
+          {
+            "name": "reviewId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "description": "Name or username, with or without a leading @.",
+            "schema": {
+              "type": "string",
+              "maxLength": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, restricted, blocked or private resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "People the viewer can mention in a comment on this review: only people who can read it, excluding the viewer and blocked users. Without q, people in the conversation and people the viewer follows; with q, a name or username search with those first. Up to 8."
       }
     }
   },

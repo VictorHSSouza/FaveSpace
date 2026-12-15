@@ -186,6 +186,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::group(['prefix' => 'reviews/{kind}/{reviewId}', 'where' => ['kind' => 'franchise|anime|character', 'reviewId' => '[0-9]+']], function () {
             Route::get('/', [ReviewInteractionController::class, 'show']);
             Route::get('/comments', [ReviewInteractionController::class, 'index']);
+            Route::get('/mentions', [ReviewInteractionController::class, 'mentionable']);
             Route::middleware(['verified', 'throttle:social'])->group(function () {
                 Route::post('/comments', [ReviewInteractionController::class, 'store']);
                 Route::post('/reports', [ReviewInteractionController::class, 'report']);

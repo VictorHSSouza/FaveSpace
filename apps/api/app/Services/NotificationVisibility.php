@@ -50,7 +50,7 @@ class NotificationVisibility
 
             return $references;
         }
-        if ($type !== ReviewActivity::class || ! in_array($data['action'] ?? null, ['like', 'share', 'comment'], true)) {
+        if ($type !== ReviewActivity::class || ! in_array($data['action'] ?? null, ['like', 'share', 'comment', 'mention'], true)) {
             return $references;
         }
         $references['social_kind'] = 'review_'.$data['action'];
@@ -66,7 +66,7 @@ class NotificationVisibility
             return $references;
         }
         $references[$column] = $id;
-        if ($data['action'] === 'comment') {
+        if (in_array($data['action'], ['comment', 'mention'], true)) {
             $comment = $this->positiveId($data['comment_id'] ?? null);
             $references['review_comment_id'] = $comment && DB::table('review_comments')->where('id', $comment)->where($column, $id)->exists() ? $comment : null;
         }

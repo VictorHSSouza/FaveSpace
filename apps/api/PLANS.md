@@ -1191,3 +1191,73 @@ Testes: ordenação padrão e ordem própria (API), validação de cor, `tierExp
 - A migration põe todos os tiers existentes na ordem por nota; ordens arrumadas à mão antes dela não são guardadas.
 - Testado na cópia local em PostgreSQL: ordem por nota, arrastar, recarregar, "Ordenar por nota", fúcsia, cor própria e a imagem gerada.
 - Falta: aplicar a migration no banco da aplicação (com backup e o seu sim).
+
+## Feed — plano de 14/12/2026
+
+Objetivo: um feed com as abas **Para você** (padrão) e **Seguindo**, em que só sobe o que importa (resenha, nota, conclusão, desafio), sem repetir ao rolar e sem vazar conteúdo privado. Medida de sucesso: animes salvos, seguidores novos e conversas, não tempo de tela.
+
+### Como é hoje
+- `FeedController@index` junta, só de quem a pessoa segue: entradas de anime por `franchise_lists.updated_at`, resenhas de temporada e de personagem por `review_updated_at` e desafios por `updated_at`. Paginação por página (25), com `PaginationBar`.
+- Problema principal: qualquer edição numa entrada (progresso, notas, privacidade) muda `updated_at` e leva a entrada antiga ao topo.
+- Não há "Para você", agrupamento nem limite por pessoa. Inserções no meio da leitura fazem itens se repetirem entre páginas.
+
+### Etapa 1 — Eventos do feed (backend)
+- Arquivos: migration `feed_events` (`user_id`, `kind`, `subject_type` + `subject_id`, `franchise_id`/`character_id`, `score`, `occurred_at`, índices por `occurred_at, id` e por `user_id, occurred_at`), model `FeedEvent`, serviço `FeedEvents` chamado de onde a ação acontece (`FranchiseListService`, temporadas, personagens, publicação de resenha, desafios).
+- Tipos: `reviewed` (resenha nova ou versão nova publicada), `scored` (primeira nota ou mudança de pelo menos 1 ponto), `completed` (status passou a concluído), `challenge` (entrada de desafio criada).
+- Não geram evento: progresso, notas pessoais, privacidade, tier, favoritos, edições pequenas.
+- A visibilidade não fica gravada no evento: ela é conferida na leitura, pelo item de origem (`visibleTo`). Tornar algo privado tira do feed na hora; apagar a entrada apaga os eventos.
+- Migration de preenchimento a partir do que existe: `completed_at`, datas de publicação das resenhas, histórico de notas (`franchise_list_scores`, notas de temporada) e desafios.
+- Aceite: editar o progresso ou a privacidade de uma entrada antiga não cria evento; dar a primeira nota, concluir ou publicar resenha cria.
+
+### Etapa 2 — Aba Seguindo (backend)
+- Arquivos: `FeedController`, `FeedItemResource`, contrato OpenAPI.
+- `GET /feed?tab=following&cursor=…`: eventos de quem a pessoa segue, por `occurred_at` decrescente, com cursor (`occurred_at`, `id`) em vez de página, 20 cartões por vez.
+- Agrupamento: eventos do mesmo item juntam num cartão (nota + conclusão + resenha do mesmo anime viram um); eventos seguidos da mesma pessoa em até 6 horas viram um cartão de grupo ("Fulano avaliou 5 animes"), com até 4 capas.
+- No máximo 3 cartões seguidos da mesma pessoa; o resto dela desce.
+- Compatibilidade: `GET /feed?page=` continua respondendo como hoje até a web nova entrar, e sai num PR seguinte.
+- Aceite: rolar até o fim não repete cartão, mesmo com eventos novos chegando no meio; cartões respeitam privacidade, bloqueios (nos dois sentidos), contas suspensas e conteúdo adulto.
+
+### Etapa 3 — Aba Para você (backend)
+- Arquivos: serviço `FeedRanking`, `FeedController`, contrato OpenAPI.
+- Candidatos (últimos 30 dias): eventos de quem a pessoa segue e resenhas **públicas** de quem ela não segue (perfil público, entrada pública, sem bloqueio, sem suspensão, sem adulto).
+- Pontuação: proximidade (segue, segue de volta, amigos próximos), gosto em comum (`TasteCompatibility`), reações da resenha (curtidas e comentários, em escala logarítmica) e tempo (meia-vida de 48 horas). Com poucos usuários, as resenhas bem avaliadas da comunidade pesam mais.
+- Variedade: no máximo 2 cartões por pessoa e 1 por anime a cada 20.
+- Sem repetição ao rolar: a primeira página monta uma lista ordenada de até 200 cartões e guarda por 15 minutos; o cursor aponta a posição nessa lista. A visibilidade é conferida de novo ao montar cada página.
+- Cada cartão traz o motivo ("Você segue", "Gosto parecido com o seu", "Em alta na comunidade").
+- Aceite: conta nova, sem seguir ninguém, vê resenhas públicas da comunidade; nada privado aparece; o feed responde em até 300 ms na cópia local com o catálogo real.
+
+### Etapa 4 — Tela do feed (frontend)
+- Arquivos: `FeedPage.vue`, `FeedCard.vue`, cartão de grupo novo, `feedApi`, tipos.
+- Abas Para você e Seguindo (na URL), rolagem contínua (`IntersectionObserver`) com o botão "Carregar mais" como alternativa e para teclado/leitor de tela.
+- Cartão de grupo com capas e "ver tudo"; motivo do cartão em texto discreto.
+- Telas vazias: sem seguir ninguém, a aba Seguindo sugere pessoas (`SuggestedPeople`); Para você nunca fica vazia enquanto houver resenha pública.
+- Aceite: as duas abas no computador e no celular, temas claro e escuro; voltar para o feed mantém a aba.
+
+### Testes
+- API: geração de eventos (o que cria e o que não cria), preenchimento pela migration, privacidade (privado, seguidores, amigos próximos, bloqueio nos dois sentidos, suspensão, adulto, perfil privado), cursor sem repetição, agrupamento, limite por pessoa, ranking e variedade, em SQLite e PostgreSQL.
+- Web: Vitest dos cartões e da rolagem; Playwright com as duas abas e o carregar mais.
+- Desempenho: medição na cópia local antes e depois.
+
+### Decisões (14/12/2026)
+- Agrupamento: atualizações seguidas da mesma pessoa em até 6 horas viram um cartão de grupo.
+- Nota: só a primeira nota e mudanças de 1 ponto ou mais geram evento.
+- Para você, de quem a pessoa não segue: só resenhas públicas (sem notas e conclusões).
+- A própria atividade não aparece no feed da pessoa.
+- Medir o sucesso (animes salvos, seguidores e conversas vindos do feed) fica para depois da publicação.
+
+### Situação em 14/12/2026
+- Etapa 1 feita, sem commit: tabela `feed_events` (migration `2026_12_16_100000_create_feed_events`, com preenchimento pelo histórico), model `FeedEvent` e `App\Services\FeedEvents`, registrado no `AppServiceProvider` pelos eventos dos modelos.
+- Regras extras decididas na implementação: uma versão nova da resenha só sobe 24 horas depois da anterior que subiu (corrigir o texto logo depois não sobe de novo); a nota compara com a última que subiu, não com a anterior, para vários meios pontos somarem; a conclusão das temporadas feita junto com a da franquia não gera evento por temporada.
+- A saída do desafio passou a apagar a entrada uma a uma, para o evento sair junto.
+- Testes: `tests/Feature/Feed/FeedEventsTest.php` (o que gera e o que não gera, temporadas, personagens, desafios, preenchimento). Suíte completa em SQLite passando; migration ensaiada na cópia de teste em PostgreSQL (30 mil entradas em 6 s). Não aplicada no banco local.
+- Etapa 2 feita, sem commit: `GET /feed?tab=following&cursor=…` em `App\Services\FeedCards` (20 cartões por página, cursor pelo último evento usado, grupos de 6 horas, item por entrada, desafio em cartão próprio, até 3 cartões seguidos por pessoa). Sem `tab`, o formato antigo continua igual (agora carregando as entradas pelo mesmo `FeedCards::loadEntries`).
+- Desempenho na cópia de teste (30 mil entradas): 150–350 ms por página, contra cerca de 380 ms do feed antigo; a privacidade é conferida só nos eventos lidos, em lotes de 200 (até 4 por página). O que mais pesa agora é carregar as entradas e resenhas dos cartões, igual ao feed antigo.
+- Detalhe: um grupo pode se dividir entre duas páginas quando cai no limite dos 20 cartões; nenhum evento se repete. Testes em `tests/Feature/Feed/FeedFollowingTest.php`; contrato atualizado.
+- Etapa 3 feita, sem commit: `GET /feed?tab=for_you` em `App\Services\FeedRanking` (pontos, variedade, lista guardada 15 minutos no cache, motivo do cartão) e `TasteCompatibility::percents` (só a porcentagem, para várias pessoas). Cursor vencido ou inválido responde 422 pedindo para recarregar.
+- Detalhe: "amigos próximos" exige que o amigo siga a pessoa, então quem o leitor não segue só aparece com resenha pública; o cartão de grupo de quem o leitor não segue também segue as regras de 6 horas. Testes em `tests/Feature/Feed/FeedForYouTest.php`.
+- Desempenho na cópia de teste, depois de contar os comentários sem conferir a resenha de novo (`ReviewComment::visibleOnShownReview`, usado em `withInteractionCounts`, que vale para todas as telas de resenha): "Para você" 230–330 ms na primeira página, Seguindo 110–230 ms, feed antigo de cerca de 380 para 230 ms.
+- Etapa 4 feita, sem commit (web): `FeedPage.vue` com as abas Para você (padrão) e Seguindo (`?aba=seguindo`), rolagem contínua por `IntersectionObserver` e botão "Carregar mais"; `FeedGroupCard.vue` (até 4 capas, "Ver tudo" abre a lista); `FeedCard.vue` mostra o que aconteceu ("concluiu e avaliou"), a data do evento e o motivo; `lib/feed.ts` com os textos. Cursor vencido em "Para você" recarrega do topo com aviso. Telas vazias sugerem pessoas.
+- Verificação: typecheck, lint, Prettier, 112 testes unitários e 6 de ponta a ponta (novo: feed com as duas abas); no navegador, com a cópia de teste, as duas abas no computador e no celular, temas claro e escuro, "Ver tudo" e a rolagem até o fim (95 cartões, sem erros).
+- Falta para usar no site local: aplicar a migration `2026_12_16_100000_create_feed_events` no banco local (com backup). Sem ela, as abas novas respondem com erro. O formato antigo do `/feed` (por página) sai num PR seguinte, depois que a web nova estiver na main.
+- Tela da resenha (pedido de 14/12/2026, junto da etapa 4): `GET /reviews/{kind}/{id}` passa a trazer `entry` (o anime, a temporada ou o personagem no formato do feed, só na versão atual) e `username`/`avatar` da autora. Na web, `/resenha/anime|temporada|personagem/:id` mostra o texto inteiro e os comentários abertos; no feed, clicar no texto ou no ícone de comentário abre essa tela, e voltar mantém os cartões e a rolagem (lembrança de 10 minutos). Sem acesso: "Resenha indisponível", sem revelar se existe. Testes: `ReviewPageTest` (3), unitários e o teste de ponta a ponta do feed.
+- Marcações em comentários (pedido de 15/12/2026): o texto guarda `<@id>` e as respostas trazem `mentions` (quem quem lê pode ver; o resto aparece como "@alguém"). No máximo 5 pessoas por comentário. Quem é marcado e pode ler a resenha recebe `review_mention` ("marcou você em um comentário"); a dona da resenha e quem escreveu o comentário respondido continuam recebendo só `review_comment`. Ao editar, só quem entrou agora recebe aviso. `GET /reviews/{kind}/{id}/mentions?q=` sugere até 8 pessoas que podem ler a resenha, primeiro quem está na conversa e quem você segue. Avisos e textos salvos mostram "@Nome". Avisos de comentário e de marcação abrem a tela da resenha (`review` no aviso). Sem migration: hoje ninguém tem nome de usuário, então a marcação é pela pessoa, não pelo @usuário. `GET /reviews/{kind}/{id}` só traz `entry` com `?with=entry` (os testes de migração antigos usam a rota sem as tabelas novas). Testes: `CommentMentionTest` (6), unitários e o de ponta a ponta do feed.
