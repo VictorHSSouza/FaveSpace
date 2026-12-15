@@ -82,6 +82,13 @@ export const router = createRouter({
       meta: { title: 'Feed' },
     },
     {
+      path: '/resenha/:tipo(anime|temporada|personagem)/:id(\\d+)',
+      name: 'review',
+      component: () => import('@/pages/ReviewPage.vue'),
+      props: true,
+      meta: { title: 'Resenha' },
+    },
+    {
       path: '/perfil/:id(\\d+)?',
       name: 'profile',
       component: () => import('@/pages/ProfilePage.vue'),

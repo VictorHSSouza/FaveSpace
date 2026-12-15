@@ -192,6 +192,8 @@ export interface ReviewComment {
   body: string;
   contains_spoilers: boolean;
   user: PersonSummary;
+  /** Pessoas marcadas com `<@id>` no texto que quem lê pode ver. */
+  mentions?: PersonSummary[];
   created_at: string;
   updated_at: string;
 }
@@ -400,6 +402,7 @@ export type NotificationKind =
   | 'review_like'
   | 'review_share'
   | 'review_comment'
+  | 'review_mention'
   | 'list_favorite'
   | 'follow_requested'
   | 'follow_accepted'
@@ -415,6 +418,8 @@ export interface AppNotification {
   actor: PersonSummary | null;
   target: { type: 'entry' | 'character' | 'profile'; id: number; owner_id: number | null } | null;
   excerpt: string | null;
+  /** Resenha do aviso, para abrir a tela dela (comentários e marcações). */
+  review?: { kind: ReviewKind; id: number } | null;
   follow_request_id: number | null;
   /** Aviso de estreia (`season_premiere`, sem autor): a temporada e a data prevista. */
   anime?: {
@@ -552,6 +557,38 @@ export interface ChallengeRanking {
 
 /** Itens do feed que são notas e resenhas (e não votos em desafios). */
 export type ReviewFeedItem = Exclude<FeedItem, { type: 'challenge_entry' }>;
+
+/** O que aconteceu e fez o item subir no feed. */
+export type FeedKind = 'scored' | 'completed' | 'reviewed' | 'challenge';
+/** Por que o cartão aparece em "Para você" (`null` em "Seguindo"). */
+export type FeedReason = 'following' | 'taste' | 'trending' | 'community';
+
+export interface FeedCardItem {
+  kinds: FeedKind[];
+  /** Nota que subiu, se houve uma. */
+  score: number | null;
+  occurred_at: string;
+  entry: FeedItem;
+}
+
+/** Cartão do feed novo (`/feed?tab=`): um item, ou um grupo de atualizações próximas da mesma pessoa. */
+export interface FeedCard {
+  key: string;
+  type: 'single' | 'group';
+  user: { id: number; name: string; username?: string | null; avatar?: string | null };
+  occurred_at: string;
+  reason: FeedReason | null;
+  kinds: FeedKind[];
+  items_total: number;
+  items: FeedCardItem[];
+}
+
+export type FeedTab = 'for_you' | 'following';
+
+export interface FeedCardPage {
+  data: FeedCard[];
+  meta: { next_cursor: string | null };
+}
 export type ChallengeFeedItem = Extract<FeedItem, { type: 'challenge_entry' }>;
 
 /** Tier list publicada por link (`/me/tier-shares`). */
@@ -700,4 +737,21 @@ export interface DescriptionImportResult {
   dry_run: boolean;
   summary: Record<DescriptionImportStatus, number>;
   items: DescriptionImportItem[];
+}
+
+/** Uma resenha na tela própria. `entry` só vem na versão atual. */
+export interface ReviewDetail {
+  id: number;
+  kind: ReviewKind;
+  review: string;
+  visibility: string;
+  is_current: boolean;
+  version_number: number;
+  user: { id: number; name: string; username?: string | null; avatar?: string | null };
+  comments_count: number;
+  likes_count: number;
+  viewer_liked: boolean;
+  viewer_favorited: boolean;
+  created_at: string;
+  entry: ReviewFeedItem | null;
 }

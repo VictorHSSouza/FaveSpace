@@ -1,16 +1,116 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { feedApi } from '@/api';
-import { useAsync } from '@/composables/useAsync';
+import type { ChallengeFeedItem, FeedCard, FeedTab, ReviewFeedItem } from '@/api/types';
+import { useToast } from '@/composables/useToast';
+import { appendCards, feedReason, recallFeed, rememberFeed } from '@/lib/feed';
+import { ApiError, errorMessage } from '@/lib/http';
 import { vReveal } from '@/lib/reveal';
+import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
 import PageHero from '@/components/ui/PageHero.vue';
-import PaginationBar from '@/components/ui/PaginationBar.vue';
-import FeedCard from '@/components/social/FeedCard.vue';
+import FeedCardView from '@/components/social/FeedCard.vue';
+import FeedGroupCard from '@/components/social/FeedGroupCard.vue';
+import SuggestedPeople from '@/components/social/SuggestedPeople.vue';
 import ChallengeFeedCard from '@/components/challenge/ChallengeFeedCard.vue';
 
-const page = ref(1);
-const feed = useAsync((signal) => feedApi.list(page.value, signal), { watch: [page] });
+const tabs: { value: FeedTab; label: string }[] = [
+  { value: 'for_you', label: 'Para você' },
+  { value: 'following', label: 'Seguindo' },
+];
+const route = useRoute();
+const router = useRouter();
+const toast = useToast();
+// "Para você" é a padrão; "Seguindo" fica na URL para voltar à mesma aba.
+const tab = computed<FeedTab>({
+  get: () => (route.query.aba === 'seguindo' ? 'following' : 'for_you'),
+  set: (value) => void router.replace({ query: value === 'following' ? { aba: 'seguindo' } : {} }),
+});
+
+const cards = ref<FeedCard[]>([]);
+const cursor = ref<string | null>(null);
+const loading = ref(false);
+const loaded = ref(false);
+const error = ref('');
+let controller: AbortController | undefined;
+
+async function load(reset: boolean) {
+  if (!reset && (loading.value || !cursor.value)) return;
+  controller?.abort();
+  const current = (controller = new AbortController());
+  loading.value = true;
+  error.value = '';
+  try {
+    const page = await feedApi.cards(tab.value, reset ? null : cursor.value, current.signal);
+    if (current !== controller) return;
+    cards.value = reset ? page.data : appendCards(cards.value, page.data);
+    cursor.value = page.meta.next_cursor;
+    loaded.value = true;
+  } catch (reason) {
+    if (current.signal.aborted) return;
+    // A ordem de "Para você" vale por 15 minutos: depois disso o feed recomeça do topo.
+    if (!reset && reason instanceof ApiError && reason.status === 422) {
+      toast.info('O feed foi atualizado. Mostrando as novidades.');
+      void load(true);
+      return;
+    }
+    error.value = errorMessage(reason);
+  } finally {
+    if (current === controller) loading.value = false;
+  }
+}
+
+// Ao voltar de uma resenha, os cartões já carregados voltam e a rolagem fica no mesmo ponto.
+const recalled = recallFeed(tab.value);
+if (recalled) {
+  cards.value = recalled.cards;
+  cursor.value = recalled.cursor;
+  loaded.value = true;
+}
+watch(
+  tab,
+  () => {
+    cards.value = [];
+    cursor.value = null;
+    loaded.value = false;
+    void load(true);
+  },
+  { immediate: !recalled },
+);
+
+// Rolagem contínua: carrega a próxima página quando o fim da lista se aproxima. O botão
+// "Carregar mais" faz o mesmo para teclado, leitor de tela e quando o observador não existe.
+const sentinel = ref<HTMLElement>();
+let observer: IntersectionObserver | undefined;
+watch(sentinel, (element) => {
+  observer?.disconnect();
+  if (!element || typeof IntersectionObserver === 'undefined') return;
+  observer = new IntersectionObserver(
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting) && !error.value) void load(false);
+    },
+    { rootMargin: '600px 0px' },
+  );
+  observer.observe(element);
+});
+onBeforeUnmount(() => {
+  if (loaded.value && !error.value)
+    rememberFeed({ tab: tab.value, cards: cards.value, cursor: cursor.value });
+  observer?.disconnect();
+  controller?.abort();
+});
+
+const single = (card: FeedCard) => card.items[0];
+const isReview = (card: FeedCard): boolean => single(card).entry.type !== 'challenge_entry';
+const reviewEntry = (card: FeedCard) => single(card).entry as ReviewFeedItem;
+const challengeEntry = (card: FeedCard) => single(card).entry as ChallengeFeedItem;
+const emptyText = computed(() =>
+  tab.value === 'following'
+    ? 'Nada por aqui ainda. Quando as pessoas que você segue avaliarem, concluírem ou escreverem sobre um anime, aparece aqui.'
+    : 'Ainda não há resenhas públicas para mostrar. Siga algumas pessoas para ver o que elas andam assistindo.',
+);
 </script>
 
 <template>
@@ -18,46 +118,66 @@ const feed = useAsync((signal) => feedApi.list(page.value, signal), { watch: [pa
     <PageHero
       eyebrow="Feed"
       title="O que a sua turma anda vendo."
-      subtitle="Notas, resenhas e personagens de quem você segue."
+      subtitle="Notas, conclusões e resenhas de quem você segue e da comunidade."
     />
 
-    <div class="flex max-w-3xl flex-col gap-6 pt-4">
-      <AsyncState
-        :loading="feed.loading.value && !feed.data.value"
-        :error="feed.error.value"
-        :empty="!feed.data.value?.data.length"
-        @retry="feed.reload"
-      >
-        <template #loading>
-          <div class="flex flex-col gap-6 py-6" aria-hidden="true">
-            <div v-for="n in 4" :key="n" class="h-32 animate-pulse rounded-xl bg-hover" />
-          </div>
-        </template>
-        <template #empty>
-          Nada por aqui ainda. Quando as pessoas que você segue avaliarem ou escreverem sobre um
-          anime, aparece aqui.
-        </template>
-        <div
-          class="flex flex-col transition-opacity"
-          :class="feed.loading.value && 'pointer-events-none opacity-60'"
-        >
-          <template v-for="(item, index) in feed.data.value?.data" :key="`${item.type}-${item.id}`">
-            <ChallengeFeedCard
-              v-if="item.type === 'challenge_entry'"
-              v-reveal="index"
-              :item="item"
-            />
-            <FeedCard v-else v-reveal="index" :item="item" />
-          </template>
-        </div>
-      </AsyncState>
+    <div class="flex flex-col gap-6 pt-4">
+      <AppTabs v-model="tab" :tabs="tabs" />
 
-      <PaginationBar
-        v-if="feed.data.value"
-        :page="feed.data.value.meta.current_page"
-        :last-page="feed.data.value.meta.last_page"
-        @change="page = $event"
-      />
+      <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`">
+        <AsyncState
+          :loading="loading && !loaded"
+          :error="cards.length ? '' : error"
+          :empty="loaded && !cards.length"
+          @retry="load(true)"
+        >
+          <template #loading>
+            <div class="flex flex-col gap-6 py-6" aria-hidden="true">
+              <div v-for="n in 4" :key="n" class="h-32 animate-pulse rounded-xl bg-hover" />
+            </div>
+          </template>
+          <template #empty>
+            <div class="flex flex-col gap-10">
+              <p>{{ emptyText }}</p>
+              <SuggestedPeople title="Pessoas para seguir" />
+            </div>
+          </template>
+
+          <div class="flex flex-col">
+            <template v-for="(card, index) in cards" :key="card.key">
+              <FeedGroupCard
+                v-if="card.type === 'group'"
+                v-reveal="index % 20"
+                :card="card"
+                :reason="feedReason(card.reason)"
+              />
+              <FeedCardView
+                v-else-if="isReview(card)"
+                v-reveal="index % 20"
+                :item="reviewEntry(card)"
+                :kinds="single(card).kinds"
+                :at="card.occurred_at"
+                :reason="feedReason(card.reason)"
+              />
+              <ChallengeFeedCard v-else v-reveal="index % 20" :item="challengeEntry(card)" />
+            </template>
+          </div>
+        </AsyncState>
+
+        <div
+          v-if="loaded && cards.length"
+          ref="sentinel"
+          class="flex flex-col items-center gap-3 py-6"
+        >
+          <p v-if="error" class="text-sm text-red-600 dark:text-red-400" role="alert">
+            {{ error }}
+          </p>
+          <BaseButton v-if="cursor" variant="outline" :loading="loading" @click="load(false)">
+            {{ error ? 'Tentar de novo' : 'Carregar mais' }}
+          </BaseButton>
+          <p v-else class="text-sm text-muted">Você chegou ao fim do feed.</p>
+        </div>
+      </div>
     </div>
   </section>
 </template>

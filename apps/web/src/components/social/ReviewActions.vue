@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import type { RouteLocationRaw } from 'vue-router';
 import { reviewApi } from '@/api';
 import type { ReviewKind, ReviewSocial } from '@/api/types';
 import { useSession } from '@/composables/useSession';
@@ -17,6 +18,8 @@ const props = defineProps<{
   ownerId?: number;
   /** Abre os comentários já de início (página da resenha). */
   open?: boolean;
+  /** No feed: o ícone de comentário leva à tela da resenha em vez de abrir aqui. */
+  commentsTo?: RouteLocationRaw;
 }>();
 
 const { user, isVerified } = useSession();
@@ -89,7 +92,13 @@ const tone = (active: boolean) => (active ? 'text-accent' : 'text-muted hover:te
         <span class="tabular-nums">{{ state.likes }}</span>
         <span class="sr-only">{{ state.liked ? 'Descurtir' : 'Curtir' }}</span>
       </button>
+      <RouterLink v-if="commentsTo" :to="commentsTo" :class="[button, 'text-muted hover:text-ink']">
+        <AppIcon name="chat" class="size-5" />
+        <span class="tabular-nums">{{ state.comments }}</span>
+        <span class="sr-only">comentários: abrir a resenha</span>
+      </RouterLink>
       <button
+        v-else
         type="button"
         :class="[button, showComments ? 'text-ink' : 'text-muted hover:text-ink']"
         :aria-expanded="showComments"

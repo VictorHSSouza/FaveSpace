@@ -30,6 +30,18 @@ describe('describeNotification', () => {
     });
   });
 
+  it('comentários e marcações abrem a tela da resenha', () => {
+    const review = { kind: 'franchise' as const, id: 12 };
+    expect(describeNotification({ ...base, kind: 'review_mention', review }, 2)).toEqual({
+      text: 'marcou você em um comentário',
+      to: { name: 'review', params: { tipo: 'anime', id: '12' } },
+    });
+    expect(describeNotification({ ...base, kind: 'review_comment', review }, 1).to).toEqual({
+      name: 'review',
+      params: { tipo: 'anime', id: '12' },
+    });
+  });
+
   it('abre personagens e perfis', () => {
     const character = { ...base, target: { type: 'character' as const, id: 9, owner_id: 1 } };
     expect(describeNotification(character, 1).to).toEqual({ name: 'character', params: { id: 9 } });

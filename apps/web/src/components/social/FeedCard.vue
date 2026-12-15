@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { ReviewFeedItem } from '@/api/types';
+import { useRouter } from 'vue-router';
+import type { FeedKind, ReviewFeedItem } from '@/api/types';
+import { feedAction, reviewRoute } from '@/lib/feed';
 import { formatDate, timeAgo, workTitle } from '@/lib/format';
 import { characterRoute, entryRoute } from '@/lib/library';
 import { seasonPhrase } from '@/lib/seasons';
@@ -11,14 +13,25 @@ import StatusPill from '@/components/ui/StatusPill.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import ReviewActions from './ReviewActions.vue';
 
-const props = defineProps<{ item: ReviewFeedItem }>();
+const props = defineProps<{
+  item: ReviewFeedItem;
+  /** No feed novo: o que aconteceu (nota, conclusão, resenha) e quando. */
+  kinds?: FeedKind[];
+  at?: string;
+  /** Motivo discreto do cartão em "Para você". */
+  reason?: string | null;
+  /** Tela da resenha: texto inteiro e comentários abertos. */
+  full?: boolean;
+}>();
+const router = useRouter();
+const when = computed(() => props.at ?? props.item.updated_at);
 
 /** O que aconteceu, em uma frase, e para onde o assunto leva. */
 const subject = computed(() => {
   const item = props.item;
   if (item.type === 'character_review_update')
     return {
-      action: 'escreveu sobre',
+      action: props.kinds ? feedAction(props.kinds) : 'escreveu sobre',
       title: item.character.name,
       image: item.character.image,
       to: characterRoute(item.character.id, item.user.id),
@@ -26,7 +39,7 @@ const subject = computed(() => {
   if (item.type === 'season_review_update') {
     const kind = seasonPhrase(item.anime.type);
     return {
-      action: kind ? `escreveu sobre ${kind}` : 'escreveu sobre',
+      action: `${props.kinds ? feedAction(props.kinds) : 'escreveu sobre'}${kind ? ` ${kind}` : ''}`,
       title: workTitle(item.anime),
       image: item.anime.image ?? item.franchise.image,
       to: entryRoute(item.franchise_list_id, item.user.id),
@@ -34,7 +47,13 @@ const subject = computed(() => {
     };
   }
   return {
-    action: item.review ? 'escreveu sobre' : item.score != null ? 'avaliou' : 'adicionou',
+    action: props.kinds
+      ? feedAction(props.kinds)
+      : item.review
+        ? 'escreveu sobre'
+        : item.score != null
+          ? 'avaliou'
+          : 'adicionou',
     title: workTitle(item.franchise),
     image: item.franchise.image,
     to: entryRoute(item.id, item.user.id),
@@ -53,6 +72,16 @@ const reviewKind = computed(() =>
       ? 'anime'
       : 'franchise',
 );
+const reviewTo = computed(() =>
+  props.item.review_id ? reviewRoute(reviewKind.value, props.item.review_id) : undefined,
+);
+/** No feed, clicar no texto abre a resenha; botões e links dentro dele seguem normais. */
+function openReview(event: MouseEvent) {
+  if (props.full || !reviewTo.value) return;
+  if ((event.target as HTMLElement).closest('a, button')) return;
+  if (window.getSelection()?.toString()) return;
+  void router.push(reviewTo.value);
+}
 const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item.user.id } }));
 </script>
 
@@ -78,12 +107,15 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
           de {{ subject.franchise }}
         </span>
         <time
-          :datetime="item.updated_at"
-          :title="formatDate(item.updated_at, 'long')"
+          :datetime="when"
+          :title="formatDate(when, 'long')"
           class="text-muted before:me-1.5 before:content-['·']"
         >
-          {{ timeAgo(item.updated_at) }}
+          {{ timeAgo(when) }}
         </time>
+        <span v-if="reason" class="text-xs text-muted before:me-1.5 before:content-['·']">
+          {{ reason }}
+        </span>
       </header>
 
       <div class="flex gap-4">
@@ -107,14 +139,19 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
             :text="item.review"
             :spoiler="item.review_contains_spoilers"
             :owner-id="item.user.id"
-            class="[&_p]:line-clamp-6"
+            class="max-w-3xl"
+            :class="!full && reviewTo && 'cursor-pointer [&_p]:line-clamp-6'"
+            @click="openReview"
           />
           <ReviewActions
             v-if="item.review && item.review_id"
+            class="max-w-3xl"
             :kind="reviewKind"
             :review-id="item.review_id"
             :social="social"
             :owner-id="item.user.id"
+            :open="full"
+            :comments-to="full ? undefined : reviewTo"
           />
         </div>
       </div>

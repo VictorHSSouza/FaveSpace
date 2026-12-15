@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { reviewApi } from '@/api';
-import type { ReviewComment, ReviewKind } from '@/api/types';
+import type { PersonSummary, ReviewComment, ReviewKind } from '@/api/types';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { timeAgo } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
+import { splitMentions, toStored } from '@/lib/mentions';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
+import MentionTextarea from './MentionTextarea.vue';
 import ReportDialog from './ReportDialog.vue';
 
 const props = defineProps<{ kind: ReviewKind; reviewId: number }>();
@@ -52,6 +54,7 @@ const threads = computed(() => {
 
 // Novo comentário ou resposta.
 const body = ref('');
+const picked = ref<PersonSummary[]>([]);
 const spoiler = ref(false);
 const replyTo = ref<ReviewComment>();
 const sending = ref(false);
@@ -61,12 +64,13 @@ async function send() {
   sending.value = true;
   try {
     const created = await reviewApi.comment(props.kind, props.reviewId, {
-      body: text,
+      body: toStored(text, picked.value),
       parent_id: replyTo.value?.id ?? null,
       contains_spoilers: spoiler.value,
     });
     comments.value = [...comments.value, created];
     body.value = '';
+    picked.value = [];
     spoiler.value = false;
     replyTo.value = undefined;
     emit('count', 1);
@@ -76,8 +80,15 @@ async function send() {
     sending.value = false;
   }
 }
+// Responder já marca quem escreveu o comentário (menos a si mesmo).
 function reply(comment: ReviewComment) {
   replyTo.value = comment;
+  const person = comment.user;
+  if (person.id !== user.value?.id && !body.value.includes(`@${person.name}`)) {
+    body.value = `@${person.name} ${body.value}`;
+    if (!picked.value.some((item) => item.id === person.id))
+      picked.value = [...picked.value, person];
+  }
   document.getElementById(`comment-form-${props.reviewId}`)?.focus();
 }
 
@@ -148,7 +159,21 @@ async function report(reason: string) {
               </p>
               <div class="mt-1 flex flex-col">
                 <SpoilerGuard :spoiler="item.contains_spoilers" :owner-id="item.user.id">
-                  <p class="text-sm leading-relaxed whitespace-pre-line">{{ item.body }}</p>
+                  <p class="text-sm leading-relaxed whitespace-pre-line">
+                    <template
+                      v-for="(piece, index) in splitMentions(item.body, item.mentions)"
+                      :key="index"
+                    >
+                      <RouterLink
+                        v-if="piece.type === 'person'"
+                        :to="{ name: 'profile', params: { id: piece.person.id } }"
+                        class="font-semibold text-accent hover:underline"
+                        >@{{ piece.person.name }}</RouterLink
+                      >
+                      <span v-else-if="piece.type === 'unknown'" class="text-muted">@alguém</span>
+                      <template v-else>{{ piece.text }}</template>
+                    </template>
+                  </p>
                 </SpoilerGuard>
               </div>
               <div class="mt-1 flex gap-3 text-xs text-muted">
@@ -195,15 +220,16 @@ async function report(reason: string) {
         <button type="button" class="underline" @click="replyTo = undefined">cancelar</button>
       </p>
       <label :for="`comment-form-${reviewId}`" class="sr-only">Seu comentário</label>
-      <textarea
+      <MentionTextarea
         :id="`comment-form-${reviewId}`"
         v-model="body"
-        rows="2"
-        maxlength="2000"
-        class="w-full resize-y rounded-lg border-2 border-line bg-canvas p-3 text-sm focus-ring"
-        :placeholder="replyTo ? 'Escreva sua resposta…' : 'Escreva um comentário…'"
-        @keydown.ctrl.enter="send"
-        @keydown.meta.enter="send"
+        v-model:picked="picked"
+        :kind="kind"
+        :review-id="reviewId"
+        :placeholder="
+          replyTo ? 'Escreva sua resposta…' : 'Escreva um comentário… Use @ para marcar alguém.'
+        "
+        @submit="send"
       />
       <div class="flex items-center justify-between gap-4">
         <label class="flex items-center gap-2 text-xs text-muted">
