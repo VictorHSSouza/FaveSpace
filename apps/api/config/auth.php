@@ -41,6 +41,8 @@ return [
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            // "Continuar conectado": 60 dias, em minutos, para quem marcar a opção ao entrar.
+            'remember' => 60 * 24 * 60,
         ],
     ],
 

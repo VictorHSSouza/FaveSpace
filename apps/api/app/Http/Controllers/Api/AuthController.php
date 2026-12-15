@@ -21,6 +21,7 @@ class AuthController extends Controller
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'device_name' => ['sometimes', 'string', 'max:100'],
+            'remember' => ['sometimes', 'boolean'],
         ]);
 
         return DB::transaction(function () use ($request, $data): JsonResponse {
@@ -41,6 +42,7 @@ class AuthController extends Controller
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string'],
             'device_name' => ['sometimes', 'string', 'max:100'],
+            'remember' => ['sometimes', 'boolean'],
         ]);
         $user = User::where('email', $data['email'])->first();
         if (! $user || ! Hash::check($data['password'], $user->password)) {
@@ -55,7 +57,8 @@ class AuthController extends Controller
     public function logout(Request $request): JsonResponse
     {
         if ($request->hasSession()) {
-            Auth::guard('web')->logout();
+            // `logout()` renovaria o remember_token e desconectaria os outros aparelhos lembrados.
+            Auth::guard('web')->logoutCurrentDevice();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
         } else {
@@ -81,7 +84,7 @@ class AuthController extends Controller
     {
         $payload = ['message' => 'Authenticated successfully.', 'user' => $user->sessionData()];
         if ($request->hasSession()) {
-            Auth::guard('web')->login($user);
+            Auth::guard('web')->login($user, $request->boolean('remember'));
             $request->session()->regenerate();
         } else {
             $expiresAt = now()->addMinutes((int) config('sanctum.expiration', 43200));

@@ -19936,6 +19936,11 @@
           "device_name": {
             "type": "string",
             "maxLength": 100
+          },
+          "remember": {
+            "type": "boolean",
+            "default": false,
+            "description": "Cookie sessions only: keeps this device signed in for 60 days after the session expires."
           }
         },
         "required": [
@@ -19957,6 +19962,11 @@
           },
           "device_name": {
             "type": "string"
+          },
+          "remember": {
+            "type": "boolean",
+            "default": false,
+            "description": "Cookie sessions only: keeps this device signed in for 60 days after the session expires."
           }
         },
         "required": [
