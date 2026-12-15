@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { privacyApi, profileApi } from '@/api';
-import type { CloseFriend, PersonSummary, Visibility } from '@/api/types';
+import type { CloseFriend, MessagePrivacy, PersonSummary, Visibility } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
@@ -76,6 +76,34 @@ async function save() {
     toast.error(errorMessage(error));
   } finally {
     saving.value = false;
+  }
+}
+
+// Mensagens: quem pode começar uma conversa. Salva na hora; não mexe nas conversas existentes.
+const messageOptions: { value: MessagePrivacy; label: string; hint: string }[] = [
+  {
+    value: 'everyone',
+    label: 'Todo mundo',
+    hint: 'Quem você não segue cai em Solicitações e só manda uma mensagem até você aceitar.',
+  },
+  { value: 'following', label: 'Só quem eu sigo', hint: 'Outras pessoas não conseguem começar.' },
+  { value: 'nobody', label: 'Ninguém', hint: 'Ninguém começa conversas novas com você.' },
+];
+const savingMessages = ref(false);
+async function changeMessagePrivacy(value: MessagePrivacy) {
+  const previous = settings.data.value?.message_privacy;
+  if (!settings.data.value || previous === value) return;
+  settings.data.value.message_privacy = value;
+  savingMessages.value = true;
+  try {
+    const saved = await privacyApi.update({ message_privacy: value });
+    settings.data.value.message_privacy = saved.message_privacy;
+    toast.success('Preferência de mensagens salva.');
+  } catch (error) {
+    settings.data.value.message_privacy = previous ?? 'everyone';
+    toast.error(errorMessage(error));
+  } finally {
+    savingMessages.value = false;
   }
 }
 
@@ -254,6 +282,34 @@ const choice =
           </span>
         </span>
       </label>
+    </section>
+
+    <section v-if="settings.data.value" class="flex max-w-3xl flex-col gap-3 py-8">
+      <h2 class="text-xl font-bold">Mensagens</h2>
+      <fieldset class="flex flex-col gap-3" :disabled="savingMessages">
+        <legend class="mb-1 text-sm text-muted">Quem pode começar uma conversa com você</legend>
+        <label
+          v-for="option in messageOptions"
+          :key="option.value"
+          class="flex items-start gap-3 text-sm"
+        >
+          <input
+            type="radio"
+            name="message-privacy"
+            class="mt-0.5 accent-lime-600"
+            :value="option.value"
+            :checked="settings.data.value.message_privacy === option.value"
+            @change="changeMessagePrivacy(option.value)"
+          />
+          <span>
+            {{ option.label }}
+            <span class="block text-muted">{{ option.hint }}</span>
+          </span>
+        </label>
+        <p class="text-sm text-muted">
+          Vale para conversas novas. Para parar uma conversa que já existe, bloqueie a pessoa.
+        </p>
+      </fieldset>
     </section>
 
     <section class="flex max-w-3xl flex-col gap-4 py-10">

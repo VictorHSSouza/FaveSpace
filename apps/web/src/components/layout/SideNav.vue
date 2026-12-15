@@ -9,6 +9,7 @@ import { useSidebar } from '@/composables/useSidebar';
 import { useSession } from '@/composables/useSession';
 import { useAdmin } from '@/composables/useAdmin';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
+import { useMessages } from '@/composables/useMessages';
 
 const { collapsed, mobileOpen, closeMobile } = useSidebar();
 const { user, logout } = useSession();
@@ -17,10 +18,18 @@ const items = computed(() =>
   mainNavigation.filter((item) => !item.permission || can(item.permission)),
 );
 const route = useRoute();
+// Conversas não lidas e solicitações aparecem como número ao lado de "Mensagens".
+const messages = useMessages({ poll: true });
+const badge = (to: string) =>
+  to === '/mensagens' && user.value && messages.total.value > 0
+    ? messages.total.value > 99
+      ? '99+'
+      : String(messages.total.value)
+    : '';
 const router = useRouter();
 
-/** No mobile o menu é sempre expandido; o modo recolhido vale só no desktop. */
-const mini = computed(() => collapsed.value && !mobileOpen.value);
+/** Recolhido por escolha ou nas telas inteiras, só no desktop; no mobile é sempre expandido. */
+const mini = computed(() => (collapsed.value || !!route.meta.fullscreen) && !mobileOpen.value);
 
 const isActive = (to: string) => (to === '/' ? route.path === '/' : route.path.startsWith(to));
 
@@ -71,8 +80,21 @@ async function signOut() {
         :aria-current="isActive(item.to) ? 'page' : undefined"
         class="group/link flex items-center gap-4 rounded-md px-4 py-2.5 focus-ring transition duration-150 group-data-[collapsed=true]/nav:justify-center group-data-[collapsed=true]/nav:gap-0 group-data-[collapsed=true]/nav:px-0 hover:bg-hover aria-[current=page]:bg-gray-100 aria-[current=page]:font-bold dark:aria-[current=page]:bg-gray-800"
       >
-        <AppIcon :name="item.icon" class="stroke-2 group-aria-[current=page]/link:text-accent" />
+        <span class="relative flex">
+          <AppIcon :name="item.icon" class="stroke-2 group-aria-[current=page]/link:text-accent" />
+          <span
+            v-if="badge(item.to) && mini"
+            class="absolute -end-1.5 -top-1.5 size-2.5 rounded-full border-2 border-canvas bg-brand"
+            aria-hidden="true"
+          />
+        </span>
         <span class="truncate group-data-[collapsed=true]/nav:sr-only">{{ item.label }}</span>
+        <span
+          v-if="badge(item.to)"
+          class="ms-auto rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-gray-900 tabular-nums group-data-[collapsed=true]/nav:sr-only"
+        >
+          {{ badge(item.to) }}<span class="sr-only"> não lidas</span>
+        </span>
       </RouterLink>
     </nav>
 

@@ -6,6 +6,7 @@ function testPort(name: string, fallback: number) {
 }
 export const browserPort = testPort('WEB_TEST_PORT', 3079);
 export const apiPort = testPort('WEB_TEST_API_PORT', 8079);
+export const realtimePort = testPort('WEB_TEST_REALTIME_PORT', 8069);
 export const browserOrigin = `http://localhost:${browserPort}`;
 export const database = path.resolve(`.local/favespace_integration_browser_${browserPort}.sqlite`);
 export const browserOutput = path.resolve('test-results/browser');
@@ -28,6 +29,10 @@ export const testEnvironment = {
   CACHE_STORE: 'array',
   QUEUE_CONNECTION: 'sync',
   MAIL_MAILER: 'array',
+  BROADCAST_CONNECTION: 'reverb',
+  REVERB_HOST: '127.0.0.1',
+  REVERB_PORT: String(realtimePort),
+  REVERB_SERVER_PORT: String(realtimePort),
   ANIME_PROVIDER: 'jikan',
   FRONTEND_URL: browserOrigin,
   CORS_ALLOWED_ORIGINS: browserOrigin,

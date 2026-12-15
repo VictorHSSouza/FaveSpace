@@ -46,12 +46,17 @@ import CopyTemplateDialog from '@/components/tier/CopyTemplateDialog.vue';
 import EditTierDialog from '@/components/tier/EditTierDialog.vue';
 import MoveItemDialog from '@/components/tier/MoveItemDialog.vue';
 import ShareTierDialog from '@/components/tier/ShareTierDialog.vue';
+import SendButton from '@/components/messages/SendButton.vue';
+import { useSession } from '@/composables/useSession';
 import TemplatesDialog from '@/components/tier/TemplatesDialog.vue';
 import TierItems from '@/components/tier/TierItems.vue';
 
 /** Sem `id`: a minha tier list, editável. Com `id`: a de outra pessoa (só leitura). */
 const props = defineProps<{ id?: string }>();
 const { ownerId, isMe, name, canView, owner } = useOwner(() => props.id);
+// Enviar por mensagem: a tier list é de quem estou vendo (eu, quando é a minha).
+const { user: viewer } = useSession();
+const tierOwnerId = computed(() => ownerId.value ?? viewer.value?.id);
 const { confirm } = useConfirm();
 const toast = useToast();
 
@@ -404,6 +409,11 @@ const emptyText = computed(() =>
         <BaseButton v-if="isMe" icon="sparkles" :disabled="!items.length" @click="sharing = true">
           {{ currentShare ? 'Link compartilhado' : 'Compartilhar' }}
         </BaseButton>
+        <SendButton
+          v-if="tierOwnerId && canView && items.length"
+          :attachment="{ type: 'tiers', kind: categories[tab], id: tierOwnerId }"
+          :item-name="isMe ? 'Sua tier list' : `Tier list de ${name}`"
+        />
         <BaseButton
           v-if="isMe"
           :to="tab === 'characters' ? '/personagens' : '/biblioteca'"

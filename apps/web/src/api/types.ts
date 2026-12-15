@@ -18,6 +18,8 @@ export interface User {
   show_spoilers?: boolean;
   /** O que a pessoa pode administrar (vazio nas contas comuns). */
   permissions?: string[];
+  /** Chave pública do tempo real; nula quando ele está desligado. */
+  realtime_key?: string | null;
   /** Quando terminou (ou pulou) o primeiro acesso; vazio numa conta nova. */
   onboarded_at?: string | null;
 }
@@ -380,6 +382,7 @@ export interface PrivacySettings {
   default_visibility: Visibility;
   allowed_visibilities: Visibility[];
   show_spoilers: boolean;
+  message_privacy: MessagePrivacy;
 }
 
 /** Alguém nos meus amigos próximos (`/me/close-friends`). */
@@ -754,4 +757,80 @@ export interface ReviewDetail {
   viewer_favorited: boolean;
   created_at: string;
   entry: ReviewFeedItem | null;
+}
+
+/** Quem pode começar uma conversa comigo. */
+export type MessagePrivacy = 'everyone' | 'following' | 'nobody';
+
+export type ReviewKindKey = ReviewKind;
+
+/** Item enviado numa mensagem, como a pessoa que lê consegue vê-lo. */
+export type MessageAttachment =
+  | { type: MessageAttachmentType; available: false }
+  | {
+      type: 'franchise';
+      available: true;
+      id: number;
+      title: string;
+      title_english: string | null;
+      image: string | null;
+    }
+  | { type: 'character'; available: true; id: number; name: string; image: string | null }
+  | {
+      type: 'review';
+      available: true;
+      kind: ReviewKindKey;
+      id: number;
+      author: Pick<Profile, 'id' | 'name' | 'avatar'> | null;
+      title: string | null;
+      image: string | null;
+      excerpt: string | null;
+      contains_spoilers: boolean;
+    }
+  | {
+      type: 'tiers';
+      available: true;
+      kind: ReviewKindKey;
+      owner: Pick<Profile, 'id' | 'name' | 'avatar'>;
+    };
+
+export type MessageAttachmentType = 'franchise' | 'character' | 'review' | 'tiers';
+
+/** O que vai numa mensagem: `id` é o dono para tier list e a resenha para resenha. */
+export interface AttachmentInput {
+  type: MessageAttachmentType;
+  id: number;
+  kind?: ReviewKindKey;
+}
+
+export interface ChatMessage {
+  id: number;
+  conversation_id: number;
+  sender_id: number;
+  body: string | null;
+  status: 'sent' | 'deleted' | 'hidden';
+  attachment: MessageAttachment | null;
+  created_at: string;
+}
+
+export interface Conversation {
+  id: number;
+  other: PersonSummary | null;
+  state: 'active' | 'request' | 'declined';
+  /** Eu bloqueei a outra pessoa: leio, mas não escrevo. */
+  blocked: boolean;
+  can_send: boolean;
+  send_blocker: string | null;
+  unread_count: number;
+  /** Até onde a outra pessoa leu: mostra "Visto". */
+  other_last_read_message_id: number | null;
+  last_message: {
+    id: number;
+    sender_id: number;
+    created_at: string;
+    preview: string | null;
+    attachment_type: MessageAttachmentType | null;
+    status: ChatMessage['status'];
+  } | null;
+  last_message_at: string | null;
 }

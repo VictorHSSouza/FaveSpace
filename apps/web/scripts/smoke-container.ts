@@ -49,7 +49,7 @@ try {
     throw new Error('Hashed asset must be available and immutable.');
   if ((await fetch(`${origin}/assets/missing.js`)).status !== 404)
     throw new Error('Missing assets must return 404.');
-  for (const route of ['/api/v1/user', '/sanctum/csrf-cookie']) {
+  for (const route of ['/api/v1/user', '/sanctum/csrf-cookie', '/app/favespace']) {
     if ((await fetch(origin + route)).status !== 502)
       throw new Error(`Proxy route must not fall back to SPA HTML: ${route}`);
   }

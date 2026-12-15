@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { seedBrowser } from './setup';
 
 test('sessão Sanctum e edição persistida na biblioteca', async ({ page, context }) => {
@@ -356,4 +356,134 @@ test('feed: Para você mostra resenhas públicas e Seguindo sugere pessoas', asy
     'aria-selected',
     'true',
   );
+});
+
+test('mensagens: solicitação, aceitar, responder e ver o "Visto"', async ({ browser }) => {
+  const fixtures = seedBrowser();
+  const signIn = async (email: string) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto('/entrar');
+    await page.getByLabel('E-mail', { exact: true }).fill(email);
+    await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+    return page;
+  };
+
+  // Quem não é seguido cai em Solicitações e só manda uma mensagem até ser aceito.
+  const member = await signIn('member@integration.example.test');
+  await member.goto(`/perfil/${fixtures.owner_id}`);
+  await member.getByRole('button', { name: 'Mensagem', exact: true }).click();
+  await expect(member).toHaveURL(/\/mensagens\/\d+$/);
+  await member.getByLabel(/Mensagem para/).fill('Oi! Gostei da sua resenha.');
+  await member.getByLabel(/Mensagem para/).press('Enter');
+  await expect(member.locator('p', { hasText: 'Oi! Gostei da sua resenha.' })).toBeVisible();
+  await expect(member.getByText('Espere a pessoa aceitar a conversa')).toBeVisible();
+
+  const owner = await signIn('owner@integration.example.test');
+  await expect(owner.getByRole('link', { name: /Mensagens\s*1/ })).toBeVisible({ timeout: 40000 });
+  await owner.goto('/mensagens');
+  await expect(owner.getByText('Nenhuma conversa ainda.', { exact: false })).toBeVisible();
+  await owner.getByRole('tab', { name: /Solicitações/ }).click();
+  await owner.getByRole('link', { name: /Oi! Gostei da sua resenha/ }).click();
+  await expect(owner.getByText(/quer conversar com você/)).toBeVisible();
+  await owner.getByRole('button', { name: 'Aceitar', exact: true }).click();
+  await expect(owner.getByText('Conversa aceita.')).toBeVisible();
+  await owner.getByLabel(/Mensagem para/).fill('Obrigada!');
+  await owner.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(owner.locator('p', { hasText: 'Obrigada!' })).toBeVisible();
+
+  // Do outro lado: a resposta chega sozinha e a mensagem ganha o "Visto".
+  await expect(member.locator('p', { hasText: 'Obrigada!' })).toBeVisible({ timeout: 15000 });
+  await expect(member.getByText(/· Visto/)).toBeVisible();
+  await expect(member.getByLabel(/Mensagem para/)).toBeVisible();
+
+  // Atalho no canto: prévia da não lida, resposta sem sair da página e Esc para fechar.
+  await owner.getByLabel(/Mensagem para/).fill('Qual você viu depois?');
+  await owner.getByLabel(/Mensagem para/).press('Enter');
+  await expect(owner.locator('p', { hasText: 'Qual você viu depois?' })).toBeVisible();
+  await expect(owner.getByRole('button', { name: /Qual você viu depois/ })).toHaveCount(0);
+  await owner.goto('/feed');
+  await member.getByRole('link', { name: 'Feed', exact: true }).click();
+  await owner.getByRole('button', { name: /^Mensagens/ }).click();
+  const panel = owner.getByRole('dialog', { name: 'Mensagens', exact: true });
+  await panel.getByRole('button', { name: /Qual você viu depois/ }).click();
+  await panel.getByLabel(/Mensagem para/).fill('Me conta!');
+  await panel.getByLabel(/Mensagem para/).press('Enter');
+  await expect(panel.locator('p', { hasText: 'Me conta!' })).toBeVisible();
+  await expect(owner).toHaveURL(/\/feed$/);
+  await owner.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(member.getByRole('button', { name: /Me conta!/ })).toBeVisible({ timeout: 40000 });
+  await member.getByRole('button', { name: /Me conta!/ }).click();
+  await member.getByRole('link', { name: 'Abrir em tela inteira' }).click();
+  await expect(member).toHaveURL(/\/mensagens$/);
+  await expect(member.getByRole('dialog', { name: 'Mensagens', exact: true })).toHaveCount(0);
+});
+
+test('mensagens em tempo real, e pela consulta quando a conexão é bloqueada', async ({
+  browser,
+}) => {
+  const fixtures = seedBrowser();
+  const signIn = async (email: string, realtime: boolean) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    if (!realtime) await page.routeWebSocket(/\/app\//, (socket) => socket.close());
+    const joined = realtime
+      ? page.waitForEvent('websocket').then((socket) =>
+          socket.waitForEvent('framereceived', {
+            predicate: ({ payload }) => String(payload).includes('subscription_succeeded'),
+          }),
+        )
+      : Promise.resolve();
+    await page.goto('/entrar');
+    await page.getByLabel('E-mail', { exact: true }).fill(email);
+    await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+    await joined;
+    return page;
+  };
+  const write = async (page: Page, text: string) => {
+    await page.getByLabel(/Mensagem para/).fill(text);
+    await page.getByLabel(/Mensagem para/).press('Enter');
+    await expect(page.locator('p', { hasText: text })).toBeVisible();
+  };
+
+  const owner = await signIn('owner@integration.example.test', true);
+  const member = await signIn('member@integration.example.test', true);
+  await member.goto(`/perfil/${fixtures.owner_id}`);
+  await member.getByRole('button', { name: 'Mensagem', exact: true }).click();
+  await write(member, 'Primeira');
+
+  // Com a conexão de pé, a consulta é de 30 em 30 segundos: em 5, só o aviso explica a chegada.
+  const soon = { timeout: 5000 };
+  await expect(owner.getByRole('link', { name: /Mensagens\s*1/ })).toBeVisible(soon);
+  await owner.goto('/mensagens?pasta=solicitacoes');
+  await owner.getByRole('link', { name: /Primeira/ }).click();
+  await owner.getByRole('button', { name: 'Aceitar', exact: true }).click();
+  await expect(member.getByText('Espere a pessoa aceitar a conversa')).toHaveCount(0, soon);
+  // O tempo do primeiro carregamento passou: daqui em diante nenhuma consulta coincide por acaso.
+  await member.waitForTimeout(6000);
+  await write(owner, 'Chegou na hora?');
+  await expect(member.locator('p', { hasText: 'Chegou na hora?' })).toBeVisible(soon);
+  await write(member, 'Chegou!');
+  await expect(owner.locator('p', { hasText: 'Chegou!' })).toBeVisible(soon);
+  await expect(member.getByText(/· Visto/)).toBeVisible(soon);
+
+  // Apagar também aparece do outro lado sem recarregar.
+  const bubble = member.locator('.group', { hasText: 'Chegou!' }).last();
+  await bubble.hover();
+  await bubble.getByRole('button', { name: /Apagar/ }).click();
+  await member.getByRole('button', { name: 'Apagar', exact: true }).last().click();
+  await expect(owner.locator('p', { hasText: 'Chegou!' })).toHaveCount(0, soon);
+  await expect(owner.getByText('Mensagem apagada').first()).toBeVisible();
+
+  // Sem WebSocket, a conversa continua pela consulta de 5 em 5 segundos.
+  const offline = await signIn('member@integration.example.test', false);
+  await offline.goto(new URL(member.url()).pathname);
+  await expect(offline.locator('p', { hasText: 'Chegou na hora?' })).toBeVisible();
+  await write(owner, 'E sem conexão?');
+  await expect(offline.locator('p', { hasText: 'E sem conexão?' })).toBeVisible({ timeout: 15000 });
 });
