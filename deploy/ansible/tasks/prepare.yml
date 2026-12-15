@@ -122,3 +122,24 @@
   loop_control:
     label: "{{ item | join(' ') }}"
   changed_when: true
+
+# Vale também para quem instalou antes desta função. Chaves que já existem nunca são trocadas:
+# isso obrigaria todos a ativar as notificações de novo.
+- name: Criar as chaves das notificações, se faltarem
+  ansible.builtin.shell:
+    cmd: |
+      set -eu
+      if grep -q '^FAVESPACE_VAPID_PRIVATE_KEY=.' "$ENV_FILE"; then
+        exit 0
+      fi
+      keys=$(docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" run --rm -T --no-deps artisan \
+        php artisan push:keys --prefix=FAVESPACE_ | tr -d '\r' | grep '^FAVESPACE_VAPID_')
+      test "$(printf '%s\n' "$keys" | grep -c '=.')" -eq 2
+      printf '\n%s\n' "$keys" >> "$ENV_FILE"
+      echo criadas
+  environment:
+    ENV_FILE: "{{ env_file }}"
+    COMPOSE_FILE: "{{ favespace_dir }}/apps/api/compose.yaml"
+  register: push_keys
+  changed_when: "'criadas' in push_keys.stdout"
+  no_log: true

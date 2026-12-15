@@ -41,6 +41,7 @@ Os seeders criam roles/permissões, status de listas e fontes/tipos de vídeos. 
 | `ANIME_BULK_IMPORT_ENABLED` | `false` | Habilita os agendamentos de coleta e reinicialização de importações |
 | `ANILIST_PUBLIC_USE_APPROVED` | `false` | Registro operacional de que o uso público foi esclarecido/autorizado; não concede autorização por si só |
 | `MAL_CLIENT_ID` | vazio | Client ID pessoal da API oficial do MyAnimeList (`ANIME_PROVIDER=mal`); nunca versionar |
+| `VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` | vazio | Chaves das notificações no aparelho, criadas por `php artisan push:keys`; nunca versionar a privada. Vazias, a função fica desligada. Trocá-las obriga todos a ativar de novo |
 | `TMDB_TOKEN` | vazio | Token de leitura do TMDB (`ANIME_PROVIDER=tmdb`); nunca versionar. Os termos limitam o cache a 6 meses: `catalog:refresh` renova os dados |
 
 Para produção, configure `APP_ENV=production`, `APP_DEBUG=false`, HTTPS, `SESSION_SECURE_COOKIE=true`, origens permitidas e `SESSION_DOMAIN` conforme o domínio real. Use SMTP/provedor de e-mail próprio; o desenvolvimento local usa o SMTP do Mailpit, conforme a seção de preparação do backend. O frontend deve existir em `FRONTEND_URL/reset-password` para receber o link de recuperação.
@@ -152,6 +153,18 @@ Bloqueio impede acesso e interação entre as duas contas. Notificações de com
 
 Textos da API são dados, não HTML confiável. O frontend deve renderizar reviews, comentários, nomes e biografias como texto ou usar sanitização apropriada ao contexto.
 
+### Notificações no aparelho
+
+Web Push para quem ativa em cada aparelho: `GET /me/push` (situação, preferências e aparelhos), `PATCH /me/push/preferences`, `POST /me/push/devices`, `DELETE /me/push/devices/{id}` e `POST /me/push/devices/{id}/test`. `POST /logout` aceita `push_endpoint` para o aparelho parar de receber avisos da conta; sair de todos, trocar a senha ou suspender a conta remove todos.
+
+`PushNotifier` decide quem é avisado e com que texto, `SendPush` confere tudo de novo na fila `push` e `PushSender` entrega ao serviço do aparelho. O endereço do aparelho nunca volta pela API nem vai para o log.
+
+No Windows, o PHP precisa do caminho do `openssl.cnf` para criar as chaves e cifrar. Defina antes de iniciar a API, o worker e os testes (sem ele, os testes de envio são pulados):
+
+```powershell
+$env:OPENSSL_CONF = Join-Path (Split-Path (Get-Command php).Source) 'extras\ssl\openssl.cnf'
+```
+
 ## Importação e execução de workers
 
 `POST /anime/import` e `POST /character/import` exigem permissão de importação e retornam `202` com uma execução. Consulte `GET /imports/{importRun}` e cancele com `DELETE /imports/{importRun}`; apenas o solicitante ainda autorizado pode acessar esses endpoints.
@@ -161,7 +174,7 @@ Estados: `queued`, `running`, `completed`, `failed`, `cancelled`. Personagens s�
 Depois das migrations, execute processos separados:
 
 ```powershell
-php artisan queue:work database --timeout=60 --tries=20
+php artisan queue:work database --queue=push,default --timeout=60 --tries=20
 php artisan schedule:work
 ```
 

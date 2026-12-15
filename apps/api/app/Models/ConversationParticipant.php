@@ -17,7 +17,7 @@ class ConversationParticipant extends Model
 
     protected function casts(): array
     {
-        return ['last_read_message_id' => 'integer'];
+        return ['last_read_message_id' => 'integer', 'last_pushed_at' => 'datetime'];
     }
 
     public function conversation(): BelongsTo

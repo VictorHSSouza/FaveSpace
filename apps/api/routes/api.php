@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\PushController;
 use App\Http\Controllers\Api\RealtimeController;
 use App\Http\Controllers\Api\RecapController;
 use App\Http\Controllers\Api\ReviewInteractionController;
@@ -82,6 +83,11 @@ Route::group(['prefix' => 'v1'], function () {
         Route::put('/profile/me', [ProfileController::class, 'update']);
         Route::get('/me/privacy', [PrivacyController::class, 'show']);
         Route::patch('/me/privacy', [PrivacyController::class, 'update']);
+        Route::get('/me/push', [PushController::class, 'show']);
+        Route::patch('/me/push/preferences', [PushController::class, 'update']);
+        Route::post('/me/push/devices', [PushController::class, 'store']);
+        Route::delete('/me/push/devices/{device}', [PushController::class, 'destroy'])->whereNumber('device');
+        Route::post('/me/push/devices/{device}/test', [PushController::class, 'test'])->whereNumber('device')->middleware('throttle:account');
         Route::get('/profile/{user}', [ProfileController::class, 'show']);
 
         Route::get('/users/search', [ProfileController::class, 'search']);
