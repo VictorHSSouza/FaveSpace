@@ -17,10 +17,10 @@ defineProps<{ title: string; subtitle: string }>();
       <div class="flex flex-col gap-4 font-bold">
         <p class="text-sm text-accent">✦ seu espaço para favoritos</p>
         <p class="text-6xl text-ink-strong">O que você ama</p>
-        <p class="text-6xl text-slate-600 dark:text-gray-600">fala por você.</p>
+        <p class="text-6xl text-slate-600 dark:text-gray-500">fala por você.</p>
       </div>
       <p class="max-w-sm text-sm text-muted">
-        Monte sua biblioteca de animes, dê notas, crie tiers e escreva reviews.
+        Monte sua biblioteca de animes, dê notas, crie tiers e escreva resenhas.
       </p>
       <div
         class="absolute -right-24 -bottom-24 size-72 rounded-full bg-brand/30 blur-3xl"

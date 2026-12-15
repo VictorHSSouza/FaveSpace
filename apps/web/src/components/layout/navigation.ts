@@ -12,11 +12,11 @@ export interface NavItem {
 export const mainNavigation: NavItem[] = [
   { label: 'Home', to: '/', icon: 'home' },
   { label: 'Explorar', to: '/explorar', icon: 'search' },
-  { label: 'Minha Lista', to: '/biblioteca', icon: 'list' },
+  { label: 'Minha biblioteca', to: '/biblioteca', icon: 'list' },
   { label: 'Personagens', to: '/personagens', icon: 'user' },
   { label: 'Feed', to: '/feed', icon: 'feed' },
   { label: 'Mensagens', to: '/mensagens', icon: 'chat' },
-  { label: 'Tier List', to: '/tiers', icon: 'tiers' },
+  { label: 'Tier list', to: '/tiers', icon: 'tiers' },
   { label: 'Desafios', to: '/desafios', icon: 'trophy' },
   { label: 'Coleções', to: '/colecoes', icon: 'compact' },
   {

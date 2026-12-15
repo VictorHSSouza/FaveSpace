@@ -25,14 +25,17 @@ defineProps<{ entry: EntryView; position?: number }>();
       </p>
       <h3 class="text-lg font-bold text-ink-strong sm:text-xl">{{ entry.title }}</h3>
       <p v-if="entry.favorite" class="text-xs text-muted">
-        <span class="text-red-500">♥</span> Favorito
+        <span class="text-red-600 dark:text-red-500">♥</span> Favorito
       </p>
     </div>
     <div class="flex shrink-0 flex-col items-center justify-center gap-1 px-3 py-4 sm:px-6">
-      <p class="text-2xl font-bold text-accent sm:text-4xl">
-        {{ formatScore(entry.score) }}<span class="text-xs font-normal text-muted">/10</span>
-      </p>
-      <span class="text-xs text-muted">Minha nota</span>
+      <template v-if="entry.score != null">
+        <p class="text-2xl font-bold text-accent sm:text-4xl">
+          {{ formatScore(entry.score) }}<span class="text-xs font-normal text-muted">/10</span>
+        </p>
+        <span class="text-xs text-muted">Minha nota</span>
+      </template>
+      <span v-else class="text-sm text-muted">Sem nota</span>
       <TierBadge :tier="entry.tier" prefix class="mt-2 text-xs" />
     </div>
     <div class="flex items-center pe-2"><slot name="actions" /></div>

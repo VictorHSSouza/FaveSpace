@@ -35,7 +35,12 @@ defineProps<{ entry: EntryView; position?: number }>();
     >
       <span>Adicionado em {{ entry.addedAt }}</span>
       <span class="flex items-center gap-4">
-        <span v-if="entry.favorite" class="text-lg text-red-500" aria-label="Favorito">♥</span>
+        <span
+          v-if="entry.favorite"
+          class="text-lg text-red-600 dark:text-red-500"
+          aria-label="Favorito"
+          >♥</span
+        >
         <slot name="actions" />
       </span>
     </div>

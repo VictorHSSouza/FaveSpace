@@ -49,7 +49,7 @@ const percent = (item: Achievement) =>
       <button
         v-if="(isMe && items.length > shown.length) || expanded"
         type="button"
-        class="text-sm text-muted hover:text-accent"
+        class="tap text-sm text-muted hover:text-accent"
         @click="expanded = !expanded"
       >
         {{ expanded ? 'Mostrar só as ganhas' : 'Ver todas' }}

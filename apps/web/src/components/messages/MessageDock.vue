@@ -25,6 +25,23 @@ const pill = ref<HTMLButtonElement>();
 /** A conversa não lida mais recente vira a prévia; sem novidade, aparecem as últimas pessoas. */
 const unread = computed(() => recent.value.find((item) => item.unread_count > 0));
 const people = computed(() => recent.value.flatMap((item) => item.other ?? []).slice(0, 3));
+/**
+ * Fechado, o atalho é só um círculo que cabe na margem da página, sem cobrir os botões dela.
+ * A prévia abre com o mouse em cima e, por alguns segundos, quando chega mensagem.
+ */
+const PREVIEW_TIME = 6000;
+const hovered = ref(false);
+const announcing = ref(false);
+const expanded = computed(() => hovered.value || announcing.value);
+let previewTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => unread.value && `${unread.value.id}-${unread.value.last_message_at}`,
+  (now) => {
+    clearTimeout(previewTimer);
+    announcing.value = !!now;
+    if (now) previewTimer = setTimeout(() => (announcing.value = false), PREVIEW_TIME);
+  },
+);
 const badge = computed(() => (total.value > 99 ? '99+' : String(total.value)));
 
 async function loadRecent() {
@@ -43,6 +60,7 @@ async function show() {
   activeId.value = undefined;
   folder.value = !counts.value.conversations && counts.value.requests ? 'requests' : 'inbox';
   open.value = true;
+  hovered.value = false;
   await nextTick();
   panel.value?.focus();
 }
@@ -65,6 +83,7 @@ onMounted(() => {
   void loadRecent();
 });
 onBeforeUnmount(() => {
+  clearTimeout(previewTimer);
   visible.value = false;
   open.value = false;
 });
@@ -72,16 +91,18 @@ onBeforeUnmount(() => {
 
 <!-- Atalho no canto, em telas médias e grandes: prévia fechado; lista e conversa rápida aberto. -->
 <template>
-  <div class="fixed end-6 bottom-6 z-40 hidden md:block">
+  <div class="fixed z-40 hidden md:block" :class="open ? 'end-6 bottom-6' : 'end-2 bottom-4'">
     <button
       v-if="!open"
       ref="pill"
       type="button"
-      class="flex h-14 max-w-80 items-center gap-4 rounded-full border border-line bg-canvas ps-4 pe-5 text-ink shadow-xl focus-ring shadow-black/15 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none dark:bg-gray-900 dark:shadow-black/50"
+      class="flex h-12 max-w-80 items-center rounded-full border border-line bg-canvas text-ink shadow-xl focus-ring shadow-black/15 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none dark:bg-gray-900 dark:shadow-black/50"
       aria-haspopup="dialog"
+      @mouseenter="hovered = true"
+      @mouseleave="hovered = false"
       @click="show"
     >
-      <span class="relative flex shrink-0">
+      <span class="relative mx-[11px] flex shrink-0">
         <AppIcon name="chat" class="size-6 stroke-2" />
         <span
           v-if="total"
@@ -90,24 +111,32 @@ onBeforeUnmount(() => {
           {{ badge }}<span class="sr-only"> não lidas</span>
         </span>
       </span>
-      <span v-if="unread" class="min-w-0 text-start text-sm leading-tight">
-        <span class="block truncate font-bold">{{ unread.other?.name }}</span>
-        <span class="block truncate text-muted">
-          {{ conversationPreview(unread, user?.id ?? 0) }}
+      <!-- A coluna cresce de 0 até a largura do texto: o círculo se estica sem medir nada. -->
+      <span
+        class="grid min-w-0 transition-[grid-template-columns,opacity] duration-300 ease-out motion-reduce:transition-none"
+        :class="expanded ? 'grid-cols-[1fr]' : 'grid-cols-[0fr] opacity-0'"
+      >
+        <span class="min-w-0 overflow-hidden">
+          <span v-if="unread" class="block ps-1 pe-5 text-start text-sm leading-tight">
+            <span class="block truncate font-bold">{{ unread.other?.name }}</span>
+            <span class="block truncate text-muted">
+              {{ conversationPreview(unread, user?.id ?? 0) }}
+            </span>
+          </span>
+          <span v-else class="flex w-max items-center gap-4 ps-1 pe-5">
+            <span class="font-bold">Mensagens</span>
+            <span v-if="people.length" class="flex -space-x-3" aria-hidden="true">
+              <UserAvatar
+                v-for="person in people"
+                :key="person.id"
+                :name="person.name"
+                :src="person.avatar"
+                size="sm"
+              />
+            </span>
+          </span>
         </span>
       </span>
-      <template v-else>
-        <span class="font-bold">Mensagens</span>
-        <span v-if="people.length" class="flex -space-x-3" aria-hidden="true">
-          <UserAvatar
-            v-for="person in people"
-            :key="person.id"
-            :name="person.name"
-            :src="person.avatar"
-            size="sm"
-          />
-        </span>
-      </template>
     </button>
 
     <section

@@ -114,7 +114,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer));
           <button
             v-if="unread"
             type="button"
-            class="text-xs font-semibold text-accent hover:underline"
+            class="tap text-xs font-semibold text-accent hover:underline"
             @click="readAll"
           >
             Marcar todas como lidas

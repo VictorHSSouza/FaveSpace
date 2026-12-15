@@ -22,11 +22,11 @@ async function send() {
     role="status"
   >
     <AppIcon name="mail" class="size-5 text-amber-600 dark:text-amber-400" />
-    <p class="flex-1">Confirme seu e-mail para salvar notas, reviews e favoritos.</p>
+    <p class="flex-1">Confirme seu e-mail para salvar notas, resenhas e favoritos.</p>
     <button
       v-if="!sent"
       type="button"
-      class="font-semibold text-accent underline-offset-4 hover:underline disabled:opacity-60"
+      class="tap font-semibold text-accent underline-offset-4 hover:underline disabled:opacity-60"
       :disabled="resend.pending.value"
       @click="send"
     >

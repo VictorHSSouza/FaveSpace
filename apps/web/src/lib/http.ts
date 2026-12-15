@@ -185,6 +185,9 @@ export function translateValidation(message: string) {
   return message;
 }
 
+export const NOT_FOUND = 'Este conteúdo não está disponível.';
+export const FORBIDDEN = 'Você não tem acesso a este conteúdo.';
+
 /** Mensagem amigável para qualquer erro da API. */
 export function errorMessage(error: unknown): string {
   if (error instanceof DOMException && error.name === 'AbortError') return '';
@@ -199,8 +202,8 @@ export function errorMessage(error: unknown): string {
     return 'Verifique seu e-mail para realizar esta ação.';
   const messages: Record<number, string> = {
     401: 'Sua sessão expirou. Entre novamente.',
-    403: 'Você não tem acesso a este conteúdo.',
-    404: 'Este conteúdo não está disponível.',
+    403: FORBIDDEN,
+    404: NOT_FOUND,
     409: 'Os dados mudaram em outra sessão. Recarregue a página.',
     419: 'Não foi possível renovar sua sessão. Recarregue a página.',
     422: 'Confira os campos informados.',

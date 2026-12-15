@@ -6,6 +6,7 @@ import { originTitle } from '@/lib/format';
 import { characterRoute, entryView } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import { bannerYear } from '@/lib/recap';
+import { useOnboarding } from '@/composables/useOnboarding';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
@@ -32,7 +33,11 @@ const stats = useAsync(async (signal) => {
 const characters = useAsync((signal) =>
   characterApi.library(1, { sort: 'score', order: 'desc' }, signal),
 );
-const showRecap = bannerYear() !== null;
+const onboarding = useOnboarding();
+const total = computed(() => top.data.value?.meta.total);
+/** Biblioteca sem nenhum anime: a Home convida a começar, em vez de anunciar o que não existe. */
+const newcomer = computed(() => total.value === 0);
+const showRecap = computed(() => bannerYear() !== null && !!total.value);
 const quote = useAsync((signal) => characterApi.randomQuote(signal));
 
 const rated = computed(() =>
@@ -45,9 +50,15 @@ const featured = computed<Slide | undefined>(() => {
   return entry && { ...entry, key: `entry-${entry.id}`, label: 'Seu destaque' };
 });
 const counters = computed(() => [
-  { value: top.data.value?.meta.total, label: 'animes salvos' },
-  { value: stats.data.value?.favorites, label: 'favoritos' },
-  { value: stats.data.value?.perfect, label: 'notas 10' },
+  { value: total.value, label: total.value === 1 ? 'anime salvo' : 'animes salvos' },
+  {
+    value: stats.data.value?.favorites,
+    label: stats.data.value?.favorites === 1 ? 'favorito' : 'favoritos',
+  },
+  {
+    value: stats.data.value?.perfect,
+    label: stats.data.value?.perfect === 1 ? 'nota 10' : 'notas 10',
+  },
 ]);
 </script>
 
@@ -62,18 +73,21 @@ const counters = computed(() => [
           <p class="text-sm font-bold text-accent">✦ seu espaço para favoritos</p>
           <h1 class="text-4xl font-bold md:text-5xl lg:text-6xl xl:text-7xl">
             <span class="block text-ink-strong">O que você ama</span>
-            <span class="block text-slate-600 dark:text-gray-600">fala por você.</span>
+            <span class="block text-slate-600 dark:text-gray-500">fala por você.</span>
           </h1>
           <p class="sm:text-base lg:text-lg">
-            Monte sua biblioteca de animes, dê notas, crie tiers, escreva reviews e descubra o gosto
-            de outras pessoas.
+            Monte sua biblioteca de animes, dê notas, crie tiers, escreva resenhas e descubra o
+            gosto de outras pessoas.
           </p>
         </div>
         <div class="flex flex-wrap gap-4">
-          <BaseButton to="/biblioteca">Montar minha biblioteca</BaseButton>
-          <BaseButton to="/explorar" variant="outline">Explorar Animes</BaseButton>
+          <BaseButton v-if="newcomer" @click="onboarding.start()">
+            Montar minha biblioteca
+          </BaseButton>
+          <BaseButton v-else to="/biblioteca">Ver minha biblioteca</BaseButton>
+          <BaseButton to="/explorar" variant="outline">Explorar animes</BaseButton>
         </div>
-        <dl class="flex flex-wrap gap-8 text-xs text-gray-600">
+        <dl class="flex flex-wrap gap-8 text-xs text-muted">
           <div v-for="counter in counters" :key="counter.label" class="flex gap-1">
             <dt class="order-2">{{ counter.label }}</dt>
             <dd class="font-semibold text-ink-strong">{{ counter.value ?? '–' }}</dd>
@@ -92,7 +106,7 @@ const counters = computed(() => [
 
     <!-- Animes mais bem avaliados -->
     <div class="flex flex-col gap-8 py-8 md:gap-12">
-      <SectionHeader title="Animes Favoritos" to="/biblioteca" />
+      <SectionHeader title="Animes favoritos" to="/biblioteca" />
       <AsyncState
         :loading="top.loading.value"
         :error="top.error.value"
@@ -128,7 +142,7 @@ const counters = computed(() => [
 
     <!-- Personagens + citação -->
     <div class="flex flex-col gap-8 py-8 md:gap-12">
-      <SectionHeader title="Personagens Favoritos" to="/personagens" />
+      <SectionHeader title="Personagens favoritos" to="/personagens" />
       <div class="grid gap-4 lg:grid-cols-[7fr_4fr]">
         <AsyncState
           :loading="characters.loading.value"

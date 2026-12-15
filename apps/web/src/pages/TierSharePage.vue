@@ -37,10 +37,8 @@ watch(share.data, (data) => {
     <main class="flex flex-1 flex-col items-center gap-8 page-x py-10">
       <AsyncState
         :loading="share.loading.value && !share.data.value"
-        :error="
-          share.error.value &&
-          'Esse link não existe mais. A pessoa pode ter desativado a tier list.'
-        "
+        :error="share.error.value"
+        not-found-text="Esse link não existe mais. A pessoa pode ter desativado a tier list."
         @retry="share.reload"
       >
         <template v-if="share.data.value">

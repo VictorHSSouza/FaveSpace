@@ -67,8 +67,8 @@ describe('estatísticas', () => {
 
   it('gêneros por quantidade trazem a média como dica', () => {
     expect(genreBars(stats).map((bar) => [bar.label, bar.value, bar.hint])).toEqual([
-      ['Ação', 4, 'média 7.5'],
-      ['Drama', 1, 'média 9.0'],
+      ['Ação', 4, 'média 7,5'],
+      ['Drama', 1, 'média 9,0'],
       ['Ecchi', 1, undefined],
     ]);
   });

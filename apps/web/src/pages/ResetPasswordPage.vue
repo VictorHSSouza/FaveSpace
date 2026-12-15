@@ -89,7 +89,7 @@ const expired = computed(() => !token || !!reset.fields.value.token);
       </BaseButton>
       <RouterLink
         :to="{ name: 'auth' }"
-        class="text-center text-sm text-muted transition-colors hover:text-accent"
+        class="tap text-center text-sm text-muted transition-colors hover:text-accent"
       >
         ← Voltar para o login
       </RouterLink>

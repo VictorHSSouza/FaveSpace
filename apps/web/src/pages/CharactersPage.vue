@@ -77,7 +77,7 @@ const results = useAsync(
     >
       <template #actions>
         <BaseButton :to="{ name: 'tiers', query: { aba: 'personagens' } }" icon="eye">
-          Ver minha TierList
+          Ver minha tier list
         </BaseButton>
       </template>
     </PageHero>
@@ -92,7 +92,7 @@ const results = useAsync(
           :to="{ name: 'user-tiers', params: { id: ownerId }, query: { aba: 'personagens' } }"
           icon="eye"
         >
-          Ver a TierList
+          Ver a tier list
         </BaseButton>
         <BaseButton
           :to="{ name: 'profile', params: { id: ownerId } }"
@@ -155,7 +155,7 @@ const results = useAsync(
             Você ainda não avaliou personagens.
             <button
               type="button"
-              class="font-semibold text-accent hover:underline"
+              class="tap font-semibold text-accent hover:underline"
               @click="tab = 'discover'"
             >
               Descubra alguns.

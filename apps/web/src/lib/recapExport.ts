@@ -1,6 +1,6 @@
 import { drawBrand } from './brand';
 import type { Recap } from '@/api/types';
-import { safeImage } from './format';
+import { formatScore, safeImage } from './format';
 import { drawCover, loadImage, wrapLines } from './challengeExport';
 import { MONTH_NAMES, timeText } from './recap';
 
@@ -117,7 +117,7 @@ export async function renderRecapImage(
       }
       ctx.fillStyle = BRAND;
       ctx.font = `900 64px ${FONT}`;
-      ctx.fillText(`★ ${top[0]!.score.toFixed(1)}`, textX, ty + 20);
+      ctx.fillText(`★ ${formatScore(top[0]!.score)}`, textX, ty + 20);
 
       const rest = top.slice(1);
       if (rest.length) {

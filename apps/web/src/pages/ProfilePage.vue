@@ -98,10 +98,13 @@ const connections = (aba: string) => ({
 });
 const counters = computed(() => [
   // Em perfil fechado a API devolve a lista vazia: o total é desconhecido, não zero.
-  { value: canView.value ? animes.data.value?.total : undefined, label: 'animes' },
+  {
+    value: canView.value ? animes.data.value?.total : undefined,
+    label: animes.data.value?.total === 1 ? 'anime' : 'animes',
+  },
   {
     value: profile.data.value?.followers_count,
-    label: 'seguidores',
+    label: profile.data.value?.followers_count === 1 ? 'seguidor' : 'seguidores',
     to: canView.value ? connections('seguidores') : undefined,
   },
   {
@@ -175,7 +178,7 @@ const onFollowChanged = () =>
                 :key="counter.label"
                 :to="counter.to"
                 class="flex gap-1.5"
-                :class="counter.to && 'group rounded focus-ring'"
+                :class="counter.to && 'group tap rounded focus-ring'"
               >
                 <strong class="font-semibold text-ink-strong tabular-nums">
                   {{ counter.value ?? '–' }}
@@ -253,7 +256,7 @@ const onFollowChanged = () =>
           <!-- Animes mais bem avaliados -->
           <div class="flex flex-col gap-8 py-8 md:gap-12">
             <SectionHeader
-              title="Animes Favoritos"
+              title="Animes favoritos"
               :to="shelves.library"
               link-label="Ver biblioteca"
             />
@@ -287,7 +290,7 @@ const onFollowChanged = () =>
 
           <!-- Personagens -->
           <div class="flex flex-col gap-8 py-8 md:gap-12">
-            <SectionHeader title="Personagens Favoritos" :to="shelves.characters" />
+            <SectionHeader title="Personagens favoritos" :to="shelves.characters" />
             <AsyncState
               :loading="characters.loading.value"
               :error="characters.error.value"

@@ -43,7 +43,7 @@ onMounted(async () => {
             v-for="link in links"
             :key="link.to"
             :to="link.to"
-            class="w-fit transition-colors duration-200 hover:text-accent"
+            class="tap w-fit transition-colors duration-200 hover:text-accent"
           >
             {{ link.label }}
           </RouterLink>

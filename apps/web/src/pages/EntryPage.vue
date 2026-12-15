@@ -10,7 +10,7 @@ import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
 import { useOwner } from '@/composables/useOwner';
 import { characterRoute, reviewSocial } from '@/lib/library';
 import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
-import { groupSeasons, seasonsSummary } from '@/lib/seasons';
+import { animeTypeLabel, groupSeasons, seasonsSummary } from '@/lib/seasons';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -111,7 +111,7 @@ const work = computed(() => {
       main?.name ?? '',
     ].filter(Boolean),
     info: [
-      { label: 'Formato', value: first?.type },
+      { label: 'Formato', value: animeTypeLabel(first?.type) },
       { label: 'Episódios', value: details?.episodes_total },
       { label: 'Temporada', value: seasonLabel(first?.season, first?.season_year) },
       { label: 'Estúdio', value: main?.name },
@@ -182,7 +182,7 @@ function remove() {
 <template>
   <section class="flex flex-col gap-10 page-x py-12">
     <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
-      <RouterLink :to="backRoute" class="shrink-0 transition-colors hover:text-accent">
+      <RouterLink :to="backRoute" class="tap shrink-0 transition-colors hover:text-accent">
         ← {{ isMe ? 'Minha biblioteca' : `Biblioteca de ${name}` }}
       </RouterLink>
       <span aria-hidden="true">/</span>
@@ -323,7 +323,7 @@ function remove() {
               {{ seasonsLine }} ·
               <button
                 type="button"
-                class="font-medium text-accent underline-offset-4 hover:underline"
+                class="tap font-medium text-accent underline-offset-4 hover:underline"
                 @click="tab = 'seasons'"
               >
                 Ver temporadas e extras
@@ -414,7 +414,7 @@ function remove() {
               <template v-if="isMe && isVerified" #actions>
                 <button
                   type="button"
-                  class="underline-offset-4 transition-colors hover:text-ink hover:underline"
+                  class="tap underline-offset-4 transition-colors hover:text-ink hover:underline"
                   @click="editing = true"
                 >
                   Editar

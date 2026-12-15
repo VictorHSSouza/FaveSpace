@@ -187,7 +187,7 @@ async function deleteComment(comment: CollectionComment) {
         <header class="flex flex-col gap-4 border-b border-line pb-10">
           <RouterLink
             :to="{ name: 'collections' }"
-            class="self-start text-sm text-muted hover:text-accent"
+            class="tap self-start text-sm text-muted hover:text-accent"
           >
             ← Coleções
           </RouterLink>
@@ -283,7 +283,7 @@ async function deleteComment(comment: CollectionComment) {
                     ? characterRoute(item.character.id)
                     : animeRoute(item.franchise!.id)
                 "
-                class="leading-snug font-bold hover:text-accent"
+                class="tap leading-snug font-bold hover:text-accent"
               >
                 {{ item.character?.name ?? workTitle(item.franchise!) }}
               </RouterLink>
@@ -324,7 +324,7 @@ async function deleteComment(comment: CollectionComment) {
               >
                 <button
                   type="button"
-                  class="text-xs whitespace-nowrap text-muted hover:text-ink"
+                  class="tap text-xs whitespace-nowrap text-muted hover:text-ink"
                   @click="startNote(item)"
                 >
                   {{ item.note ? 'Editar nota' : 'Adicionar nota' }}

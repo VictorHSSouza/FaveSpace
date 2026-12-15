@@ -132,7 +132,7 @@ const errorText = computed(() =>
         <template v-if="mode === 'login'" #after>
           <button
             type="button"
-            class="self-end text-xs font-medium text-accent underline-offset-4 hover:underline"
+            class="tap self-end text-xs font-medium text-accent underline-offset-4 hover:underline"
             @click="mode = 'forgot'"
           >
             Esqueci minha senha
@@ -177,7 +177,7 @@ const errorText = computed(() =>
       <button
         v-if="mode === 'forgot'"
         type="button"
-        class="text-sm text-muted transition-colors hover:text-accent"
+        class="tap text-sm text-muted transition-colors hover:text-accent"
         @click="mode = 'login'"
       >
         ← Voltar para o login

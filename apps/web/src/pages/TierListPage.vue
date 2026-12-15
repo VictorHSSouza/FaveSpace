@@ -383,7 +383,7 @@ const headings: Record<Tab, string> = {
 };
 // A imagem (para o link e para baixar) segue a tela: mesmos tiers, cores e ordem.
 const shareBoard = computed(() => ({
-  heading: `Minha TierList · ${headings[tab.value]}`,
+  heading: `Minha tier list · ${headings[tab.value]}`,
   tiers: tiers.value,
   items: items.value.map((item) => ({
     id: item.id,

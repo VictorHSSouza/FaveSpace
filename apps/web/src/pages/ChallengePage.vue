@@ -85,7 +85,7 @@ const meta = computed(() => {
         <header class="flex flex-col gap-3 border-b border-line pb-10">
           <RouterLink
             :to="{ name: 'challenges' }"
-            class="self-start text-sm text-muted hover:text-accent"
+            class="tap self-start text-sm text-muted hover:text-accent"
           >
             ← Desafios
           </RouterLink>

@@ -146,7 +146,7 @@ const emptyText = computed(() => {
     >
       <template v-if="profile.data.value">
         <nav class="flex items-center gap-2 text-sm text-muted">
-          <RouterLink :to="profileRoute" class="hover:text-accent">
+          <RouterLink :to="profileRoute" class="tap hover:text-accent">
             ← {{ isMe ? 'Seu perfil' : profile.data.value.name }}
           </RouterLink>
         </nav>
@@ -249,7 +249,7 @@ const emptyText = computed(() => {
                 <template v-if="isMe && tab === 'followers'" #actions="{ person }">
                   <button
                     type="button"
-                    class="px-2 text-sm text-muted underline-offset-4 hover:text-red-600 hover:underline dark:hover:text-red-400"
+                    class="tap px-2 text-sm text-muted underline-offset-4 hover:text-red-600 hover:underline dark:hover:text-red-400"
                     @click="removeFollower(person.id, person.name)"
                   >
                     Remover
