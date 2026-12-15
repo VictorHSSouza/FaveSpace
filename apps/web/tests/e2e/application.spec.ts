@@ -568,3 +568,40 @@ test('aplicativo: instalar pelo botão, página sem conexão e nada pessoal guar
   });
   await expect(page).toHaveURL(/\/feed$/);
 });
+
+test('continuar conectado: com a sessão vencida, só entra sozinho quem marcou', async ({
+  browser,
+}) => {
+  seedBrowser();
+  const reopen = async (remember: boolean) => {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    await page.goto('/entrar');
+    const option = page.getByLabel('Continuar conectado');
+    await expect(option).not.toBeChecked();
+    if (remember) await option.check();
+    await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+    await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+    await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+    // Sem pedidos no ar (cada resposta renova o cookie) e com a página fechada, tirar o cookie
+    // da sessão é como voltar depois que ela venceu.
+    await page.waitForLoadState('networkidle');
+    await page.close();
+    await context.clearCookies({ name: /session$/ });
+    const later = await context.newPage();
+    await later.goto('/biblioteca');
+    return later;
+  };
+
+  await expect(await reopen(false)).toHaveURL(/\/entrar\?redirect=/);
+  const page = await reopen(true);
+  await expect(page).toHaveURL(/\/biblioteca$/);
+  await expect(page.getByRole('link', { name: /Seu Perfil/ })).toBeVisible();
+
+  // Sair apaga também o login lembrado.
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await expect(page).toHaveURL(/\/entrar/);
+  await page.goto('/biblioteca');
+  await expect(page).toHaveURL(/\/entrar\?redirect=/);
+});
