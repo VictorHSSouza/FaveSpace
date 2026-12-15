@@ -1,5 +1,6 @@
 import { computed, onScopeDispose, ref } from 'vue';
 import { messageApi } from '@/api';
+import { setBadge } from '@/lib/push';
 import { useRealtime, type ConversationChange } from './useRealtime';
 import { useSession } from './useSession';
 
@@ -12,6 +13,7 @@ let stopListening: (() => void) | undefined;
 async function refresh() {
   try {
     counts.value = await messageApi.unread();
+    setBadge(counts.value.conversations);
   } catch {
     // Sem rede ou sessão expirada: mantém o último valor; o próximo ciclo tenta de novo.
   }

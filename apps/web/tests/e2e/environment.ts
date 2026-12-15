@@ -1,4 +1,11 @@
+import { generateKeyPairSync } from 'node:crypto';
 import path from 'node:path';
+
+/** Chaves de notificação só desta execução: nada sai daqui para um serviço de verdade. */
+const push = generateKeyPairSync('ec', { namedCurve: 'prime256v1' }).privateKey.export({
+  format: 'jwk',
+});
+const point = [push.x, push.y].map((part) => Buffer.from(part!, 'base64url'));
 function testPort(name: string, fallback: number) {
   const value = Number(process.env[name] ?? fallback);
   if (!Number.isInteger(value) || value < 1024 || value > 65535) throw new Error(`Invalid ${name}`);
@@ -35,6 +42,8 @@ export const testEnvironment = {
   REVERB_SERVER_PORT: String(realtimePort),
   ANIME_PROVIDER: 'jikan',
   FRONTEND_URL: browserOrigin,
+  VAPID_PUBLIC_KEY: Buffer.concat([Buffer.from([4]), ...point]).toString('base64url'),
+  VAPID_PRIVATE_KEY: push.d!,
   CORS_ALLOWED_ORIGINS: browserOrigin,
   SANCTUM_STATEFUL_DOMAINS: `localhost:${browserPort},localhost:${apiPort}`,
 };

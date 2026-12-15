@@ -59,5 +59,13 @@ const iosSteps = [
         abra pelo ícone. Nem todo navegador de computador tem essa opção; o Chrome e o Edge têm.
       </p>
     </section>
+
+    <section class="flex max-w-3xl flex-col items-start gap-4 py-8">
+      <h2 class="text-xl font-bold">Notificações</h2>
+      <p class="text-muted">Receba avisos de mensagens e comentários neste aparelho.</p>
+      <BaseButton :to="{ name: 'push-settings' }" icon="bell" variant="outline">
+        Configurar notificações
+      </BaseButton>
+    </section>
   </section>
 </template>

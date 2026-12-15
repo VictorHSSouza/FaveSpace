@@ -183,6 +183,12 @@ export const router = createRouter({
       meta: { title: 'Aplicativo' },
     },
     {
+      path: '/configuracoes/notificacoes',
+      name: 'push-settings',
+      component: () => import('@/pages/PushSettingsPage.vue'),
+      meta: { title: 'Notificações no aparelho' },
+    },
+    {
       path: '/notificacoes',
       name: 'notifications',
       component: () => import('@/pages/NotificationsPage.vue'),
@@ -297,6 +303,14 @@ router.afterEach((to) => {
   document.title = to.meta.title ? `${to.meta.title} · FaveSpace` : 'FaveSpace';
   // Conquistas novas (primeiro anime, primeira resenha…) aparecem como aviso ao navegar.
   if (useSession().isAuthenticated.value && !to.meta.public) void checkAchievements();
+});
+
+// Toque numa notificação com o site aberto: o service worker pede a tela, sem recarregar.
+navigator.serviceWorker?.addEventListener('message', (event) => {
+  const { type, path } = (event.data ?? {}) as { type?: string; path?: string };
+  if (type !== 'favespace:open' || !path?.startsWith('/')) return;
+  event.ports[0]?.postMessage('ok');
+  void router.push(path);
 });
 
 // Sessão expirada ou conta suspensa em qualquer requisição: volta para o login.

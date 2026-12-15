@@ -7,7 +7,7 @@ Retrato das refs inspecionadas. `main`, `backend` e `frontend` apontam para `dc0
 ## Implementado e integrado na main
 
 - **API:** contas, e-mail e privacidade; importação, catálogo e filtros; bibliotecas de franquias, temporadas e personagens com tiers e reviews versionadas; imagens de personagens e gêneros na biblioteca; anime aleatório com imagem cadastrada; citações e moderação; feed, follows, favoritos, notificações, bloqueio e auditoria.
-- **Funcionalidades sociais (API e web):** notificações com contador, curtidas e comentários em reviews, privacidade padrão, sugestões de follow, compatibilidade de gostos, desafios e ranking com imagem para compartilhar, tier list pública, citações da comunidade, temporada entre seguidos, conquistas, coleções temáticas e retrospectiva com datas de acompanhamento.
+- **Funcionalidades sociais (API e web):** notificações com contador e, para quem ativa, no aparelho, curtidas e comentários em reviews, privacidade padrão, sugestões de follow, compatibilidade de gostos, desafios e ranking com imagem para compartilhar, tier list pública, citações da comunidade, temporada entre seguidos, conquistas, coleções temáticas e retrospectiva com datas de acompanhamento.
 
 ## Pendências e próximos passos
 
