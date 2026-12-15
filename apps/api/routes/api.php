@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\CharacterQuoteController;
 use App\Http\Controllers\Api\CloseFriendController;
 use App\Http\Controllers\Api\CollectionController;
 use App\Http\Controllers\Api\CompatibilityController;
+use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DescriptionImportController;
 use App\Http\Controllers\Api\DiscoverController;
 use App\Http\Controllers\Api\FavoriteController;
@@ -29,11 +30,14 @@ use App\Http\Controllers\Api\FranchiseListController;
 use App\Http\Controllers\Api\ImageProxyController;
 use App\Http\Controllers\Api\ImportRunController;
 use App\Http\Controllers\Api\LibraryStatsController;
+use App\Http\Controllers\Api\MessageController;
+use App\Http\Controllers\Api\MessageReportController;
 use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\RealtimeController;
 use App\Http\Controllers\Api\RecapController;
 use App\Http\Controllers\Api\ReviewInteractionController;
 use App\Http\Controllers\Api\SeasonFriendsController;
@@ -70,6 +74,9 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/user', function (Request $request) {
             return $request->user()->sessionData();
         });
+
+        // Entrada no canal de tempo real; muitas reconexões usam só a consulta periódica.
+        Route::post('/broadcasting/auth', [RealtimeController::class, 'authorizeChannel'])->middleware('throttle:read');
 
         Route::get('/profile/me', [ProfileController::class, 'me']);
         Route::put('/profile/me', [ProfileController::class, 'update']);
@@ -179,6 +186,22 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/notifications/unread-count', [NotificationController::class, 'unreadCount']);
         Route::post('/notifications/read-all', [NotificationController::class, 'readAll']);
         Route::patch('/notifications/{notification}', [NotificationController::class, 'update'])->whereUuid('notification');
+        // Mensagens privadas: ler exige só a sessão; escrever, e-mail verificado e limite por minuto.
+        Route::get('/conversations', [ConversationController::class, 'index']);
+        Route::get('/conversations/unread-count', [ConversationController::class, 'unread']);
+        Route::get('/conversations/{conversation}', [ConversationController::class, 'show'])->whereNumber('conversation');
+        Route::get('/conversations/{conversation}/messages', [MessageController::class, 'index'])->whereNumber('conversation');
+        Route::patch('/conversations/{conversation}/read', [ConversationController::class, 'read'])->whereNumber('conversation');
+        Route::middleware(['verified', 'throttle:social'])->group(function (): void {
+            Route::post('/conversations', [ConversationController::class, 'store']);
+            Route::post('/conversations/{conversation}/accept', [ConversationController::class, 'accept'])->whereNumber('conversation');
+            Route::post('/conversations/{conversation}/decline', [ConversationController::class, 'decline'])->whereNumber('conversation');
+            Route::post('/conversations/{conversation}/messages', [MessageController::class, 'store'])->whereNumber('conversation');
+            Route::delete('/messages/{message}', [MessageController::class, 'destroy'])->whereNumber('message');
+            Route::post('/messages/{message}/reports', [MessageController::class, 'report'])->whereNumber('message');
+        });
+        Route::get('/moderation/message-reports', [MessageReportController::class, 'index'])->middleware('verified');
+        Route::patch('/moderation/message-reports/{report}', [MessageReportController::class, 'update'])->whereNumber('report');
         Route::get('/moderation/reports', [ModerationController::class, 'index'])->middleware('verified');
         Route::get('/moderation/events', [ModerationController::class, 'events'])->middleware('verified');
         Route::patch('/moderation/users/{user}/suspension', [AccountSuspensionController::class, 'update'])->whereNumber('user');

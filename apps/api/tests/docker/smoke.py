@@ -1,5 +1,6 @@
 """Exercise real HTTP, database sessions and queued SMTP in an isolated Docker stack."""
 import argparse
+import base64
 import html
 import http.cookiejar
 import json
@@ -7,6 +8,7 @@ import os
 from pathlib import Path
 import re
 import secrets
+import socket
 import time
 import urllib.error
 import urllib.parse
@@ -48,6 +50,34 @@ def check(condition, message):
 
 
 check(request("/api/v1/user")[0] == 401, "Anonymous user must receive JSON 401")
+
+def websocket_status(origin):
+    """Handshake cru com o Reverb pelo Nginx; devolve o status e o primeiro quadro."""
+    target = urllib.parse.urlsplit(base)
+    with socket.create_connection((target.hostname, target.port or 80), timeout=15) as connection:
+        key = base64.b64encode(secrets.token_bytes(16)).decode()
+        connection.sendall((
+            "GET /app/favespace?protocol=7&client=smoke&version=1 HTTP/1.1\r\n"
+            f"Host: {target.netloc}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+            f"Origin: {origin}\r\nSec-WebSocket-Key: {key}\r\nSec-WebSocket-Version: 13\r\n\r\n"
+        ).encode())
+        received = b""
+        while b"pusher:" not in received:
+            chunk = connection.recv(4096)
+            if not chunk:
+                break
+            received += chunk
+    return int(received.split(b" ", 2)[1]), received
+
+
+status, frame = websocket_status(base)
+check(status == 101 and b"pusher:connection_established" in frame, "Realtime WebSocket must connect through Nginx")
+check(b"pusher:connection_established" not in websocket_status("https://untrusted.example")[1], "Realtime must refuse other origins")
+try:
+    publishing = client.open(urllib.request.Request(base + "/apps/favespace/events", method="POST", data=b"{}"), timeout=15).status
+except urllib.error.HTTPError as error:
+    publishing = error.code
+check(publishing == 404, "Publishing to realtime must stay internal")
 check(request("/sanctum/csrf-cookie")[0] == 204, "CSRF endpoint must return 204")
 check(any(cookie.name == "XSRF-TOKEN" for cookie in jar), "XSRF cookie missing")
 check(request("/api/v1/login", "POST", {}, csrf=False)[0] == 419, "Missing CSRF must fail with 419")

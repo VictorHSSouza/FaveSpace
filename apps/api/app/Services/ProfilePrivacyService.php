@@ -51,6 +51,9 @@ class ProfilePrivacyService
             if (array_key_exists('show_spoilers', $data)) {
                 $user->forceFill(['show_spoilers' => (bool) $data['show_spoilers']])->save();
             }
+            if (array_key_exists('message_privacy', $data)) {
+                $user->forceFill(['message_privacy' => $data['message_privacy']])->save();
+            }
             if ($data['apply_to_existing'] ?? false) {
                 $this->convertContent($user->id, null, $audience);
             }

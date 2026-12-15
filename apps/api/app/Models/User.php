@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Notifications\ResetAccountPassword;
 use App\Notifications\VerifyAccountEmail;
 use App\Services\AudienceAccess;
+use App\Services\Realtime;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -31,7 +32,7 @@ class User extends Authenticatable implements MustVerifyEmail
         'password',
         'username',
         'bio',
-        'avatar', 'visibility', 'default_visibility', 'show_spoilers',
+        'avatar', 'visibility', 'default_visibility', 'show_spoilers', 'message_privacy',
     ];
 
     protected $hidden = [
@@ -66,6 +67,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             ...$this->attributesToArray(),
             'permissions' => $this->getAllPermissions()->pluck('name')->intersect(self::ADMIN_PERMISSIONS)->sort()->values()->all(),
+            'realtime_key' => Realtime::key(),
         ];
     }
 

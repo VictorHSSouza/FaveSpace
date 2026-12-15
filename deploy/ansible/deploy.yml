@@ -11,7 +11,7 @@
     web_env:
       FAVESPACE_WEB_PORT: "{{ favespace_web_port | string }}"
     artisan: "{{ api_compose + ['run', '--rm', '-T', 'artisan', 'php', 'artisan'] }}"
-    writers: [php, api, worker, scheduler]
+    writers: [php, api, worker, scheduler, reverb]
     backup_dir: "{{ favespace_backup_dir }}/{{ ansible_facts['date_time']['iso8601_basic_short'] }}"
 
   tasks:
