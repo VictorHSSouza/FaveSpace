@@ -13,7 +13,7 @@ defineProps<{ title: string; to?: RouteLocationRaw; linkLabel?: string }>();
       <RouterLink
         v-if="to"
         :to="to"
-        class="shrink-0 text-xs text-muted transition-colors hover:text-accent md:text-sm"
+        class="tap shrink-0 text-xs text-muted transition-colors hover:text-accent md:text-sm"
       >
         {{ linkLabel ?? 'Ver mais' }} →
       </RouterLink>

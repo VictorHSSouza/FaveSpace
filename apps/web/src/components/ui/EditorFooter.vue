@@ -12,7 +12,7 @@ const emit = defineEmits<{ cancel: []; remove: [] }>();
     <button
       v-if="removeLabel"
       type="button"
-      class="text-sm text-muted underline-offset-4 transition-colors hover:text-red-600 hover:underline dark:hover:text-red-400"
+      class="tap text-sm text-muted underline-offset-4 transition-colors hover:text-red-600 hover:underline dark:hover:text-red-400"
       @click="emit('remove')"
     >
       {{ removeLabel }}

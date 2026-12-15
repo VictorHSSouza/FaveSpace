@@ -17,6 +17,7 @@ defineProps<{ compact?: boolean }>();
   <RouterLink
     to="/"
     class="inline-flex rounded-md text-ink-strong focus-ring"
+    :class="{ '-m-2 p-2': compact }"
     aria-label="FaveSpace — início"
   >
     <svg

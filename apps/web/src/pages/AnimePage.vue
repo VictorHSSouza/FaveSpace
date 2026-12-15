@@ -9,7 +9,7 @@ import { useToast } from '@/composables/useToast';
 import { ApiError } from '@/lib/http';
 import { characterRoute, entryRoute, ownedEntryRoute } from '@/lib/library';
 import { plural, seasonLabel, tenScale, workTitle, yearRange } from '@/lib/format';
-import { groupSeasons, seasonsSummary } from '@/lib/seasons';
+import { animeTypeLabel, groupSeasons, seasonsSummary } from '@/lib/seasons';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -86,7 +86,7 @@ const work = computed(() => {
       main?.name ?? '',
     ].filter(Boolean),
     info: [
-      { label: 'Formato', value: first?.type },
+      { label: 'Formato', value: animeTypeLabel(first?.type) },
       { label: 'Episódios', value: details.episodes_total },
       { label: 'Temporada', value: seasonLabel(first?.season, first?.season_year) },
       { label: 'Estúdio', value: main?.name },
@@ -130,7 +130,7 @@ const favorite = useAction(async () => {
 <template>
   <section class="flex flex-col gap-10 page-x py-12">
     <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
-      <RouterLink to="/explorar" class="shrink-0 transition-colors hover:text-accent">
+      <RouterLink to="/explorar" class="tap shrink-0 transition-colors hover:text-accent">
         ← Explorar
       </RouterLink>
       <span aria-hidden="true">/</span>
@@ -246,7 +246,7 @@ const favorite = useAction(async () => {
               {{ seasonsLine }} ·
               <button
                 type="button"
-                class="font-medium text-accent underline-offset-4 hover:underline"
+                class="tap font-medium text-accent underline-offset-4 hover:underline"
                 @click="tab = 'seasons'"
               >
                 Ver temporadas e extras

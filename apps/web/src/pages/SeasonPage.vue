@@ -127,7 +127,7 @@ function onSaved(updated: SeasonEntry) {
 <template>
   <section class="flex flex-col gap-10 page-x py-12">
     <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
-      <RouterLink :to="backRoute" class="shrink-0 transition-colors hover:text-accent">
+      <RouterLink :to="backRoute" class="tap shrink-0 transition-colors hover:text-accent">
         ← {{ isMe ? 'Minha biblioteca' : `Biblioteca de ${name}` }}
       </RouterLink>
       <span aria-hidden="true">/</span>

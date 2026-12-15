@@ -397,7 +397,7 @@ async function exportImage(share: boolean) {
           </div>
         </div>
 
-        <div class="flex items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex gap-2">
             <BaseButton
               variant="outline"
@@ -416,7 +416,7 @@ async function exportImage(share: boolean) {
               <AppIcon name="chevronRight" class="size-4" />
             </BaseButton>
           </div>
-          <div class="flex gap-2">
+          <div class="flex gap-2 max-sm:grow max-sm:*:grow">
             <BaseButton variant="outline" :disabled="exporting" @click="exportImage(false)">
               <AppIcon name="download" class="size-4" />
               Baixar

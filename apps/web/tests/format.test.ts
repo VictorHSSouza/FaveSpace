@@ -15,8 +15,8 @@ import type { LibraryEntry } from '@/api/types';
 
 describe('format', () => {
   it('formata notas com uma casa decimal', () => {
-    expect(formatScore(10)).toBe('10.0');
-    expect(formatScore('8.55')).toBe('8.6');
+    expect(formatScore(10)).toBe('10,0');
+    expect(formatScore('8.55')).toBe('8,6');
     expect(formatScore(null)).toBe('—');
   });
 

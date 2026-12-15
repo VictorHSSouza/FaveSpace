@@ -96,7 +96,7 @@ function remove() {
 <template>
   <section class="flex flex-col gap-10 page-x py-12">
     <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
-      <RouterLink :to="backRoute" class="shrink-0 transition-colors hover:text-accent">
+      <RouterLink :to="backRoute" class="tap shrink-0 transition-colors hover:text-accent">
         ← {{ isMe ? 'Personagens' : `Personagens de ${name}` }}
       </RouterLink>
       <span aria-hidden="true">/</span>
@@ -204,7 +204,7 @@ function remove() {
             <template v-if="isMe && isVerified" #actions>
               <button
                 type="button"
-                class="underline-offset-4 transition-colors hover:text-ink hover:underline"
+                class="tap underline-offset-4 transition-colors hover:text-ink hover:underline"
                 @click="editing = true"
               >
                 Editar

@@ -12,7 +12,7 @@
   --fs-canvas: var(--color-white);
   --fs-ink: var(--color-slate-900);
   --fs-ink-strong: var(--color-black);
-  --fs-muted: var(--color-slate-500);
+  --fs-muted: #556377; /* passa de 4,5:1 até sobre surface-2 */
   --fs-line: var(--color-gray-300);
   --fs-hover: var(--color-gray-100);
   --fs-surface: var(--color-neutral-50);
@@ -130,6 +130,11 @@
 /* Elevação no hover usada nos cards clicáveis. */
 @utility lift {
   @apply transition duration-300 ease-out hover:-translate-y-1 hover:border-brand-strong hover:shadow-lg hover:shadow-lime-500/10 dark:hover:border-brand/50;
+}
+
+/* Link ou botão só de texto: no celular, a área de toque cresce 12 px em cima e embaixo sem mudar o layout. */
+@utility tap {
+  @apply max-md:-my-3 max-md:py-3;
 }
 
 /* Anel de foco acessível. */

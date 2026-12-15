@@ -32,7 +32,7 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
   await page.goto('/perfil/estatisticas');
   await expect(page.getByRole('heading', { name: 'Estatísticas' })).toBeVisible();
   const average = page.locator('dl > div', { hasText: 'nota média' });
-  await expect(average.locator('dd')).toHaveText('0.1');
+  await expect(average.locator('dd')).toHaveText('0,1');
   await expect(page.getByRole('img', { name: /Animes por nota: 1: 1,/ })).toBeVisible();
 
   // Ordem assistida: concluir com uma data antiga e ordenar pela conclusão.
@@ -100,7 +100,7 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
   await expect(page.getByRole('dialog')).not.toBeVisible();
 
   const movie = page.getByRole('listitem').filter({ hasText: 'Integration movie' });
-  await expect(movie.getByText('★ 10.0')).toBeVisible();
+  await expect(movie.getByText('★ 10,0')).toBeVisible();
   await expect(movie.getByText('Com resenha')).toBeVisible();
   // O card abre a página da temporada, com a resenha.
   await movie.getByRole('link', { name: 'Ver detalhes de Integration movie' }).click();
@@ -249,7 +249,7 @@ test('tier list: editar um tier e arrastar um item', async ({ page }) => {
   await page.getByLabel('Nota a partir de').fill('8,5');
   await page.getByRole('button', { name: 'Rosa', exact: true }).click();
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
-  await expect(page.getByText('nota ≥ 8.5')).toBeVisible();
+  await expect(page.getByText('nota ≥ 8,5')).toBeVisible();
 
   // Salva os tiers como modelo, troca por outro e volta ao salvo.
   await openTemplates();
@@ -257,10 +257,10 @@ test('tier list: editar um tier e arrastar um item', async ({ page }) => {
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Apagar o modelo Meu modelo' })).toBeVisible();
   await useTemplate('5 tiers');
-  await expect(page.getByText('nota ≥ 7.5')).toBeVisible();
+  await expect(page.getByText('nota ≥ 7,5')).toBeVisible();
   await openTemplates();
   await useTemplate('Meu modelo');
-  await expect(page.getByText('nota ≥ 8.5')).toBeVisible();
+  await expect(page.getByText('nota ≥ 8,5')).toBeVisible();
 
   // Numa tela baixa, o item vai até o primeiro tier sem soltar: pela roda do mouse e pela borda.
   await page.setViewportSize({ width: 1280, height: 420 });

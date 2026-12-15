@@ -64,7 +64,7 @@ export const router = createRouter({
       path: '/tiers',
       name: 'tiers',
       component: () => import('@/pages/TierListPage.vue'),
-      meta: { title: 'Tier List' },
+      meta: { title: 'Tier list' },
     },
     {
       path: '/personagens',
@@ -139,7 +139,7 @@ export const router = createRouter({
       name: 'user-tiers',
       component: () => import('@/pages/TierListPage.vue'),
       props: true,
-      meta: { title: 'Tier List' },
+      meta: { title: 'Tier list' },
     },
     {
       path: '/perfil/:id(\\d+)/personagens',

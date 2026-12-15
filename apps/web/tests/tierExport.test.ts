@@ -3,7 +3,7 @@ import { boardHeight, boardRows, fitLabel, loadCovers, type TierBoard } from '@/
 import { TIER_PALETTE, isCustomColor, readableInk, tierHex } from '@/lib/format';
 
 const board: TierBoard = {
-  heading: 'Minha TierList',
+  heading: 'Minha tier list',
   tiers: [
     { id: 2, name: 'A', rank: 2 },
     { id: 1, name: 'S', rank: 1 },

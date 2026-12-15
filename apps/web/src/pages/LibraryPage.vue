@@ -140,7 +140,7 @@ const download = useTierDownload();
     >
       <template #actions>
         <BaseButton :to="{ name: 'user-tiers', params: { id: ownerId } }" icon="eye">
-          Ver a TierList
+          Ver a tier list
         </BaseButton>
         <BaseButton
           :to="{ name: 'profile', params: { id: ownerId } }"
@@ -155,17 +155,17 @@ const download = useTierDownload();
       v-else
       eyebrow="Minha biblioteca"
       title="Meu espaço, minhas regras."
-      subtitle="Organize seus animes, notas, tiers e reviews."
+      subtitle="Organize seus animes, notas, tiers e resenhas."
     >
       <template #actions>
-        <BaseButton to="/tiers" icon="eye">Ver minha TierList</BaseButton>
+        <BaseButton to="/tiers" icon="eye">Ver minha tier list</BaseButton>
         <BaseButton
           icon="download"
           variant="outline"
           :loading="download.pending.value"
           @click="download.run()"
         >
-          Baixar minha TierList
+          Baixar minha tier list
         </BaseButton>
         <p v-if="download.error.value" class="text-xs text-red-600 dark:text-red-400" role="alert">
           {{ download.error.value }}

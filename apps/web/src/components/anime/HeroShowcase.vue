@@ -6,6 +6,7 @@ import { safeImage, tenScale, workTitle } from '@/lib/format';
 import { animeRoute } from '@/lib/library';
 import { vTilt } from '@/lib/tilt';
 import CoverImage from '@/components/ui/CoverImage.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
 
 /** O que o card mostra: o destaque do usuário ou um anime sorteado. */
@@ -96,6 +97,14 @@ function schedule() {
   if (!paused.value) timer = setTimeout(() => void next().then(schedule), INTERVAL);
 }
 watch(paused, schedule);
+// Sem destaque (biblioteca nova), sorteia na hora em vez de esperar o primeiro ciclo.
+watch(
+  () => !props.loading && !props.featured && !random.value,
+  (empty) => {
+    if (empty) void next();
+  },
+  { immediate: true },
+);
 
 const onVisibility = () => (hidden.value = document.hidden);
 onMounted(() => {
@@ -158,10 +167,19 @@ onBeforeUnmount(() => {
             />
           </RouterLink>
           <div
-            v-else-if="loading"
+            v-else-if="loading || fetching"
             class="absolute inset-0 animate-pulse rounded-2xl bg-hover"
             aria-hidden="true"
           />
+          <!-- Sem destaque e sem sorteio (API fora do ar): convite no lugar da capa. -->
+          <RouterLink
+            v-else
+            to="/explorar"
+            class="absolute inset-0 flex flex-col items-center justify-center gap-3 rounded-2xl border-2 border-line bg-surface p-6 text-center font-semibold text-ink-strong focus-ring"
+          >
+            <AppIcon name="sparkles" class="size-8 text-accent" />
+            Encontre um novo favorito
+          </RouterLink>
         </Transition>
         <!-- Brilho de carregamento enquanto a API sorteia e a capa baixa -->
         <div

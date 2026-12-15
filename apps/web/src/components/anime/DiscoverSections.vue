@@ -8,6 +8,7 @@ import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
 import { workTitle } from '@/lib/format';
 import { discoverReason } from '@/lib/suggestions';
+import AsyncState from '@/components/ui/AsyncState.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import FranchiseGrid from './FranchiseGrid.vue';
@@ -75,13 +76,18 @@ async function dismiss(franchise: Franchise) {
     <div class="h-8 w-48 animate-pulse rounded-lg bg-hover" />
     <SkeletonGrid :count="6" />
   </div>
+  <AsyncState
+    v-else-if="discover.error.value && !sections.length"
+    :error="discover.error.value"
+    @retry="discover.reload"
+  />
   <div v-else-if="sections.length" class="flex flex-col gap-14">
     <section v-for="section in sections" :key="section.key" class="flex flex-col gap-6">
       <SectionHeader :title="title(section)">
         <template v-if="section.key === 'for_you'" #action>
           <button
             type="button"
-            class="shrink-0 text-xs text-muted focus-ring transition-colors hover:text-accent md:text-sm"
+            class="tap shrink-0 text-xs text-muted focus-ring transition-colors hover:text-accent md:text-sm"
             @click="onboarding.start()"
           >
             Ajustar meus gostos →

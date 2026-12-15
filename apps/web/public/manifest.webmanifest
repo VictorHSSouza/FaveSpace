@@ -2,7 +2,7 @@
   "id": "/",
   "name": "FaveSpace",
   "short_name": "FaveSpace",
-  "description": "Monte sua biblioteca de animes, dê notas, crie tiers e escreva reviews no FaveSpace.",
+  "description": "Monte sua biblioteca de animes, dê notas, crie tiers e escreva resenhas no FaveSpace.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

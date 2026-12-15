@@ -14,7 +14,7 @@ export interface TierBoardItem {
 }
 
 export interface TierBoard {
-  /** Texto ao lado da marca ("Minha TierList · Animes"). */
+  /** Texto ao lado da marca ("Minha tier list · Animes"). */
   heading: string;
   tiers: Pick<Tier, 'id' | 'name' | 'rank' | 'color'>[];
   items: TierBoardItem[];
@@ -165,7 +165,7 @@ export async function renderTierBoard(
   board: TierBoard,
   options: { compact?: boolean; signal?: AbortSignal } = {},
 ): Promise<Blob> {
-  if (!board.items.length) throw new Error('Adicione itens antes de gerar sua TierList.');
+  if (!board.items.length) throw new Error('Adicione itens antes de gerar sua tier list.');
   const rows = boardRows(board, options.compact);
   const height = boardHeight(rows);
   if (height > 16000) throw new Error('Sua coleção é grande demais para uma única imagem.');
@@ -258,10 +258,10 @@ export async function downloadTierList(
   entries: LibraryEntry[],
   signal?: AbortSignal,
 ) {
-  if (!entries.length) throw new Error('Adicione animes antes de baixar sua TierList.');
+  if (!entries.length) throw new Error('Adicione animes antes de baixar sua tier list.');
   await downloadTierBoard(
     {
-      heading: 'Minha TierList',
+      heading: 'Minha tier list',
       tiers: settings.tiers,
       items: entries.map((entry) => ({
         id: entry.id,

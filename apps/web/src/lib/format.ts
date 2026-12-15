@@ -7,11 +7,11 @@ import type {
   Visibility,
 } from '@/api/types';
 
-/** Nota com uma casa decimal ("10.0", "8.5"). */
+/** Nota com uma casa decimal e vírgula ("10,0", "8,5"). */
 export function formatScore(score: number | string | null | undefined) {
   if (score === null || score === undefined || score === '') return '—';
   const value = Number(score);
-  return Number.isFinite(value) ? value.toFixed(1) : '—';
+  return Number.isFinite(value) ? value.toFixed(1).replace('.', ',') : '—';
 }
 
 const STATUS_LABELS: Record<string, string> = {

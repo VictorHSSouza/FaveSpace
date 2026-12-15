@@ -29,7 +29,7 @@ const hidden = computed(() => props.card.items_total - props.card.items.length);
 
     <div class="flex min-w-0 flex-1 flex-col gap-4">
       <header class="flex flex-wrap items-baseline gap-x-1.5 text-sm">
-        <RouterLink :to="profileRoute" class="font-bold text-ink-strong hover:underline">
+        <RouterLink :to="profileRoute" class="tap font-bold text-ink-strong hover:underline">
           {{ card.user.name }}
         </RouterLink>
         <span class="text-muted">{{ feedAction(card.kinds) }}</span>

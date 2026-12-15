@@ -62,7 +62,7 @@ onBeforeUnmount(() => {
 function download() {
   if (!blob.value) return;
   saveImage(blob.value, props.filename);
-  toast.success('Sua TierList foi baixada.');
+  toast.success('Sua tier list foi baixada.');
 }
 
 const publishing = ref(false);

@@ -23,7 +23,8 @@ withDefaults(
     <div>
       <dt>{{ scoreLabel }}</dt>
       <dd class="text-2xl font-bold text-accent tabular-nums">
-        ★ {{ score != null ? formatScore(score) : '–' }}
+        <template v-if="score != null">★ {{ formatScore(score) }}</template>
+        <span v-else class="text-base font-normal text-muted">Sem nota</span>
       </dd>
     </div>
     <div>

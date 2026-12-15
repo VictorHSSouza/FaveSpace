@@ -2,7 +2,7 @@ import { libraryApi, tierApi } from '@/api';
 import { useAction } from './useAsync';
 import { useToast } from './useToast';
 
-/** Ação "Baixar minha TierList" compartilhada pela Biblioteca e pela Tier List. */
+/** Ação "Baixar minha tier list" compartilhada pela Biblioteca e pela Tier list. */
 export function useTierDownload() {
   const toast = useToast();
   return useAction(async () => {
@@ -12,6 +12,6 @@ export function useTierDownload() {
       import('@/lib/tierExport'),
     ]);
     await downloadTierList(settings, entries);
-    toast.success('Sua TierList foi baixada.');
+    toast.success('Sua tier list foi baixada.');
   });
 }

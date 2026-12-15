@@ -27,14 +27,14 @@ const model = defineModel<string>({ required: true });
       step="0.1"
       class="w-full accent-lime-500"
       :class="model === '' && 'opacity-40'"
-      :aria-valuetext="model === '' ? 'Sem nota' : `${model} de 10`"
+      :aria-valuetext="model === '' ? 'Sem nota' : `${formatScore(model)} de 10`"
     />
     <div class="flex justify-between text-xs text-muted">
       <span>0</span>
       <button
         v-if="model !== ''"
         type="button"
-        class="underline-offset-4 hover:text-ink hover:underline"
+        class="tap underline-offset-4 hover:text-ink hover:underline"
         @click="model = ''"
       >
         tirar a nota

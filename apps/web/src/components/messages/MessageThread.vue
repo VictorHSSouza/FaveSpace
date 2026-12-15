@@ -8,7 +8,7 @@ import { useMessages } from '@/composables/useMessages';
 import { useRealtime, type ConversationChange } from '@/composables/useRealtime';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
-import { ApiError, errorMessage } from '@/lib/http';
+import { ApiError, errorMessage, NOT_FOUND } from '@/lib/http';
 import { mergeMessages, messageError, messageRows, seenMessageId, timeOfDay } from '@/lib/messages';
 import { closeNotifications } from '@/lib/push';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -119,10 +119,7 @@ async function load() {
     void markRead();
   } catch (reason) {
     if (current.signal.aborted) return;
-    error.value =
-      reason instanceof ApiError && reason.status === 404
-        ? 'Esta conversa não está disponível.'
-        : errorMessage(reason);
+    error.value = errorMessage(reason);
   } finally {
     if (current === controller) loading.value = false;
   }
@@ -150,7 +147,7 @@ async function poll() {
     void markRead();
   } catch (reason) {
     if (reason instanceof ApiError && reason.status === 404) {
-      error.value = 'Esta conversa não está disponível.';
+      error.value = NOT_FOUND;
       conversation.value = null;
     }
   }
@@ -353,7 +350,11 @@ onBeforeUnmount(() => {
     </header>
 
     <div v-if="error" class="p-4">
-      <AsyncState :error="error" @retry="load" />
+      <AsyncState
+        :error="error"
+        not-found-text="Esta conversa não existe mais ou não é sua."
+        @retry="load"
+      />
     </div>
     <AsyncState v-else :loading="loading">
       <template #loading>
