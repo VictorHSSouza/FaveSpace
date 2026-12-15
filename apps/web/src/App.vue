@@ -17,7 +17,9 @@ startRealtime();
 
 <template>
   <RouterView v-if="route.meta.public" />
-  <AppShell v-else>
+  <!-- Antes da primeira rota não se sabe se a página é pública: montar o menu aqui consultaria a
+       API sem sessão e mandaria quem abriu um link público para a tela de entrar. -->
+  <AppShell v-else-if="route.matched.length">
     <RouterView v-slot="{ Component, route: current }">
       <component
         :is="Component"

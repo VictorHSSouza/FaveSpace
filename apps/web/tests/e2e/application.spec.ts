@@ -110,6 +110,8 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
 
   // Na biblioteca de outra pessoa, a aba é só leitura.
   await page.getByRole('button', { name: 'Sair' }).click();
+  // Sem esperar, a próxima navegação cancela a saída e a conta anterior continua conectada.
+  await expect(page).toHaveURL(/\/entrar/);
   await login('member@integration.example.test');
   await page.goto(`/perfil/${fixtures.owner_id}/biblioteca/${fixtures.list_id}`);
   await page.getByRole('tab', { name: 'Temporadas e extras' }).click();
@@ -604,4 +606,25 @@ test('continuar conectado: com a sessão vencida, só entra sozinho quem marcou'
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto('/biblioteca');
   await expect(page).toHaveURL(/\/entrar\?redirect=/);
+});
+
+test('links públicos abrem sem login: nova senha, e-mail confirmado e tier list', async ({
+  page,
+}) => {
+  seedBrowser();
+  await page.goto('/reset-password?token=teste&email=owner%40integration.example.test');
+  await expect(page.getByRole('heading', { name: 'Crie uma nova senha' })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  await expect(page).toHaveURL(/\/reset-password\?token=teste/);
+
+  // A API recusa a assinatura e manda o navegador para a página do site.
+  await page.goto('/api/v1/email/verify/1/invalido');
+  await expect(page).toHaveURL(/\/email-confirmado\?status=expirado$/);
+  await expect(page.getByRole('heading', { name: 'Este link não vale mais' })).toBeVisible();
+  await page.goto('/email-confirmado?status=ok');
+  await expect(page.getByRole('heading', { name: 'E-mail confirmado!' })).toBeVisible();
+
+  await page.goto(`/t/${'A'.repeat(20)}`);
+  await page.waitForLoadState('networkidle');
+  await expect(page).toHaveURL(/\/t\/A{20}$/);
 });
