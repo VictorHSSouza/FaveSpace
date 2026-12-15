@@ -71,11 +71,20 @@ class ReviewComment extends Model
 
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
-        return $query->whereNull('hidden_at')->whereHas('user', fn ($users) => $users->active())->whereNotIn('user_id', $viewer->blockedUserIds())
+        return $query->visibleOnShownReview($viewer)
             ->where(fn (Builder $targets) => $targets
                 ->whereHas('franchiseListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer))
                 ->orWhereHas('characterListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer))
-                ->orWhereHas('animeListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer)))
-            ->where(fn (Builder $parents) => $parents->whereNull('parent_id')->orWhereHas('parent', fn (Builder $parent) => $parent->whereNull('hidden_at')->whereHas('user', fn ($users) => $users->active())->whereNotIn('user_id', $viewer->blockedUserIds())));
+                ->orWhereHas('animeListReview', fn (Builder $reviews) => $reviews->visibleTo($viewer)));
+    }
+
+    /**
+     * Comentários que o leitor vê numa resenha que já está sendo mostrada a ele: sem conferir de
+     * novo a resenha (o que `visibleTo` faz, e pesa). Usado na contagem dos cartões de resenha.
+     */
+    public function scopeVisibleOnShownReview(Builder $query, User $viewer): Builder
+    {
+        return $query->whereNull($query->qualifyColumn('hidden_at'))->whereHas('user', fn ($users) => $users->active())->whereNotIn($query->qualifyColumn('user_id'), $viewer->blockedUserIds())
+            ->where(fn (Builder $parents) => $parents->whereNull($parents->qualifyColumn('parent_id'))->orWhereHas('parent', fn (Builder $parent) => $parent->whereNull('hidden_at')->whereHas('user', fn ($users) => $users->active())->whereNotIn('user_id', $viewer->blockedUserIds())));
     }
 }
