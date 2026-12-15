@@ -18,6 +18,10 @@ export const isDark = ref(document.documentElement.classList.contains('dark'));
 function apply(dark: boolean) {
   isDark.value = dark;
   document.documentElement.classList.toggle('dark', dark);
+  // Barra do sistema no celular e no aplicativo instalado.
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute('content', dark ? '#000000' : '#ffffff');
 }
 
 export function toggleTheme() {

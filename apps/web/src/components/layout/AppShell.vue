@@ -22,12 +22,19 @@ const inConversation = computed(() => route.name === 'conversation');
   >
     Pular para o conteúdo
   </a>
-  <div class="flex" :class="fullscreen ? 'h-dvh overflow-hidden' : 'min-h-dvh'">
+  <div
+    class="flex"
+    :class="fullscreen ? 'h-dvh overflow-hidden pb-[env(safe-area-inset-bottom)]' : 'min-h-dvh'"
+  >
     <SideNav />
     <div class="flex min-w-0 flex-1 flex-col">
       <TopBar v-if="!inConversation" :class="{ 'lg:hidden': fullscreen }" />
       <VerifyBanner />
-      <main id="conteudo" class="flex-1" :class="{ 'min-h-0': fullscreen }">
+      <main
+        id="conteudo"
+        class="flex-1"
+        :class="{ 'min-h-0': fullscreen, 'pt-[env(safe-area-inset-top)]': inConversation }"
+      >
         <slot />
       </main>
       <SiteFooter v-if="!fullscreen" />

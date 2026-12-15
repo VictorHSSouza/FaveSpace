@@ -49,6 +49,16 @@ try {
     throw new Error('Hashed asset must be available and immutable.');
   if ((await fetch(`${origin}/assets/missing.js`)).status !== 404)
     throw new Error('Missing assets must return 404.');
+  for (const [file, type] of [
+    ['/sw.js', 'javascript'],
+    ['/manifest.webmanifest', 'application/manifest+json'],
+  ] as const) {
+    const { ok, headers } = await fetch(origin + file);
+    if (!ok || !headers.get('content-type')?.includes(type))
+      throw new Error(`Unexpected response for ${file}: ${headers.get('content-type')}`);
+    if (!headers.get('cache-control')?.includes('no-cache'))
+      throw new Error(`Installed app file must revalidate: ${file}`);
+  }
   for (const route of ['/api/v1/user', '/sanctum/csrf-cookie', '/app/favespace']) {
     if ((await fetch(origin + route)).status !== 502)
       throw new Error(`Proxy route must not fall back to SPA HTML: ${route}`);

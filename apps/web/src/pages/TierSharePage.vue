@@ -26,7 +26,9 @@ watch(share.data, (data) => {
 <!-- Tier list compartilhada por link: aberta para qualquer pessoa, com convite para entrar. -->
 <template>
   <div class="flex min-h-dvh flex-col">
-    <header class="flex items-center justify-between gap-4 border-b border-line p-4 page-x">
+    <header
+      class="flex items-center justify-between gap-4 border-b border-line p-4 page-x pt-[calc(1rem+env(safe-area-inset-top))]"
+    >
       <BrandLogo class="text-2xl" />
       <BaseButton v-if="isAuthenticated" to="/" variant="outline" size="sm">Abrir o app</BaseButton>
       <BaseButton v-else :to="{ name: 'auth' }" size="sm">Entrar</BaseButton>
