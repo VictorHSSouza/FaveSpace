@@ -1,3 +1,4 @@
+import { drawBrand } from './brand';
 import type { LibraryEntry, Tier, TierSetting } from '@/api/types';
 import { TIER_PALETTE, readableInk, safeImage, tierHex, workTitle } from './format';
 import { exportableImage } from './http';
@@ -177,14 +178,10 @@ export async function renderTierBoard(
 
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, WIDTH, height);
-  ctx.fillStyle = '#fff';
-  ctx.font = 'bold 34px system-ui, sans-serif';
-  ctx.fillText('favespace', 30, 60);
-  ctx.fillStyle = '#bef264';
-  ctx.fillText('.', 30 + ctx.measureText('favespace').width, 60);
+  const brandWidth = drawBrand(ctx, 30, 60, 32);
   ctx.fillStyle = '#9ca3af';
   ctx.font = '18px system-ui, sans-serif';
-  ctx.fillText(board.heading, 220, 60);
+  ctx.fillText(board.heading, 30 + brandWidth + 24, 60);
 
   const covers = await loadCovers(board.items, options.signal);
 
