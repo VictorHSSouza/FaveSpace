@@ -36,6 +36,12 @@ export class ApiError extends Error {
 type Query = Record<string, string | number | boolean | null | undefined | (string | number)[]>;
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
+let socketId: string | undefined;
+/** Conexão de tempo real desta aba: a API não devolve a ela os avisos do que ela mesma fez. */
+export const setSocketId = (id: string | undefined) => {
+  socketId = id;
+};
+
 function readCookie(name: string) {
   const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
   return match ? decodeURIComponent(match[1]) : undefined;
@@ -68,6 +74,7 @@ async function request<T>(
   };
   const xsrf = readCookie('XSRF-TOKEN');
   if (xsrf) headers['X-XSRF-TOKEN'] = xsrf;
+  if (socketId) headers['X-Socket-ID'] = socketId;
   // FormData (upload de arquivo) vai como está: o navegador monta o multipart.
   const form = options.body instanceof FormData;
   if (options.body !== undefined && !form) headers['Content-Type'] = 'application/json';

@@ -29,6 +29,10 @@ import type {
   Page,
   ListStatus,
   PrivacySettings,
+  MessagePrivacy,
+  Conversation,
+  ChatMessage,
+  AttachmentInput,
   Profile,
   Quote,
   Review,
@@ -358,6 +362,47 @@ export const notificationApi = {
   readAll: () => http.post('/notifications/read-all'),
 };
 
+/** Mensagens privadas: conversas, solicitações, "Visto" e denúncias. */
+export const messageApi = {
+  conversations: (folder: 'inbox' | 'requests', cursor: string | null, signal?: AbortSignal) =>
+    http.get<{ data: Conversation[]; meta: { next_cursor: string | null } }>(
+      '/conversations',
+      { folder, cursor },
+      signal,
+    ),
+  /** Abre a conversa com uma pessoa (cria se ainda não existe). */
+  open: async (userId: number) =>
+    (await http.post<{ data: Conversation }>('/conversations', { user_id: userId })).data,
+  show: async (id: number, signal?: AbortSignal) =>
+    (await http.get<{ data: Conversation }>(`/conversations/${id}`, undefined, signal)).data,
+  unread: async (signal?: AbortSignal) =>
+    (
+      await http.get<{ data: { conversations: number; requests: number } }>(
+        '/conversations/unread-count',
+        undefined,
+        signal,
+      )
+    ).data,
+  accept: async (id: number) =>
+    (await http.post<{ data: Conversation }>(`/conversations/${id}/accept`)).data,
+  decline: async (id: number) =>
+    (await http.post<{ data: Conversation }>(`/conversations/${id}/decline`)).data,
+  read: (id: number, messageId?: number) =>
+    http.patch(`/conversations/${id}/read`, messageId ? { message_id: messageId } : {}),
+  messages: (id: number, params: { before?: number; after?: number }, signal?: AbortSignal) =>
+    http.get<{ data: ChatMessage[]; meta: { has_more: boolean } }>(
+      `/conversations/${id}/messages`,
+      params,
+      signal,
+    ),
+  send: async (id: number, body: { body?: string; attachment?: AttachmentInput }) =>
+    (await http.post<{ data: ChatMessage }>(`/conversations/${id}/messages`, body)).data,
+  remove: async (messageId: number) =>
+    (await http.delete<{ data: ChatMessage }>(`/messages/${messageId}`)).data,
+  report: (messageId: number, reason: string) =>
+    http.post(`/messages/${messageId}/reports`, { reason }),
+};
+
 /** Curtir, salvar e comentar resenhas (de anime ou de personagem). */
 export const reviewApi = {
   /** Null quando a resenha não existe ou o leitor não pode vê-la. */
@@ -401,6 +446,7 @@ export const privacyApi = {
     default_visibility?: Visibility;
     apply_to_existing?: boolean;
     show_spoilers?: boolean;
+    message_privacy?: MessagePrivacy;
   }) => (await http.patch<{ data: PrivacySettings }>('/me/privacy', body)).data,
   closeFriends: (page = 1, signal?: AbortSignal) =>
     getPage<CloseFriend>('/me/close-friends', { page }, signal),

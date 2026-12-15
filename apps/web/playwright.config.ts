@@ -6,6 +6,7 @@ import {
   testEnvironment,
   browserPort,
   apiPort,
+  realtimePort,
   browserOrigin,
   browserOutput,
 } from './tests/e2e/environment';
@@ -37,9 +38,21 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
+      command: 'php artisan reverb:start',
+      cwd: '../api',
+      url: `http://127.0.0.1:${realtimePort}/up`,
+      env: testEnvironment,
+      timeout: 60000,
+      reuseExistingServer: false,
+    },
+    {
       command: `npm run build && npm run preview -- --host localhost --port ${browserPort} --strictPort`,
       url: browserOrigin,
-      env: { VITE_API_ORIGIN: '', VITE_DEV_API_TARGET: `http://127.0.0.1:${apiPort}` },
+      env: {
+        VITE_API_ORIGIN: '',
+        VITE_DEV_API_TARGET: `http://127.0.0.1:${apiPort}`,
+        VITE_DEV_REALTIME_TARGET: `http://127.0.0.1:${realtimePort}`,
+      },
       timeout: 120000,
       reuseExistingServer: false,
     },

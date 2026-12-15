@@ -58,6 +58,7 @@ Preparar a API e seu worker em um projeto Compose próprio, usando banco e crede
 - Servidor **HTTP** para Laravel, acessível como `http://api:8080` pela rede externa Docker `favespace-test`. PHP-FPM puro na porta 9000 não atende esse contrato. O hostname `api` pode ser o nome do serviço ou um alias da rede; outro endereço pode ser configurado no frontend.
 - Rede declarada como `external: true`, com `name: favespace-test`. O banco e o worker não precisam publicar portas no host. Somente o servidor HTTP da API precisa compartilhar a rede com o frontend.
 - Banco persistente e exclusivo da homologação, `APP_KEY` gerada uma única vez, migrations e seeders necessários executados de forma controlada. Não copiar os bancos de preview/teste do frontend nem suas credenciais de fixture.
+- WebSocket das mensagens em `/app/`, no mesmo endereço HTTP da API (o Compose da API já encaminha ao Reverb). Um proxy externo na frente da web precisa repassar `Upgrade` e `Connection`; sem isso, o site usa a consulta periódica.
 - Sessões, cache e fila com armazenamento persistente/compartilhado, worker ativo e configuração de e-mail de homologação.
 - Sanctum stateful por cookies/CSRF, incluindo validação do login pelo navegador e do PATCH das listas. Se usar os headers encaminhados pelo Nginx para construir URLs, configurar proxies confiáveis conforme a infraestrutura real.
 

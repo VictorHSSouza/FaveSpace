@@ -21,6 +21,7 @@ import AchievementBadges from '@/components/social/AchievementBadges.vue';
 import CollectionsShelf from '@/components/collection/CollectionsShelf.vue';
 import CompatibilityBadge from '@/components/social/CompatibilityBadge.vue';
 import FollowButton from '@/components/social/FollowButton.vue';
+import MessageButton from '@/components/messages/MessageButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
 import { hidesSpoiler } from '@/lib/spoiler';
 
@@ -216,7 +217,10 @@ const onFollowChanged = () =>
             <BaseButton v-if="isMe" variant="outline" icon="eye" :to="{ name: 'privacy' }">
               Privacidade
             </BaseButton>
-            <FollowButton v-else :profile="profile.data.value" @changed="onFollowChanged" />
+            <template v-else>
+              <FollowButton :profile="profile.data.value" @changed="onFollowChanged" />
+              <MessageButton :user-id="profile.data.value.id" />
+            </template>
           </div>
         </header>
 

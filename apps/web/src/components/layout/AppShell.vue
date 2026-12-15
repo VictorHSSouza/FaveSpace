@@ -1,8 +1,18 @@
 <script setup lang="ts">
+import { computed, defineAsyncComponent } from 'vue';
+import { useRoute } from 'vue-router';
+import { useSession } from '@/composables/useSession';
 import SideNav from './SideNav.vue';
 import TopBar from './TopBar.vue';
 import SiteFooter from './SiteFooter.vue';
 import VerifyBanner from './VerifyBanner.vue';
+
+const MessageDock = defineAsyncComponent(() => import('@/components/messages/MessageDock.vue'));
+const route = useRoute();
+const { user } = useSession();
+const fullscreen = computed(() => !!route.meta.fullscreen);
+// No celular, a conversa aberta usa a tela toda: o botão de voltar fica no cabeçalho dela.
+const inConversation = computed(() => route.name === 'conversation');
 </script>
 
 <template>
@@ -12,15 +22,16 @@ import VerifyBanner from './VerifyBanner.vue';
   >
     Pular para o conteúdo
   </a>
-  <div class="flex min-h-dvh">
+  <div class="flex" :class="fullscreen ? 'h-dvh overflow-hidden' : 'min-h-dvh'">
     <SideNav />
     <div class="flex min-w-0 flex-1 flex-col">
-      <TopBar />
+      <TopBar v-if="!inConversation" :class="{ 'lg:hidden': fullscreen }" />
       <VerifyBanner />
-      <main id="conteudo" class="flex-1">
+      <main id="conteudo" class="flex-1" :class="{ 'min-h-0': fullscreen }">
         <slot />
       </main>
-      <SiteFooter />
+      <SiteFooter v-if="!fullscreen" />
     </div>
   </div>
+  <MessageDock v-if="user && !fullscreen" />
 </template>

@@ -1,9 +1,12 @@
 <script setup lang="ts">
 import { useToast, type ToastTone } from '@/composables/useToast';
+import { useMessageDock } from '@/composables/useMessageDock';
 import AppIcon from './AppIcon.vue';
 import type { IconName } from './icons';
 
 const { toasts, dismiss, pause, resume } = useToast();
+// Os avisos não cobrem o atalho de mensagens nem a conversa aberta nele.
+const dock = useMessageDock();
 
 const tones: Record<ToastTone, { icon: IconName; class: string }> = {
   success: { icon: 'check', class: 'text-accent' },
@@ -16,6 +19,7 @@ const tones: Record<ToastTone, { icon: IconName; class: string }> = {
 <template>
   <div
     class="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex flex-col items-center gap-2 p-4 sm:inset-x-auto sm:end-0 sm:items-end"
+    :class="dock.visible.value && (dock.open.value ? 'md:end-96' : 'md:bottom-20')"
     aria-live="polite"
     aria-atomic="false"
   >

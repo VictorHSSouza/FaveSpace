@@ -10,6 +10,10 @@ declare module 'vue-router' {
     public?: boolean;
     /** Permissão exigida (a API confirma; quem não tem volta para a Home). */
     permission?: string;
+    /** Ocupa a tela inteira: sem rodapé, com o menu recolhido e a rolagem dentro da página. */
+    fullscreen?: boolean;
+    /** Rotas com a mesma chave reaproveitam a página aberta em vez de recriá-la. */
+    viewKey?: string;
   }
 }
 
@@ -80,6 +84,19 @@ export const router = createRouter({
       name: 'feed',
       component: () => import('@/pages/FeedPage.vue'),
       meta: { title: 'Feed' },
+    },
+    {
+      path: '/mensagens',
+      name: 'messages',
+      component: () => import('@/pages/MessagesPage.vue'),
+      meta: { title: 'Mensagens', fullscreen: true, viewKey: 'messages' },
+    },
+    {
+      path: '/mensagens/:id(\\d+)',
+      name: 'conversation',
+      component: () => import('@/pages/MessagesPage.vue'),
+      props: true,
+      meta: { title: 'Mensagens', fullscreen: true, viewKey: 'messages' },
     },
     {
       path: '/resenha/:tipo(anime|temporada|personagem)/:id(\\d+)',

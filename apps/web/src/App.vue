@@ -5,19 +5,25 @@ import AppShell from '@/components/layout/AppShell.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import ToastRegion from '@/components/ui/ToastRegion.vue';
 import { useOnboarding } from '@/composables/useOnboarding';
+import { startRealtime } from '@/composables/useRealtime';
 
 const OnboardingDialog = defineAsyncComponent(
   () => import('@/components/onboarding/OnboardingDialog.vue'),
 );
 const route = useRoute();
 const onboarding = useOnboarding();
+startRealtime();
 </script>
 
 <template>
   <RouterView v-if="route.meta.public" />
   <AppShell v-else>
     <RouterView v-slot="{ Component, route: current }">
-      <component :is="Component" :key="current.path" class="animate-fade-in" />
+      <component
+        :is="Component"
+        :key="current.meta.viewKey ?? current.path"
+        class="animate-fade-in"
+      />
     </RouterView>
     <!-- Primeiro acesso em janela sobre o site, com o fundo escurecido. -->
     <OnboardingDialog v-if="onboarding.open.value" />

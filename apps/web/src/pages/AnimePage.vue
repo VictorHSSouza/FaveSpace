@@ -23,6 +23,7 @@ import RelatedFranchises from '@/components/anime/RelatedFranchises.vue';
 import SeasonGroupList from '@/components/anime/SeasonGroupList.vue';
 import CharacterTile from '@/components/character/CharacterTile.vue';
 import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog.vue';
+import SendToDialog from '@/components/messages/SendToDialog.vue';
 
 /**
  * Página de um anime no catálogo, para quem ainda não o tem na biblioteca: apresentação,
@@ -34,6 +35,7 @@ const { isVerified } = useSession();
 const toast = useToast();
 const { hidden } = useLibraryRemoval();
 const collecting = ref(false);
+const sending = ref(false);
 
 const franchise = useAsync((signal) => catalogApi.franchise(Number(props.id), signal), {
   watch: [() => props.id],
@@ -194,6 +196,20 @@ const favorite = useAction(async () => {
               >
                 <AppIcon name="plus" class="size-4" /> Coleção
               </button>
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-3 text-sm focus-ring transition-colors hover:bg-hover disabled:opacity-50"
+                :disabled="!isVerified"
+                @click="sending = true"
+              >
+                <AppIcon name="chat" class="size-4" /> Enviar
+              </button>
+              <SendToDialog
+                :open="sending"
+                :attachment="{ type: 'franchise', id: franchise.data.value.id }"
+                :item-name="work.title"
+                @close="sending = false"
+              />
               <AddToCollectionDialog
                 :open="collecting"
                 kind="anime"
