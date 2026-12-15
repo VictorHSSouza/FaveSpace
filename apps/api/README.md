@@ -51,7 +51,7 @@ Para a SPA própria, mantenha site e API sob domínios compatíveis com a autent
 
 1. Faça `GET /sanctum/csrf-cookie` com credenciais habilitadas no cliente HTTP.
 2. Faça `POST /api/v1/login` ou `/register`, enviando o cookie e o valor de `XSRF-TOKEN`, decodificado, no header `X-XSRF-TOKEN`.
-3. Continue enviando cookies e CSRF nas operações de escrita. O login de uma requisição stateful cria/regenera a sessão e não devolve um Bearer token.
+3. Continue enviando cookies e CSRF nas operações de escrita. O login de uma requisição stateful cria/regenera a sessão e não devolve um Bearer token. Com `remember: true`, um cookie mantém aquele aparelho conectado por 60 dias depois que a sessão vence; `POST /logout` apaga só o cookie do aparelho atual.
 
 Clientes móveis ou externos usam os mesmos endpoints sem uma origem stateful e recebem `token` e `expires_at`. Envie `Authorization: Bearer <token>` nas chamadas seguintes. `device_name` identifica o token, e múltiplos dispositivos são permitidos.
 

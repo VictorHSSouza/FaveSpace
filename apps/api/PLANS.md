@@ -1339,4 +1339,90 @@ Objetivo: conversas privadas entre duas pessoas, com texto e envio de anime, per
 - Migration aplicada no banco local em 15/12/2026, com backup `favespace-antes-mensagens-20261215-021738.dump`.
 - Etapa 5 feita: `laravel/reverb`, `laravel-echo` e `pusher-js`; evento `ConversationChanged`, serviço `Realtime`, `POST /broadcasting/auth` e `realtime_key` na sessão; na web, `useRealtime`. Serviço `reverb` no Compose, no CI e no playbook, atrás dos dois Nginx em `/app/`.
 - Mudança em relação ao plano: um canal só, o da pessoa (`user.{id}`), em vez de também um por conversa. Quem recebe é decidido a cada aviso, então bloquear ou suspender vale na hora, e o aviso leva só números, nunca o texto.
-- Limites conhecidos: sem conexão, apagar uma mensagem só aparece do outro lado ao reabrir a conversa; o Reverb aceita até 900 conexões sem a extensão uv. O Compose e o Nginx novos ainda não rodaram em Docker: o job Docker staging do CI confere no PR.
+- Limites conhecidos: sem conexão, apagar uma mensagem só aparece do outro lado ao reabrir a conversa; o Reverb aceita até 900 conexões sem a extensão uv. O Compose e o Nginx com o Reverb passaram no job Docker staging do CI.
+
+## Celular: instalar o site e receber notificações — plano de 15/12/2026
+
+Objetivo: abrir o FaveSpace pela tela inicial, como um aplicativo, e avisar no aparelho sobre mensagens e interações, com texto discreto e escolha por tipo. Continua sendo o mesmo site: nada de loja de aplicativos.
+
+### Como é hoje
+- O site só tem `favicon.svg`. Não há manifest, ícones PNG nem service worker.
+- O login dura 2 horas sem uso (`SESSION_LIFETIME=120`) e não há "continuar conectado". Num aplicativo instalado, a pessoa teria de entrar de novo quase toda vez, e a notificação abriria a tela de login.
+- As notificações passam por `ShouldQueue` no canal `database`, com `shouldSend` conferindo acesso na hora. Mensagens não entram nessa lista: têm contador próprio e chegam pelo Reverb só com o site aberto.
+- O worker atende uma fila só (`default`), a mesma das importações.
+
+### Regras dos aparelhos
+- Notificação exige HTTPS. `http://localhost` é aceito pelos navegadores, então dá para testar no computador e, por cabo USB, num Android. Por um endereço HTTP comum não funciona.
+- iPhone: a partir do iOS 16.4, só com o site instalado na tela inicial, e a permissão só pode ser pedida num toque.
+- Chrome: exige manifest com nome, ícones de 192 e 512 px, `start_url` e `display`.
+
+### Etapa 1 — Site instalável (frontend)
+- Arquivos: `public/manifest.webmanifest`, `public/icons/*`, `public/sw.js`, `public/offline.html`, `index.html`, `src/composables/useInstall.ts`, `docker/default.conf.template`, `docker/nginx.conf`.
+- Manifest com `id` e `start_url` fixos, `display: standalone`, ícones de 192, 512, 512 adaptável (maskable) e 180 para iPhone. Saem do `favicon.svg` atual e são provisórios até a etapa da identidade visual. O `id` não muda depois: mudá-lo cria outro aplicativo e perde as permissões.
+- Service worker mínimo: só mostra uma página "Sem conexão" quando a navegação falha. Não guarda respostas da API nem páginas com dados da pessoa.
+- Nginx: tipo correto para o manifest e `no-cache` no `sw.js`, para a versão nova valer na visita seguinte.
+- Área segura do celular (recorte da câmera e barra de gestos) no menu, na conversa e nos avisos.
+- "Instalar aplicativo" nas configurações: botão no Android e no computador; no iPhone, o passo a passo do Safari. Some quando já está instalado. Sem janela que aparece sozinha.
+- Aceite: instala no Chrome e abre em tela cheia; sem rede, mostra a página "Sem conexão"; depois de sair da conta, nenhum dado pessoal fica guardado pelo service worker.
+
+### Etapa 2 — Continuar conectado (backend e frontend)
+- "Continuar conectado neste aparelho" na tela de entrar, com o "lembrar" do próprio Laravel. A coluna `remember_token` já existe, então não há migration.
+- Validade de 60 dias. Sair de todos os aparelhos e trocar a senha já renovam o `remember_token`: conferir com testes que derrubam também esse login.
+- Sair vale só para o aparelho atual (`logoutCurrentDevice`): o `logout` do Laravel renova o token e desconectaria os outros aparelhos lembrados.
+- Conta suspensa continua sem acesso, mesmo lembrada.
+- Aceite: com a sessão vencida, quem marcou a opção continua dentro; quem não marcou entra de novo.
+
+### Etapa 3 — Aparelhos e preferências (backend)
+- Dependência nova (precisa de aprovação): `minishlink/web-push` 11, que faz a criptografia exigida pelo padrão. Na simulação com o nosso `composer.lock` entram 10 pacotes, sem alertas de segurança. Pede só `curl`, `mbstring` e `openssl`. A alternativa `laravel-notification-channels/webpush` traz os mesmos 10 e mais um, com tabela e envio próprios que teríamos de contornar.
+- Migration aditiva: tabela `push_subscriptions` (pessoa, endereço, impressão do endereço única, chaves, nome do aparelho, último uso, falhas), `users.push_preferences` e `conversation_participants.last_pushed_at`.
+- Rotas: listar, registrar e remover aparelhos, enviar um teste e salvar preferências. Exigem login; no máximo 10 aparelhos por pessoa.
+- Segurança: o endereço vem do navegador e o servidor faz um pedido para ele. Aceitar só HTTPS e só os serviços conhecidos (Google, Apple, Mozilla, Microsoft), sem seguir redirecionamento. Senão, alguém poderia fazer o servidor acessar a rede interna.
+- O endereço e as chaves nunca voltam pela API nem vão para o log.
+- Um aparelho pertence a uma pessoa por vez: entrar com outra conta troca o dono. Sair da conta remove o aparelho; sair de todos, trocar a senha ou ser suspenso remove todos.
+- Par de chaves VAPID no `.env`, criado uma vez por ambiente por um comando. Trocar as chaves obriga todos a ativar de novo. Sem chaves, a função fica desligada e a tela não a oferece.
+
+### Etapa 4 — Envio (backend)
+- Serviço `PushNotifier` e job `SendPush` na fila `push`. O worker passa a atender `push,default`, com as notificações na frente.
+- O job confere tudo de novo na hora do envio: conta ativa, bloqueio, preferência, item ainda visível e ainda não lido.
+- Mensagens: espera 10 segundos e não envia se a pessoa já leu. Uma notificação por conversa, que substitui a anterior, com no máximo uma a cada 5 minutos por conversa.
+- Tipos e padrão: mensagens, comentários e marcações, pedidos para seguir (e aceites), estreias → ligados. Solicitações de mensagem → ligado, sem o nome. Curtidas e salvos → desligado.
+- Texto: "Ana enviou uma mensagem", nunca o conteúdo. A opção "Esconder nomes" troca por "Você tem uma mensagem nova". Resenha com spoiler nunca leva trecho.
+- Formato compatível com o padrão declarativo da Apple (`web_push: 8030`), que também serve aos outros navegadores pelo service worker.
+- Endereço inexistente (404 ou 410): apagar. Serviço ocupado (429 ou 5xx): tentar de novo mais tarde, respeitando `Retry-After`. Nada disso atrasa quem enviou a mensagem.
+- Aceite: terceiro, bloqueado ou suspenso não gera notificação; mensagem lida em 10 segundos não notifica; falha no serviço externo não afeta o envio da mensagem.
+
+### Etapa 5 — Telas e service worker (frontend)
+- Página "Notificações" nas configurações: ativar neste aparelho, escolher por tipo, esconder nomes, ver e remover aparelhos, enviar um teste.
+- A permissão do navegador só é pedida nesse botão. Se a pessoa já negou, a tela explica como liberar. No iPhone sem instalar, mostra primeiro como instalar.
+- Tocar na notificação abre a conversa ou a resenha, aproveitando a janela já aberta. Só aceita endereços do próprio site.
+- Número no ícone com as conversas não lidas, onde o aparelho permite; zera ao sair da conta.
+- Aceite: ativar, receber o teste, tocar e cair na tela certa; sair da conta para de notificar o aparelho.
+
+### Etapa 6 — Servidor e documentação
+- Compose e playbook: chaves VAPID no arquivo de ambiente, fila `push` no worker. O servidor precisa alcançar pela porta 443 os endereços de Google, Apple, Mozilla e Microsoft; confirmar com quem cuida da rede.
+- Contrato OpenAPI, `docs/ARCHITECTURE.md`, `docs/DECISIONS.md` e o texto de privacidade da etapa de publicação.
+
+### Testes
+- API: registro, troca de dono, limites, endereços recusados (HTTP, IP interno, domínio parecido), preferências, bloqueio, suspensão, lida antes do envio, intervalo por conversa, 404/410/429 com o serviço externo simulado; login lembrado, sair e trocar a senha. SQLite e PostgreSQL.
+- Web: unitários do texto, do destino do toque e do estado (instalado, negado, sem suporte); ponta a ponta com manifest, service worker, página "Sem conexão" e tela de configurações.
+- À mão: Chrome no computador e Android por cabo, em `localhost`. iPhone e Android sem cabo ficam para a etapa de publicação, quando houver HTTPS.
+- Observação do ambiente: no Windows daqui, o PHP não encontra o `openssl.cnf` e não consegue criar a chave exigida. Com `OPENSSL_CONF` apontando para `extras/ssl/openssl.cnf` da instalação, funciona. Entra na documentação e na configuração dos testes.
+
+### Ordem e entrega
+- 1 sozinha (PR da web) → 2 (API, depois web) → 3 e 4 (PR da API) → 5 (PR da web) → 6 junto com 3 e 4. As etapas 1 e 2 já servem sem as notificações.
+
+### Riscos
+- Celulares com economia de bateria podem atrasar ou segurar notificações; isso não se resolve no site.
+- O envio passa por Google, Apple, Mozilla ou Microsoft. O conteúdo vai criptografado, mas essas empresas veem que houve um aviso e quando.
+- No iPhone, o aplicativo instalado não compartilha o login do Safari: a pessoa entra uma vez de novo.
+
+### Decisões (aprovadas em 15/12/2026)
+1. Aprovar a dependência `minishlink/web-push`.
+2. "Continuar conectado" por 60 dias, opção desmarcada por padrão no navegador e marcada no aplicativo instalado.
+3. Mostrar o nome de quem escreveu na tela bloqueada, sem o texto, com opção de esconder.
+4. Padrão por tipo: tudo ligado, menos curtidas e salvos.
+5. Banco: uma tabela nova e duas colunas. A aplicação no banco local e no servidor só com autorização e backup antes.
+
+### Situação em 15/12/2026
+- Etapa 1 feita e integrada: manifest, ícones provisórios, service worker só com a página "Sem conexão", tela `/configuracoes/aplicativo` e áreas seguras. O Chrome não aponta nenhum impedimento para instalar. Falta conferir num celular de verdade.
+- Etapa 2 feita: `remember` em `/login` e `/register` (60 dias, `auth.guards.web.remember`) e a opção na tela de entrar, marcada por padrão no aplicativo instalado. Sair de todos os aparelhos, trocar a senha ou suspender a conta encerram também os logins lembrados. Testes: `RememberLoginTest` (4). Limite conhecido: os 60 dias valem no cookie do navegador; o servidor não guarda uma validade por aparelho.
