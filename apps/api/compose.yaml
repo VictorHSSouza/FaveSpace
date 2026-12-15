@@ -45,6 +45,13 @@ x-application: &application
     QUEUE_CONNECTION: database
     DB_QUEUE_CONNECTION: pgsql
     DB_QUEUE_RETRY_AFTER: '90'
+    # Tempo real das mensagens. O segredo deriva da APP_KEY (config/broadcasting.php).
+    BROADCAST_CONNECTION: reverb
+    REVERB_HOST: reverb
+    REVERB_PORT: '8078'
+    REVERB_SCHEME: http
+    REVERB_SERVER_HOST: 0.0.0.0
+    REVERB_SERVER_PORT: '8078'
     MAIL_MAILER: smtp
     MAIL_HOST: mailpit
     MAIL_PORT: '1025'
@@ -128,6 +135,22 @@ services:
     <<: *application
     command: [php, artisan, 'schedule:work', '--no-interaction']
     stop_grace_period: 90s
+
+  # WebSocket das mensagens, alcançado por /app/ no Nginx da API. Parado, o site consulta de tempos em tempos.
+  reverb:
+    <<: *application
+    command: [php, artisan, 'reverb:start', '--no-interaction']
+    stop_grace_period: 30s
+    networks: [private]
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, php, -r, 'exit(@file_get_contents("http://127.0.0.1:8078/up") === false ? 1 : 0);']
+      interval: 15s
+      timeout: 5s
+      start_period: 15s
+      retries: 4
 
   artisan:
     <<: *application

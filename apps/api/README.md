@@ -467,7 +467,7 @@ docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml up -d -
 docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml run --rm artisan php artisan migrate --force --no-interaction
 docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml run --rm artisan php artisan db:seed --class=DatabaseSeeder --force --no-interaction
 
-docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml up -d --wait php api worker scheduler
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml up -d --wait php api worker scheduler reverb
 docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml ps
 ```
 
@@ -489,6 +489,10 @@ docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml logs --
 
 Sem sessão, `/api/v1/user` deve retornar 401 JSON; `/sanctum/csrf-cookie` deve retornar 204 com XSRF-TOKEN e cookie da sessão. O healthcheck HTTP passa pelo Laravel, e o PHP tem ping próprio do FPM. O worker usa a fila database com timeout de 60 segundos, inferior à reserva de 90 segundos; a parada aguarda até 90 segundos. Sessões, cache, locks e jobs ficam no PostgreSQL. `storage` tem volume compartilhado para arquivos da aplicação e manutenção. Cada processo gera seu próprio cache de configuração ao iniciar; não há geração de chave ou migration automática.
 
+O serviço `reverb` (Laravel Reverb) entrega as mensagens privadas em tempo real. Ele só participa da rede privada: o navegador chega por WebSocket em `/app/`, que o Nginx da web passa ao da API e este ao Reverb. A publicação (`/apps/`) não é exposta. O segredo deriva da `APP_KEY`, sem variável nova no `.env.staging`. Os avisos levam só números (conversa, mensagem e tipo), nunca o texto. Com o serviço parado, o envio continua e as telas voltam à consulta de 5 em 5 segundos. Sem a extensão uv, o limite é de 900 conexões (`REVERB_APP_MAX_CONNECTIONS`). Para desligar, use `BROADCAST_CONNECTION=null` na API.
+
+Em desenvolvimento, defina `BROADCAST_CONNECTION=reverb` no `.env` e execute `php artisan reverb:start` (porta 8078) ao lado da API.
+
 O SMTP de homologação é o Mailpit deste Compose, acessível internamente como `mailpit:1025`. Não entrega e-mails pela internet. A caixa web está limitada a `127.0.0.1:8026` da VM, configurável por `FAVESPACE_MAILPIT_PORT`; mensagens são persistidas em volume separado. Acrescente `-L 8026:127.0.0.1:8026` ao túnel SSH para abrir `http://localhost:8026`. Confirme cadastro, entrega da verificação pelo worker, abertura do link, login por cookies, PATCH da lista e restauração da sessão no navegador.
 
 O proxy preserva Host com a porta, Origin, cookies e CSRF sem reescrever `/api` ou `/sanctum`. No cenário HTTP inicial, as URLs usam Host e a configuração externa, sem confiar em headers X-Forwarded de origens arbitrárias. O endereço percebido pela API é o proxy do frontend; autenticação/conta usa os limitadores existentes. TLS público, recuperação do IP real e proxies confiáveis precisam ser configurados conforme a infraestrutura real antes de mudar esse cenário.
@@ -503,7 +507,7 @@ Antes de atualizar, faça backup do banco, do ambiente com APP_KEY e dos arquivo
 
 Os parênteses limitam o `umask 077` ao dump. Se ele valesse para a sessão inteira, o `git pull` seguinte gravaria os arquivos atualizados só com leitura para o dono; o build Docker preserva essas permissões, e o PHP, que roda como `www-data`, deixa de ler a configuração (`Failed opening required .../config/services.php`). Para corrigir um checkout afetado, na raiz do repositório: `umask 022`, `git ls-files -z | xargs -0 chmod a+r`, `find apps -type d ! -perm -o=x -exec chmod a+rx {} +` e reconstruir as imagens. Os arquivos não versionados, como `.env.staging` e os dumps, continuam protegidos.
 
-Pare os escritores antes de migrations: pause o frontend/acesso de testes e execute `stop api php worker scheduler` neste Compose. Atualize o checkout com fast-forward e reconstrua `php api db`, sem remover volumes. Execute as migrations e os seeders controlados pelo serviço Artisan, então recrie `php api worker scheduler` com `up -d --wait --force-recreate`. Reiniciar os processos recarrega código e configurações. Confirme os healthchecks, jobs falhos e os fluxos de autenticação. Um rollback de imagem não desfaz migrations; preserve o dump e siga a compatibilidade das migrations.
+Pare os escritores antes de migrations: pause o frontend/acesso de testes e execute `stop api php worker scheduler reverb` neste Compose. Atualize o checkout com fast-forward e reconstrua `php api db`, sem remover volumes. Execute as migrations e os seeders controlados pelo serviço Artisan, então recrie `php api worker scheduler reverb` com `up -d --wait --force-recreate`. Reiniciar os processos recarrega código e configurações. Confirme os healthchecks, jobs falhos e os fluxos de autenticação. Um rollback de imagem não desfaz migrations; preserve o dump e siga a compatibilidade das migrations.
 
 O projeto não usa bind mounts de código e pode coexistir com outros projetos Docker na VM RHEL. As imagens PHP e HTTP executam sem root; o servidor HTTP tem filesystem somente leitura e capabilities removidas. O banco e o Mailpit usam seus volumes próprios. A validação local em Docker Linux não substitui a instalação na VM e o teste pelo túnel SSH.
 

@@ -39,6 +39,8 @@ class FrontendIntegrationSeeder extends Seeder
         $list = FranchiseList::factory()->public()->create(['user_id' => $owner->id, 'franchise_id' => $anime->franchise_id]);
         app(FranchiseListService::class)->createSeasonStubs($list);
         $list->reviews()->create(['review' => 'Initial opinion', 'visibility' => 'public']);
+        // Contas de uma semana: conta nova só responde mensagens.
+        User::query()->update(['created_at' => now()->subWeek()]);
         // Contas prontas: o primeiro acesso não se mete nos testes da interface.
         if (Schema::hasColumn('users', 'onboarded_at')) {
             User::query()->whereNull('onboarded_at')->update(['onboarded_at' => now()]);

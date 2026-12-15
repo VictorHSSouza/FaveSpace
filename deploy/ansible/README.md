@@ -46,7 +46,7 @@ A mensagem final diz em que etapa parou e onde está o backup. Corrija a causa e
 
 ```bash
 docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml ps
-docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml logs --tail=100 php api worker
+docker compose --env-file apps/api/.env.staging -f apps/api/compose.yaml logs --tail=100 php api worker reverb
 ```
 
 ### Voltar o banco ao backup
@@ -58,7 +58,7 @@ COMPOSE="docker compose --env-file apps/api/.env.staging -f apps/api/compose.yam
 BACKUP=~/favespace-backups/DATA_DO_BACKUP
 
 docker compose -f apps/web/compose.yaml stop web
-$COMPOSE stop php api worker scheduler
+$COMPOSE stop php api worker scheduler reverb
 $COMPOSE exec -T db sh -c 'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" -O "$FAVESPACE_DB_USER" "$POSTGRES_DB"'
 $COMPOSE exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error' < $BACKUP/banco.dump
 ```
