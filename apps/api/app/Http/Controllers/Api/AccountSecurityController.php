@@ -7,7 +7,9 @@ use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Password;
@@ -74,14 +76,25 @@ class AccountSecurityController extends Controller
         return response()->json(['message' => 'If necessary, a verification link will be sent.']);
     }
 
-    public function verifyEmail(Request $request, int $id, string $hash): JsonResponse
+    /** Aberto pelo botão do e-mail: no navegador, leva a uma página do site em vez de responder JSON. */
+    public function verifyEmail(Request $request, int $id, string $hash): JsonResponse|RedirectResponse
     {
-        $user = User::findOrFail($id);
-        abort_unless(hash_equals(sha1($user->getEmailForVerification()), $hash), 403);
+        $browser = str_contains((string) $request->header('Accept'), 'text/html');
+        $user = $request->hasValidSignature() ? User::find($id) : null;
+        if (! $user || ! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
+            return $browser ? $this->verificationPage('expirado') : throw new InvalidSignatureException;
+        }
         if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
             event(new Verified($user));
         }
 
-        return response()->json(['message' => 'Email verified successfully.']);
+        return $browser
+            ? $this->verificationPage('ok')
+            : response()->json(['message' => 'Email verified successfully.']);
+    }
+
+    private function verificationPage(string $status): RedirectResponse
+    {
+        return redirect()->away(rtrim((string) config('services.frontend_url'), '/')."/email-confirmado?status={$status}");
     }
 }

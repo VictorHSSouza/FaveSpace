@@ -172,4 +172,47 @@ class AccountSecurityTest extends TestCase
         $this->assertStringContainsString('src="https://fave.test/icons/icon-192.png"', $html);
         $this->assertStringContainsString('href="https://fave.test"', $html);
     }
+
+    public function test_verification_link_opened_in_a_browser_lands_on_the_website(): void
+    {
+        config(['services.frontend_url' => 'https://fave.test/']);
+        $user = User::factory()->unverified()->create();
+        $params = ['id' => $user->id, 'hash' => sha1($user->email)];
+        $browser = ['Accept' => 'text/html,application/xhtml+xml,*/*;q=0.8'];
+        $expired = URL::temporarySignedRoute('verification.verify', now()->subMinute(), $params);
+        $wrongHash = URL::temporarySignedRoute('verification.verify', now()->addHour(), ['id' => $user->id, 'hash' => 'wrong']);
+
+        foreach ([$expired, $wrongHash] as $url) {
+            $this->get($url, $browser)->assertRedirect('https://fave.test/email-confirmado?status=expirado');
+        }
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+
+        $valid = URL::temporarySignedRoute('verification.verify', now()->addHour(), $params);
+        $this->get($valid, $browser)->assertRedirect('https://fave.test/email-confirmado?status=ok');
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+        // Abrir o mesmo link de novo continua dando certo.
+        $this->get($valid, $browser)->assertRedirect('https://fave.test/email-confirmado?status=ok');
+    }
+
+    public function test_account_emails_are_written_in_portuguese(): void
+    {
+        config(['mail.default' => 'array', 'app.name' => 'FaveSpace']);
+        $user = User::factory()->unverified()->create();
+        $user->notify(new VerifyAccountEmail);
+        $user->notify(new ResetAccountPassword('token'));
+
+        $messages = app('mailer')->getSymfonyTransport()->messages()->map->getOriginalMessage();
+        $this->assertSame(
+            ['Confirme seu e-mail no FaveSpace', 'Crie uma nova senha no FaveSpace'],
+            $messages->map->getSubject()->all(),
+        );
+        foreach ($messages as $message) {
+            $text = $message->getHtmlBody().$message->getTextBody();
+            $this->assertStringContainsString('Olá!', $text);
+            $this->assertStringContainsString('não funcionar, copie e cole', $text);
+            $this->assertDoesNotMatchRegularExpression('/Hello|Regards|trouble clicking|All rights|You are receiving|Please click|no further/', $text);
+        }
+        // A API continua respondendo em inglês; a interface traduz.
+        $this->assertSame('en', app()->getLocale());
+    }
 }
