@@ -8,6 +8,7 @@ use App\Services\AudienceAccess;
 use App\Services\Realtime;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -21,7 +22,7 @@ use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Hidden(['password', 'remember_token'])]
-class User extends Authenticatable implements MustVerifyEmail
+class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, HasRoles, Notifiable;
@@ -40,6 +41,12 @@ class User extends Authenticatable implements MustVerifyEmail
         'remember_token',
         'push_preferences',
     ];
+
+    /** Idioma dos e-mails de conta. As respostas da API continuam em inglês: a interface as traduz. */
+    public function preferredLocale(): string
+    {
+        return 'pt_BR';
+    }
 
     /**
      * @return array<string, string>

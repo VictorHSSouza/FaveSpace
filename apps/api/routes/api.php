@@ -54,7 +54,7 @@ Route::group(['prefix' => 'v1'], function () {
     Route::post('/password/forgot', [AccountSecurityController::class, 'forgotPassword'])->middleware('throttle:account');
     Route::post('/password/reset', [AccountSecurityController::class, 'resetPassword'])->middleware('throttle:account');
     Route::get('/email/verify/{id}/{hash}', [AccountSecurityController::class, 'verifyEmail'])
-        ->middleware(['signed', 'throttle:account'])->name('verification.verify');
+        ->middleware('throttle:account')->name('verification.verify');
     Route::post('/register', [AuthController::class, 'register'])
         ->middleware('throttle:auth');
     Route::post('/login', [AuthController::class, 'login'])

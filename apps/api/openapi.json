@@ -5102,8 +5102,11 @@
               }
             }
           },
-          "404": {
-            "description": "Missing, restricted, blocked or private resource.",
+          "302": {
+            "description": "Opened in a browser (Accept: text/html): redirects to the website page with the result."
+          },
+          "403": {
+            "description": "Invalid or expired link.",
             "content": {
               "application/json": {
                 "schema": {
