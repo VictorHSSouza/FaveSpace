@@ -19,7 +19,9 @@ import type {
   Compatibility,
   DescriptionImportResult,
   LibraryStats,
+  FeedCardPage,
   FeedItem,
+  FeedTab,
   FollowRequest,
   Franchise,
   LibraryEntry,
@@ -31,6 +33,8 @@ import type {
   Quote,
   Review,
   ReviewComment,
+  PersonSummary,
+  ReviewDetail,
   ReviewKind,
   SeasonEntry,
   SeasonFriends,
@@ -280,6 +284,9 @@ export const profileApi = {
 
 export const feedApi = {
   list: (page: number, signal?: AbortSignal) => getPage<FeedItem>('/feed', { page }, signal),
+  /** Feed novo: "Para você" ou "Seguindo", 20 cartões por vez, continuando por `cursor`. */
+  cards: (tab: FeedTab, cursor: string | null, signal?: AbortSignal) =>
+    http.get<FeedCardPage>('/feed', { tab, cursor }, signal),
 };
 
 /** Citações (só administradores). */
@@ -353,6 +360,15 @@ export const notificationApi = {
 
 /** Curtir, salvar e comentar resenhas (de anime ou de personagem). */
 export const reviewApi = {
+  /** Null quando a resenha não existe ou o leitor não pode vê-la. */
+  async show(kind: ReviewKind, id: number, signal?: AbortSignal): Promise<ReviewDetail | null> {
+    try {
+      return await getResource<ReviewDetail>(`/reviews/${kind}/${id}`, { with: 'entry' }, signal);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) return null;
+      throw error;
+    }
+  },
   like: (kind: ReviewKind, id: number, on: boolean) =>
     on
       ? http.post<{ data: { count: number } }>(`/reviews/${kind}/${id}/like`)
@@ -361,6 +377,9 @@ export const reviewApi = {
     on
       ? http.post(`/reviews/${kind}/${id}/favorite`)
       : http.delete(`/reviews/${kind}/${id}/favorite`),
+  /** Quem dá para marcar: pessoas que podem ler a resenha. */
+  mentionable: (kind: ReviewKind, id: number, q: string, signal?: AbortSignal) =>
+    getResource<PersonSummary[]>(`/reviews/${kind}/${id}/mentions`, q ? { q } : undefined, signal),
   comments: (kind: ReviewKind, id: number, page = 1, signal?: AbortSignal) =>
     getPage<ReviewComment>(`/reviews/${kind}/${id}/comments`, { page }, signal),
   comment: async (

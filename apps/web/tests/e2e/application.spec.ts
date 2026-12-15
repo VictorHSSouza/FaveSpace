@@ -305,3 +305,55 @@ test('tier list: editar um tier e arrastar um item', async ({ page }) => {
   await expect(page).not.toHaveURL((url) => url.pathname === '/tiers');
   expect(refused).toEqual([]);
 });
+
+test('feed: Para você mostra resenhas públicas e Seguindo sugere pessoas', async ({ page }) => {
+  seedBrowser();
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail', { exact: true }).fill('member@integration.example.test');
+  await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+
+  // Sem seguir ninguém, "Para você" já traz a resenha pública de outra pessoa.
+  await page.goto('/feed');
+  await expect(page.getByRole('tab', { name: 'Para você' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  await expect(page.getByText('Initial opinion')).toBeVisible();
+  await expect(page.getByText('Da comunidade', { exact: true })).toBeVisible();
+  await expect(page.getByText('Você chegou ao fim do feed.')).toBeVisible();
+
+  // O comentário abre a tela da resenha, com a conversa aberta; voltar retorna ao feed.
+  await page.getByRole('link', { name: /comentários: abrir a resenha/ }).click();
+  await expect(page).toHaveURL(/\/resenha\/anime\/\d+$/);
+  await expect(page.getByText('Initial opinion')).toBeVisible();
+  await expect(page.getByLabel('Seu comentário')).toBeVisible();
+
+  // Marcar alguém: "@" sugere quem pode ler a resenha; o comentário mostra o nome como link.
+  const box = page.getByLabel('Seu comentário');
+  await box.fill('Concordo, ');
+  await box.press('End');
+  await box.pressSequentially('@');
+  const option = page.getByRole('option').first();
+  await expect(option).toBeVisible();
+  const name = (await option.locator('span.font-semibold').textContent())!.trim();
+  await box.press('Enter');
+  await expect(box).toHaveValue(`Concordo, @${name} `);
+  await page.getByRole('button', { name: 'Comentar', exact: true }).click();
+  await expect(page.getByRole('link', { name: `@${name}`, exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '← Voltar' }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/feed');
+  await expect(page.getByText('Initial opinion')).toBeVisible();
+
+  // "Seguindo" fica na URL e, vazio, sugere pessoas para seguir.
+  await page.getByRole('tab', { name: 'Seguindo' }).click();
+  await expect(page).toHaveURL(/aba=seguindo/);
+  await expect(page.getByText(/Nada por aqui ainda/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pessoas para seguir' })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('tab', { name: 'Seguindo' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});

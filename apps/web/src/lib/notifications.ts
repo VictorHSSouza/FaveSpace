@@ -1,6 +1,7 @@
 import type { RouteLocationRaw } from 'vue-router';
 import type { AppNotification } from '@/api/types';
 import { formatDate, workTitle } from './format';
+import { reviewRoute } from './feed';
 import { characterRoute, entryRoute } from './library';
 
 /**
@@ -19,6 +20,8 @@ export function describeNotification(item: AppNotification, meId?: number) {
         return `compartilhou ${review}`;
       case 'review_comment':
         return `comentou em ${review}`;
+      case 'review_mention':
+        return 'marcou você em um comentário';
       case 'list_favorite':
         return 'salvou um anime da sua biblioteca';
       case 'follow_requested':
@@ -35,7 +38,10 @@ export function describeNotification(item: AppNotification, meId?: number) {
   })();
   const ownerId = mine ? undefined : (target?.owner_id ?? undefined);
   let to: RouteLocationRaw | undefined;
-  if (target?.type === 'entry') to = entryRoute(target.id, ownerId);
+  // Comentários e marcações abrem a resenha com a conversa.
+  if (item.review && (item.kind === 'review_comment' || item.kind === 'review_mention'))
+    to = reviewRoute(item.review.kind, item.review.id);
+  else if (target?.type === 'entry') to = entryRoute(target.id, ownerId);
   else if (target?.type === 'character') to = characterRoute(target.id, ownerId);
   else if (target?.type === 'profile') to = { name: 'profile', params: { id: target.id } };
   return { text, to };
