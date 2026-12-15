@@ -162,6 +162,7 @@ jobs:
           docker compose "${compose_args[@]}" up -d --no-build --wait php api worker scheduler reverb
           docker compose "${compose_args[@]}" exec -T php sh -c 'test ! -f .env && test ! -d tests && test ! -d vendor/fakerphp && test ! -f database/seeders/FrontendIntegrationSeeder.php && test -f database/seeders/CharacterQuoteSeeder.php && test ! -w app'
           docker compose "${compose_args[@]}" exec -T db psql -U postgres -d favespace_staging -Atc "SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = 'favespace_staging'" | grep -qx 'f|f|f'
+          docker compose "${compose_args[@]}" run --rm -T --no-deps artisan php artisan push:keys --prefix=FAVESPACE_ | grep -c '^FAVESPACE_VAPID_' | grep -qx 2
           python3 tests/docker/smoke.py --base-url http://localhost:18080 --mailpit-url http://localhost:38026
       - name: Diagnose and remove isolated containers
         if: always()

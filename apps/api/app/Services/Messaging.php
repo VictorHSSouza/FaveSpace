@@ -6,6 +6,7 @@ use App\Models\Conversation;
 use App\Models\ConversationParticipant;
 use App\Models\Message;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -92,6 +93,46 @@ class Messaging
 
             return $message;
         });
+    }
+
+    /**
+     * Conversas com mensagem não lida e solicitações à espera.
+     *
+     * @return array{conversations: int, requests: int}
+     */
+    public function unread(User $viewer): array
+    {
+        $count = fn (string $state) => $this->visible($viewer)
+            ->whereHas('participants', fn ($mine) => $mine->where('user_id', $viewer->id)->where('state', $state)
+                ->whereExists(fn ($messages) => $this->unreadMessages($messages, $viewer->id)))
+            ->count();
+
+        return ['conversations' => $count(ConversationParticipant::ACTIVE), 'requests' => $count(ConversationParticipant::REQUEST)];
+    }
+
+    /**
+     * Conversas que a pessoa vê: com mensagem, a outra conta ativa e sem ter sido bloqueada
+     * por ela. Quem bloqueou continua vendo, só para ler.
+     */
+    public function visible(User $viewer): Builder
+    {
+        $other = DB::raw('CASE WHEN user_low_id = '.(int) $viewer->id.' THEN user_high_id ELSE user_low_id END');
+
+        return Conversation::query()
+            ->where(fn ($pair) => $pair->where('user_low_id', $viewer->id)->orWhere('user_high_id', $viewer->id))
+            ->whereNotNull('last_message_at')
+            ->whereNotIn($other, User::query()->whereNotNull('suspended_at')->select('id'))
+            ->whereNotIn($other, DB::table('user_blocks')->where('blocked_id', $viewer->id)->select('blocker_id'));
+    }
+
+    /** Mensagens da outra pessoa depois da última lida (para `whereExists` dentro dos participantes). */
+    private function unreadMessages($messages, int $viewerId): void
+    {
+        $messages->selectRaw('1')->from('messages')
+            ->whereColumn('messages.conversation_id', 'conversation_participants.conversation_id')
+            ->where('messages.sender_id', '<>', $viewerId)
+            ->whereRaw('messages.id > COALESCE(conversation_participants.last_read_message_id, 0)')
+            ->whereNull('messages.deleted_at')->whereNull('messages.hidden_at');
     }
 
     private function assertReachable(User $sender, User $recipient): void

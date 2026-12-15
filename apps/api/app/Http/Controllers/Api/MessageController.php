@@ -8,6 +8,7 @@ use App\Models\Message;
 use App\Models\MessageReport;
 use App\Services\MessageAttachments;
 use App\Services\Messaging;
+use App\Services\PushNotifier;
 use App\Services\Realtime;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,7 @@ class MessageController extends Controller
 {
     public const PAGE = 30;
 
-    public function __construct(private Messaging $messaging, private MessageAttachments $attachments, private Realtime $realtime) {}
+    public function __construct(private Messaging $messaging, private MessageAttachments $attachments, private Realtime $realtime, private PushNotifier $push) {}
 
     /** `before`: mensagens mais antigas (rolando para cima); `after`: as novas desde a última vista. */
     public function index(Request $request, Conversation $conversation): JsonResponse
@@ -59,6 +60,8 @@ class MessageController extends Controller
         $body = trim((string) ($data['body'] ?? ''));
         $message = $this->messaging->send($request->user(), $conversation, $mine, ['body' => $body === '' ? null : $body, ...$attachment]);
         $this->realtime->conversationChanged($conversation, 'sent', $request->user()->id, $message->id);
+        // A mensagem já foi gravada: uma falha na fila não vira erro para quem enviou.
+        rescue(fn () => $this->push->messageSent($message, $conversation));
         $cards = $this->attachments->cards($request->user(), [$message]);
 
         return response()->json(['data' => self::present($message, $cards[$message->id] ?? null)], 201);

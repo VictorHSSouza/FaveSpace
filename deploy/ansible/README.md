@@ -6,6 +6,8 @@
 
 **No servidor:** Docker com Compose, Git e Python 3. O usuário precisa poder usar o Docker sem `sudo`. O playbook não instala esses programas.
 
+**Rede:** para as notificações no aparelho, o servidor precisa alcançar, pela porta 443, `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` e `*.notify.windows.com`. Sem isso, o resto do site funciona normalmente.
+
 **Acesso ao repositório:** ele é privado, então o servidor precisa conseguir rodar `git fetch` sem pedir senha (chave SSH de leitura ou credencial salva).
 
 **Ansible:** não roda no Windows. Rode no próprio servidor ou no WSL, por SSH. Se o Python do servidor for antigo demais para o seu Ansible, indique outro no inventário com `ansible_python_interpreter`.
@@ -36,7 +38,7 @@ servidor ansible_connection=local favespace_dir=/srv/FaveSpace favespace_web_por
 3. **Atualiza:** roda as migrations e o seeder de permissões, que redefine os papéis para o padrão do código.
 4. **Sobe e confere:** espera os serviços ficarem saudáveis e testa a web e a API.
 
-Na primeira instalação não há backup: ele cria o `.env.staging` com chaves novas. **Guarde uma cópia desse arquivo.** Depois disso, o playbook nunca o altera.
+Na primeira instalação não há backup: ele cria o `.env.staging` com chaves novas. **Guarde uma cópia desse arquivo.** Depois disso, o playbook nunca troca um valor dele; só acrescenta as chaves das notificações (`FAVESPACE_VAPID_*`), se faltarem.
 
 Os backups não são apagados sozinhos. Copie-os também para fora do servidor.
 

@@ -38,6 +38,7 @@ class User extends Authenticatable implements MustVerifyEmail
     protected $hidden = [
         'password',
         'remember_token',
+        'push_preferences',
     ];
 
     /**
@@ -51,6 +52,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'onboarded_at' => 'datetime',
             'password' => 'hashed',
             'show_spoilers' => 'boolean',
+            'push_preferences' => 'array',
         ];
     }
 
@@ -111,6 +113,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $query->whereNull($query->getModel()->qualifyColumn('suspended_at'));
     }
 
+    /** Aparelhos que recebem notificações. */
+    public function pushSubscriptions(): HasMany
+    {
+        return $this->hasMany(PushSubscription::class);
+    }
+
     public function favoriteFolders(): HasMany
     {
         return $this->hasMany(FavoriteFolder::class);
@@ -148,6 +156,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         $this->forceFill(['remember_token' => Str::random(60)])->save();
         $this->tokens()->delete();
+        $this->pushSubscriptions()->delete();
         DB::table(config('session.table', 'sessions'))->where('user_id', $this->id)->delete();
     }
 

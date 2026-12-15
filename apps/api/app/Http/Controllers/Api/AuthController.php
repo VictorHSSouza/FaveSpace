@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\TierService;
 use Illuminate\Auth\Events\Registered;
@@ -56,6 +57,11 @@ class AuthController extends Controller
 
     public function logout(Request $request): JsonResponse
     {
+        // O aparelho que sai deixa de receber notificações desta conta.
+        $data = $request->validate(['push_endpoint' => ['sometimes', 'nullable', 'string', 'max:2000']]);
+        if (! empty($data['push_endpoint'])) {
+            $request->user()->pushSubscriptions()->where('endpoint_hash', PushSubscription::hash($data['push_endpoint']))->delete();
+        }
         if ($request->hasSession()) {
             // `logout()` renovaria o remember_token e desconectaria os outros aparelhos lembrados.
             Auth::guard('web')->logoutCurrentDevice();

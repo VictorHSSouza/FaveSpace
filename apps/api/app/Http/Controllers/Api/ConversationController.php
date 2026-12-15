@@ -9,7 +9,6 @@ use App\Models\Message;
 use App\Models\User;
 use App\Services\Messaging;
 use App\Services\Realtime;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -26,7 +25,7 @@ class ConversationController extends Controller
         $data = $request->validate(['folder' => ['sometimes', 'in:inbox,requests'], 'cursor' => ['sometimes', 'nullable', 'string', 'max:200']]);
         $viewer = $request->user();
         $state = ($data['folder'] ?? 'inbox') === 'requests' ? ConversationParticipant::REQUEST : ConversationParticipant::ACTIVE;
-        $page = $this->visible($viewer)
+        $page = $this->messaging->visible($viewer)
             ->whereHas('participants', fn ($mine) => $mine->where('user_id', $viewer->id)->where('state', $state))
             ->orderByDesc('last_message_at')->orderByDesc('id')
             ->cursorPaginate(20, ['*'], 'cursor', $data['cursor'] ?? null);
@@ -82,13 +81,7 @@ class ConversationController extends Controller
     /** Para o menu: conversas com mensagem não lida e solicitações à espera. */
     public function unread(Request $request): JsonResponse
     {
-        $viewer = $request->user();
-        $count = fn (string $state) => $this->visible($viewer)
-            ->whereHas('participants', fn ($mine) => $mine->where('user_id', $viewer->id)->where('state', $state)
-                ->whereExists(fn ($messages) => $this->unreadMessages($messages, $viewer->id)))
-            ->count();
-
-        return response()->json(['data' => ['conversations' => $count(ConversationParticipant::ACTIVE), 'requests' => $count(ConversationParticipant::REQUEST)]]);
+        return response()->json(['data' => $this->messaging->unread($request->user())]);
     }
 
     private function decide(Request $request, Conversation $conversation, string $state): JsonResponse
@@ -102,31 +95,6 @@ class ConversationController extends Controller
         }
 
         return response()->json(['data' => $this->present($request->user(), collect([$conversation->fresh()]))[0]]);
-    }
-
-    /**
-     * Conversas que a pessoa vê: com mensagem, a outra conta ativa e sem ter sido bloqueada
-     * por ela. Quem bloqueou continua vendo, só para ler.
-     */
-    private function visible(User $viewer): Builder
-    {
-        $other = DB::raw('CASE WHEN user_low_id = '.(int) $viewer->id.' THEN user_high_id ELSE user_low_id END');
-
-        return Conversation::query()
-            ->where(fn ($pair) => $pair->where('user_low_id', $viewer->id)->orWhere('user_high_id', $viewer->id))
-            ->whereNotNull('last_message_at')
-            ->whereNotIn($other, User::query()->whereNotNull('suspended_at')->select('id'))
-            ->whereNotIn($other, DB::table('user_blocks')->where('blocked_id', $viewer->id)->select('blocker_id'));
-    }
-
-    /** Mensagens da outra pessoa depois da última lida (para `whereExists` dentro dos participantes). */
-    private function unreadMessages($messages, int $viewerId): void
-    {
-        $messages->selectRaw('1')->from('messages')
-            ->whereColumn('messages.conversation_id', 'conversation_participants.conversation_id')
-            ->where('messages.sender_id', '<>', $viewerId)
-            ->whereRaw('messages.id > COALESCE(conversation_participants.last_read_message_id, 0)')
-            ->whereNull('messages.deleted_at')->whereNull('messages.hidden_at');
     }
 
     /** @param  Collection<int, Conversation>  $conversations */

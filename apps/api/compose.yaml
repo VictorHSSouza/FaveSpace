@@ -52,6 +52,10 @@ x-application: &application
     REVERB_SCHEME: http
     REVERB_SERVER_HOST: 0.0.0.0
     REVERB_SERVER_PORT: '8078'
+    # Notificações no aparelho. Sem as chaves, a função fica desligada; crie com `artisan push:keys`.
+    VAPID_PUBLIC_KEY: ${FAVESPACE_VAPID_PUBLIC_KEY:-}
+    VAPID_PRIVATE_KEY: ${FAVESPACE_VAPID_PRIVATE_KEY:-}
+    VAPID_SUBJECT: ${FAVESPACE_VAPID_SUBJECT:-}
     MAIL_MAILER: smtp
     MAIL_HOST: mailpit
     MAIL_PORT: '1025'
@@ -121,7 +125,8 @@ services:
 
   worker:
     <<: *application
-    command: [php, artisan, 'queue:work', database, '--queue=default', '--sleep=2', '--tries=3', '--timeout=60', '--memory=192', '--max-time=3600', '--no-interaction']
+    # As notificações no aparelho passam na frente das importações.
+    command: [php, artisan, 'queue:work', database, '--queue=push,default', '--sleep=2', '--tries=3', '--timeout=60', '--memory=192', '--max-time=3600', '--no-interaction']
     stop_grace_period: 90s
     depends_on:
       db:
