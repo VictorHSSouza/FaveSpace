@@ -27,6 +27,7 @@ class UpdatePrivacyRequest extends FormRequest
             'default_visibility' => ['sometimes', Rule::enum(Visibility::class)],
             'apply_to_existing' => ['sometimes', 'boolean'],
             'show_spoilers' => ['sometimes', 'boolean'],
+            'message_privacy' => ['sometimes', Rule::in(['everyone', 'following', 'nobody'])],
         ];
     }
 }

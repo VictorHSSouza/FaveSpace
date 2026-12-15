@@ -1,0 +1,123 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Conversation;
+use App\Models\ConversationParticipant;
+use App\Models\Message;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Regras das mensagens privadas: quem pode começar uma conversa, quem pode enviar e o que cada
+ * pessoa vê. Bloqueio (nos dois sentidos) e conta suspensa valem sempre.
+ */
+class Messaging
+{
+    /** Conversas novas por pessoa a cada 24 horas. */
+    public const DAILY_NEW = 10;
+
+    /** Conta mais nova que isso só responde. */
+    public const NEW_ACCOUNT_HOURS = 24;
+
+    /** A conversa do par, já existente, ou uma nova quando a pessoa pode começar. */
+    public function open(User $sender, User $recipient): Conversation
+    {
+        $this->assertReachable($sender, $recipient);
+        [$low, $high] = $sender->id < $recipient->id ? [$sender->id, $recipient->id] : [$recipient->id, $sender->id];
+        $existing = Conversation::where('user_low_id', $low)->where('user_high_id', $high)->first();
+        if ($existing) {
+            return $existing;
+        }
+        $this->assertCanStart($sender, $recipient);
+
+        return DB::transaction(function () use ($sender, $recipient, $low, $high): Conversation {
+            $conversation = Conversation::firstOrCreate(['user_low_id' => $low, 'user_high_id' => $high], ['created_by' => $sender->id]);
+            if ($conversation->wasRecentlyCreated) {
+                // Quem não segue quem escreve recebe a conversa em Solicitações.
+                $follows = $recipient->following()->whereKey($sender->id)->exists();
+                $conversation->participants()->createMany([
+                    ['user_id' => $sender->id, 'state' => ConversationParticipant::ACTIVE],
+                    ['user_id' => $recipient->id, 'state' => $follows ? ConversationParticipant::ACTIVE : ConversationParticipant::REQUEST],
+                ]);
+            }
+
+            return $conversation;
+        });
+    }
+
+    /** Participação de quem vê, ou 404: terceiros e quem foi bloqueado não enxergam a conversa. */
+    public function participation(User $viewer, Conversation $conversation): ConversationParticipant
+    {
+        abort_unless($conversation->includes($viewer->id), 404);
+        $other = $conversation->otherUserId($viewer->id);
+        abort_if(DB::table('user_blocks')->where('blocker_id', $other)->where('blocked_id', $viewer->id)->exists(), 404);
+        abort_unless(User::active()->whereKey($other)->exists(), 404);
+
+        return $conversation->participants()->where('user_id', $viewer->id)->firstOrFail();
+    }
+
+    /** Motivo para não poder enviar agora, ou null. */
+    public function sendBlocker(User $sender, Conversation $conversation, ConversationParticipant $mine): ?string
+    {
+        $other = $conversation->otherUserId($sender->id);
+        if ($sender->hasBlockedInteractionWith($other)) {
+            return 'Vocês não podem trocar mensagens.';
+        }
+        $theirs = $conversation->participants()->where('user_id', $other)->first();
+        // Até a pessoa aceitar, quem começou manda uma mensagem só.
+        if ($theirs && $theirs->state !== ConversationParticipant::ACTIVE && $mine->state === ConversationParticipant::ACTIVE
+            && $conversation->messages()->where('sender_id', $sender->id)->exists()) {
+            return 'Espere a pessoa aceitar a conversa para mandar mais mensagens.';
+        }
+
+        return null;
+    }
+
+    public function send(User $sender, Conversation $conversation, ConversationParticipant $mine, array $data): Message
+    {
+        if ($reason = $this->sendBlocker($sender, $conversation, $mine)) {
+            throw ValidationException::withMessages(['body' => $reason]);
+        }
+
+        return DB::transaction(function () use ($sender, $conversation, $mine, $data): Message {
+            $message = $conversation->messages()->create(['sender_id' => $sender->id, ...$data]);
+            $conversation->forceFill(['last_message_at' => $message->created_at])->save();
+            // Responder uma solicitação é aceitar; quem envia já leu a conversa.
+            $mine->forceFill([
+                'state' => ConversationParticipant::ACTIVE,
+                'last_read_message_id' => $message->id,
+            ])->save();
+
+            return $message;
+        });
+    }
+
+    private function assertReachable(User $sender, User $recipient): void
+    {
+        if ($sender->id === $recipient->id) {
+            throw ValidationException::withMessages(['user_id' => 'Você não pode mandar mensagem para si.']);
+        }
+        abort_if($recipient->suspended_at !== null || $sender->hasBlockedInteractionWith($recipient->id), 404);
+    }
+
+    private function assertCanStart(User $sender, User $recipient): void
+    {
+        $privacy = $recipient->message_privacy ?? 'everyone';
+        $allowed = match ($privacy) {
+            'nobody' => false,
+            'following' => $recipient->following()->whereKey($sender->id)->exists(),
+            default => true,
+        };
+        if (! $allowed) {
+            throw ValidationException::withMessages(['user_id' => 'Esta pessoa não recebe mensagens de quem ela não escolheu.']);
+        }
+        if ($sender->created_at && $sender->created_at->gt(now()->subHours(self::NEW_ACCOUNT_HOURS))) {
+            throw ValidationException::withMessages(['user_id' => 'Contas criadas há menos de 24 horas só respondem mensagens.']);
+        }
+        if (Conversation::where('created_by', $sender->id)->where('created_at', '>=', now()->subDay())->count() >= self::DAILY_NEW) {
+            throw ValidationException::withMessages(['user_id' => 'Você já começou '.self::DAILY_NEW.' conversas hoje. Tente amanhã.']);
+        }
+    }
+}

@@ -1261,3 +1261,82 @@ Objetivo: um feed com as abas **Para você** (padrão) e **Seguindo**, em que s�
 - Falta para usar no site local: aplicar a migration `2026_12_16_100000_create_feed_events` no banco local (com backup). Sem ela, as abas novas respondem com erro. O formato antigo do `/feed` (por página) sai num PR seguinte, depois que a web nova estiver na main.
 - Tela da resenha (pedido de 14/12/2026, junto da etapa 4): `GET /reviews/{kind}/{id}` passa a trazer `entry` (o anime, a temporada ou o personagem no formato do feed, só na versão atual) e `username`/`avatar` da autora. Na web, `/resenha/anime|temporada|personagem/:id` mostra o texto inteiro e os comentários abertos; no feed, clicar no texto ou no ícone de comentário abre essa tela, e voltar mantém os cartões e a rolagem (lembrança de 10 minutos). Sem acesso: "Resenha indisponível", sem revelar se existe. Testes: `ReviewPageTest` (3), unitários e o teste de ponta a ponta do feed.
 - Marcações em comentários (pedido de 15/12/2026): o texto guarda `<@id>` e as respostas trazem `mentions` (quem quem lê pode ver; o resto aparece como "@alguém"). No máximo 5 pessoas por comentário. Quem é marcado e pode ler a resenha recebe `review_mention` ("marcou você em um comentário"); a dona da resenha e quem escreveu o comentário respondido continuam recebendo só `review_comment`. Ao editar, só quem entrou agora recebe aviso. `GET /reviews/{kind}/{id}/mentions?q=` sugere até 8 pessoas que podem ler a resenha, primeiro quem está na conversa e quem você segue. Avisos e textos salvos mostram "@Nome". Avisos de comentário e de marcação abrem a tela da resenha (`review` no aviso). Sem migration: hoje ninguém tem nome de usuário, então a marcação é pela pessoa, não pelo @usuário. `GET /reviews/{kind}/{id}` só traz `entry` com `?with=entry` (os testes de migração antigos usam a rota sem as tabelas novas). Testes: `CommentMentionTest` (6), unitários e o de ponta a ponta do feed.
+
+## Mensagens privadas — plano de 15/12/2026
+
+Objetivo: conversas privadas entre duas pessoas, com texto e envio de anime, personagem, resenha ou tier list, seguras desde a primeira versão (solicitações, bloqueio, denúncia e limite contra spam). Não é criptografia de ponta a ponta: as mensagens ficam no banco, e isso entra na política de privacidade (etapa 9).
+
+### Como é hoje
+- Não há mensagens. O mais perto são os comentários de resenha e as notificações (`notifications`, com `social_kind`, verificadas por `SocialNotification::visibleTo`), que a web consulta a cada 60 s.
+- Já existem e serão reaproveitados: bloqueio nos dois sentidos (`blockedUserIds`, `hasBlockedInteractionWith`), contas suspensas (`active()`), e-mail verificado (`verified`), limites por minuto (`throttle:social`), denúncias (`ContentReport`, com uma coluna por tipo de alvo) e a moderação que esconde conteúdo (`ModerationController`).
+
+### Etapa 1 — Base das conversas (backend)
+- Arquivos: migrations `conversations`, `conversation_participants`, `messages` e `users.message_privacy`; models; `ConversationController`, `MessageController`; serviço `Messaging` (quem pode escrever); contrato OpenAPI.
+- Dados:
+  - `conversations`: uma por par (`user_low_id`, `user_high_id` únicos), `last_message_at`.
+  - `conversation_participants`: `conversation_id`, `user_id`, `state` (`active`, `request`, `declined`), `last_read_message_id`, `archived_at`.
+  - `messages`: `conversation_id`, `sender_id`, `body` (até 2000), anexo opcional (`attachment_type` + `attachment_id`), `deleted_at`, `created_at`. Índice por (`conversation_id`, `id`).
+- Rotas:
+  - `GET /conversations?folder=inbox|requests` com cursor;
+  - `POST /conversations` `{user_id}` acha ou cria a conversa do par;
+  - `GET /conversations/{id}/messages?before=` (30 por vez) e `?after=` para as novas;
+  - `POST /conversations/{id}/messages`, `DELETE /messages/{id}`;
+  - `POST /conversations/{id}/accept|decline`, `PATCH /conversations/{id}/read`;
+  - `GET /conversations/unread-count`.
+- Quem pode escrever (`message_privacy`): `everyone` (padrão), `following` (só quem eu sigo) ou `nobody`. Nunca: com bloqueio em qualquer sentido, conta suspensa ou e-mail não verificado.
+- Solicitações: se a destinatária não segue quem escreve, a conversa chega em **Solicitações**. Até aceitar, quem escreve manda só 1 mensagem. Recusar esconde a conversa para ela, sem avisar quem escreveu.
+- Apagar mensagem: some para as duas pessoas e fica "Mensagem apagada". Sem edição na primeira versão.
+- Visto: a conversa traz o `last_read_message_id` da outra pessoa; a web mostra "Visto" abaixo da última mensagem sua que ela já leu.
+- Aceite: duas contas conversam; uma terceira não lê nem escreve em nada (404); quem não é seguido cai em Solicitações; `nobody` impede conversas novas.
+
+### Etapa 2 — Segurança (backend, junto com a etapa 1)
+- Bloqueio: impede mensagens novas nos dois sentidos na hora. A conversa fica só leitura para quem bloqueou e some para quem foi bloqueado.
+- Denúncia: `content_reports.message_id`, com uma cópia congelada da mensagem denunciada e das 10 anteriores da conversa (`context`). A moderação vê só essa cópia, nunca a conversa inteira. Resolver pode esconder a mensagem (`hidden_at`) e suspender a conta, como já acontece com comentários.
+- Limites: 30 mensagens por minuto (o `social` de hoje), no máximo 10 conversas novas por dia, e contas com menos de 24 horas só respondem.
+- Aviso: notificação "enviou uma mensagem" só na primeira mensagem não lida de cada conversa (sem acumular), nunca para solicitações recusadas.
+- Aceite: testes de bloqueio nos dois sentidos, denúncia com o contexto, limite diário e conta nova.
+
+### Etapa 3 — Envio de anime, personagem, resenha e tier list (backend)
+- O anexo guarda só a referência (`franchise`, `character`, `review:{kind}`, `tiers:{category}` de quem envia). Ao ler, a API confere o acesso **de quem lê** com as regras que já existem (`available()`/adulto, `ReviewAccessService::canRead`, visibilidade do perfil para tiers) e monta o cartão. Sem acesso: "Conteúdo indisponível".
+- Aceite: enviar uma resenha privada não mostra o texto a quem não pode lê-la; tornar algo privado depois esconde o cartão na hora.
+
+### Etapa 4 — Telas (frontend)
+- Arquivos: `MessagesPage.vue` (lista com as abas Conversas e Solicitações), `ConversationPage.vue` (`/mensagens/:id`), caixa de mensagem, cartões de anexo, `messagesApi`, tipos, rotas.
+- Botão "Enviar mensagem" no perfil; opção "Enviar por mensagem" no compartilhar da resenha, da página do anime, do personagem e da tier list.
+- Contador de não lidas no menu. Atualização a cada 5 s com a conversa aberta e a aba visível; a lista e o contador usam a consulta de 60 s que já existe.
+- Configuração "Quem pode me enviar mensagens" na página de privacidade.
+- Aceite: computador e celular, temas claro e escuro, teclado (Enter envia, Shift+Enter quebra linha) e leitor de tela.
+
+### Etapa 5 — Tempo real com Laravel Reverb (aprovado em 15/12/2026)
+- Dependências: `laravel/reverb` na API e `laravel-echo` + `pusher-js` na web. Serviço `reverb` novo no Compose e no playbook, atrás do Nginx (WebSocket).
+- Canal privado por conversa (`conversation.{id}`), autorizado pelas mesmas regras de leitura, e canal da pessoa (`user.{id}`) para o contador de não lidas. Eventos: mensagem nova, mensagem apagada e visto.
+- A consulta a cada 5 s continua como reserva quando a conexão cai.
+- Aceite: a mensagem e o "Visto" aparecem na outra conta sem recarregar; com o Reverb parado, a conversa continua funcionando pela consulta.
+
+### Testes
+- API: conversa entre duas contas; terceiro sem acesso; solicitações (1 mensagem, aceitar, recusar); `message_privacy`; bloqueio nos dois sentidos; suspensão; denúncia com contexto congelado; limites; anexos reavaliados para quem lê; contador de não lidas; paginação sem repetir.
+- Web: unitários dos textos e do agrupamento por dia; ponta a ponta com duas contas trocando mensagens e uma resenha enviada.
+- Desempenho: lista e conversa em até 150 ms na cópia local, medido como no feed.
+
+### Decisões (15/12/2026)
+1. Por padrão, todo mundo pode escrever; quem você não segue cai em Solicitações.
+2. Quem não é seguido manda 1 mensagem até ser aceito.
+3. "Visto" aparece quando a outra pessoa lê.
+4. Só conversas entre duas pessoas, sem grupo.
+5. A denúncia leva a mensagem e as 10 anteriores.
+6. No máximo 10 conversas novas por dia; conta com menos de 24 horas só responde.
+7. Laravel Reverb aprovado para o tempo real (etapa 5).
+8. Banco: três tabelas novas e uma coluna em `users`. A aplicação no banco local, e depois no servidor, só com o seu sim e backup antes.
+
+### Situação em 15/12/2026
+- Etapas 1 e 2 feitas: migration `2026_12_17_100000_create_private_messages` (`conversations`, `conversation_participants`, `messages`, `message_reports` e `users.message_privacy`), serviço `Messaging`, `ConversationController`, `MessageController`, `MessageReportController`, configuração na privacidade e contrato. Testes: `PrivateMessagesTest` (10).
+- Mudanças em relação ao plano: as denúncias de mensagem ficam numa tabela própria (`message_reports`), porque `content_reports` tem regras de alvo que exigiriam reconstruir a tabela; a moderação usa `/moderation/message-reports`. O aviso de mensagem nova é o contador de não lidas (`/conversations/unread-count`), sem entrar na lista de notificações; no tempo real (etapa 5) ele chega pelo canal da pessoa.
+- Preferências mudam só conversas novas: quem já conversa continua até alguém bloquear.
+- Na cópia local (PostgreSQL), a migration levou 0,6 s e a lista de conversas respondeu em cerca de 100 ms na primeira chamada.
+- Etapa 3 feita: serviço `MessageAttachments`. Ao enviar, `attachment` `{type, id, kind}` (anime, personagem, resenha com o tipo, tier list com a categoria e o dono) só passa se quem envia vê o item. Ao ler, o cartão é montado com o acesso de quem lê (adulto, `ReviewAccessService`, perfil da tier list); sem acesso vem `{type, available: false}`. Resenha com spoiler vai sem trecho. Apagar a mensagem tira o anexo. Itens repetidos na página são conferidos uma vez. Testes: `MessageAttachmentsTest` (6).
+- Etapa 4 feita na web: "Mensagens" no menu, com contador de conversas não lidas e solicitações (atualizado a cada 30 s); `/mensagens` com as abas Conversas e Solicitações e `/mensagens/{id}` com a conversa (duas colunas em telas largas, uma no celular). Na conversa: separador por dia, "Visto" na última mensagem lida, carregar anteriores, apagar a própria mensagem, denunciar a da outra pessoa, Aceitar e Recusar nas solicitações, aviso quando não dá para enviar. Novas mensagens e o "Visto" chegam a cada 5 s com a conversa aberta. Botão "Mensagem" no perfil; "Enviar" no anime, personagem, resenha e tier list, para quem já conversa ou por busca, com recado opcional. Privacidade: "Quem pode começar uma conversa com você". O seeder dos testes de navegador deixa as contas com uma semana. Testes: `tests/messages.test.ts` (5) e um Playwright com duas contas.
+- Redesenho das telas: `/mensagens` ocupa a tela inteira (`meta.fullscreen`: sem rodapé, menu recolhido, barra do topo só no celular) e trocar de conversa não recria a página (`meta.viewKey`). Atalho no canto inferior direito a partir de 768 px (`MessageDock`): prévia da não lida, lista e conversa rápida. Balões agrupados por sequência (`messageRows`), "Nova mensagem" com busca de pessoas.
+- Migration aplicada no banco local em 15/12/2026, com backup `favespace-antes-mensagens-20261215-021738.dump`.
+- Etapa 5 feita: `laravel/reverb`, `laravel-echo` e `pusher-js`; evento `ConversationChanged`, serviço `Realtime`, `POST /broadcasting/auth` e `realtime_key` na sessão; na web, `useRealtime`. Serviço `reverb` no Compose, no CI e no playbook, atrás dos dois Nginx em `/app/`.
+- Mudança em relação ao plano: um canal só, o da pessoa (`user.{id}`), em vez de também um por conversa. Quem recebe é decidido a cada aviso, então bloquear ou suspender vale na hora, e o aviso leva só números, nunca o texto.
+- Limites conhecidos: sem conexão, apagar uma mensagem só aparece do outro lado ao reabrir a conversa; o Reverb aceita até 900 conexões sem a extensão uv. O Compose e o Nginx novos ainda não rodaram em Docker: o job Docker staging do CI confere no PR.

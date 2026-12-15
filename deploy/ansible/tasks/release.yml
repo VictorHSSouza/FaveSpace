@@ -18,7 +18,7 @@
       loop: "{{ favespace_install_seeders if first_install else favespace_update_seeders }}"
       changed_when: true
 
-    - name: Subir a API, o worker e o agendador
+    - name: Subir a API, o worker, o agendador e o tempo real
       ansible.builtin.command:
         argv: "{{ api_compose + ['up', '-d', '--no-build', '--wait', '--force-recreate'] + writers }}"
       changed_when: true
