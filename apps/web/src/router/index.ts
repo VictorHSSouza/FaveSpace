@@ -268,6 +268,12 @@ export const router = createRouter({
       meta: { title: 'Nova senha', public: true },
     },
     {
+      path: '/email-confirmado',
+      name: 'email-confirmed',
+      component: () => import('@/pages/EmailConfirmedPage.vue'),
+      meta: { title: 'Confirmação de e-mail', public: true },
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('@/pages/NotFoundPage.vue'),
