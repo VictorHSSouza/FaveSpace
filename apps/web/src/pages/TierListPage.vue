@@ -46,7 +46,8 @@ import CopyTemplateDialog from '@/components/tier/CopyTemplateDialog.vue';
 import EditTierDialog from '@/components/tier/EditTierDialog.vue';
 import MoveItemDialog from '@/components/tier/MoveItemDialog.vue';
 import ShareTierDialog from '@/components/tier/ShareTierDialog.vue';
-import SendButton from '@/components/messages/SendButton.vue';
+import ShareButton from '@/components/share/ShareButton.vue';
+import ShareDialog from '@/components/share/ShareDialog.vue';
 import { useSession } from '@/composables/useSession';
 import TemplatesDialog from '@/components/tier/TemplatesDialog.vue';
 import TierItems from '@/components/tier/TierItems.vue';
@@ -54,8 +55,8 @@ import TierItems from '@/components/tier/TierItems.vue';
 /** Sem `id`: a minha tier list, editável. Com `id`: a de outra pessoa (só leitura). */
 const props = defineProps<{ id?: string }>();
 const { ownerId, isMe, name, canView, owner } = useOwner(() => props.id);
-// Enviar por mensagem: a tier list é de quem estou vendo (eu, quando é a minha).
-const { user: viewer } = useSession();
+// Compartilhar via chat: a tier list é de quem estou vendo (eu, quando é a minha).
+const { user: viewer, isVerified } = useSession();
 const tierOwnerId = computed(() => ownerId.value ?? viewer.value?.id);
 const { confirm } = useConfirm();
 const toast = useToast();
@@ -370,6 +371,11 @@ function onShareChanged(share: TierShare | null) {
   if (category) changedShares.value = new Map(changedShares.value).set(category, share);
 }
 const sharing = ref(false);
+const sharingInChat = ref(false);
+function shareInChat() {
+  sharing.value = false;
+  sharingInChat.value = true;
+}
 const headings: Record<Tab, string> = {
   animes: 'Animes',
   seasons: 'Temporadas',
@@ -406,13 +412,13 @@ const emptyText = computed(() =>
       "
     >
       <template #actions>
-        <BaseButton v-if="isMe" icon="sparkles" :disabled="!items.length" @click="sharing = true">
-          {{ currentShare ? 'Link compartilhado' : 'Compartilhar' }}
+        <BaseButton v-if="isMe" icon="share" :disabled="!items.length" @click="sharing = true">
+          Compartilhar
         </BaseButton>
-        <SendButton
-          v-if="tierOwnerId && canView && items.length"
+        <ShareButton
+          v-if="!isMe && tierOwnerId && canView && items.length"
           :attachment="{ type: 'tiers', kind: categories[tab], id: tierOwnerId }"
-          :item-name="isMe ? 'Sua tier list' : `Tier list de ${name}`"
+          :item-name="`Tier list de ${name}`"
         />
         <BaseButton
           v-if="isMe"
@@ -618,8 +624,18 @@ const emptyText = computed(() =>
         :board="shareBoard"
         :share="currentShare"
         :filename="`favespace-tierlist-${nouns[tab]}.png`"
+        :can-chat="isVerified"
         @changed="onShareChanged"
+        @chat="shareInChat"
         @close="sharing = false"
+      />
+      <ShareDialog
+        v-if="tierOwnerId"
+        :open="sharingInChat"
+        chat-only
+        :attachment="{ type: 'tiers', kind: categories[tab], id: tierOwnerId }"
+        item-name="Sua tier list"
+        @close="sharingInChat = false"
       />
     </template>
     <CopyTemplateDialog

@@ -20,7 +20,7 @@ import ReviewActions from '@/components/social/ReviewActions.vue';
 import QuoteLikeButton from '@/components/quote/QuoteLikeButton.vue';
 import SuggestQuoteDialog from '@/components/quote/SuggestQuoteDialog.vue';
 import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog.vue';
-import SendButton from '@/components/messages/SendButton.vue';
+import ShareButton from '@/components/share/ShareButton.vue';
 import CharacterEditor from '@/components/character/CharacterEditor.vue';
 
 /** `userId` vem da rota dentro de um perfil: mostra a nota e a resenha dessa pessoa. */
@@ -174,7 +174,7 @@ function remove() {
                 >
                   Coleção
                 </BaseButton>
-                <SendButton
+                <ShareButton
                   :attachment="{ type: 'character', id: character.data.value.id }"
                   :item-name="character.data.value.name"
                 />

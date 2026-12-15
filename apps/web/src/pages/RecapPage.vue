@@ -421,7 +421,12 @@ async function exportImage(share: boolean) {
               <AppIcon name="download" class="size-4" />
               Baixar
             </BaseButton>
-            <BaseButton v-if="canShare" :disabled="exporting" @click="exportImage(true)">
+            <BaseButton
+              v-if="canShare"
+              icon="share"
+              :disabled="exporting"
+              @click="exportImage(true)"
+            >
               Compartilhar
             </BaseButton>
           </div>

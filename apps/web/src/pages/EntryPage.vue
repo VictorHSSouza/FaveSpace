@@ -30,6 +30,7 @@ import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
 import ReviewActions from '@/components/social/ReviewActions.vue';
 import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog.vue';
+import ShareDialog from '@/components/share/ShareDialog.vue';
 
 /** `userId` vem da rota dentro de um perfil (entrada de outra pessoa, só leitura). */
 const props = defineProps<{ id: string; userId?: string }>();
@@ -37,6 +38,7 @@ const router = useRouter();
 const route = useRoute();
 const { isVerified, user } = useSession();
 const collecting = ref(false);
+const sharing = ref(false);
 const { ownerId, isMe, name } = useOwner(() => props.userId);
 
 const entry = useAsync((signal) => libraryApi.show(Number(props.id), signal), {
@@ -265,6 +267,19 @@ function remove() {
               >
                 <AppIcon name="plus" class="size-4" /> Coleção
               </button>
+              <button
+                type="button"
+                class="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-3 text-sm focus-ring transition-colors hover:bg-hover disabled:opacity-50"
+                @click="sharing = true"
+              >
+                <AppIcon name="share" class="size-4" /> Compartilhar
+              </button>
+              <ShareDialog
+                :open="sharing"
+                :attachment="{ type: 'franchise', id: entry.data.value.franchise_id }"
+                :item-name="work.title"
+                @close="sharing = false"
+              />
               <AddToCollectionDialog
                 v-if="entry.data.value"
                 :open="collecting"

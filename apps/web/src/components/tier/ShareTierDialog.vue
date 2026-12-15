@@ -8,6 +8,7 @@ import { errorMessage } from '@/lib/http';
 import { type TierBoard, renderTierBoard, saveImage } from '@/lib/tierExport';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import ShareLinks from '@/components/share/ShareLinks.vue';
 
 const props = defineProps<{
   open: boolean;
@@ -18,8 +19,10 @@ const props = defineProps<{
   filename: string;
   /** Link já publicado para essa categoria (se houver). */
   share?: TierShare | null;
+  /** Mensagens exigem e-mail verificado. */
+  canChat: boolean;
 }>();
-const emit = defineEmits<{ close: []; changed: [share: TierShare | null] }>();
+const emit = defineEmits<{ close: []; changed: [share: TierShare | null]; chat: [] }>();
 const toast = useToast();
 
 // A imagem é gerada aqui (só com as faixas que têm itens) e mostrada como prévia.
@@ -94,49 +97,29 @@ async function remove() {
   }
 }
 
-async function copy() {
-  if (!props.share) return;
-  try {
-    await navigator.clipboard.writeText(props.share.share_url);
-    toast.success('Link copiado.');
-  } catch {
-    toast.error('Não deu para copiar. Selecione o link e copie à mão.');
-  }
-}
-const canShare = typeof navigator !== 'undefined' && !!navigator.share;
-async function shareLink() {
-  if (!props.share) return;
-  try {
-    await navigator.share({
-      title: 'Minha tier list no FaveSpace',
-      text: 'Do S ao F, sem medo. E a sua?',
-      url: props.share.share_url,
-    });
-  } catch (reason) {
-    if ((reason as DOMException).name !== 'AbortError') toast.error(errorMessage(reason));
-  }
-}
-
 const label = computed(() =>
   props.category === 'character' ? 'personagens' : props.category ? 'animes' : 'temporadas',
 );
 </script>
 
-<!-- Baixar a imagem da tier list e, com categoria, publicá-la num link público, copiar e desativar. -->
+<!-- Mandar pelo chat, baixar a imagem da tier list e, com categoria, publicá-la num link público, copiar e desativar. -->
 <template>
   <AppDialog
     :open="open"
     :title="`Compartilhar tier list de ${label}`"
-    :eyebrow="category ? 'Imagem e link público' : 'Imagem'"
+    :eyebrow="category ? 'Chat, imagem e link público' : 'Chat e imagem'"
     @close="emit('close')"
   >
     <div class="flex flex-col gap-5">
+      <BaseButton icon="chat" class="w-full" :disabled="!canChat" @click="emit('chat')">
+        Compartilhar via chat
+      </BaseButton>
       <p v-if="!category" class="text-sm text-muted">
-        Baixe a imagem para enviar ou postar onde quiser. Temporadas não têm link público.
+        Ou baixe a imagem para postar onde quiser. Temporadas não têm link público.
       </p>
       <p v-else class="text-sm text-muted">
-        Qualquer pessoa com o link vê esta imagem, mesmo sem conta, e no WhatsApp ou no X ela
-        aparece como prévia. Seus itens privados também entram na imagem; confira antes.
+        Ou crie um link: qualquer pessoa com ele vê esta imagem, mesmo sem conta, e no WhatsApp ou
+        no X ela aparece como prévia. Seus itens privados também entram na imagem; confira antes.
       </p>
 
       <div class="flex h-64 items-center justify-center overflow-hidden rounded-xl bg-black/80 p-3">
@@ -152,18 +135,11 @@ const label = computed(() =>
       </div>
 
       <div v-if="share" class="flex flex-col gap-2 rounded-xl border-2 border-brand-strong/50 p-3">
-        <label for="tier-share-url" class="text-xs font-semibold text-accent">Seu link</label>
-        <div class="flex gap-2">
-          <input
-            id="tier-share-url"
-            :value="share.share_url"
-            readonly
-            class="min-w-0 flex-1 rounded-lg border border-line bg-hover px-3 py-2 text-sm"
-            @focus="($event.target as HTMLInputElement).select()"
-          />
-          <BaseButton size="sm" variant="outline" @click="copy">Copiar</BaseButton>
-          <BaseButton v-if="canShare" size="sm" @click="shareLink">Compartilhar</BaseButton>
-        </div>
+        <ShareLinks
+          :url="share.share_url"
+          text="Minha tier list no FaveSpace. Do S ao F, sem medo. E a sua?"
+          label="Seu link público"
+        />
         <p class="text-xs text-muted">
           {{ plural(share.views ?? 0, 'visita', 'visitas') }} · imagem de
           {{ formatDate(share.updated_at) }}.

@@ -420,6 +420,35 @@ test('mensagens: solicitação, aceitar, responder e ver o "Visto"', async ({ br
   await member.getByRole('link', { name: 'Abrir em tela inteira' }).click();
   await expect(member).toHaveURL(/\/mensagens$/);
   await expect(member.getByRole('dialog', { name: 'Mensagens', exact: true })).toHaveCount(0);
+
+  // Compartilhar via chat: direto na página do anime e, na própria tier list, dentro da janela.
+  // O menu do aparelho não existe no navegador de teste: guarda o link que ele receberia.
+  await owner.addInitScript(() => {
+    navigator.share = async (data) => {
+      document.documentElement.dataset.shared = data?.url;
+    };
+  });
+  await owner.goto(`/anime/${fixtures.franchise_id}`);
+  await owner.getByRole('button', { name: 'Compartilhar', exact: true }).click();
+  // O link é o da página do anime (e não o da minha biblioteca), também no outro aplicativo.
+  const link = new URL(`/anime/${fixtures.franchise_id}`, owner.url()).href;
+  const sharing = owner.getByRole('dialog');
+  await expect(sharing.getByLabel('Link', { exact: true })).toHaveValue(link);
+  await sharing.getByRole('button', { name: 'Compartilhar em outro app' }).click();
+  expect(await owner.evaluate(() => document.documentElement.dataset.shared)).toBe(link);
+  await owner.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await sharing.getByRole('button', { name: 'Copiar link' }).click();
+  expect(await owner.evaluate(() => navigator.clipboard.readText())).toBe(link);
+  await sharing.getByRole('button', { name: 'Enviar', exact: true }).click();
+  await expect(owner.getByText(/^Enviado para/)).toBeVisible();
+  await owner.goto('/tiers');
+  await owner.getByRole('button', { name: 'Compartilhar', exact: true }).click();
+  await owner.getByRole('button', { name: 'Compartilhar via chat', exact: true }).click();
+  await owner.getByRole('dialog').getByRole('button', { name: 'Enviar', exact: true }).click();
+  await owner.getByRole('button', { name: 'Abrir conversa' }).click();
+  const shared = owner.getByRole('main');
+  await expect(shared.locator(`a[href="/anime/${fixtures.franchise_id}"]`)).toBeVisible();
+  await expect(shared.getByRole('link', { name: /Tier list de animes/ })).toBeVisible();
 });
 
 test('mensagens em tempo real, e pela consulta quando a conexão é bloqueada', async ({

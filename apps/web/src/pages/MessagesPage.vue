@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ConversationList from '@/components/messages/ConversationList.vue';
 import MessageThread from '@/components/messages/MessageThread.vue';
-import SendToDialog from '@/components/messages/SendToDialog.vue';
+import ShareDialog from '@/components/share/ShareDialog.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import IconButton from '@/components/ui/IconButton.vue';
@@ -79,6 +79,6 @@ function onChanged() {
         <BaseButton :disabled="!isVerified" @click="starting = true">Nova mensagem</BaseButton>
       </div>
     </div>
-    <SendToDialog :open="starting" @close="starting = false" />
+    <ShareDialog :open="starting" @close="starting = false" />
   </section>
 </template>
