@@ -39,4 +39,5 @@ export const footerLinks: NavItem[] = [
   { label: 'Minha biblioteca', to: '/biblioteca', icon: 'list' },
   { label: 'Minha tier list', to: '/tiers', icon: 'tiers' },
   { label: 'Minha retrospectiva', to: '/retrospectiva', icon: 'sparkles' },
+  { label: 'Instalar aplicativo', to: '/configuracoes/aplicativo', icon: 'download' },
 ];

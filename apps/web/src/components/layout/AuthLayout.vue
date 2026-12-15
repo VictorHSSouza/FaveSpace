@@ -29,7 +29,9 @@ defineProps<{ title: string; subtitle: string }>();
     </aside>
 
     <main class="flex flex-col">
-      <header class="flex items-center justify-between p-4">
+      <header
+        class="flex items-center justify-between p-4 pt-[calc(1rem+env(safe-area-inset-top))]"
+      >
         <BrandLogo class="text-xl lg:invisible" />
         <IconButton
           icon="sun"

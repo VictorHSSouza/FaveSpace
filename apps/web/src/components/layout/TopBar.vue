@@ -13,7 +13,7 @@ const { user } = useSession();
 
 <template>
   <header
-    class="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-line bg-canvas/90 p-4 backdrop-blur"
+    class="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-line bg-canvas/90 p-4 pt-[calc(1rem+env(safe-area-inset-top))] backdrop-blur"
   >
     <div class="flex items-center gap-3">
       <IconButton

@@ -516,3 +516,55 @@ test('mensagens em tempo real, e pela consulta quando a conexão é bloqueada', 
   await write(owner, 'E sem conexão?');
   await expect(offline.locator('p', { hasText: 'E sem conexão?' })).toBeVisible({ timeout: 15000 });
 });
+
+test('aplicativo: instalar pelo botão, página sem conexão e nada pessoal guardado', async ({
+  page,
+  context,
+}) => {
+  seedBrowser();
+  const manifest = await (await page.request.get('/manifest.webmanifest')).json();
+  expect(manifest).toMatchObject({ id: '/', start_url: '/', display: 'standalone' });
+  for (const icon of manifest.icons) expect((await page.request.get(icon.src)).ok()).toBe(true);
+
+  await page.goto('/entrar');
+  await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+  await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
+  await page.getByRole('link', { name: 'Instalar aplicativo' }).click();
+  await expect(page).toHaveURL(/configuracoes\/aplicativo$/);
+
+  // O evento do navegador, simulado: o botão aparece, abre a confirmação e some depois de usado.
+  await page.evaluate(() => {
+    const event = Object.assign(new Event('beforeinstallprompt', { cancelable: true }), {
+      prompt: async () => ({ outcome: 'accepted' }),
+    });
+    window.dispatchEvent(event);
+  });
+  const install = page.getByRole('button', { name: 'Instalar aplicativo' });
+  await install.click();
+  await expect(page.getByText(/FaveSpace instalado/)).toBeVisible();
+  await expect(install).toHaveCount(0);
+
+  // Só a página "Sem conexão" fica no aparelho, mesmo depois de navegar com a conta aberta.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.goto('/biblioteca');
+  await page.goto('/mensagens');
+  const stored = await page.evaluate(async () => {
+    const urls: string[] = [];
+    for (const name of await caches.keys())
+      for (const request of await (await caches.open(name)).keys())
+        urls.push(new URL(request.url).pathname);
+    return urls;
+  });
+  expect(stored).toEqual(['/offline.html']);
+
+  await context.setOffline(true);
+  await page.goto('/feed');
+  await expect(page.getByRole('heading', { name: 'Sem conexão' })).toBeVisible();
+  await context.setOffline(false);
+  await expect(page.getByRole('heading', { name: 'Sem conexão' })).toHaveCount(0, {
+    timeout: 15000,
+  });
+  await expect(page).toHaveURL(/\/feed$/);
+});

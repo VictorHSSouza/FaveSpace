@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Sem conexão · FaveSpace</title>
+    <script>
+      try {
+        const saved = localStorage.getItem('favespace.theme');
+        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.classList.toggle('dark', dark);
+      } catch {}
+    </script>
+    <style>
+      :root {
+        color-scheme: light;
+        --canvas: #fff;
+        --ink: #000;
+        --muted: #64748b;
+      }
+      .dark {
+        color-scheme: dark;
+        --canvas: #000;
+        --ink: #fff;
+        --muted: #99a1af;
+      }
+      body {
+        box-sizing: border-box;
+        display: flex;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 2rem;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        text-align: center;
+      }
+      svg {
+        width: 5rem;
+      }
+      h1 {
+        margin: 0.5rem 0 0;
+        font-size: 1.75rem;
+      }
+      p {
+        max-width: 24rem;
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      button {
+        margin-top: 0.5rem;
+        padding: 0.7rem 1.25rem;
+        border: 1px solid #1e2939;
+        border-radius: 0.5rem;
+        background: #bbf451;
+        color: #000;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:focus-visible {
+        outline: 3px solid #7ccf00;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="16" fill="#b7f35b" />
+      <path d="M18 50V27c0-12 6-17 19-15v9c-7-1-9 1-9 6h10v8H28v15Z" fill="#111114" />
+      <circle cx="46" cy="45" r="5" fill="#111114" />
+    </svg>
+    <h1>Sem conexão</h1>
+    <p>
+      Não deu para abrir o FaveSpace. Confira sua internet; a página volta sozinha quando a conexão
+      voltar.
+    </p>
+    <button type="button" onclick="location.reload()">Tentar de novo</button>
+    <script>
+      // O evento "online" nem sempre chega (ou a rede existe e o servidor é que caiu): confere também.
+      const check = () =>
+        fetch('/manifest.webmanifest', { method: 'HEAD', cache: 'no-store' })
+          .then((response) => response.ok && location.reload())
+          .catch(() => {});
+      addEventListener('online', check);
+      setInterval(check, 5000);
+    </script>
+  </body>
+</html>

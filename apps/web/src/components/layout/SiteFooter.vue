@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { catalogApi } from '@/api';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BrandLogo from './BrandLogo.vue';
 import { footerLinks } from './navigation';
+import { useInstall } from '@/composables/useInstall';
 
+// Quem já abriu pelo aplicativo não precisa do convite para instalar.
+const { installed } = useInstall();
+const links = computed(() =>
+  footerLinks.filter((link) => !installed.value || link.icon !== 'download'),
+);
 const year = new Date().getFullYear();
 
 // Crédito que a fonte do catálogo exige. Os termos do TMDB pedem este aviso, em destaque.
@@ -19,7 +25,9 @@ onMounted(async () => {
 </script>
 
 <template>
-  <footer class="border-t border-line bg-neutral-50 page-x pt-12 pb-6 dark:bg-neutral-950">
+  <footer
+    class="border-t border-line bg-neutral-50 page-x pt-12 pb-[calc(1.5rem+env(safe-area-inset-bottom))] dark:bg-neutral-950"
+  >
     <div class="grid grid-cols-1 gap-10 pb-10 sm:grid-cols-2 lg:grid-cols-[2fr_1fr]">
       <div class="flex flex-col gap-4">
         <BrandLogo class="w-fit text-3xl" />
@@ -32,7 +40,7 @@ onMounted(async () => {
         <h3 class="text-sm font-semibold text-ink-strong">Plataforma</h3>
         <nav class="flex flex-col gap-3 text-sm text-muted">
           <RouterLink
-            v-for="link in footerLinks"
+            v-for="link in links"
             :key="link.to"
             :to="link.to"
             class="w-fit transition-colors duration-200 hover:text-accent"

@@ -60,7 +60,7 @@ async function signOut() {
   <aside
     id="menu"
     :data-collapsed="mini"
-    class="group/nav fixed inset-y-0 start-0 z-50 flex w-[250px] shrink-0 -translate-x-full flex-col gap-12 overflow-hidden border-e border-line bg-canvas px-4 pt-8 pb-4 transition-all duration-300 ease-in-out data-[collapsed=true]:w-[72px] data-[collapsed=true]:px-2 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0"
+    class="group/nav fixed inset-y-0 start-0 z-50 flex w-[250px] shrink-0 -translate-x-full flex-col gap-12 overflow-hidden border-e border-line bg-canvas px-4 pt-[calc(2rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] transition-all duration-300 ease-in-out data-[collapsed=true]:w-[72px] data-[collapsed=true]:px-2 max-lg:ps-[calc(1rem+env(safe-area-inset-left))] lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0"
     :class="{ 'translate-x-0 shadow-2xl': mobileOpen }"
     aria-label="Menu principal"
   >
