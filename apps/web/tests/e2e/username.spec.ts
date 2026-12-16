@@ -25,10 +25,30 @@ test('cadastro pede o nome de usuário e avisa quando já está em uso', async (
   await field(page).fill('@Owner_Test');
   await expect(field(page)).toHaveValue('owner_test');
   await expect(page.getByText('Este nome já está em uso.')).toBeVisible();
+  // A recusa chega atrasada, quando a pessoa já digitou outro nome: não pode valer para ele.
+  let refuse = () => {};
+  const typed = new Promise<void>((resolve) => (refuse = resolve));
+  await page.route(
+    '**/api/v1/register',
+    async (route) => {
+      const response = await route.fetch();
+      await typed;
+      await route.fulfill({ response });
+    },
+    { times: 1 },
+  );
   await submit.click();
-  await expect(page).toHaveURL(/entrar/);
-  await expect(page.getByText('Este nome já está em uso.')).toBeVisible();
+  await field(page).fill('ana_lima');
+  await expect(page.getByText('Disponível.')).toBeVisible();
+  const refused = page.waitForResponse('**/api/v1/register');
+  refuse();
+  expect((await refused).status()).toBe(422);
+  await expect(submit).toBeEnabled();
+  await expect(page.getByText('Disponível.')).toBeVisible();
 
+  // De volta ao nome recusado, o aviso aparece.
+  await field(page).fill('owner_test');
+  await expect(page.getByText('Este nome já está em uso.')).toBeVisible();
   await field(page).fill('ana_lima');
   await expect(page.getByText('Disponível.')).toBeVisible();
   await submit.click();

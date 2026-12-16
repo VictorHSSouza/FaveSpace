@@ -14,6 +14,8 @@ const props = defineProps<{
   id: string;
   /** Erros do envio, da API. */
   errors?: string[];
+  /** Envio em andamento. */
+  submitting?: boolean;
   /** Nome atual: não precisa ser consultado. */
   current?: string | null;
 }>();
@@ -21,8 +23,15 @@ const model = defineModel<string>({ required: true });
 
 const status = ref<'idle' | 'checking' | 'available' | 'problem'>('idle');
 const problem = ref('');
-/** O erro do envio vale só para o nome enviado: some quando a pessoa digita outro. */
-const outdated = ref(false);
+/** O erro do envio vale só para o nome enviado, mesmo se chegar depois de a pessoa digitar outro. */
+const submitted = ref<string>();
+watch(
+  () => props.submitting,
+  (submitting) => {
+    if (submitting) submitted.value = model.value;
+  },
+  { flush: 'sync' },
+);
 let timer: ReturnType<typeof setTimeout> | undefined;
 let controller: AbortController | undefined;
 function stop() {
@@ -36,7 +45,6 @@ watch(
   model,
   (value) => {
     stop();
-    outdated.value = true;
     problem.value = '';
     status.value = 'idle';
     if (!value || value === props.current) return;
@@ -61,12 +69,8 @@ watch(
   { immediate: true },
 );
 
-watch(
-  () => props.errors,
-  () => (outdated.value = false),
-);
 const shownErrors = computed(() =>
-  props.errors?.length && !outdated.value
+  props.errors?.length && submitted.value === model.value
     ? props.errors
     : problem.value
       ? [problem.value]

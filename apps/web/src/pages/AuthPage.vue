@@ -117,6 +117,7 @@ const errorText = computed(() =>
         id="username"
         v-model="form.username"
         :errors="submit.fields.value.username"
+        :submitting="submit.pending.value"
       />
       <FormField label="E-mail" for="email" :errors="action.fields.value.email">
         <input

@@ -93,6 +93,7 @@ async function signOut() {
           v-model="username"
           :current="current"
           :errors="save.fields.value.username"
+          :submitting="save.pending.value"
         />
         <FormAlert v-if="save.error.value && !save.fields.value.username">
           {{ save.error.value }}
