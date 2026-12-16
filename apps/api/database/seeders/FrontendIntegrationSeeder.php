@@ -22,12 +22,12 @@ class FrontendIntegrationSeeder extends Seeder
             throw new LogicException('Use APP_ENV=testing and an isolated favespace_integration_*.sqlite database.');
         }
         $this->call([RolesAndPermissionsSeeder::class, AnimeListStatusSeeder::class]);
-        $owner = User::factory()->create(['email' => 'owner@integration.example.test', 'password' => 'integration-password123']);
-        $member = User::factory()->create(['email' => 'member@integration.example.test', 'password' => 'integration-password123']);
+        $owner = User::factory()->create(['username' => 'owner_test', 'email' => 'owner@integration.example.test', 'password' => 'integration-password123']);
+        $member = User::factory()->create(['username' => 'member_test', 'email' => 'member@integration.example.test', 'password' => 'integration-password123']);
         $owner->assignRole('user');
         $member->assignRole('user');
         // Administrador, para a importação de descrições na moderação.
-        $admin = User::factory()->create(['email' => 'admin@integration.example.test', 'password' => 'integration-password123']);
+        $admin = User::factory()->create(['username' => 'admin_test', 'email' => 'admin@integration.example.test', 'password' => 'integration-password123']);
         $admin->assignRole('admin');
         $character = Character::factory()->create(['source' => 'jikan', 'name' => 'Integration character']);
         $anime = Anime::factory()->create(['source' => 'jikan', 'mal_id' => 990001, 'title' => 'Integration anime', 'type' => 'TV', 'start_date' => '2020-01-01']);
@@ -45,6 +45,8 @@ class FrontendIntegrationSeeder extends Seeder
         if (Schema::hasColumn('users', 'onboarded_at')) {
             User::query()->whereNull('onboarded_at')->update(['onboarded_at' => now()]);
         }
+        // Conta nova, sem nome de usuário nem e-mail confirmado, para o primeiro acesso.
+        User::factory()->unverified()->create(['name' => 'Nina Souza', 'email' => 'newcomer@integration.example.test', 'password' => 'integration-password123'])->assignRole('user');
         $this->command?->line(json_encode(['character_id' => $character->id, 'owner_id' => $owner->id, 'member_id' => $member->id, 'list_id' => $list->id, 'franchise_id' => $anime->franchise_id, 'related_franchise_id' => $sequel->franchise_id, 'completed_status_id' => AnimeListStatus::where('status', 'Completed')->value('id'), 'admin_id' => $admin->id, 'anime_mal_id' => $anime->mal_id], JSON_THROW_ON_ERROR));
     }
 }

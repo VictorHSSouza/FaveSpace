@@ -57,6 +57,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'email_verified_at' => 'datetime',
             'suspended_at' => 'datetime',
             'onboarded_at' => 'datetime',
+            'username_changed_at' => 'datetime',
             'password' => 'hashed',
             'show_spoilers' => 'boolean',
             'push_preferences' => 'array',
@@ -75,6 +76,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             ...$this->attributesToArray(),
+            // A interface pede a escolha antes de qualquer outra coisa.
+            'username_required' => $this->username === null,
             'permissions' => $this->getAllPermissions()->pluck('name')->intersect(self::ADMIN_PERMISSIONS)->sort()->values()->all(),
             'realtime_key' => Realtime::key(),
         ];

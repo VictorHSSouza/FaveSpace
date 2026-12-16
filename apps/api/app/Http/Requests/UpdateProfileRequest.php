@@ -24,12 +24,12 @@ class UpdateProfileRequest extends FormRequest
         return ['visibility' => ['sometimes', Rule::enum(ProfileVisibility::class)]] + [
             'name' => ['sometimes', 'string', 'max:255'],
             'username' => [
+                // Formato, disponibilidade e prazo ficam em App\Services\Usernames. Não dá para apagar.
                 'sometimes',
+                Rule::requiredIf($this->user()->username !== null),
                 'nullable',
                 'string',
-                'max:50',
-                'alpha_dash',
-                Rule::unique('users', 'username')->ignore($this->user()->id),
+                'max:100',
             ],
             'bio' => ['sometimes', 'nullable', 'string', 'max:500'],
             'avatar' => ['sometimes', 'nullable', 'string', 'max:255', 'url:http,https'],
