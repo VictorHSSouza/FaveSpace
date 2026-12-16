@@ -45,6 +45,7 @@ use App\Http\Controllers\Api\SeasonFriendsController;
 use App\Http\Controllers\Api\TierController;
 use App\Http\Controllers\Api\TierShareController;
 use App\Http\Controllers\Api\UserBlockController;
+use App\Http\Controllers\Api\UsernameController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
 use Illuminate\Http\Request;
@@ -59,6 +60,7 @@ Route::group(['prefix' => 'v1'], function () {
         ->middleware('throttle:auth');
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:auth');
+    Route::get('/usernames/availability', [UsernameController::class, 'availability'])->middleware('throttle:search');
     Route::middleware('throttle:read')->group(function () {
         Route::get('/public/tier-shares/{token}', [TierShareController::class, 'show'])->where('token', '[A-Za-z0-9]{20}');
         Route::get('/public/tier-shares/{token}/image', [TierShareController::class, 'image'])->where('token', '[A-Za-z0-9]{20}');
@@ -81,6 +83,8 @@ Route::group(['prefix' => 'v1'], function () {
 
         Route::get('/profile/me', [ProfileController::class, 'me']);
         Route::put('/profile/me', [ProfileController::class, 'update']);
+        Route::get('/me/username', [UsernameController::class, 'show']);
+        Route::put('/me/username', [UsernameController::class, 'update']);
         Route::get('/me/privacy', [PrivacyController::class, 'show']);
         Route::patch('/me/privacy', [PrivacyController::class, 'update']);
         Route::get('/me/push', [PushController::class, 'show']);

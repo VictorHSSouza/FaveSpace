@@ -10,7 +10,10 @@ use App\Models\User;
 use App\Models\UserBlock;
 use App\Services\ProfilePrivacyService;
 use App\Services\QueryFilters;
+use App\Services\Usernames;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 class ProfileController extends Controller
 {
@@ -49,7 +52,13 @@ class ProfileController extends Controller
     public function update(UpdateProfileRequest $request, ProfilePrivacyService $privacy)
     {
         $user = $request->user();
-        $user = $privacy->update($user, $request->validated());
+        $data = $request->validated();
+        DB::transaction(function () use ($user, $privacy, $data): void {
+            if (isset($data['username'])) {
+                Usernames::change($user, $data['username']);
+            }
+            $privacy->update($user, Arr::except($data, 'username'));
+        });
         $user = User::withAudienceState($request->user())->withCount(['followers', 'following'])->findOrFail($user->id);
 
         return new UserProfileResource($user);

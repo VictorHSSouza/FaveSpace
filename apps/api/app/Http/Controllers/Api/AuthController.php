@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\TierService;
+use App\Services\Usernames;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,14 +20,18 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
+            // Ainda opcional: quem entra sem um escolhe no primeiro acesso.
+            'username' => ['sometimes', 'nullable', 'string', Usernames::rule()],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'device_name' => ['sometimes', 'string', 'max:100'],
             'remember' => ['sometimes', 'boolean'],
         ]);
 
-        return DB::transaction(function () use ($request, $data): JsonResponse {
-            $user = User::create(collect($data)->only(['name', 'email', 'password'])->all());
+        $username = isset($data['username']) ? Usernames::normalize($data['username']) : null;
+
+        return Usernames::guard($username, null, fn () => DB::transaction(function () use ($request, $data, $username): JsonResponse {
+            $user = User::create([...collect($data)->only(['name', 'email', 'password'])->all(), 'username' => $username]);
             $user->assignRole('user');
             foreach (['franchise', 'anime', 'character'] as $category) {
                 TierService::ensure($user->id, $category);
@@ -34,7 +39,7 @@ class AuthController extends Controller
             event(new Registered($user));
 
             return $this->authenticatedResponse($request, $user->refresh(), 201);
-        });
+        }));
     }
 
     public function login(Request $request): JsonResponse

@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\ImportRunController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\ProfileController;
+use App\Http\Controllers\Api\UsernameController;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\ThrottleRequests;
@@ -43,16 +44,18 @@ class EnforceApiLimits
         }
         // Primeiro acesso: dá para escolher animes e pessoas antes de confirmar o e-mail.
         $onboarding = $controller === OnboardingController::class && $request->user()->onboarded_at === null;
+        // A primeira escolha do nome de usuário vem antes de tudo; trocar depois exige o e-mail confirmado.
+        $choosingUsername = $controller === UsernameController::class && $request->user()->username === null;
         // Marcar os próprios avisos como lidos não publica nada: também não espera a confirmação.
         $reading = $controller === NotificationController::class;
-        abort_unless($onboarding || $reading || $request->user()->hasVerifiedEmail(), 403, 'Your email address is not verified.');
+        abort_unless($onboarding || $choosingUsername || $reading || $request->user()->hasVerifiedEmail(), 403, 'Your email address is not verified.');
         $limiter = match (true) {
             $request->is('api/v1/moderation/*') => 'moderation',
             $controller === ImportRunController::class => 'import',
             default => 'social',
         };
         $operation = function (Request $request) use ($controller, $next): Response {
-            return $controller === ProfileController::class
+            return in_array($controller, [ProfileController::class, UsernameController::class], true)
                 ? $this->throttle->handle($request, $next, 'profile') : $next($request);
         };
 

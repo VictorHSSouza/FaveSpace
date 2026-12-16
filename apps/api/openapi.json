@@ -6471,6 +6471,152 @@
         "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged."
       }
     },
+    "/api/v1/me/username": {
+      "get": {
+        "operationId": "get_api_v1_me_username",
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "UsernameController@show",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/UsernameState"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Current username, when it can be changed again and, for accounts without one, a suggestion."
+      },
+      "put": {
+        "operationId": "put_api_v1_me_username",
+        "tags": [
+          "Profiles"
+        ],
+        "summary": "UsernameController@update",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username"
+                ],
+                "properties": {
+                  "username": {
+                    "$ref": "#/components/schemas/Username"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/UsernameState"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Email not verified (except for the first choice).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Chooses or changes the username. The first choice works before the email is verified and does not start the waiting period. Later changes are allowed every 30 days; the previous username is held for its owner for 30 days, and going back to a held username is allowed at any time without restarting the period."
+      }
+    },
     "/api/v1/me/privacy": {
       "get": {
         "operationId": "get_api_v1_me_privacy",
@@ -6777,6 +6923,84 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/usernames/availability": {
+      "get": {
+        "operationId": "get_api_v1_usernames_availability",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "UsernameController@availability",
+        "security": [],
+        "parameters": [
+          {
+            "name": "username",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "username": {
+                          "type": "string",
+                          "description": "Normalized name."
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "nullable": true,
+                          "enum": [
+                            "invalid",
+                            "reserved",
+                            "taken",
+                            null
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Tells whether a username can be used. Works without an account, for sign-up; when authenticated, the own username and the ones held for the user count as available. Shares the search limit (30/minute)."
       }
     },
     "/api/v1/reviews/{kind}/{reviewId}": {
@@ -20478,6 +20702,14 @@
           "name": {
             "type": "string"
           },
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "username_required": {
+            "type": "boolean",
+            "description": "The account has no username yet and must choose one (PUT /me/username)."
+          },
           "email": {
             "type": "string",
             "format": "email"
@@ -20520,6 +20752,15 @@
           "name": {
             "type": "string",
             "maxLength": 255
+          },
+          "username": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Username"
+              }
+            ],
+            "nullable": true,
+            "description": "Optional for now; accounts without one get username_required."
           },
           "email": {
             "type": "string",
@@ -20820,9 +21061,13 @@
             "maxLength": 255
           },
           "username": {
-            "type": "string",
-            "maxLength": 50,
-            "nullable": true
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Username"
+              }
+            ],
+            "nullable": true,
+            "description": "Same rules as PUT /me/username. Cannot be removed once chosen."
           },
           "bio": {
             "type": "string",
@@ -22168,6 +22413,32 @@
                 }
               }
             }
+          }
+        }
+      },
+      "Username": {
+        "type": "string",
+        "pattern": "^@?[A-Za-z0-9_]{3,20}$",
+        "example": "ana_lima",
+        "description": "3 to 20 ASCII letters, numbers or underscores, with at least one letter. Stored in lowercase: names differing only in case are the same. Some names are reserved."
+      },
+      "UsernameState": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "nullable": true
+          },
+          "next_change_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the username can be changed again; null when it already can."
+          },
+          "suggestion": {
+            "type": "string",
+            "nullable": true,
+            "description": "An available username based on the display name; only when the account has none."
           }
         }
       }
