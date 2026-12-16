@@ -85,7 +85,16 @@ const types: { key: Exclude<keyof PushPreferences, 'hide_names'>; label: string;
       label: 'Comentários e menções',
       hint: 'Nas suas resenhas, em respostas e quando marcam você.',
     },
-    { key: 'follows', label: 'Seguidores', hint: 'Pedidos para seguir você e pedidos aceitos.' },
+    {
+      key: 'follows',
+      label: 'Seguidores',
+      hint: 'Seguidores novos, pedidos para seguir você e pedidos aceitos.',
+    },
+    {
+      key: 'activity',
+      label: 'Novidades de quem você acompanha',
+      hint: 'Resenhas e animes concluídos de quem você ligou os avisos no perfil.',
+    },
     { key: 'premieres', label: 'Estreias', hint: 'Novas temporadas de animes da sua biblioteca.' },
     {
       key: 'reactions',

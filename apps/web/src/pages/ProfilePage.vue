@@ -20,6 +20,7 @@ import ChallengeHighlights from '@/components/challenge/ChallengeHighlights.vue'
 import AchievementBadges from '@/components/social/AchievementBadges.vue';
 import CollectionsShelf from '@/components/collection/CollectionsShelf.vue';
 import CompatibilityBadge from '@/components/social/CompatibilityBadge.vue';
+import ActivityBell from '@/components/social/ActivityBell.vue';
 import FollowButton from '@/components/social/FollowButton.vue';
 import MessageButton from '@/components/messages/MessageButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
@@ -230,6 +231,14 @@ const onFollowChanged = () =>
             </BaseButton>
             <template v-else>
               <FollowButton :profile="profile.data.value" @changed="onFollowChanged" />
+              <ActivityBell
+                v-if="
+                  profile.data.value.viewer_follows &&
+                  profile.data.value.viewer_notify_activity !== undefined
+                "
+                :profile="profile.data.value"
+                @changed="profile.reload"
+              />
               <MessageButton :user-id="profile.data.value.id" />
             </template>
           </div>

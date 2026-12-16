@@ -5,6 +5,7 @@ import { notificationApi } from '@/api';
 import type { AppNotification } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { useNotifications } from '@/composables/useNotifications';
+import { groupFollowers } from '@/lib/notifications';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import PageHero from '@/components/ui/PageHero.vue';
@@ -46,7 +47,7 @@ async function readAll() {
     <PageHero
       eyebrow="Notificações"
       title="O que rolou por aqui."
-      subtitle="Curtidas, comentários e quem quer seguir você."
+      subtitle="Curtidas, comentários, seguidores e novidades de quem você acompanha."
     >
       <template #actions>
         <BaseButton v-if="unread" icon="check" variant="outline" @click="readAll">
@@ -63,11 +64,16 @@ async function readAll() {
         :loading="list.loading.value && !list.data.value"
         :error="list.error.value"
         :empty="!items.length"
-        empty-text="Nada por aqui ainda. Quando alguém curtir, comentar ou pedir para seguir você, aparece aqui."
+        empty-text="Nada por aqui ainda. Quando alguém curtir, comentar ou seguir você, aparece aqui."
         @retry="list.reload"
       >
         <ul class="flex max-w-2xl flex-col gap-1">
-          <NotificationItem v-for="item in items" :key="item.id" :item="item" @open="open" />
+          <NotificationItem
+            v-for="group in groupFollowers(items)"
+            :key="group[0]!.id"
+            :items="group"
+            @open="open"
+          />
         </ul>
       </AsyncState>
       <PaginationBar
