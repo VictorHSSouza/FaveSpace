@@ -63,6 +63,23 @@ class NotificationApiTest extends TestCase
         $this->assertSame(1, $owner->notifications()->reorder()->whereNull('read_at')->count());
     }
 
+    public function test_marking_as_read_does_not_need_a_verified_email(): void
+    {
+        [, $review, $owner, $actor] = $this->fixture();
+        foreach (range(1, 2) as $ignored) {
+            $owner->notifyNow(new ReviewActivity('franchise', $review->id, $actor->id, 'like'));
+        }
+        $owner->forceFill(['email_verified_at' => null])->save();
+        $this->actingAs($owner, 'sanctum');
+
+        $this->patchJson('/api/v1/notifications/'.$this->getJson('/api/v1/notifications')->json('data.0.id'))->assertOk();
+        $this->getJson('/api/v1/notifications/unread-count')->assertJsonPath('data.unread', 1);
+        $this->postJson('/api/v1/notifications/read-all')->assertOk()->assertJsonPath('data.updated', 1);
+
+        // O resto continua esperando a confirmação.
+        $this->postJson("/api/v1/users/{$actor->id}/follow")->assertForbidden();
+    }
+
     public function test_other_users_cannot_read_someone_elses_notifications(): void
     {
         [, $review, $owner, $actor] = $this->fixture();

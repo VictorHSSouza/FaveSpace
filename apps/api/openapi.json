@@ -6042,7 +6042,7 @@
             }
           }
         },
-        "description": "Marks every visible unread notification as read: {data: {updated}}."
+        "description": "Marks every visible unread notification as read: {data: {updated}}. A verified email is not needed."
       }
     },
     "/api/v1/notifications/{notification}": {
@@ -6132,7 +6132,7 @@
             }
           }
         },
-        "description": " Verified email and active account required. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute."
+        "description": " Active account required; a verified email is not needed to mark own notifications as read. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute."
       }
     },
     "/api/v1/password": {
