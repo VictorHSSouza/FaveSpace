@@ -1,5 +1,6 @@
 /** Endpoints da API agrupados por domínio. As telas só falam com a API por aqui. */
 import { ApiError, csrf, getPage, getResource, http } from '@/lib/http';
+import type { UsernameReason } from '@/lib/username';
 import type {
   Recap,
   Achievement,
@@ -56,6 +57,7 @@ import type {
   TierSetting,
   TierShare,
   User,
+  UsernameState,
   Visibility,
 } from './types';
 
@@ -67,6 +69,7 @@ export const authApi = {
   },
   async register(body: {
     name: string;
+    username: string;
     email: string;
     password: string;
     password_confirmation: string;
@@ -98,6 +101,18 @@ export const authApi = {
     await csrf();
     return http.post('/password/reset', body);
   },
+};
+
+export const usernameApi = {
+  /** Funciona sem conta, para o cadastro. */
+  availability: (username: string, signal?: AbortSignal) =>
+    getResource<{ username: string; available: boolean; reason: UsernameReason | null }>(
+      '/usernames/availability',
+      { username },
+      signal,
+    ),
+  show: (signal?: AbortSignal) => getResource<UsernameState>('/me/username', undefined, signal),
+  save: (username: string) => http.put<{ data: UsernameState }>('/me/username', { username }),
 };
 
 /** Lê todas as páginas de uma listagem, com limite de segurança. */
@@ -260,7 +275,7 @@ export const discoverApi = {
 export const profileApi = {
   show: (id?: number, signal?: AbortSignal) =>
     getResource<Profile>(id ? `/profile/${id}` : '/profile/me', undefined, signal),
-  update: (body: { name?: string; username?: string | null; bio?: string | null }) =>
+  update: (body: { name?: string; bio?: string | null }) =>
     http.put<{ data: Profile }>('/profile/me', body),
   /** Perfil público: segue na hora (`following`). Privado: cria um único pedido (`requested`). */
   follow: (id: number) =>

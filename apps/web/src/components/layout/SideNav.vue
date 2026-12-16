@@ -79,7 +79,7 @@ async function signOut() {
     </div>
 
     <nav
-      class="-m-1 flex min-h-0 [scrollbar-width:none] flex-col gap-1 overflow-y-auto p-1 max-lg:gap-0.5"
+      class="-m-1 flex min-h-0 [scrollbar-width:none] flex-col gap-1.5 overflow-y-auto p-1 max-lg:gap-0.5"
     >
       <RouterLink
         v-for="item in items"

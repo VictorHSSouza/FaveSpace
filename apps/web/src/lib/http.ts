@@ -3,6 +3,7 @@
  * Sempre envia cookies e repete uma vez a requisição quando o CSRF expira (419).
  */
 import type { Page } from '@/api/types';
+import { formatDate } from '@/lib/format';
 
 const ORIGIN = (import.meta.env.VITE_API_ORIGIN || '').replace(/\/$/, '');
 const API = `${ORIGIN}/api/v1`;
@@ -193,6 +194,13 @@ const validationMessages: [RegExp, (match: RegExpMatchArray) => string][] = [
   [/confirmation does not match/, () => 'As senhas não conferem.'],
   [/password is incorrect/, () => 'Senha atual incorreta.'],
   [/password must be different/, () => 'Escolha uma senha diferente da atual.'],
+  [/username has already been taken/, () => 'Este nome já está em uso.'],
+  [/username is reserved/, () => 'Este nome é reservado. Escolha outro.'],
+  [/username must have 3 to 20/, () => 'De 3 a 20 letras sem acento, números ou _.'],
+  [
+    /username can be changed again on (\S+)\.$/,
+    (m) => `Você poderá escolher outro nome em ${formatDate(m[1], 'long')}.`,
+  ],
   [/has already been taken/, () => 'Este valor já está em uso.'],
   [/reset token is invalid or expired/, () => 'Este link é inválido ou expirou.'],
   [/credentials do not match|These credentials/, () => 'E-mail ou senha incorretos.'],

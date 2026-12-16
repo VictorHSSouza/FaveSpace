@@ -5,12 +5,15 @@ import AppShell from '@/components/layout/AppShell.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import ToastRegion from '@/components/ui/ToastRegion.vue';
 import { useOnboarding } from '@/composables/useOnboarding';
+import { useSession } from '@/composables/useSession';
 import { startRealtime } from '@/composables/useRealtime';
 
 const OnboardingDialog = defineAsyncComponent(
   () => import('@/components/onboarding/OnboardingDialog.vue'),
 );
+const UsernameDialog = defineAsyncComponent(() => import('@/components/social/UsernameDialog.vue'));
 const route = useRoute();
+const { user } = useSession();
 const onboarding = useOnboarding();
 startRealtime();
 </script>
@@ -27,8 +30,10 @@ startRealtime();
         class="animate-fade-in"
       />
     </RouterView>
+    <!-- Antes de tudo, inclusive do primeiro acesso: a conta precisa de um nome de usuário. -->
+    <UsernameDialog v-if="user?.username_required" open required />
     <!-- Primeiro acesso em janela sobre o site, com o fundo escurecido. -->
-    <OnboardingDialog v-if="onboarding.open.value" />
+    <OnboardingDialog v-else-if="onboarding.open.value" />
   </AppShell>
   <ConfirmDialog />
   <ToastRegion />
