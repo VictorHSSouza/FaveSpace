@@ -5,10 +5,12 @@ import { authApi } from '@/api';
 import { useAction } from '@/composables/useAsync';
 import { useInstall } from '@/composables/useInstall';
 import { useSession } from '@/composables/useSession';
+import { ApiError } from '@/lib/http';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import FormAlert from '@/components/ui/FormAlert.vue';
 import FormField from '@/components/ui/FormField.vue';
+import UsernameField from '@/components/social/UsernameField.vue';
 import AuthLayout from '@/components/layout/AuthLayout.vue';
 
 type Mode = 'login' | 'register' | 'forgot';
@@ -40,6 +42,7 @@ const copy = {
 
 const form = reactive({
   name: '',
+  username: '',
   email: typeof route.query.email === 'string' ? route.query.email : '',
   password: '',
   password_confirmation: '',
@@ -54,7 +57,12 @@ const submit = useAction(async () => {
       password: form.password,
       remember: form.remember,
     });
-  else await session.register({ ...form });
+  else {
+    // A API ainda aceita cadastro sem ele, por causa das versões antigas do site.
+    if (!form.username)
+      throw new ApiError(422, { errors: { username: ['The username field is required.'] } });
+    await session.register({ ...form });
+  }
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
   await router.replace(redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/');
 });
@@ -104,6 +112,12 @@ const errorText = computed(() =>
       >
         <input id="name" v-model="form.name" class="field" autocomplete="name" required />
       </FormField>
+      <UsernameField
+        v-if="mode === 'register'"
+        id="username"
+        v-model="form.username"
+        :errors="submit.fields.value.username"
+      />
       <FormField label="E-mail" for="email" :errors="action.fields.value.email">
         <input
           id="email"

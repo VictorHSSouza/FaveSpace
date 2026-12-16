@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { authApi, profileApi } from '@/api';
-import type { Profile } from '@/api/types';
+import { authApi, profileApi, usernameApi } from '@/api';
+import type { Profile, UsernameState } from '@/api/types';
 import { useAction, useAsync } from '@/composables/useAsync';
 import { useConfirm } from '@/composables/useConfirm';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
+import { formatDate } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import PasswordDialog from '@/components/settings/PasswordDialog.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
+import UsernameDialog from '@/components/social/UsernameDialog.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -27,6 +29,15 @@ function onSaved(updated: Profile) {
   if (user.value) user.value = { ...user.value, name: updated.name };
   editing.value = false;
   toast.success('Perfil atualizado.');
+}
+
+const username = useAsync((signal) => usernameApi.show(signal));
+const changingUsername = ref(false);
+function onUsernameSaved(state: UsernameState) {
+  username.data.value = state;
+  if (profile.data.value) profile.data.value = { ...profile.data.value, username: state.username };
+  changingUsername.value = false;
+  toast.success(`Agora você é @${state.username}.`);
 }
 
 const sent = ref(false);
@@ -73,9 +84,25 @@ async function signOutEverywhere() {
       @retry="profile.reload"
     >
       <template v-if="profile.data.value && user">
-        <SettingRow title="Perfil" hint="Nome, nome de usuário e bio.">
+        <SettingRow title="Perfil" hint="Nome e bio.">
           <BaseButton size="sm" variant="outline" :disabled="!isVerified" @click="editing = true">
             Editar perfil
+          </BaseButton>
+        </SettingRow>
+        <SettingRow title="Nome de usuário">
+          <template #hint>
+            {{ profile.data.value.username ? `@${profile.data.value.username}` : 'Não escolhido.' }}
+            <template v-if="username.data.value?.next_change_at">
+              · outro nome a partir de {{ formatDate(username.data.value.next_change_at) }}
+            </template>
+          </template>
+          <BaseButton
+            size="sm"
+            variant="outline"
+            :disabled="!isVerified || !username.data.value"
+            @click="changingUsername = true"
+          >
+            Trocar nome
           </BaseButton>
         </SettingRow>
         <SettingRow title="E-mail" :hint="user.email">
@@ -105,6 +132,11 @@ async function signOutEverywhere() {
           </BaseButton>
         </SettingRow>
 
+        <UsernameDialog
+          :open="changingUsername"
+          @close="changingUsername = false"
+          @saved="onUsernameSaved"
+        />
         <ProfileEditor
           :open="editing"
           :profile="profile.data.value"

@@ -11,6 +11,8 @@ export interface User {
   id: number;
   name: string;
   username?: string | null;
+  /** A conta ainda não tem nome de usuário e precisa escolher um. */
+  username_required?: boolean;
   avatar?: string | null;
   email: string;
   email_verified_at: string | null;
@@ -22,6 +24,14 @@ export interface User {
   realtime_key?: string | null;
   /** Quando terminou (ou pulou) o primeiro acesso; vazio numa conta nova. */
   onboarded_at?: string | null;
+}
+
+export interface UsernameState {
+  username: string | null;
+  /** Quando dá para trocar de novo; nulo se já dá. */
+  next_change_at: string | null;
+  /** Um nome livre, só para a conta que ainda não tem. */
+  suggestion: string | null;
 }
 
 export interface Named {

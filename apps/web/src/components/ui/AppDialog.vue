@@ -26,6 +26,11 @@ onMounted(() => sync(props.open));
 function cancel(event: Event) {
   if (props.persistent) event.preventDefault();
 }
+/** O navegador fecha assim mesmo no segundo Esc seguido: a janela obrigatória abre de novo. */
+function closed() {
+  if (props.persistent && props.open) sync(true);
+  else emit('close');
+}
 function backdrop() {
   if (!props.persistent) emit('close');
 }
@@ -44,7 +49,7 @@ defineExpose({ scrollToTop: () => body.value?.scrollTo({ top: 0 }) });
     "
     :aria-label="title"
     @cancel="cancel"
-    @close="emit('close')"
+    @close="closed"
     @click.self="backdrop"
   >
     <div class="flex flex-col gap-6 p-6" :class="wide && 'min-h-0 flex-1 md:p-8'">
