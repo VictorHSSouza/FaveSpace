@@ -4,8 +4,10 @@ namespace App\Services;
 
 use App\Notifications\CloseFriendInvited;
 use App\Notifications\FollowAccepted;
+use App\Notifications\FollowedPersonActivity;
 use App\Notifications\FollowRequested;
 use App\Notifications\ListFavorited;
+use App\Notifications\NewFollower;
 use App\Notifications\ReviewActivity;
 use App\Notifications\SeasonPremiering;
 use Illuminate\Support\Facades\DB;
@@ -17,12 +19,16 @@ class NotificationVisibility
         $references = array_fill_keys(['social_kind', 'actor_id', 'franchise_list_review_id', 'anime_list_review_id', 'review_comment_id', 'franchise_list_id'], null);
         $actor = $this->positiveId($data['actor_id'] ?? null);
         $references['actor_id'] = $actor && DB::table('users')->where('id', $actor)->exists() ? $actor : null;
-        if ($type === FollowRequested::class || $type === FollowAccepted::class) {
+        if (in_array($type, [FollowRequested::class, FollowAccepted::class, NewFollower::class], true)) {
             $request = $type === FollowRequested::class;
             $column = $request ? 'follow_request_id' : 'follow_id';
             $id = $this->positiveId($data[$column] ?? null);
             $table = $request ? 'follow_requests' : 'follows';
-            $references['social_kind'] = $request ? 'follow_requested' : 'follow_accepted';
+            $references['social_kind'] = match ($type) {
+                FollowRequested::class => 'follow_requested',
+                FollowAccepted::class => 'follow_accepted',
+                NewFollower::class => 'new_follower',
+            };
             $references[$column] = $id && DB::table($table)->where('id', $id)->exists() ? $id : null;
 
             return $references;
@@ -47,6 +53,26 @@ class NotificationVisibility
             $id = $this->positiveId($data['catalog_list_id'] ?? null);
             $references['social_kind'] = 'list_favorite';
             $references['franchise_list_id'] = $id && DB::table('franchise_lists')->where('id', $id)->exists() ? $id : null;
+
+            return $references;
+        }
+        if ($type === FollowedPersonActivity::class) {
+            $references['social_kind'] = 'followed_activity';
+            $review = $this->positiveId($data['review_id'] ?? null);
+            if ($review) {
+                [$column, $table] = match ($data['subject_type'] ?? null) {
+                    'franchise' => ['franchise_list_review_id', 'franchise_list_reviews'],
+                    'season' => ['anime_list_review_id', 'anime_list_reviews'],
+                    default => ['character_list_review_id', 'character_list_reviews'],
+                };
+                $references[$column] = DB::table($table)->where('id', $review)->exists() ? $review : null;
+
+                return $references;
+            }
+            $list = $this->positiveId($data['catalog_list_id'] ?? null);
+            $anime = $this->positiveId($data['anime_id'] ?? null);
+            $references['franchise_list_id'] = $list && DB::table('franchise_lists')->where('id', $list)->exists() ? $list : null;
+            $references['anime_id'] = $anime && DB::table('animes')->where('id', $anime)->exists() ? $anime : null;
 
             return $references;
         }

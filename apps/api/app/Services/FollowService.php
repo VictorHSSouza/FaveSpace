@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Follow;
 use App\Models\FollowRequest;
 use App\Models\User;
 use App\Notifications\FollowAccepted;
 use App\Notifications\FollowRequested;
+use App\Notifications\NewFollower;
 use Illuminate\Support\Facades\DB;
 
 class FollowService
@@ -29,8 +31,9 @@ class FollowService
                 return ['status' => 'following', 'follow_request_id' => null];
             }
             if ($target->visibility === 'public') {
-                DB::table('follows')->insert(['follower_id' => $requester->id, 'following_id' => $target->id, 'created_at' => now(), 'updated_at' => now()]);
+                $followId = DB::table('follows')->insertGetId(['follower_id' => $requester->id, 'following_id' => $target->id, 'created_at' => now(), 'updated_at' => now()]);
                 FollowRequest::where('requester_id', $requester->id)->where('target_id', $target->id)->delete();
+                $this->notifyNewFollower($target, $requester, $followId);
 
                 return ['status' => 'following', 'follow_request_id' => null];
             }
@@ -51,6 +54,13 @@ class FollowService
             FollowRequest::where('requester_id', $requester->id)->where('target_id', $target->id)->delete();
             DB::table('follows')->where('follower_id', $requester->id)->where('following_id', $target->id)->delete();
         });
+    }
+
+    /** Liga ou desliga o sininho de alguém que a pessoa segue. */
+    public function notifyActivity(User $follower, User $target, bool $enabled): void
+    {
+        $changed = Follow::query()->where('follower_id', $follower->id)->where('following_id', $target->id)->update(['notify_activity' => $enabled]);
+        abort_unless($changed === 1, 404);
     }
 
     public function decide(FollowRequest $request, User $actor, string $decision): void
@@ -74,6 +84,15 @@ class FollowService
                 $this->acceptLocked($request);
             }
         });
+    }
+
+    /** Deixar de seguir e seguir de novo não avisa outra vez: o aviso antigo volta a valer. */
+    private function notifyNewFollower(User $target, User $follower, int $followId): void
+    {
+        $known = $target->notifications()->reorder()->where('social_kind', 'new_follower')->where('actor_id', $follower->id)->update(['follow_id' => $followId]);
+        if (! $known) {
+            $target->notify(new NewFollower($followId, $follower->id));
+        }
     }
 
     private function acceptLocked(FollowRequest $request): void

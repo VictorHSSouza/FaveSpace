@@ -5912,7 +5912,7 @@
             }
           }
         },
-        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Each item carries kind, action, read_at, actor {id,name,username,avatar}, target {type: entry|character|profile, id, owner_id}, excerpt (comment body), follow_request_id and anime. kind season_premiere is a system notice without actor (actor null): a season of an anime in the viewer's library premieres within a week; target is that library entry and anime carries {id, title, title_english, type, image, start_date}. It is sent once per person and season by the daily anime:notify-premieres command, only for premiere dates known to the day."
+        "description": "Own visible social notifications only. Visibility is filtered in SQL before pagination and totals. Pages contain up to 25 items, ordered by creation and ID descending. Unknown legacy notifications remain stored but are excluded. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Each item carries kind, action, read_at, actor {id,name,username,avatar}, target {type: entry|character|profile, id, owner_id}, excerpt (comment body), follow_request_id and anime. kind season_premiere is a system notice without actor (actor null): a season of an anime in the viewer's library premieres within a week; target is that library entry and anime carries {id, title, title_english, type, image, start_date}. It is sent once per person and season by the daily anime:notify-premieres command, only for premiere dates known to the day. kind new_follower: someone started following a public profile; each person announces once, even after unfollowing and following again, and follow_state {visibility, viewer_follows, viewer_follow_requested} tells whether the viewer already follows back. kind followed_activity: someone whose bell is on published a review or completed an anime; activity carries {kind: reviewed|completed, title, title_english, more}, where more counts that person's other visible news in the following 6 hours, and review or target points to the item. Review text is never included."
       }
     },
     "/api/v1/notifications/unread-count": {
@@ -7839,6 +7839,126 @@
           }
         },
         "description": "Public target: immediate follow (200). Private target: idempotent pending request (202). Response data.status is following/requested; data.follow_request_id is nullable."
+      },
+      "patch": {
+        "operationId": "patch_api_v1_users_user_follow",
+        "tags": [
+          "Social"
+        ],
+        "summary": "FollowController@update",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "notify_activity"
+                ],
+                "properties": {
+                  "notify_activity": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "notify_activity": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Missing, restricted, blocked or private resource.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Turns the activity bell of someone the viewer follows on or off (off by default; unfollowing turns it off). With it on, a new review or a completed anime of that person creates a `followed_activity` notification, at most one per person every 6 hours and only for what the viewer can see. 404 when the viewer does not follow the user."
       },
       "delete": {
         "operationId": "delete_api_v1_users_user_follow",
@@ -19949,6 +20069,9 @@
                   "follows": {
                     "type": "boolean"
                   },
+                  "activity": {
+                    "type": "boolean"
+                  },
                   "premieres": {
                     "type": "boolean"
                   },
@@ -21457,6 +21580,10 @@
           },
           "viewer_follows": {
             "type": "boolean"
+          },
+          "viewer_notify_activity": {
+            "type": "boolean",
+            "description": "Whether the viewer turned on this person's activity bell."
           },
           "follows_viewer": {
             "type": "boolean"

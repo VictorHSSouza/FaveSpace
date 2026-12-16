@@ -92,6 +92,7 @@ Route::group(['prefix' => 'v1'], function () {
 
         Route::get('/users/search', [ProfileController::class, 'search']);
         Route::post('/users/{user}/follow', [FollowController::class, 'follow']);
+        Route::patch('/users/{user}/follow', [FollowController::class, 'update']);
         Route::delete('/users/{user}/follow', [FollowController::class, 'unfollow']);
         Route::get('/users/{user}/compatibility', [CompatibilityController::class, 'show'])->whereNumber('user');
         Route::get('/users/{user}/followers', [FollowController::class, 'followers']);

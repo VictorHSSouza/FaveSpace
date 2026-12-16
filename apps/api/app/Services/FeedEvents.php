@@ -139,7 +139,8 @@ class FeedEvents
         if (! self::ready()) {
             return;
         }
-        FeedEvent::query()->create([...$context, 'kind' => $kind, 'subject_type' => $type, 'subject_id' => $id, 'occurred_at' => $at ?? now()]);
+        $event = FeedEvent::query()->create([...$context, 'kind' => $kind, 'subject_type' => $type, 'subject_id' => $id, 'occurred_at' => $at ?? now()]);
+        FollowedActivity::recorded($event);
     }
 
     private static function forget(string $type, int $id): void

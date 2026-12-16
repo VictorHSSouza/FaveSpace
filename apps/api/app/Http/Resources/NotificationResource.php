@@ -47,8 +47,15 @@ class NotificationResource extends JsonResource
                 default => null,
             },
             'follow_request_id' => $this->social_kind === 'follow_requested' ? $this->follow_request_id : null,
+            // Seguidor novo: o que o botão "Seguir de volta" precisa saber.
+            'follow_state' => $this->social_kind === 'new_follower' && $actor ? [
+                'visibility' => $actor->visibility,
+                'viewer_follows' => (bool) $actor->viewer_follows,
+                'viewer_follow_requested' => (bool) $actor->viewer_follow_requested,
+            ] : null,
+            'activity' => $this->social_kind === 'followed_activity' ? $this->activity() : null,
             // Aviso de estreia: a temporada e a data prevista quando o aviso foi enviado.
-            'anime' => $this->anime_id !== null && $this->relationLoaded('anime') && $this->anime ? [
+            'anime' => $this->social_kind === 'season_premiere' && $this->anime_id !== null && $this->relationLoaded('anime') && $this->anime ? [
                 'id' => $this->anime->id,
                 'title' => $this->anime->title,
                 'title_english' => $this->anime->title_english,
@@ -57,6 +64,23 @@ class NotificationResource extends JsonResource
                 'start_date' => $this->data['start_date'] ?? $this->anime->start_date?->toDateString(),
                 'start_date_precision' => 'day',
             ] : null,
+        ];
+    }
+
+    /**
+     * Novidade de quem tem o sininho ligado; `more` soma o que a pessoa fez nas horas seguintes.
+     *
+     * @return array{kind: string|null, title: string|null, title_english: string|null, more: int}
+     */
+    private function activity(): array
+    {
+        $subject = $this->activitySubject();
+
+        return [
+            'kind' => $this->data['activity'] ?? null,
+            'title' => $subject?->title ?? $subject?->name,
+            'title_english' => $subject?->title_english,
+            'more' => (int) $this->activity_more,
         ];
     }
 
