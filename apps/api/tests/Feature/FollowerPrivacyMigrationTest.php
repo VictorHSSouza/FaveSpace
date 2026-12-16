@@ -108,7 +108,8 @@ class FollowerPrivacyMigrationTest extends TestCase
             foreach ([3, 5, 6, 7] as $id) {
                 User::findOrFail($id)->assignRole('user');
             }
-            foreach (glob(database_path('migrations/2026_11_30_*.php')) as $latest) {
+            $current = [...glob(database_path('migrations/2026_11_30_*.php')), database_path('migrations/2026_12_19_100000_add_activity_notices_to_follows.php')];
+            foreach ($current as $latest) {
                 (require $latest)->up();
             }
             $this->actingAs(User::findOrFail(5), 'sanctum')->getJson("/api/v1/reviews/franchise/{$review}")->assertOk();
