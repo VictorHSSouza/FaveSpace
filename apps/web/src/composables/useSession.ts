@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import { authApi } from '@/api';
-import { ApiError } from '@/lib/http';
+import { ApiError, cancelReads } from '@/lib/http';
 import type { User } from '@/api/types';
 import { checkPushOwner, clearPush, devicePushEndpoint } from './usePush';
 import { flushPending } from './useToast';
@@ -51,12 +51,32 @@ export function useSession() {
       void checkPushOwner(user.value.id);
       restored = true;
     },
+    /** Se a API recusar, a pessoa continua na conta e a tela mostra o motivo. */
+    async logoutAll() {
+      await flushPending();
+      await authApi.logoutAll();
+      cancelReads();
+      await clearPush();
+      clear();
+    },
+    /** A API encerra todas as sessões: é preciso entrar com a senha nova. */
+    async changePassword(body: Parameters<typeof authApi.changePassword>[0]) {
+      await flushPending();
+      await authApi.changePassword(body);
+      cancelReads();
+      await clearPush();
+      clear();
+    },
     async logout() {
       // Remoções aguardando "Desfazer" precisam chegar à API enquanto a sessão existe.
       await flushPending();
+      const endpoint = await devicePushEndpoint();
+      cancelReads();
       try {
-        await authApi.logout(await devicePushEndpoint());
+        await authApi.logout(endpoint);
       } finally {
+        // De novo: alguma leitura pode ter começado enquanto a API encerrava a sessão.
+        cancelReads();
         // Mesmo sem a API, desfazer o cadastro no navegador já interrompe os avisos.
         await clearPush();
         clear();

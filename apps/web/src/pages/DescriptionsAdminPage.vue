@@ -8,6 +8,7 @@ import { importReference, importStatusLabels, parseDescriptionBatch } from '@/li
 import { plural } from '@/lib/format';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import FormAlert from '@/components/ui/FormAlert.vue';
+import AdminNav from '@/components/layout/AdminNav.vue';
 import PageHero from '@/components/ui/PageHero.vue';
 
 /**
@@ -71,8 +72,10 @@ const originLabel = {
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
+    <AdminNav />
     <PageHero
+      class="pt-8"
       eyebrow="Administração"
       title="Sinopses e descrições"
       subtitle="Importe em lote os textos revisados em português. Nada é gravado antes da prévia."

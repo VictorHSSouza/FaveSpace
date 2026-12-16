@@ -64,8 +64,8 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
   await page.keyboard.press('Escape');
 
   // A preferência de leitura fica na conta.
-  await page.goto('/configuracoes/privacidade');
-  const spoilers = page.getByRole('checkbox', { name: /Mostrar spoilers sem aviso/ });
+  await page.goto('/configuracoes/spoilers');
+  const spoilers = page.getByRole('switch', { name: /Mostrar spoilers sem aviso/ });
   await spoilers.check();
   await expect(page.getByText('Spoilers aparecem sem aviso.')).toBeVisible();
   await page.reload();
@@ -431,7 +431,8 @@ test('mensagens: solicitação, aceitar, responder e ver o "Visto"', async ({ br
     };
   });
   await owner.goto(`/anime/${fixtures.franchise_id}`);
-  await owner.getByRole('button', { name: 'Compartilhar', exact: true }).click();
+  await owner.getByRole('button', { name: /^Mais opções de/ }).click();
+  await owner.getByRole('menuitem', { name: 'Compartilhar' }).click();
   // O link é o da página do anime (e não o da minha biblioteca), também no outro aplicativo.
   const link = new URL(`/anime/${fixtures.franchise_id}`, owner.url()).href;
   const sharing = owner.getByRole('dialog');

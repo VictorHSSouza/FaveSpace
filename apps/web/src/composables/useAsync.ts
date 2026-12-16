@@ -1,5 +1,5 @@
 import { onScopeDispose, ref, shallowRef, watch, type WatchSource } from 'vue';
-import { errorMessage } from '@/lib/http';
+import { errorMessage, isCancelled } from '@/lib/http';
 
 /**
  * Carrega dados assíncronos com estado de loading/erro, cancelando a requisição
@@ -21,12 +21,14 @@ export function useAsync<T>(
     error.value = '';
     try {
       const result = await loader(current.signal);
-      if (current === controller) data.value = result;
+      if (current !== controller) return;
+      data.value = result;
     } catch (reason) {
-      if (current === controller && !current.signal.aborted) error.value = errorMessage(reason);
-    } finally {
-      if (current === controller) loading.value = false;
+      // Cancelado por outra busca, ao fechar a tela ou ao sair da conta: nada a mostrar.
+      if (current !== controller || isCancelled(reason)) return;
+      error.value = errorMessage(reason);
     }
+    loading.value = false;
   }
 
   if (options.watch?.length) watch(options.watch, run, { deep: true });

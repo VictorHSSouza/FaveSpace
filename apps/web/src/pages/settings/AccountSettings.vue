@@ -1,0 +1,124 @@
+<script setup lang="ts">
+import { ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { authApi, profileApi } from '@/api';
+import type { Profile } from '@/api/types';
+import { useAction, useAsync } from '@/composables/useAsync';
+import { useConfirm } from '@/composables/useConfirm';
+import { useSession } from '@/composables/useSession';
+import { useToast } from '@/composables/useToast';
+import { errorMessage } from '@/lib/http';
+import PasswordDialog from '@/components/settings/PasswordDialog.vue';
+import SettingRow from '@/components/settings/SettingRow.vue';
+import ProfileEditor from '@/components/social/ProfileEditor.vue';
+import AsyncState from '@/components/ui/AsyncState.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+
+const router = useRouter();
+const toast = useToast();
+const { confirm } = useConfirm();
+const session = useSession();
+const { user, isVerified } = session;
+
+const profile = useAsync((signal) => profileApi.show(undefined, signal));
+const editing = ref(false);
+function onSaved(updated: Profile) {
+  profile.data.value = updated;
+  if (user.value) user.value = { ...user.value, name: updated.name };
+  editing.value = false;
+  toast.success('Perfil atualizado.');
+}
+
+const sent = ref(false);
+const resend = useAction(authApi.resendVerification);
+async function sendVerification() {
+  if ((await resend.run()) !== undefined) sent.value = true;
+  else toast.error(resend.error.value);
+}
+
+const changingPassword = ref(false);
+async function onPasswordChanged() {
+  changingPassword.value = false;
+  await router.push({ name: 'auth' });
+  toast.success('Senha trocada. Entre com a senha nova.');
+}
+
+const leaving = ref(false);
+async function signOutEverywhere() {
+  const ok = await confirm({
+    title: 'Sair de todos os aparelhos?',
+    message: 'Sua conta sai deste e de todos os outros, e eles deixam de receber notificações.',
+    action: 'Sair de todos',
+    danger: true,
+  });
+  if (!ok) return;
+  leaving.value = true;
+  try {
+    await session.logoutAll();
+    await router.push({ name: 'auth' });
+    toast.success('Sua conta saiu de todos os aparelhos.');
+  } catch (error) {
+    toast.error(errorMessage(error));
+  } finally {
+    leaving.value = false;
+  }
+}
+</script>
+
+<template>
+  <div class="py-4">
+    <AsyncState
+      :loading="profile.loading.value && !profile.data.value"
+      :error="profile.error.value"
+      @retry="profile.reload"
+    >
+      <template v-if="profile.data.value && user">
+        <SettingRow title="Perfil" hint="Nome, nome de usuário e bio.">
+          <BaseButton size="sm" variant="outline" :disabled="!isVerified" @click="editing = true">
+            Editar perfil
+          </BaseButton>
+        </SettingRow>
+        <SettingRow title="E-mail" :hint="user.email">
+          <span v-if="isVerified" class="text-sm font-semibold text-accent">Confirmado</span>
+          <span v-else-if="sent" class="text-sm font-semibold text-accent">E-mail enviado!</span>
+          <BaseButton
+            v-else
+            size="sm"
+            variant="outline"
+            :loading="resend.pending.value"
+            @click="sendVerification"
+          >
+            Reenviar confirmação
+          </BaseButton>
+        </SettingRow>
+        <SettingRow title="Senha" hint="Trocar a senha sai da conta em todos os aparelhos.">
+          <BaseButton size="sm" variant="outline" @click="changingPassword = true">
+            Trocar senha
+          </BaseButton>
+        </SettingRow>
+        <SettingRow
+          title="Aparelhos conectados"
+          hint="Use se você entrou em um computador que não é seu ou perdeu o celular."
+        >
+          <BaseButton size="sm" variant="outline" :loading="leaving" @click="signOutEverywhere">
+            Sair de todos
+          </BaseButton>
+        </SettingRow>
+
+        <ProfileEditor
+          :open="editing"
+          :profile="profile.data.value"
+          @close="editing = false"
+          @saved="onSaved"
+        />
+      </template>
+    </AsyncState>
+
+    <!-- Fora do bloco acima: trocar a senha encerra a sessão, e a janela ainda precisa avisar. -->
+    <PasswordDialog
+      :open="changingPassword"
+      @close="changingPassword = false"
+      @changed="onPasswordChanged"
+    />
+  </div>
+</template>

@@ -138,7 +138,7 @@ const emptyText = computed(() => {
 </script>
 
 <template>
-  <section class="flex flex-col page-x py-12 md:py-16">
+  <section class="flex flex-col page-x py-8 md:py-10">
     <AsyncState
       :loading="profile.loading.value && !profile.data.value"
       :error="profile.error.value"
@@ -150,11 +150,11 @@ const emptyText = computed(() => {
             ← {{ isMe ? 'Seu perfil' : profile.data.value.name }}
           </RouterLink>
         </nav>
-        <h1 class="mt-4 text-3xl font-bold text-ink-strong md:text-5xl">
+        <h1 class="mt-5 text-2xl font-bold text-ink-strong md:text-3xl">
           {{ isMe ? 'Suas conexões' : `Conexões de ${profile.data.value.name}` }}
         </h1>
 
-        <AppTabs v-model="tab" :tabs="tabs" class="mt-10" />
+        <AppTabs v-model="tab" :tabs="tabs" class="mt-6" />
 
         <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`" class="pt-6">
           <!-- Pedidos -->

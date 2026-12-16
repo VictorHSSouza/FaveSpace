@@ -10,8 +10,8 @@ import { errorMessage } from '@/lib/http';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import PageHero from '@/components/ui/PageHero.vue';
 import SearchField from '@/components/ui/SearchField.vue';
+import BlockedPeople from '@/components/settings/BlockedPeople.vue';
 import UserRow from '@/components/social/UserRow.vue';
 
 const toast = useToast();
@@ -107,27 +107,6 @@ async function changeMessagePrivacy(value: MessagePrivacy) {
   }
 }
 
-// Leitura: salva na hora, fora do formulário de audiência. A sessão guarda a preferência
-// para os avisos de spoiler do site inteiro.
-const savingSpoilers = ref(false);
-async function toggleSpoilers(event: Event) {
-  const input = event.target as HTMLInputElement;
-  savingSpoilers.value = true;
-  try {
-    const saved = await privacyApi.update({ show_spoilers: input.checked });
-    if (settings.data.value) settings.data.value.show_spoilers = saved.show_spoilers;
-    if (user.value) user.value = { ...user.value, show_spoilers: saved.show_spoilers };
-    toast.success(
-      saved.show_spoilers ? 'Spoilers aparecem sem aviso.' : 'Spoilers voltam a ter aviso.',
-    );
-  } catch (error) {
-    input.checked = !input.checked;
-    toast.error(errorMessage(error));
-  } finally {
-    savingSpoilers.value = false;
-  }
-}
-
 // Amigos próximos: escolhidos entre quem já segue você.
 const friends = useAsync((signal) => privacyApi.closeFriends(1, signal));
 const members = ref<CloseFriend[]>([]);
@@ -185,25 +164,15 @@ const choice =
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
-    <PageHero
-      eyebrow="Privacidade"
-      title="Quem vê o quê."
-      subtitle="Escolha se seu perfil é aberto e quem vê os animes, personagens e resenhas que você adiciona."
-    >
-      <template #actions>
-        <BaseButton :to="{ name: 'profile' }" icon="user" variant="outline">Ver perfil</BaseButton>
-      </template>
-    </PageHero>
-
+  <div class="flex flex-col divide-y divide-line">
     <AsyncState
       :loading="settings.loading.value && !settings.data.value"
       :error="settings.error.value"
       @retry="settings.reload"
     >
-      <form class="flex max-w-3xl flex-col gap-10 py-8" @submit.prevent="save">
+      <form class="flex flex-col gap-10 py-8" @submit.prevent="save">
         <fieldset class="flex flex-col gap-3">
-          <legend class="mb-3 text-xl font-bold">Perfil</legend>
+          <legend class="mb-3 text-lg font-bold">Perfil</legend>
           <div class="grid gap-3 sm:grid-cols-2">
             <label :class="choice">
               <input v-model="profile" type="radio" value="public" class="mt-1 accent-lime-600" />
@@ -227,7 +196,7 @@ const choice =
         </fieldset>
 
         <fieldset class="flex flex-col gap-3">
-          <legend class="mb-1 text-xl font-bold">Quem vê o que você adiciona</legend>
+          <legend class="mb-1 text-lg font-bold">Quem vê o que você adiciona</legend>
           <p class="mb-2 text-sm text-muted">
             Vale para os próximos animes, personagens e resenhas que você salvar.
           </p>
@@ -264,28 +233,8 @@ const choice =
       </form>
     </AsyncState>
 
-    <section v-if="settings.data.value" class="flex max-w-3xl flex-col gap-3 py-8">
-      <h2 class="text-xl font-bold">Leitura</h2>
-      <label class="flex items-start gap-3 text-sm">
-        <input
-          type="checkbox"
-          class="mt-0.5 accent-lime-600"
-          :checked="settings.data.value.show_spoilers"
-          :disabled="savingSpoilers"
-          @change="toggleSpoilers"
-        />
-        <span>
-          Mostrar spoilers sem aviso
-          <span class="block text-muted">
-            Resenhas, comentários e citações marcados como spoiler aparecem direto, sem o botão
-            “mostrar”.
-          </span>
-        </span>
-      </label>
-    </section>
-
-    <section v-if="settings.data.value" class="flex max-w-3xl flex-col gap-3 py-8">
-      <h2 class="text-xl font-bold">Mensagens</h2>
+    <section v-if="settings.data.value" class="flex flex-col gap-3 py-8">
+      <h3 class="text-lg font-bold">Mensagens</h3>
       <fieldset class="flex flex-col gap-3" :disabled="savingMessages">
         <legend class="mb-1 text-sm text-muted">Quem pode começar uma conversa com você</legend>
         <label
@@ -312,10 +261,10 @@ const choice =
       </fieldset>
     </section>
 
-    <section class="flex max-w-3xl flex-col gap-4 py-10">
+    <section class="flex flex-col gap-4 py-10">
       <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 class="text-xl font-bold">Amigos próximos</h2>
+          <h3 class="text-lg font-bold">Amigos próximos</h3>
           <p class="text-sm text-muted">
             Quem vê o que você marcar como “Amigos próximos”. Só dá para incluir quem já segue você,
             e a pessoa não é avisada.
@@ -366,6 +315,8 @@ const choice =
       </AsyncState>
     </section>
 
+    <BlockedPeople />
+
     <AppDialog
       :open="confirming"
       title="Aplicar a tudo que você já tem?"
@@ -382,5 +333,5 @@ const choice =
         <BaseButton :loading="saving" @click="save">Aplicar a tudo</BaseButton>
       </div>
     </AppDialog>
-  </section>
+  </div>
 </template>

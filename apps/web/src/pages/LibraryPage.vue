@@ -13,12 +13,12 @@ import SearchField from '@/components/ui/SearchField.vue';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
 import FilterPills from '@/components/ui/FilterPills.vue';
 import QuietSelect from '@/components/ui/QuietSelect.vue';
+import ActionMenu from '@/components/ui/ActionMenu.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import LibraryCompactItem from '@/components/anime/LibraryCompactItem.vue';
 import LibraryDiaryItem from '@/components/anime/LibraryDiaryItem.vue';
 import LibraryRatingItem from '@/components/anime/LibraryRatingItem.vue';
-import EntryActions from '@/components/anime/EntryActions.vue';
 import { useSession } from '@/composables/useSession';
 import { useTierDownload } from '@/composables/useTierDownload';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
@@ -131,23 +131,21 @@ const download = useTierDownload();
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <PageHero
       v-if="!isMe"
       :eyebrow="`Biblioteca de ${name}`"
       :title="`O que ${name} anda assistindo.`"
       subtitle="Notas, tiers e resenhas que essa pessoa deixou visíveis para você."
+      :back="{ label: 'Voltar ao perfil', to: { name: 'profile', params: { id: ownerId } } }"
     >
       <template #actions>
-        <BaseButton :to="{ name: 'user-tiers', params: { id: ownerId } }" icon="eye">
-          Ver a tier list
-        </BaseButton>
         <BaseButton
-          :to="{ name: 'profile', params: { id: ownerId } }"
-          icon="user"
+          :to="{ name: 'user-tiers', params: { id: ownerId } }"
+          icon="tiers"
           variant="outline"
         >
-          Ver perfil
+          Ver a tier list
         </BaseButton>
       </template>
     </PageHero>
@@ -158,15 +156,15 @@ const download = useTierDownload();
       subtitle="Organize seus animes, notas, tiers e resenhas."
     >
       <template #actions>
-        <BaseButton to="/tiers" icon="eye">Ver minha tier list</BaseButton>
-        <BaseButton
-          icon="download"
-          variant="outline"
+        <ActionMenu
+          bordered
+          label="Mais opções da biblioteca"
           :loading="download.pending.value"
-          @click="download.run()"
-        >
-          Baixar minha tier list
-        </BaseButton>
+          :items="[
+            { label: 'Ver minhas estatísticas', icon: 'chart', to: { name: 'stats' } },
+            { label: 'Baixar minha tier list', icon: 'download', run: download.run },
+          ]"
+        />
         <p v-if="download.error.value" class="text-xs text-red-600 dark:text-red-400" role="alert">
           {{ download.error.value }}
         </p>
@@ -257,11 +255,18 @@ const download = useTierDownload();
             :position="entry.numbered ? offset + index + 1 : undefined"
           >
             <template v-if="isMe" #actions>
-              <EntryActions
-                :to="entry.to"
-                :title="entry.title"
-                :disabled="!isVerified"
-                @remove="removal.remove(entry.id, entry.title)"
+              <ActionMenu
+                :label="`Opções de ${entry.title}`"
+                :items="[
+                  { label: 'Ver detalhes', icon: 'eye', to: entry.to },
+                  {
+                    label: 'Remover da biblioteca',
+                    icon: 'trash',
+                    danger: true,
+                    disabled: !isVerified,
+                    run: () => removal.remove(entry.id, entry.title),
+                  },
+                ]"
               />
             </template>
           </component>

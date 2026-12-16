@@ -20,10 +20,10 @@ import ChallengeHighlights from '@/components/challenge/ChallengeHighlights.vue'
 import AchievementBadges from '@/components/social/AchievementBadges.vue';
 import CollectionsShelf from '@/components/collection/CollectionsShelf.vue';
 import CompatibilityBadge from '@/components/social/CompatibilityBadge.vue';
-import ActivityBell from '@/components/social/ActivityBell.vue';
 import FollowButton from '@/components/social/FollowButton.vue';
 import MessageButton from '@/components/messages/MessageButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
+import ProfileMenu from '@/components/social/ProfileMenu.vue';
 import { hidesSpoiler } from '@/lib/spoiler';
 
 /** Sem `id` é o próprio perfil (/perfil); com `id`, o de outra pessoa (/perfil/:id). */
@@ -40,6 +40,8 @@ const profile = useAsync(
     watch: [userId],
   },
 );
+// Indefinido enquanto a API não informar: aí o menu com "Bloquear" nem aparece.
+const blocked = computed(() => profile.data.value?.viewer_blocked);
 const canView = computed(() => isMe.value || !!profile.data.value?.can_view_content);
 
 // Animes: a própria biblioteca tem link para a página do anime; a dos outros é só vitrine.
@@ -82,12 +84,11 @@ const shelves = computed(() => {
       };
 });
 const shelfLinks = computed(() => [
-  { label: 'Biblioteca', icon: 'list' as const, to: shelves.value.library },
-  { label: 'Tier list', icon: 'tiers' as const, to: shelves.value.tiers },
-  { label: 'Personagens', icon: 'user' as const, to: shelves.value.characters },
+  { label: 'Biblioteca', to: shelves.value.library },
+  { label: 'Tier list', to: shelves.value.tiers },
+  { label: 'Personagens', to: shelves.value.characters },
   {
     label: 'Estatísticas',
-    icon: 'chart' as const,
     to: { name: 'stats', params: isMe.value ? {} : { id: userId.value } },
   },
 ]);
@@ -136,7 +137,7 @@ const onFollowChanged = () =>
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <AsyncState
       :loading="profile.loading.value && !profile.data.value"
       :error="profile.error.value"
@@ -144,14 +145,14 @@ const onFollowChanged = () =>
     >
       <template v-if="profile.data.value">
         <!-- Cabeçalho -->
-        <header class="flex flex-col gap-8 pb-12 sm:flex-row sm:items-center">
+        <header class="flex flex-col gap-6 pb-8 sm:flex-row sm:items-center">
           <UserAvatar :name="profile.data.value.name" :src="profile.data.value.avatar" size="lg" />
           <div class="flex min-w-0 flex-1 flex-col gap-4">
             <div class="flex flex-col gap-1">
-              <p class="text-sm font-bold tracking-widest text-accent uppercase">
+              <p class="text-xs font-bold tracking-widest text-accent uppercase">
                 {{ isMe ? 'Seu perfil' : 'Perfil' }}
               </p>
-              <h1 class="text-3xl font-bold break-words text-ink-strong md:text-5xl">
+              <h1 class="text-2xl font-bold break-words text-ink-strong md:text-4xl">
                 {{ profile.data.value.name }}
               </h1>
               <p v-if="profile.data.value.username" class="text-muted">
@@ -165,14 +166,14 @@ const onFollowChanged = () =>
               </p>
             </div>
             <CompatibilityBadge
-              v-if="!isMe && userId"
+              v-if="!isMe && userId && !blocked"
               :user-id="userId"
               :name="profile.data.value.name"
             />
             <p v-if="profile.data.value.bio" class="max-w-2xl leading-relaxed whitespace-pre-line">
               {{ profile.data.value.bio }}
             </p>
-            <p class="flex flex-wrap gap-6 text-sm">
+            <p v-if="!blocked" class="flex flex-wrap gap-6 text-sm">
               <component
                 :is="counter.to ? RouterLink : 'span'"
                 v-for="counter in counters"
@@ -187,17 +188,19 @@ const onFollowChanged = () =>
                 <span class="text-muted group-hover:text-accent">{{ counter.label }}</span>
               </component>
             </p>
-            <nav v-if="canView" class="flex flex-wrap gap-2" aria-label="Coleções">
-              <BaseButton
+            <nav
+              v-if="canView"
+              class="flex flex-wrap gap-x-5 gap-y-2 text-sm"
+              aria-label="Coleções"
+            >
+              <RouterLink
                 v-for="link in shelfLinks"
                 :key="link.label"
                 :to="link.to"
-                :icon="link.icon"
-                size="sm"
-                variant="outline"
+                class="tap rounded font-semibold underline decoration-line decoration-2 underline-offset-4 focus-ring hover:text-accent hover:decoration-brand-strong"
               >
                 {{ link.label }}
-              </BaseButton>
+              </RouterLink>
             </nav>
             <RouterLink
               v-if="isMe && pendingRequests"
@@ -208,7 +211,7 @@ const onFollowChanged = () =>
               você →
             </RouterLink>
           </div>
-          <div class="flex shrink-0 flex-wrap gap-3 sm:flex-col sm:items-stretch">
+          <div class="flex shrink-0 flex-wrap items-center gap-2 sm:self-start">
             <BaseButton
               v-if="isMe"
               variant="outline"
@@ -218,40 +221,33 @@ const onFollowChanged = () =>
             >
               Editar perfil
             </BaseButton>
-            <BaseButton
-              v-if="isMe"
-              variant="outline"
-              icon="download"
-              :to="{ name: 'app-settings' }"
-            >
-              Aplicativo
-            </BaseButton>
-            <BaseButton v-if="isMe" variant="outline" icon="eye" :to="{ name: 'privacy' }">
-              Privacidade
-            </BaseButton>
             <template v-else>
-              <FollowButton :profile="profile.data.value" @changed="onFollowChanged" />
-              <ActivityBell
-                v-if="
-                  profile.data.value.viewer_follows &&
-                  profile.data.value.viewer_notify_activity !== undefined
-                "
+              <template v-if="!blocked">
+                <FollowButton :profile="profile.data.value" @changed="onFollowChanged" />
+                <MessageButton :user-id="profile.data.value.id" />
+              </template>
+              <ProfileMenu
+                v-if="blocked !== undefined"
                 :profile="profile.data.value"
-                @changed="profile.reload"
+                @changed="onFollowChanged"
               />
-              <MessageButton :user-id="profile.data.value.id" />
             </template>
           </div>
         </header>
 
         <AchievementBadges
+          v-if="!blocked"
           :user-id="profile.data.value.id"
           :is-me="isMe"
           class="border-t border-line py-8"
         />
 
         <p v-if="!canView" class="py-12 text-muted">
-          <template v-if="profile.data.value.viewer_follow_requested">
+          <template v-if="blocked">
+            Você bloqueou {{ profile.data.value.name }}. Vocês não veem as publicações um do outro
+            nem trocam mensagens.
+          </template>
+          <template v-else-if="profile.data.value.viewer_follow_requested">
             Pedido enviado. Os animes e personagens favoritos aparecem quando
             {{ profile.data.value.name }} aprovar.
           </template>
@@ -263,7 +259,7 @@ const onFollowChanged = () =>
 
         <template v-else>
           <!-- Animes mais bem avaliados -->
-          <div class="flex flex-col gap-8 py-8 md:gap-12">
+          <div class="flex flex-col gap-5 py-8">
             <SectionHeader
               title="Animes favoritos"
               :to="shelves.library"
@@ -298,7 +294,7 @@ const onFollowChanged = () =>
           </div>
 
           <!-- Personagens -->
-          <div class="flex flex-col gap-8 py-8 md:gap-12">
+          <div class="flex flex-col gap-5 py-8">
             <SectionHeader title="Personagens favoritos" :to="shelves.characters" />
             <AsyncState
               :loading="characters.loading.value"

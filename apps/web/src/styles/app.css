@@ -2,6 +2,8 @@
 
 /* Tema escuro controlado pela classe .dark no <html> (ver src/lib/theme.ts). */
 @custom-variant dark (&:where(.dark, .dark *));
+/* Computador com janela baixa: o menu lateral aperta os itens para caber sem rolar. */
+@custom-variant short (@media (min-width: 64rem) and (max-height: 42.75rem));
 
 /*
  * Tokens semânticos: cada cor muda sozinha entre claro e escuro, então os

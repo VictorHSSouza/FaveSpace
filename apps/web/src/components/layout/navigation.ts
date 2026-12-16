@@ -19,6 +19,10 @@ export const mainNavigation: NavItem[] = [
   { label: 'Tier list', to: '/tiers', icon: 'tiers' },
   { label: 'Desafios', to: '/desafios', icon: 'trophy' },
   { label: 'Coleções', to: '/colecoes', icon: 'compact' },
+];
+
+/** Telas de administração: no menu aparecem como um item só (ver AdminNav). */
+export const adminNavigation: NavItem[] = [
   {
     label: 'Citações',
     to: '/admin/citacoes',
@@ -27,17 +31,15 @@ export const mainNavigation: NavItem[] = [
   },
   { label: 'Sinopses', to: '/admin/descricoes', icon: 'diary', permission: 'descriptions.manage' },
   {
-    label: 'Moderar desafios',
+    label: 'Desafios',
     to: '/admin/desafios',
     icon: 'trophy',
     permission: 'challenges.manage',
   },
 ];
 
+/** Só o que não está no menu lateral. */
 export const footerLinks: NavItem[] = [
-  { label: 'Explorar animes', to: '/explorar', icon: 'search' },
-  { label: 'Minha biblioteca', to: '/biblioteca', icon: 'list' },
-  { label: 'Minha tier list', to: '/tiers', icon: 'tiers' },
   { label: 'Minha retrospectiva', to: '/retrospectiva', icon: 'sparkles' },
   { label: 'Instalar aplicativo', to: '/configuracoes/aplicativo', icon: 'download' },
 ];

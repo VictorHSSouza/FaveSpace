@@ -68,7 +68,7 @@ const results = useAsync(
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <PageHero
       v-if="isMe"
       eyebrow="Personagens"
@@ -76,7 +76,11 @@ const results = useAsync(
       subtitle="Dê notas e escreva sobre os personagens que marcaram suas histórias."
     >
       <template #actions>
-        <BaseButton :to="{ name: 'tiers', query: { aba: 'personagens' } }" icon="eye">
+        <BaseButton
+          :to="{ name: 'tiers', query: { aba: 'personagens' } }"
+          icon="tiers"
+          variant="outline"
+        >
           Ver minha tier list
         </BaseButton>
       </template>
@@ -86,20 +90,15 @@ const results = useAsync(
       :eyebrow="`Personagens de ${name}`"
       :title="`Quem ficou com ${name}.`"
       subtitle="Notas e resenhas que essa pessoa deixou visíveis para você."
+      :back="{ label: 'Voltar ao perfil', to: { name: 'profile', params: { id: ownerId } } }"
     >
       <template #actions>
         <BaseButton
           :to="{ name: 'user-tiers', params: { id: ownerId }, query: { aba: 'personagens' } }"
-          icon="eye"
-        >
-          Ver a tier list
-        </BaseButton>
-        <BaseButton
-          :to="{ name: 'profile', params: { id: ownerId } }"
-          icon="user"
+          icon="tiers"
           variant="outline"
         >
-          Ver perfil
+          Ver a tier list
         </BaseButton>
       </template>
     </PageHero>

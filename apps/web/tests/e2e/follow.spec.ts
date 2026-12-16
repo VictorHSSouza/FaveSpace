@@ -9,14 +9,16 @@ async function signIn(page: Page, who: string) {
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
 }
 
-test('seguir avisa a pessoa, que segue de volta; o sininho do perfil fica ligado', async ({
+test('seguir avisa a pessoa, que segue de volta; o aviso de novidades fica ligado', async ({
   browser,
 }) => {
   const fixtures = seedBrowser();
   const member = await (await browser.newContext()).newPage();
   await signIn(member, 'member');
   await member.goto(`/perfil/${fixtures.owner_id}`);
-  const bell = member.getByRole('button', { name: /^Avis(ar novidades|os ligados)$/ });
+  const options = member.getByRole('button', { name: /^Mais opções de/ });
+  const turnOn = member.getByRole('menuitem', { name: 'Avisar novidades' });
+  const turnOff = member.getByRole('menuitem', { name: 'Desligar avisos de novidades' });
   const follow = member.getByRole('button', { name: /^Segui(r|r de volta|ndo)$/ });
   await expect(follow).toBeVisible();
   if ((await follow.textContent())?.trim() === 'Seguindo') {
@@ -24,14 +26,19 @@ test('seguir avisa a pessoa, que segue de volta; o sininho do perfil fica ligado
     await expect(follow).not.toHaveText('Seguindo');
   }
   // Só aparece para quem eu sigo.
-  await expect(bell).toHaveCount(0);
+  await options.click();
+  await expect(member.getByRole('menuitem', { name: 'Bloquear' })).toBeFocused();
+  await expect(turnOn).toHaveCount(0);
+  await member.keyboard.press('Escape');
+  await expect(options).toBeFocused();
   await follow.click();
   await expect(follow).toHaveText('Seguindo');
-  await expect(bell).toHaveAttribute('aria-pressed', 'false');
-  await bell.click();
-  await expect(bell).toHaveText('Avisos ligados');
+  await options.click();
+  await turnOn.click();
+  await expect(member.getByText('Você será avisado das resenhas')).toBeVisible();
   await member.reload();
-  await expect(bell).toHaveAttribute('aria-pressed', 'true');
+  await options.click();
+  await expect(turnOff).toBeVisible();
 
   // No celular, o painel do sininho cabe inteiro na tela.
   const owner = await (

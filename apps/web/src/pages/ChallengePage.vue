@@ -75,7 +75,7 @@ const meta = computed(() => {
 </script>
 
 <template>
-  <section class="flex flex-col gap-10 page-x py-12 md:py-16">
+  <section class="flex flex-col gap-10 page-x py-8 md:py-10">
     <AsyncState
       :loading="challenge.loading.value && !challenge.data.value"
       :error="challenge.error.value"
@@ -89,8 +89,8 @@ const meta = computed(() => {
           >
             ← Desafios
           </RouterLink>
-          <p class="text-sm font-bold tracking-widest text-accent uppercase">{{ meta }}</p>
-          <h1 class="text-4xl font-bold text-ink-strong md:text-6xl">
+          <p class="mt-2 text-xs font-bold tracking-widest text-accent uppercase">{{ meta }}</p>
+          <h1 class="text-2xl font-bold text-ink-strong md:text-4xl">
             {{ challenge.data.value.title }}
           </h1>
           <p v-if="challenge.data.value.description" class="max-w-2xl text-lg text-muted">
@@ -118,7 +118,9 @@ const meta = computed(() => {
           <div class="flex flex-col gap-6">
             <template v-if="showEditor">
               <div>
-                <h2 class="text-2xl font-bold">{{ entry ? 'Editar meu Top' : 'Monte seu Top' }}</h2>
+                <h2 class="text-lg font-bold md:text-xl">
+                  {{ entry ? 'Editar meu Top' : 'Monte seu Top' }}
+                </h2>
                 <p class="text-sm text-muted">
                   O 1º lugar vale 5 pontos, o 2º vale 4 e assim por diante. O ranking aparece quando
                   você enviar.
@@ -133,7 +135,7 @@ const meta = computed(() => {
             </template>
             <template v-else-if="entry">
               <div class="flex flex-wrap items-end justify-between gap-3">
-                <h2 class="text-2xl font-bold">Meu Top</h2>
+                <h2 class="text-lg font-bold md:text-xl">Meu Top</h2>
                 <div class="flex flex-wrap gap-2">
                   <BaseButton icon="share" size="sm" @click="sharing = true">
                     Compartilhar

@@ -9,6 +9,7 @@ import { useToast } from '@/composables/useToast';
 import { formatDate, originTitle, quoteAuthor } from '@/lib/format';
 import { characterRoute, reviewSocial } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
+import ActionMenu from '@/components/ui/ActionMenu.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
@@ -20,7 +21,7 @@ import ReviewActions from '@/components/social/ReviewActions.vue';
 import QuoteLikeButton from '@/components/quote/QuoteLikeButton.vue';
 import SuggestQuoteDialog from '@/components/quote/SuggestQuoteDialog.vue';
 import AddToCollectionDialog from '@/components/collection/AddToCollectionDialog.vue';
-import ShareButton from '@/components/share/ShareButton.vue';
+import ShareDialog from '@/components/share/ShareDialog.vue';
 import CharacterEditor from '@/components/character/CharacterEditor.vue';
 
 /** `userId` vem da rota dentro de um perfil: mostra a nota e a resenha dessa pessoa. */
@@ -28,6 +29,7 @@ const props = defineProps<{ id: string; userId?: string }>();
 const { isVerified, user } = useSession();
 const suggesting = ref(false);
 const collecting = ref(false);
+const sharing = ref(false);
 const { ownerId, isMe, name } = useOwner(() => props.userId);
 const toast = useToast();
 
@@ -94,8 +96,8 @@ function remove() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-10 page-x py-12">
-    <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
+  <section class="flex flex-col gap-10 page-x py-8 md:py-10">
+    <nav class="-mb-5 flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
       <RouterLink :to="backRoute" class="tap shrink-0 transition-colors hover:text-accent">
         ← {{ isMe ? 'Personagens' : `Personagens de ${name}` }}
       </RouterLink>
@@ -119,7 +121,7 @@ function remove() {
           <div class="flex min-w-0 flex-1 flex-col gap-5">
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold tracking-widest text-accent">✦ PERSONAGEM</p>
-              <h1 class="text-3xl font-bold text-ink-strong md:text-5xl">
+              <h1 class="text-2xl font-bold text-ink-strong md:text-4xl">
                 {{ character.data.value.name }}
               </h1>
               <p v-if="character.data.value.name_kanji" class="text-muted">
@@ -166,17 +168,24 @@ function remove() {
                 >
                   {{ entry.data.value ? 'Nos meus personagens' : 'Adicionar aos meus personagens' }}
                 </BaseButton>
-                <BaseButton
-                  icon="plus"
-                  variant="outline"
-                  :disabled="!isVerified"
-                  @click="collecting = true"
-                >
-                  Coleção
-                </BaseButton>
-                <ShareButton
+                <ActionMenu
+                  bordered
+                  :label="`Mais opções de ${character.data.value.name}`"
+                  :items="[
+                    {
+                      label: 'Adicionar a uma coleção',
+                      icon: 'plus',
+                      disabled: !isVerified,
+                      run: () => (collecting = true),
+                    },
+                    { label: 'Compartilhar', icon: 'share', run: () => (sharing = true) },
+                  ]"
+                />
+                <ShareDialog
+                  :open="sharing"
                   :attachment="{ type: 'character', id: character.data.value.id }"
                   :item-name="character.data.value.name"
+                  @close="sharing = false"
                 />
                 <AddToCollectionDialog
                   :open="collecting"
@@ -192,7 +201,7 @@ function remove() {
 
         <!-- Minha resenha -->
         <section v-if="review" class="flex flex-col gap-4">
-          <h2 class="text-2xl font-bold">
+          <h2 class="text-lg font-bold md:text-xl">
             {{ isMe ? 'Minha resenha' : `Resenha de ${name}` }}
           </h2>
           <ReviewBlock
@@ -222,7 +231,7 @@ function remove() {
         <!-- Citações -->
         <section class="flex flex-col gap-6">
           <div class="flex flex-wrap items-end justify-between gap-3">
-            <h2 class="text-2xl font-bold">Citações</h2>
+            <h2 class="text-lg font-bold md:text-xl">Citações</h2>
             <BaseButton
               icon="quote"
               variant="outline"
@@ -273,7 +282,7 @@ function remove() {
 
         <!-- Sobre -->
         <section v-if="about" class="flex flex-col gap-4">
-          <h2 class="text-2xl font-bold">Sobre</h2>
+          <h2 class="text-lg font-bold md:text-xl">Sobre</h2>
           <div class="max-w-3xl">
             <DescriptionBlock :description="about" empty="" />
           </div>

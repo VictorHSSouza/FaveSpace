@@ -171,22 +171,48 @@ export const router = createRouter({
       meta: { title: 'Conexões' },
     },
     {
-      path: '/configuracoes/privacidade',
-      name: 'privacy',
-      component: () => import('@/pages/PrivacyPage.vue'),
-      meta: { title: 'Privacidade' },
-    },
-    {
-      path: '/configuracoes/aplicativo',
-      name: 'app-settings',
-      component: () => import('@/pages/AppSettingsPage.vue'),
-      meta: { title: 'Aplicativo' },
-    },
-    {
-      path: '/configuracoes/notificacoes',
-      name: 'push-settings',
-      component: () => import('@/pages/PushSettingsPage.vue'),
-      meta: { title: 'Notificações no aparelho' },
+      // Cada seção tem endereço próprio; no celular, /configuracoes é a lista delas.
+      path: '/configuracoes',
+      component: () => import('@/pages/settings/SettingsPage.vue'),
+      meta: { viewKey: 'settings' },
+      children: [
+        {
+          path: '',
+          name: 'settings',
+          component: { render: () => null },
+          meta: { title: 'Configurações' },
+        },
+        {
+          path: 'conta',
+          name: 'account-settings',
+          component: () => import('@/pages/settings/AccountSettings.vue'),
+          meta: { title: 'Conta' },
+        },
+        {
+          path: 'privacidade',
+          name: 'privacy',
+          component: () => import('@/pages/settings/PrivacySettings.vue'),
+          meta: { title: 'Privacidade' },
+        },
+        {
+          path: 'spoilers',
+          name: 'spoiler-settings',
+          component: () => import('@/pages/settings/SpoilerSettings.vue'),
+          meta: { title: 'Spoilers' },
+        },
+        {
+          path: 'notificacoes',
+          name: 'push-settings',
+          component: () => import('@/pages/settings/PushSettings.vue'),
+          meta: { title: 'Notificações no aparelho' },
+        },
+        {
+          path: 'aplicativo',
+          name: 'app-settings',
+          component: () => import('@/pages/settings/AppSettings.vue'),
+          meta: { title: 'Aparência e aplicativo' },
+        },
+      ],
     },
     {
       path: '/notificacoes',
