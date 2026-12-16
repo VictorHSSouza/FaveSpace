@@ -88,7 +88,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::post('/me/push/devices', [PushController::class, 'store']);
         Route::delete('/me/push/devices/{device}', [PushController::class, 'destroy'])->whereNumber('device');
         Route::post('/me/push/devices/{device}/test', [PushController::class, 'test'])->whereNumber('device')->middleware('throttle:account');
-        Route::get('/profile/{user}', [ProfileController::class, 'show']);
+        Route::get('/profile/{user}', [ProfileController::class, 'show'])->name('profile.show');
 
         Route::get('/users/search', [ProfileController::class, 'search']);
         Route::post('/users/{user}/follow', [FollowController::class, 'follow']);

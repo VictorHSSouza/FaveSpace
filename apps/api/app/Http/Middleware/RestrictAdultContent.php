@@ -9,6 +9,7 @@ use App\Models\Character;
 use App\Models\Franchise;
 use App\Models\FranchiseList;
 use App\Models\User;
+use App\Models\UserBlock;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -36,7 +37,10 @@ class RestrictAdultContent
             };
             if ($ownerId !== null && $request->user() && ! $request->is('api/v1/users/*/block')) {
                 abort_unless(User::active()->whereKey($ownerId)->exists(), 404);
-                abort_if($request->user()->hasBlockedInteractionWith($ownerId), 404);
+                // Quem bloqueou ainda abre o cartão básico do perfil, para poder desbloquear.
+                $ownBlock = $request->routeIs('profile.show')
+                    && UserBlock::where('blocker_id', $request->user()->id)->where('blocked_id', $ownerId)->exists();
+                abort_if(! $ownBlock && $request->user()->hasBlockedInteractionWith($ownerId), 404);
             }
             if ($model instanceof Anime) {
                 abort_unless(Anime::forActiveProvider()->withoutHentai()->whereKey($model->id)->exists(), 404);
