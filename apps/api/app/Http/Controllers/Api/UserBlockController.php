@@ -39,7 +39,7 @@ class UserBlockController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $blocks = UserBlock::where('blocker_id', $request->user()->id)->orderByDesc('id')->paginate(25);
+        $blocks = UserBlock::with('blocked:id,name,username,avatar')->where('blocker_id', $request->user()->id)->orderByDesc('id')->paginate(25);
 
         return response()->json($blocks);
     }

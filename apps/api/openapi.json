@@ -4153,7 +4153,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": "People blocked by the authenticated user, newest first: each item carries blocked {id, name, username, avatar}. Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
       }
     },
     "/api/v1/character": {
@@ -6723,7 +6723,7 @@
             }
           }
         },
-        "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged."
+        "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged. viewer_blocked tells whether the viewer blocked this person: the blocker still opens the basic card, to unblock, while the blocked person gets 404."
       }
     },
     "/api/v1/register": {
