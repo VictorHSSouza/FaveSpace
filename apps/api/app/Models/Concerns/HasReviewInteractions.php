@@ -11,6 +11,7 @@ use App\Models\ReviewPublication;
 use App\Models\User;
 use App\ReviewInteractionKind;
 use App\Services\AudienceAccess;
+use App\Services\FollowedActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -72,6 +73,9 @@ trait HasReviewInteractions
         static::created(function ($review): void {
             $column = $review instanceof CharacterListReview ? 'current_character_review_id' : ($review instanceof FranchiseListReview ? 'current_franchise_review_id' : 'current_anime_review_id');
             ReviewPublication::whereKey($review->review_publication_id)->update([$column => $review->id]);
+            if ($review->version_number > 1) {
+                FollowedActivity::reviewReplaced($review->reviewReferenceColumn(), $review->review_publication_id, $review->getTable(), $review->id);
+            }
         });
     }
 

@@ -94,7 +94,8 @@ class PushNotifier
         $item = $recipient->notifications()->reorder()->visibleTo($recipient)->whereNull('read_at')->find($notificationId);
         $type = match ($item?->social_kind) {
             'review_comment', 'review_mention' => 'comments',
-            'follow_requested', 'follow_accepted' => 'follows',
+            'follow_requested', 'follow_accepted', 'new_follower' => 'follows',
+            'followed_activity' => 'activity',
             'season_premiere' => 'premieres',
             'review_like', 'review_share', 'list_favorite' => 'reactions',
             default => null,
@@ -104,8 +105,10 @@ class PushNotifier
             return null;
         }
         [$title, $path, $tag] = $this->describe($recipient, $item, $preferences['hide_names']);
+        // Seguidores novos tocam no máximo uma vez por hora, venham de quem vierem; no sininho aparecem todos.
+        $who = $item->social_kind === 'new_follower' ? 'todos' : $item->actor_id;
         if (! $retrying && in_array($type, ['follows', 'reactions'], true)
-            && ! Cache::add("push:{$recipient->id}:{$item->actor_id}:{$tag}", true, self::REPEAT_SECONDS)) {
+            && ! Cache::add("push:{$recipient->id}:{$who}:{$tag}", true, self::REPEAT_SECONDS)) {
             return null;
         }
 
@@ -137,8 +140,22 @@ class PushNotifier
             'list_favorite' => [$name ? "{$name} salvou um anime da sua biblioteca" : 'Salvaram um anime da sua biblioteca', '/biblioteca/'.$item->franchise_list_id, 'salvo-'.$item->franchise_list_id],
             'follow_requested' => [$name ? "{$name} pediu para seguir você" : 'Você tem um pedido para seguir', '/perfil/'.$item->actor_id, 'pedido-'.$item->actor_id],
             'follow_accepted' => [$name ? "{$name} aceitou seu pedido para seguir" : 'Aceitaram seu pedido para seguir', '/perfil/'.$item->actor_id, 'aceite-'.$item->actor_id],
+            'new_follower' => [$name ? "{$name} começou a seguir você" : 'Você tem um seguidor novo', '/perfil/'.$item->actor_id, 'seguidor-novo'],
+            'followed_activity' => [$this->activity($item, $name), $path ?? '/perfil/'.$item->actor_id.'/biblioteca/'.$item->franchise_list_id, 'atividade-'.$item->actor_id],
             'season_premiere' => [$this->premiere($item), '/biblioteca/'.$item->franchise_list_id, 'estreia-'.$item->anime_id],
         };
+    }
+
+    private function activity(SocialNotification $item, ?string $name): string
+    {
+        $subject = $item->activitySubject();
+        $title = Str::limit($subject?->title_english ?: ($subject?->title ?? $subject?->name ?? ''), 80);
+        $name ??= 'Alguém que você acompanha';
+        if (($item->data['activity'] ?? null) === 'completed') {
+            return "{$name} concluiu {$title}";
+        }
+
+        return "{$name} publicou uma resenha de {$title}";
     }
 
     private function premiere(SocialNotification $item): string

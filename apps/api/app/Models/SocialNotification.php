@@ -60,7 +60,7 @@ class SocialNotification extends DatabaseNotification
         return $query->whereHas('actor', fn ($users) => $users->active())->whereNotIn('actor_id', $viewer->blockedUserIds())
             ->where(function (Builder $kinds) use ($viewer): void {
                 $kinds->where(function (Builder $reviews) use ($viewer): void {
-                    $reviews->whereIn('social_kind', ['review_like', 'review_share'])
+                    $reviews->whereIn('social_kind', ['review_like', 'review_share', 'followed_activity'])
                         ->where(fn (Builder $targets) => $targets
                             ->whereHas('franchiseListReview', fn ($target) => $target->visibleTo($viewer))
                             ->orWhereHas('characterListReview', fn ($target) => $target->visibleTo($viewer))
@@ -69,11 +69,27 @@ class SocialNotification extends DatabaseNotification
                     ->whereHas('reviewComment', fn ($comment) => $comment->visibleTo($viewer)))
                     ->orWhere(fn (Builder $lists) => $lists->where('social_kind', 'list_favorite')
                         ->whereHas('franchiseList', fn ($list) => $list->visibleTo($viewer)->where('visibility', '<>', 'private')))
+                    ->orWhere(fn (Builder $completed) => $completed->where('social_kind', 'followed_activity')
+                        ->whereHas('franchiseList', fn ($list) => $list->visibleTo($viewer)))
+                    ->orWhere(fn (Builder $followers) => $followers->where('social_kind', 'new_follower')
+                        ->whereExists(fn ($follows) => $follows->selectRaw('1')->from('follows')->whereColumn('follows.id', 'notifications.follow_id')->whereColumn('follows.follower_id', 'notifications.actor_id')->where('follows.following_id', $viewer->id)))
                     ->orWhere(fn (Builder $requests) => $requests->where('social_kind', 'follow_requested')
                         ->whereHas('followRequest', fn ($pending) => $pending->availableTo($viewer)->where('target_id', $viewer->id)))
                     ->orWhere(fn (Builder $accepted) => $accepted->where('social_kind', 'follow_accepted')
                         ->whereExists(fn ($follows) => $follows->selectRaw('1')->from('follows')->whereColumn('follows.id', 'notifications.follow_id')->whereColumn('follows.following_id', 'notifications.actor_id')->where('follows.follower_id', $viewer->id)));
             });
+    }
+
+    /** O anime ou personagem de um aviso de atividade: o próprio modelo, que tem o título ou o nome. */
+    public function activitySubject(): Anime|Franchise|Character|null
+    {
+        return match (true) {
+            $this->anime_list_review_id !== null => $this->animeListReview?->animeList?->anime,
+            $this->franchise_list_review_id !== null => $this->franchiseListReview?->franchiseList?->franchise,
+            $this->character_list_review_id !== null => $this->characterListReview?->characterList?->character,
+            $this->anime_id !== null => $this->anime,
+            default => $this->franchiseList?->franchise,
+        };
     }
 
     public function followRequest(): BelongsTo

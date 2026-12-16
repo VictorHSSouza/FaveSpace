@@ -27,6 +27,7 @@ class UserProfileResource extends JsonResource
             'follow_request_id' => $this->follow_request_id,
             'can_view_content' => $canView,
             'viewer_follows' => (bool) $this->viewer_follows,
+            'viewer_notify_activity' => (bool) $this->viewer_notify_activity,
             'follows_viewer' => (bool) $this->follows_viewer,
             'viewer_is_close_friend' => (bool) $this->viewer_is_close_friend,
         ];

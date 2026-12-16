@@ -8,7 +8,7 @@ Migrations são a fonte do esquema, incluindo os CHECKs e triggers. PostgreSQL �
 | Biblioteca e tiers | Lista de franquia possui entradas de temporadas; coleção de personagens é única por usuário/personagem. Escala é por proprietário/categoria. Respeite proprietário, categoria e revisão da escala ao escrever; serialize alterações concorrentes. |
 | Reviews | Uma publicação estável por entrada aponta para a versão atual. Preserve IDs de versões e referências sociais, inclusive quando uma versão sair da posição atual. |
 | Interações e moderação | FKs explícitas e CHECKs garantem o alvo permitido; unicidade impede reações duplicadas. Filhos da review são removidos em cascata. Denúncias usam referências anuláveis e identidade histórica separada, sem cópia automática do texto. Notificações sociais usam referências explícitas para consultas; `notifiable` do Laravel e relacionamento do Sanctum permanecem polimórficos. |
-| Relacionamentos | `follows` contém só vínculos efetivos; `follow_requests` guarda pedidos pendentes. Amigos próximos dependem do follow efetivo e saem em cascata. |
+| Relacionamentos | `follows` contém só vínculos efetivos; `follow_requests` guarda pedidos pendentes. `follows.notify_activity` é o sininho de quem segue, e `activity_notified_at`, o último aviso dele. Amigos próximos dependem do follow efetivo e saem em cascata. |
 | Favoritos | Favoritos de catálogo e salvamentos de reviews/comentários são dados distintos. Pastas privadas organizam favoritos de listas; apagar pasta mantém o favorito. |
 | Importação | `import_runs.id` identifica a execução. A identidade do anime/personagem no provider é outro dado. Filas de importação e registros de execução não são o catálogo. |
 

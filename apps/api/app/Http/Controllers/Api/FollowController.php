@@ -17,6 +17,14 @@ class FollowController extends Controller
         return response()->json(['message' => $state['status'] === 'following' ? 'User followed successfully.' : 'Follow request sent.', 'data' => $state], $state['status'] === 'following' ? 200 : 202);
     }
 
+    public function update(Request $request, User $user, FollowService $follows)
+    {
+        $request->validate(['notify_activity' => ['required', 'boolean']]);
+        $follows->notifyActivity($request->user(), $user, $request->boolean('notify_activity'));
+
+        return response()->json(['message' => 'Follow updated.', 'data' => ['notify_activity' => $request->boolean('notify_activity')]]);
+    }
+
     public function unfollow(Request $request, User $user, FollowService $follows)
     {
         $follows->remove($request->user(), $user);

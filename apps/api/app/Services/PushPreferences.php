@@ -12,6 +12,8 @@ class PushPreferences
         'message_requests' => true,
         'comments' => true,
         'follows' => true,
+        // Só de quem a pessoa ligou o sininho no perfil.
+        'activity' => true,
         'premieres' => true,
         'reactions' => false,
         // Na tela bloqueada, troca "Ana enviou uma mensagem" por "Você tem uma mensagem nova".
