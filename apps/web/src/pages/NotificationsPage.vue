@@ -67,7 +67,7 @@ async function readAll() {
         empty-text="Nada por aqui ainda. Quando alguém curtir, comentar ou seguir você, aparece aqui."
         @retry="list.reload"
       >
-        <ul class="flex max-w-2xl flex-col gap-1">
+        <ul class="flex flex-col gap-1">
           <NotificationItem
             v-for="group in groupFollowers(items)"
             :key="group[0]!.id"
