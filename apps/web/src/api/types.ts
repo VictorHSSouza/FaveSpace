@@ -312,6 +312,8 @@ export interface Profile {
   can_view_content: boolean;
   viewer_follows: boolean;
   viewer_follow_requested: boolean;
+  /** Sininho ligado: avisa resenhas e animes concluídos desta pessoa. */
+  viewer_notify_activity?: boolean;
   follows_viewer: boolean;
 }
 
@@ -391,6 +393,7 @@ export interface PushPreferences {
   message_requests: boolean;
   comments: boolean;
   follows: boolean;
+  activity: boolean;
   premieres: boolean;
   reactions: boolean;
   hide_names: boolean;
@@ -438,7 +441,9 @@ export type NotificationKind =
   | 'follow_requested'
   | 'follow_accepted'
   | 'close_friend_invitation'
-  | 'season_premiere';
+  | 'season_premiere'
+  | 'new_follower'
+  | 'followed_activity';
 
 export interface AppNotification {
   id: string;
@@ -452,6 +457,15 @@ export interface AppNotification {
   /** Resenha do aviso, para abrir a tela dela (comentários e marcações). */
   review?: { kind: ReviewKind; id: number } | null;
   follow_request_id: number | null;
+  /** Seguidor novo (`new_follower`): se eu já sigo, ou já pedi para seguir, essa pessoa. */
+  follow_state?: Pick<Profile, 'visibility' | 'viewer_follows' | 'viewer_follow_requested'> | null;
+  /** Novidade de quem tem o sininho ligado (`followed_activity`); `more` soma as seguintes. */
+  activity?: {
+    kind: 'reviewed' | 'completed' | null;
+    title: string | null;
+    title_english?: string | null;
+    more: number;
+  } | null;
   /** Aviso de estreia (`season_premiere`, sem autor): a temporada e a data prevista. */
   anime?: {
     id: number;

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { AppNotification } from '@/api/types';
-import { describeNotification, isSystemNotification } from '@/lib/notifications';
+import {
+  describeNotification,
+  followerNames,
+  groupFollowers,
+  isSystemNotification,
+} from '@/lib/notifications';
 
 const base: AppNotification = {
   id: 'a',
@@ -78,5 +83,71 @@ describe('aviso de estreia', () => {
     });
     expect(isSystemNotification(item)).toBe(true);
     expect(isSystemNotification(base)).toBe(false);
+  });
+});
+
+describe('seguidores novos e novidades de quem eu acompanho', () => {
+  const activity = {
+    ...base,
+    kind: 'followed_activity' as const,
+    review: { kind: 'franchise' as const, id: 12 },
+    activity: { kind: 'reviewed' as const, title: 'Frieren', title_english: null, more: 0 },
+  };
+
+  it('diz o que a pessoa fez e leva à resenha ou à biblioteca dela', () => {
+    expect(describeNotification(activity, 1)).toEqual({
+      text: 'publicou uma resenha de Frieren',
+      to: { name: 'review', params: { tipo: 'anime', id: '12' } },
+    });
+    const completed = {
+      ...activity,
+      review: null,
+      target: { type: 'entry' as const, id: 40, owner_id: 7 },
+      activity: { ...activity.activity, kind: 'completed' as const },
+    };
+    expect(describeNotification(completed, 1)).toEqual({
+      text: 'concluiu Frieren',
+      to: { name: 'user-entry', params: { userId: 7, id: 40 } },
+    });
+  });
+
+  it('com mais de uma novidade, abre o perfil', () => {
+    const more = { ...activity, activity: { ...activity.activity, more: 2 } };
+    expect(describeNotification(more, 1)).toEqual({
+      text: 'publicou uma resenha de Frieren e tem mais 2 novidades',
+      to: { name: 'profile', params: { id: 7 } },
+    });
+  });
+
+  it('junta os seguidores do mesmo dia, sem misturar lidos e não lidos', () => {
+    const follower = (id: string, created_at: string, read_at: string | null = null) => ({
+      ...base,
+      id,
+      created_at,
+      read_at,
+      kind: 'new_follower' as const,
+      actor: { id: 1, name: id, username: null, avatar: null },
+    });
+    const list = [
+      follower('Ana', '2026-12-10T12:00:00Z'),
+      base,
+      follower('Bia', '2026-12-10T10:00:00Z'),
+      follower('Caio', '2026-12-10T09:00:00Z', '2026-12-10T09:30:00Z'),
+      follower('Duda', '2026-12-08T09:00:00Z'),
+    ];
+    expect(groupFollowers(list).map((group) => group.map((item) => item.id))).toEqual([
+      ['Ana', 'Bia'],
+      ['a'],
+      ['Caio'],
+      ['Duda'],
+    ]);
+    const names = (count: number) =>
+      followerNames(list.filter((i) => i.id !== 'a').slice(0, count));
+    expect([names(1), names(2), names(3), names(4)]).toEqual([
+      'Ana',
+      'Ana e Bia',
+      'Ana, Bia e mais 1 pessoa',
+      'Ana, Bia e mais 2 pessoas',
+    ]);
   });
 });

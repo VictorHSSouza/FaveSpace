@@ -1,8 +1,10 @@
 import type { RouteLocationRaw } from 'vue-router';
-import type { AppNotification } from '@/api/types';
-import { formatDate, workTitle } from './format';
+import type { AppNotification, NotificationKind } from '@/api/types';
+import { formatDate, plural, workTitle } from './format';
 import { reviewRoute } from './feed';
 import { characterRoute, entryRoute } from './library';
+
+const opensReview: NotificationKind[] = ['review_comment', 'review_mention', 'followed_activity'];
 
 /**
  * Frase e destino de uma notificação. `meId` decide se a resenha é "sua" e se o link
@@ -28,6 +30,10 @@ export function describeNotification(item: AppNotification, meId?: number) {
         return 'pediu para seguir você';
       case 'follow_accepted':
         return 'aceitou seu pedido para seguir';
+      case 'new_follower':
+        return 'começou a seguir você';
+      case 'followed_activity':
+        return activityText(item);
       case 'close_friend_invitation':
         return 'convidou você para os amigos próximos';
       case 'season_premiere':
@@ -39,12 +45,56 @@ export function describeNotification(item: AppNotification, meId?: number) {
   const ownerId = mine ? undefined : (target?.owner_id ?? undefined);
   let to: RouteLocationRaw | undefined;
   // Comentários e marcações abrem a resenha com a conversa.
-  if (item.review && (item.kind === 'review_comment' || item.kind === 'review_mention'))
+  // Com mais de uma novidade, abre o perfil, onde estão todas.
+  if (item.kind === 'followed_activity' && item.activity?.more && item.actor)
+    to = { name: 'profile', params: { id: item.actor.id } };
+  else if (item.review && item.kind && opensReview.includes(item.kind))
     to = reviewRoute(item.review.kind, item.review.id);
   else if (target?.type === 'entry') to = entryRoute(target.id, ownerId);
   else if (target?.type === 'character') to = characterRoute(target.id, ownerId);
   else if (target?.type === 'profile') to = { name: 'profile', params: { id: target.id } };
   return { text, to };
+}
+
+/** "publicou uma resenha de Frieren e mais 2 novidades" */
+function activityText({ activity }: AppNotification) {
+  if (!activity?.title) return 'tem novidades';
+  const title = workTitle({ title: activity.title, title_english: activity.title_english });
+  const text =
+    activity.kind === 'completed' ? `concluiu ${title}` : `publicou uma resenha de ${title}`;
+  return activity.more
+    ? `${text} e tem mais ${plural(activity.more, 'novidade', 'novidades')}`
+    : text;
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+
+/**
+ * Junta os seguidores novos do mesmo dia numa linha só, no lugar do mais recente. Lidos e não
+ * lidos ficam separados. Os outros avisos seguem na ordem, cada um na sua linha.
+ */
+export function groupFollowers(items: AppNotification[]): AppNotification[][] {
+  const groups: AppNotification[][] = [];
+  for (const item of items) {
+    const group =
+      item.kind === 'new_follower' &&
+      groups.find(
+        ([first]) =>
+          first!.kind === 'new_follower' &&
+          !first!.read_at === !item.read_at &&
+          Date.parse(first!.created_at) - Date.parse(item.created_at) < DAY,
+      );
+    if (group) group.push(item);
+    else groups.push([item]);
+  }
+  return groups;
+}
+
+/** "Ana", "Ana e Bia", "Ana, Bia e mais 3 pessoas" */
+export function followerNames(items: AppNotification[]) {
+  const names = items.map((item) => item.actor?.name ?? 'Alguém');
+  if (names.length < 3) return names.join(' e ');
+  return `${names[0]}, ${names[1]} e mais ${plural(names.length - 2, 'pessoa', 'pessoas')}`;
 }
 
 /** "Frieren 3rd Season estreia em 01/10/2027" (sem autor: o aviso é do sistema). */

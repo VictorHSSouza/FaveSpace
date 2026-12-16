@@ -6,33 +6,59 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { timeAgo, workTitle } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
-import { describeNotification, isSystemNotification } from '@/lib/notifications';
+import { describeNotification, followerNames, isSystemNotification } from '@/lib/notifications';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
+import FollowButton from './FollowButton.vue';
 
-const props = defineProps<{ item: AppNotification; compact?: boolean }>();
+/** `items`: um aviso, ou os seguidores novos do mesmo dia (ver `groupFollowers`). */
+const props = defineProps<{ items: AppNotification[]; compact?: boolean }>();
 /** `open`: a pessoa clicou para ir ao destino (marca como lida). */
 const emit = defineEmits<{ open: [item: AppNotification] }>();
 
 const { user } = useSession();
-const view = computed(() => describeNotification(props.item, user.value?.id));
-const unread = computed(() => !props.item.read_at);
+const item = computed(() => props.items[0]!);
+const grouped = computed(() => props.items.length > 1);
+const view = computed(() =>
+  grouped.value
+    ? {
+        text: 'começaram a seguir você',
+        to: { name: 'connections', query: { aba: 'seguidores' } },
+      }
+    : describeNotification(item.value, user.value?.id),
+);
+const name = computed(
+  () => (grouped.value ? followerNames(props.items) : item.value.actor?.name) ?? 'Alguém',
+);
+const unread = computed(() => !item.value.read_at);
 // Aviso do sistema (estreia): sem pessoa, mostra a capa da temporada e a frase sozinha.
-const system = computed(() => isSystemNotification(props.item));
+const system = computed(() => isSystemNotification(item.value));
+
+const open = () => props.items.forEach((each) => emit('open', each));
+
+// Seguidor novo: seguir de volta sem sair da lista.
+const followed = ref<Partial<NonNullable<AppNotification['follow_state']>>>();
+const follower = computed(() => {
+  const { actor, follow_state: state } = item.value;
+  if (grouped.value || !actor || !state) return null;
+  // Já seguia antes: não há o que fazer aqui.
+  if (!followed.value && state.viewer_follows) return null;
+  return { ...actor, ...state, ...followed.value, follows_viewer: true };
+});
 
 // Pedido para seguir: aceitar ou recusar sem sair da lista.
 const toast = useToast();
 const decided = ref<'accepted' | 'declined'>();
 const deciding = ref(false);
 async function decide(decision: 'accepted' | 'declined') {
-  const id = props.item.follow_request_id;
+  const id = item.value.follow_request_id;
   if (!id) return;
   deciding.value = true;
   try {
     await profileApi.decide(id, decision);
     decided.value = decision;
-    emit('open', props.item);
+    open();
   } catch (error) {
     toast.error(errorMessage(error));
   } finally {
@@ -60,19 +86,22 @@ async function decide(decision: 'accepted' | 'declined') {
           v-if="view.to"
           :to="view.to"
           class="after:absolute after:inset-0 after:rounded-[inherit] focus:outline-none"
-          @click="emit('open', item)"
+          @click="open"
         >
-          <strong v-if="!system" class="font-bold">{{ item.actor?.name ?? 'Alguém' }}</strong>
+          <strong v-if="!system" class="font-bold">{{ name }}</strong>
           {{ view.text }}
         </RouterLink>
         <template v-else>
-          <strong v-if="!system" class="font-bold">{{ item.actor?.name ?? 'Alguém' }}</strong>
+          <strong v-if="!system" class="font-bold">{{ name }}</strong>
           {{ view.text }}
         </template>
       </p>
       <p v-if="item.excerpt" class="mt-0.5 line-clamp-2 text-sm text-muted">“{{ item.excerpt }}”</p>
       <p class="mt-0.5 text-xs text-muted">{{ timeAgo(item.created_at) }}</p>
 
+      <div v-if="follower" class="relative z-10 mt-2 w-fit">
+        <FollowButton :profile="follower" size="sm" @changed="followed = $event" />
+      </div>
       <div
         v-if="item.kind === 'follow_requested' && item.follow_request_id"
         class="relative z-10 mt-2 flex items-center gap-2"

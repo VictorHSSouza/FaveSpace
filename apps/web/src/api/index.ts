@@ -260,6 +260,9 @@ export const profileApi = {
     http.post<{ data: { status: 'following' | 'requested' } }>(`/users/${id}/follow`),
   /** Deixa de seguir ou cancela o pedido pendente. */
   unfollow: (id: number) => http.delete(`/users/${id}/follow`),
+  /** Liga ou desliga o sininho de alguém que eu sigo. */
+  notifyActivity: (id: number, on: boolean) =>
+    http.patch(`/users/${id}/follow`, { notify_activity: on }),
   /** Pessoas por nome ou @usuário (perfis privados aparecem só com o cartão público). */
   search: (q: string, page = 1, signal?: AbortSignal) =>
     getPage<Profile>('/users/search', { q, page }, signal),
