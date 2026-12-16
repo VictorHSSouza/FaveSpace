@@ -91,7 +91,8 @@ class SocialInteractionTest extends TestCase
         $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/users/{$list->user_id}/block")->assertOk();
         $this->assertDatabaseCount('follows', 0);
         $this->postJson("/api/v1/reviews/franchise/{$review->id}/like")->assertNotFound();
-        $this->getJson("/api/v1/profile/{$list->user_id}")->assertNotFound();
+        // Quem bloqueou vê só o cartão básico, para poder desbloquear.
+        $this->getJson("/api/v1/profile/{$list->user_id}")->assertOk()->assertJsonPath('data.can_view_content', false);
         $this->getJson("/api/v1/anime/lists/{$list->id}")->assertNotFound();
         $this->getJson('/api/v1/feed')->assertOk()->assertJsonCount(0, 'data');
         $this->actingAs($list->user, 'sanctum')->getJson("/api/v1/profile/{$viewer->id}")->assertNotFound();

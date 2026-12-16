@@ -7,6 +7,7 @@ use App\Http\Requests\SearchUserRequest;
 use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserProfileResource;
 use App\Models\User;
+use App\Models\UserBlock;
 use App\Services\ProfilePrivacyService;
 use App\Services\QueryFilters;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ class ProfileController extends Controller
     public function show(Request $request, User $user)
     {
         $user = User::withAudienceState($request->user())->withCount(['followers', 'following'])->findOrFail($user->id);
+        // Só quem bloqueou chega aqui; para quem foi bloqueado, o perfil não existe (RestrictAdultContent).
+        $user->setAttribute('viewer_blocked', UserBlock::where('blocker_id', $request->user()->id)->where('blocked_id', $user->id)->exists());
 
         return new UserProfileResource($user);
     }
