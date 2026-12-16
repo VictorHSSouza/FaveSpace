@@ -5,7 +5,7 @@ import { messageApi } from '@/api';
 import type { Conversation } from '@/api/types';
 import { useMessages } from '@/composables/useMessages';
 import { useSession } from '@/composables/useSession';
-import { errorMessage } from '@/lib/http';
+import { errorMessage, isCancelled } from '@/lib/http';
 import { timeAgo } from '@/lib/format';
 import { conversationPreview } from '@/lib/messages';
 import AppTabs from '@/components/ui/AppTabs.vue';
@@ -63,7 +63,7 @@ async function load(reset: boolean) {
     cursor.value = page.meta.next_cursor;
     loaded.value = true;
   } catch (reason) {
-    if (!current.signal.aborted) error.value = errorMessage(reason);
+    if (!isCancelled(reason)) error.value = errorMessage(reason);
   } finally {
     if (current === controller) loading.value = false;
   }

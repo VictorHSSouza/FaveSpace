@@ -5,7 +5,7 @@ import { feedApi } from '@/api';
 import type { ChallengeFeedItem, FeedCard, FeedTab, ReviewFeedItem } from '@/api/types';
 import { useToast } from '@/composables/useToast';
 import { appendCards, feedReason, recallFeed, rememberFeed } from '@/lib/feed';
-import { ApiError, errorMessage } from '@/lib/http';
+import { ApiError, errorMessage, isCancelled } from '@/lib/http';
 import { vReveal } from '@/lib/reveal';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -49,7 +49,7 @@ async function load(reset: boolean) {
     cursor.value = page.meta.next_cursor;
     loaded.value = true;
   } catch (reason) {
-    if (current.signal.aborted) return;
+    if (isCancelled(reason)) return;
     // A ordem de "Para você" vale por 15 minutos: depois disso o feed recomeça do topo.
     if (!reset && reason instanceof ApiError && reason.status === 422) {
       toast.info('O feed foi atualizado. Mostrando as novidades.');
@@ -114,7 +114,7 @@ const emptyText = computed(() =>
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <PageHero
       eyebrow="Feed"
       title="O que a sua turma anda vendo."

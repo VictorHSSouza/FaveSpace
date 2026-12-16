@@ -11,6 +11,7 @@ import { useOwner } from '@/composables/useOwner';
 import { characterRoute, reviewSocial } from '@/lib/library';
 import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
 import { animeTypeLabel, groupSeasons, seasonsSummary } from '@/lib/seasons';
+import ActionMenu from '@/components/ui/ActionMenu.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -180,8 +181,8 @@ function remove() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-10 page-x py-12">
-    <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
+  <section class="flex flex-col gap-10 page-x py-8 md:py-10">
+    <nav class="-mb-5 flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
       <RouterLink :to="backRoute" class="tap shrink-0 transition-colors hover:text-accent">
         ← {{ isMe ? 'Minha biblioteca' : `Biblioteca de ${name}` }}
       </RouterLink>
@@ -203,7 +204,7 @@ function remove() {
               <p class="text-xs font-semibold tracking-widest text-accent uppercase">
                 ✦ {{ isMe ? 'Minha biblioteca' : `Biblioteca de ${name}` }}
               </p>
-              <h1 class="text-3xl font-bold text-ink-strong md:text-5xl">{{ work.title }}</h1>
+              <h1 class="text-2xl font-bold text-ink-strong md:text-4xl">{{ work.title }}</h1>
               <p v-if="work.original" class="text-muted">{{ work.original }}</p>
             </div>
             <p v-if="work.meta.length" class="flex flex-wrap gap-3 text-sm text-muted">
@@ -259,21 +260,20 @@ function remove() {
                   :solid="!!franchise.data.value?.viewer_favorited"
                 />
               </button>
-              <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-3 text-sm focus-ring transition-colors hover:bg-hover disabled:opacity-50"
-                :disabled="!isVerified"
-                @click="collecting = true"
-              >
-                <AppIcon name="plus" class="size-4" /> Coleção
-              </button>
-              <button
-                type="button"
-                class="inline-flex items-center gap-2 rounded-lg border border-line px-4 py-3 text-sm focus-ring transition-colors hover:bg-hover disabled:opacity-50"
-                @click="sharing = true"
-              >
-                <AppIcon name="share" class="size-4" /> Compartilhar
-              </button>
+              <ActionMenu
+                bordered
+                class="[&>button]:border-line! [&>button]:p-3"
+                :label="`Mais opções de ${work.title}`"
+                :items="[
+                  {
+                    label: 'Adicionar a uma coleção',
+                    icon: 'plus',
+                    disabled: !isVerified,
+                    run: () => (collecting = true),
+                  },
+                  { label: 'Compartilhar', icon: 'share', run: () => (sharing = true) },
+                ]"
+              />
               <ShareDialog
                 :open="sharing"
                 :attachment="{ type: 'franchise', id: entry.data.value.franchise_id }"
@@ -311,7 +311,7 @@ function remove() {
             class="flex flex-col gap-8"
           >
             <div class="flex flex-col gap-4">
-              <h2 class="text-2xl font-bold">Sinopse</h2>
+              <h2 class="text-lg font-bold md:text-xl">Sinopse</h2>
               <p v-if="franchise.loading.value" class="h-24 animate-pulse rounded-lg bg-hover" />
               <DescriptionBlock
                 v-else
@@ -371,7 +371,7 @@ function remove() {
             aria-labelledby="tab-characters"
             class="flex flex-col gap-6"
           >
-            <h2 class="text-2xl font-bold">Personagens</h2>
+            <h2 class="text-lg font-bold md:text-xl">Personagens</h2>
             <AsyncState
               :loading="characters.loading.value"
               :error="characters.error.value"

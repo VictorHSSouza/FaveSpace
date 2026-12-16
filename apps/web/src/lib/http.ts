@@ -116,9 +116,36 @@ async function request<T>(
   return data as T;
 }
 
+const reads = new Set<AbortController>();
+
+/** GET que `cancelReads` consegue cancelar, além do sinal de quem chamou. */
+async function read<T>(path: string, query?: Query, signal?: AbortSignal): Promise<T> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort);
+  reads.add(controller);
+  try {
+    return await request<T>('GET', path, { query, signal: controller.signal });
+  } finally {
+    reads.delete(controller);
+    signal?.removeEventListener('abort', abort);
+  }
+}
+
+/**
+ * Cancela as leituras em andamento. Usado ao sair: se o servidor atende uma delas depois do fim
+ * da sessão, o cookie de "Continuar conectado" abre outra, e a resposta devolveria a conta.
+ */
+export function cancelReads() {
+  for (const controller of reads) controller.abort();
+}
+
+export const isCancelled = (reason: unknown) =>
+  reason instanceof DOMException && reason.name === 'AbortError';
+
 export const http = {
-  get: <T>(path: string, query?: Query, signal?: AbortSignal) =>
-    request<T>('GET', path, { query, signal }),
+  get: <T>(path: string, query?: Query, signal?: AbortSignal) => read<T>(path, query, signal),
   post: <T = unknown>(path: string, body?: unknown) => request<T>('POST', path, { body }),
   patch: <T = unknown>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
   put: <T = unknown>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
@@ -164,6 +191,8 @@ const validationMessages: [RegExp, (match: RegExpMatchArray) => string][] = [
   [/must be at least (\d+) characters/, (m) => `Use pelo menos ${m[1]} caracteres.`],
   [/must not be greater than (\d+) characters/, (m) => `Use no máximo ${m[1]} caracteres.`],
   [/confirmation does not match/, () => 'As senhas não conferem.'],
+  [/password is incorrect/, () => 'Senha atual incorreta.'],
+  [/password must be different/, () => 'Escolha uma senha diferente da atual.'],
   [/has already been taken/, () => 'Este valor já está em uso.'],
   [/reset token is invalid or expired/, () => 'Este link é inválido ou expirou.'],
   [/credentials do not match|These credentials/, () => 'E-mail ou senha incorretos.'],

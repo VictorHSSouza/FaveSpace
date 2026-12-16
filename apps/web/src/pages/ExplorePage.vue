@@ -118,7 +118,7 @@ const nothingFound = computed(
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <PageHero
       eyebrow="Explorar"
       title="Encontre seu próximo favorito."

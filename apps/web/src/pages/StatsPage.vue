@@ -7,7 +7,6 @@ import { formatScore, plural } from '@/lib/format';
 import { genreBars, genreScoreBars, histogramBars, modeScore, statusBars } from '@/lib/stats';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BarList from '@/components/ui/BarList.vue';
-import BaseButton from '@/components/ui/BaseButton.vue';
 import ColumnChart from '@/components/ui/ColumnChart.vue';
 import PageHero from '@/components/ui/PageHero.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
@@ -62,16 +61,14 @@ const back = computed(() =>
 </script>
 
 <template>
-  <section class="flex flex-col gap-12 page-x py-12 md:py-16">
+  <section class="flex flex-col gap-12 page-x py-8 md:py-10">
     <div class="flex flex-col gap-4">
       <PageHero
         :eyebrow="owner"
         title="Estatísticas"
         subtitle="Tudo o que está na biblioteca de animes, desde o começo."
+        :back="{ label: 'Voltar ao perfil', to: back }"
       />
-      <BaseButton class="self-start" variant="outline" size="sm" :to="back">
-        ← Voltar ao perfil
-      </BaseButton>
     </div>
 
     <p v-if="profile.data.value && !canView" class="text-muted">

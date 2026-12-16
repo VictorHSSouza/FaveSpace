@@ -398,10 +398,18 @@ const emptyText = computed(() =>
     ? `Você ainda não tem ${nouns[tab.value]} na sua lista.`
     : `${name.value} ainda não tem ${nouns[tab.value]} na tier list.`,
 );
+// De volta para onde os itens são adicionados ou, na de outra pessoa, para o perfil dela.
+const back = computed(() => {
+  if (!isMe.value)
+    return { label: 'Voltar ao perfil', to: { name: 'profile', params: { id: ownerId.value } } };
+  return tab.value === 'characters'
+    ? { label: 'Meus personagens', to: '/personagens' }
+    : { label: 'Minha biblioteca', to: '/biblioteca' };
+});
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <PageHero
       :eyebrow="isMe ? 'Tier List' : `Tier list de ${name}`"
       :title="isMe ? 'Do S ao F, sem medo.' : `O ranking de ${name}.`"
@@ -410,6 +418,7 @@ const emptyText = computed(() =>
           ? 'Tudo começa no tier da nota que você deu. Arraste para mudar de tier e clique no nome de um tier para editá-lo.'
           : 'Só aparece o que essa pessoa deixou visível para você.'
       "
+      :back="back"
     >
       <template #actions>
         <BaseButton v-if="isMe" icon="share" :disabled="!items.length" @click="sharing = true">
@@ -421,28 +430,12 @@ const emptyText = computed(() =>
           :item-name="`Tier list de ${name}`"
         />
         <BaseButton
-          v-if="isMe"
-          :to="tab === 'characters' ? '/personagens' : '/biblioteca'"
-          icon="list"
-          variant="outline"
-        >
-          {{ tab === 'characters' ? 'Ver meus personagens' : 'Voltar à biblioteca' }}
-        </BaseButton>
-        <BaseButton
           v-if="!isMe && canView"
           icon="bookmark"
           :loading="loadingCopy"
           @click="openCopy"
         >
           Copiar modelo
-        </BaseButton>
-        <BaseButton
-          v-if="!isMe"
-          :to="{ name: 'profile', params: { id: ownerId } }"
-          icon="user"
-          variant="outline"
-        >
-          Ver perfil
         </BaseButton>
       </template>
     </PageHero>

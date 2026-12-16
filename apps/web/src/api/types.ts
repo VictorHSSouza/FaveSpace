@@ -315,6 +315,8 @@ export interface Profile {
   /** Sininho ligado: avisa resenhas e animes concluídos desta pessoa. */
   viewer_notify_activity?: boolean;
   follows_viewer: boolean;
+  /** Só no perfil (`/profile/{id}`): eu bloqueei esta pessoa. */
+  viewer_blocked?: boolean;
 }
 
 /** Pessoa resumida (pedidos para seguir trazem só isto). */

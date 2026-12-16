@@ -125,8 +125,8 @@ function onSaved(updated: SeasonEntry) {
 </script>
 
 <template>
-  <section class="flex flex-col gap-10 page-x py-12">
-    <nav class="flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
+  <section class="flex flex-col gap-10 page-x py-8 md:py-10">
+    <nav class="-mb-5 flex min-w-0 items-center gap-3 text-sm text-muted" aria-label="Trilha">
       <RouterLink :to="backRoute" class="tap shrink-0 transition-colors hover:text-accent">
         ← {{ isMe ? 'Minha biblioteca' : `Biblioteca de ${name}` }}
       </RouterLink>
@@ -152,7 +152,7 @@ function onSaved(updated: SeasonEntry) {
               <p class="text-xs font-semibold tracking-widest text-accent uppercase">
                 ✦ {{ entryTitle }}
               </p>
-              <h1 class="text-3xl font-bold text-ink-strong md:text-5xl">{{ work.title }}</h1>
+              <h1 class="text-2xl font-bold text-ink-strong md:text-4xl">{{ work.title }}</h1>
               <p v-if="work.original" class="text-muted">{{ work.original }}</p>
             </div>
             <p v-if="work.meta.length" class="flex flex-wrap gap-3 text-sm text-muted">
@@ -193,7 +193,7 @@ function onSaved(updated: SeasonEntry) {
         </div>
 
         <div class="flex flex-col gap-4">
-          <h2 class="text-2xl font-bold">Sinopse</h2>
+          <h2 class="text-lg font-bold md:text-xl">Sinopse</h2>
           <p
             v-if="details.loading.value && !details.data.value"
             class="h-24 animate-pulse rounded-lg bg-hover"
@@ -202,7 +202,7 @@ function onSaved(updated: SeasonEntry) {
         </div>
 
         <div class="flex flex-col gap-6">
-          <h2 class="text-2xl font-bold">
+          <h2 class="text-lg font-bold md:text-xl">
             {{ isMe ? 'Minha resenha' : `Resenha de ${name}` }}
           </h2>
           <SeasonReview

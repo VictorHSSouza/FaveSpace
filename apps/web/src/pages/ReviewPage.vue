@@ -41,7 +41,7 @@ function back() {
 </script>
 
 <template>
-  <section class="flex flex-col gap-8 page-x py-12 md:py-16">
+  <section class="flex flex-col gap-8 page-x py-8 md:py-10">
     <div class="flex items-center justify-between gap-3">
       <BaseButton variant="outline" size="sm" @click="back">← Voltar</BaseButton>
       <ShareButton

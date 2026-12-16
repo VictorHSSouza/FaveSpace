@@ -34,7 +34,7 @@ const medal = (rank: number) =>
 <template>
   <section class="flex flex-col gap-5">
     <header class="flex flex-wrap items-end justify-between gap-3">
-      <h2 class="text-2xl font-bold">Ranking</h2>
+      <h2 class="text-lg font-bold md:text-xl">Ranking</h2>
       <p v-if="ranking.data.value" class="text-sm text-muted">
         {{ plural(ranking.data.value.participants, 'pessoa votou', 'pessoas votaram') }}
       </p>

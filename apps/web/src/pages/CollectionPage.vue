@@ -177,7 +177,7 @@ async function deleteComment(comment: CollectionComment) {
 </script>
 
 <template>
-  <section class="flex flex-col gap-10 page-x py-12 md:py-16">
+  <section class="flex flex-col gap-10 page-x py-8 md:py-10">
     <AsyncState
       :loading="collection.loading.value && !collection.data.value"
       :error="collection.error.value"
@@ -191,11 +191,11 @@ async function deleteComment(comment: CollectionComment) {
           >
             ← Coleções
           </RouterLink>
-          <p class="text-sm font-bold tracking-widest text-accent uppercase">
+          <p class="mt-1 text-xs font-bold tracking-widest text-accent uppercase">
             Coleção de {{ header.kind === 'character' ? 'personagens' : 'animes' }} ·
             {{ plural(items.length, 'item', 'itens') }}
           </p>
-          <h1 class="text-4xl font-bold text-ink-strong md:text-6xl">{{ header.title }}</h1>
+          <h1 class="text-2xl font-bold text-ink-strong md:text-4xl">{{ header.title }}</h1>
           <p v-if="header.description" class="max-w-2xl text-lg text-muted">
             {{ header.description }}
           </p>
@@ -357,7 +357,7 @@ async function deleteComment(comment: CollectionComment) {
 
         <!-- Comentários -->
         <section class="flex max-w-3xl flex-col gap-4 border-t border-line pt-10">
-          <h2 class="text-2xl font-bold">Comentários</h2>
+          <h2 class="text-lg font-bold md:text-xl">Comentários</h2>
           <p v-if="!thread.length && !comments.loading.value" class="text-muted">
             Ninguém comentou ainda.
           </p>

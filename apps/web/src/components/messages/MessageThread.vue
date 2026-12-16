@@ -8,7 +8,7 @@ import { useMessages } from '@/composables/useMessages';
 import { useRealtime, type ConversationChange } from '@/composables/useRealtime';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
-import { ApiError, errorMessage, NOT_FOUND } from '@/lib/http';
+import { ApiError, errorMessage, NOT_FOUND, isCancelled } from '@/lib/http';
 import { mergeMessages, messageError, messageRows, seenMessageId, timeOfDay } from '@/lib/messages';
 import { closeNotifications } from '@/lib/push';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -118,7 +118,7 @@ async function load() {
     await toBottom();
     void markRead();
   } catch (reason) {
-    if (current.signal.aborted) return;
+    if (isCancelled(reason)) return;
     error.value = errorMessage(reason);
   } finally {
     if (current === controller) loading.value = false;

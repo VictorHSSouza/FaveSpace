@@ -24,20 +24,28 @@ function apply(dark: boolean) {
     ?.setAttribute('content', dark ? '#000000' : '#ffffff');
 }
 
-export function toggleTheme() {
-  const dark = !isDark.value;
-  apply(dark);
+/** Escolha da pessoa neste aparelho; `system` segue o claro ou escuro do sistema. */
+export type Theme = 'light' | 'dark' | 'system';
+export const theme = ref<Theme>(readSaved() ?? 'system');
+
+export function setTheme(value: Theme) {
+  theme.value = value;
+  apply(value === 'system' ? media().matches : value === 'dark');
   try {
-    localStorage.setItem(KEY, dark ? 'dark' : 'light');
+    if (value === 'system') localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, value);
   } catch {
     /* armazenamento indisponível: o tema vale só nesta sessão */
   }
 }
 
-/** Segue o sistema enquanto o usuário não escolher um tema. */
+/** Atalho do topo: troca entre claro e escuro. */
+export const toggleTheme = () => setTheme(isDark.value ? 'light' : 'dark');
+
+/** Segue o sistema enquanto a pessoa não escolher um tema. */
 export function initTheme() {
-  apply(readSaved() ? readSaved() === 'dark' : media().matches);
+  setTheme(theme.value);
   media().addEventListener('change', (event) => {
-    if (!readSaved()) apply(event.matches);
+    if (theme.value === 'system') apply(event.matches);
   });
 }

@@ -77,6 +77,13 @@ export const authApi = {
   },
   /** Com o endereço de notificações, este aparelho deixa de receber avisos da conta. */
   logout: (pushEndpoint?: string) => http.post('/logout', { push_endpoint: pushEndpoint }),
+  /** Encerra a sessão em todos os aparelhos, inclusive neste. */
+  logoutAll: () => http.post('/logout-all'),
+  changePassword: (body: {
+    current_password: string;
+    password: string;
+    password_confirmation: string;
+  }) => http.put('/password', body),
   resendVerification: () => http.post('/email/verification-notification'),
   async forgotPassword(email: string) {
     await csrf();
@@ -260,6 +267,11 @@ export const profileApi = {
     http.post<{ data: { status: 'following' | 'requested' } }>(`/users/${id}/follow`),
   /** Deixa de seguir ou cancela o pedido pendente. */
   unfollow: (id: number) => http.delete(`/users/${id}/follow`),
+  /** Bloquear desfaz os seguidores dos dois lados; a outra pessoa não é avisada. */
+  block: (id: number) => http.post(`/users/${id}/block`),
+  unblock: (id: number) => http.delete(`/users/${id}/block`),
+  blocks: (page = 1, signal?: AbortSignal) =>
+    getPage<{ id: number; blocked: PersonSummary }>('/blocks', { page }, signal),
   /** Liga ou desliga o sininho de alguém que eu sigo. */
   notifyActivity: (id: number, on: boolean) =>
     http.patch(`/users/${id}/follow`, { notify_activity: on }),

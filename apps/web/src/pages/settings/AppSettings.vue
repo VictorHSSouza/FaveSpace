@@ -2,8 +2,8 @@
 import { useInstall } from '@/composables/useInstall';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
+import { setTheme, theme, type Theme } from '@/lib/theme';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import PageHero from '@/components/ui/PageHero.vue';
 
 const { mode, install } = useInstall();
 const toast = useToast();
@@ -16,6 +16,12 @@ async function start() {
   }
 }
 
+const themes: { value: Theme; label: string }[] = [
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Escuro' },
+  { value: 'system', label: 'Igual ao aparelho' },
+];
+
 const iosSteps = [
   'Abra este site no Safari.',
   'Toque no botão Compartilhar, o quadrado com uma seta para cima.',
@@ -25,19 +31,36 @@ const iosSteps = [
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
-    <PageHero
-      eyebrow="Aplicativo"
-      title="O FaveSpace no seu aparelho."
-      subtitle="Instale e abra pelo ícone, em tela cheia. É o mesmo site, sempre na última versão, e quase não ocupa espaço."
-    >
-      <template #actions>
-        <BaseButton :to="{ name: 'profile' }" icon="user" variant="outline">Ver perfil</BaseButton>
-      </template>
-    </PageHero>
+  <div class="flex flex-col divide-y divide-line">
+    <section class="flex flex-col gap-4 py-8">
+      <h3 class="text-lg font-bold">Tema</h3>
+      <fieldset class="grid gap-3 sm:grid-cols-3">
+        <legend class="sr-only">Tema do site neste aparelho</legend>
+        <label
+          v-for="option in themes"
+          :key="option.value"
+          class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-line p-4 transition-colors hover:bg-hover has-checked:border-brand-strong has-checked:bg-brand/10 has-focus-visible:ring-2 has-focus-visible:ring-brand-strong"
+        >
+          <input
+            type="radio"
+            name="theme"
+            class="accent-lime-600"
+            :value="option.value"
+            :checked="theme === option.value"
+            @change="setTheme(option.value)"
+          />
+          <span class="font-semibold">{{ option.label }}</span>
+        </label>
+      </fieldset>
+      <p class="text-sm text-muted">Vale só para este aparelho.</p>
+    </section>
 
-    <section class="flex max-w-3xl flex-col items-start gap-4 py-8" aria-live="polite">
-      <h2 class="text-xl font-bold">Instalar</h2>
+    <section class="flex flex-col items-start gap-4 py-8" aria-live="polite">
+      <h3 class="text-lg font-bold">Instalar o aplicativo</h3>
+      <p class="text-muted">
+        Abra o FaveSpace pelo ícone, em tela cheia. É o mesmo site, sempre na última versão, e quase
+        não ocupa espaço.
+      </p>
       <p v-if="mode === 'installed'" class="text-muted">
         Pronto: você já está usando o aplicativo neste aparelho.
       </p>
@@ -59,13 +82,5 @@ const iosSteps = [
         abra pelo ícone. Nem todo navegador de computador tem essa opção; o Chrome e o Edge têm.
       </p>
     </section>
-
-    <section class="flex max-w-3xl flex-col items-start gap-4 py-8">
-      <h2 class="text-xl font-bold">Notificações</h2>
-      <p class="text-muted">Receba avisos de mensagens e comentários neste aparelho.</p>
-      <BaseButton :to="{ name: 'push-settings' }" icon="bell" variant="outline">
-        Configurar notificações
-      </BaseButton>
-    </section>
-  </section>
+  </div>
 </template>

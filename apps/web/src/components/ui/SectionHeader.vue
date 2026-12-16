@@ -6,7 +6,7 @@ defineProps<{ title: string; to?: RouteLocationRaw; linkLabel?: string }>();
 
 <template>
   <div class="flex items-end justify-between gap-4">
-    <h2 class="text-xl font-bold text-ink-strong md:text-2xl xl:text-3xl 2xl:text-5xl">
+    <h2 class="text-lg font-bold text-ink-strong md:text-xl">
       {{ title }}
     </h2>
     <slot name="action">

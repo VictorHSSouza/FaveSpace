@@ -11,6 +11,7 @@ import { challengeFormat } from '@/lib/challenges';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import AdminNav from '@/components/layout/AdminNav.vue';
 import PageHero from '@/components/ui/PageHero.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 
@@ -101,9 +102,11 @@ const statusMessages: Record<ChallengeStatus, string> = {
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
+    <AdminNav />
     <PageHero
-      eyebrow="Moderação"
+      class="pt-8"
+      eyebrow="Administração"
       title="Desafios"
       subtitle="Aprove sugestões, publique desafios oficiais, destaque os da vez e encerre os antigos."
     />

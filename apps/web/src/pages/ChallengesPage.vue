@@ -56,7 +56,7 @@ const suggesting = ref(false);
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <PageHero
       eyebrow="Desafios"
       title="Quem é o melhor? Você decide."
@@ -87,7 +87,7 @@ const suggesting = ref(false);
         <div class="flex flex-col gap-14">
           <section v-for="shelf in shelves" :key="shelf.title" class="flex flex-col gap-5">
             <header>
-              <h2 class="text-2xl font-bold">{{ shelf.title }}</h2>
+              <h2 class="text-lg font-bold md:text-xl">{{ shelf.title }}</h2>
               <p class="text-sm text-muted">{{ shelf.hint }}</p>
             </header>
             <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">

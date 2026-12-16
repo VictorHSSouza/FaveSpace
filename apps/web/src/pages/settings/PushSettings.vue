@@ -9,9 +9,9 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { formatDate, timeAgo } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
+import SettingSwitch from '@/components/settings/SettingSwitch.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
-import PageHero from '@/components/ui/PageHero.vue';
 
 const toast = useToast();
 const { confirm } = useConfirm();
@@ -130,27 +130,15 @@ const deviceHint = (device: PushDevice) =>
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-12 md:py-16">
-    <PageHero
-      eyebrow="Notificações"
-      title="Saiba na hora."
-      subtitle="Receba avisos no celular ou no computador, mesmo com o FaveSpace fechado."
-    >
-      <template #actions>
-        <BaseButton :to="{ name: 'notifications' }" icon="bell" variant="outline">
-          Ver notificações
-        </BaseButton>
-      </template>
-    </PageHero>
-
+  <div class="flex flex-col divide-y divide-line">
     <AsyncState
       :loading="initial.loading.value && !settings"
       :error="settings ? '' : initial.error.value"
       @retry="initial.reload"
     >
       <template v-if="settings">
-        <section class="flex max-w-3xl flex-col items-start gap-4 py-8" aria-live="polite">
-          <h2 class="text-xl font-bold">Neste aparelho</h2>
+        <section class="flex flex-col items-start gap-4 py-8" aria-live="polite">
+          <h3 class="text-lg font-bold">Neste aparelho</h3>
           <p v-if="!settings.enabled" class="text-muted">
             As notificações no aparelho ainda não estão disponíveis. Os avisos continuam no sino do
             site.
@@ -213,49 +201,38 @@ const deviceHint = (device: PushDevice) =>
           </p>
         </section>
 
-        <section class="flex max-w-3xl flex-col gap-4 py-8">
+        <section class="flex flex-col gap-4 py-8">
           <div>
-            <h2 class="text-xl font-bold">O que avisar</h2>
+            <h3 class="text-lg font-bold">O que avisar</h3>
             <p class="text-sm text-muted">Vale para todos os seus aparelhos.</p>
           </div>
-          <label v-for="type in types" :key="type.key" class="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              class="mt-0.5 accent-lime-600"
+          <div class="flex flex-col">
+            <SettingSwitch
+              v-for="type in types"
+              :key="type.key"
+              :label="type.label"
+              :hint="type.hint"
               :checked="settings.preferences[type.key]"
               :disabled="saving === type.key"
               @change="toggle(type.key, $event)"
             />
-            <span>
-              {{ type.label }}
-              <span class="block text-muted">{{ type.hint }}</span>
-            </span>
-          </label>
+          </div>
         </section>
 
-        <section class="flex max-w-3xl flex-col gap-4 py-8">
-          <h2 class="text-xl font-bold">Tela bloqueada</h2>
-          <label class="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              class="mt-0.5 accent-lime-600"
-              :checked="settings.preferences.hide_names"
-              :disabled="saving === 'hide_names'"
-              @change="toggle('hide_names', $event)"
-            />
-            <span>
-              Esconder nomes
-              <span class="block text-muted">
-                O aviso não diz quem foi. O texto das mensagens nunca aparece, com ou sem esta
-                opção.
-              </span>
-            </span>
-          </label>
+        <section class="flex flex-col gap-4 py-8">
+          <h3 class="text-lg font-bold">Tela bloqueada</h3>
+          <SettingSwitch
+            label="Esconder nomes"
+            hint="O aviso não diz quem foi. O texto das mensagens nunca aparece, com ou sem esta opção."
+            :checked="settings.preferences.hide_names"
+            :disabled="saving === 'hide_names'"
+            @change="toggle('hide_names', $event)"
+          />
         </section>
 
-        <section v-if="devices.length" class="flex max-w-3xl flex-col gap-4 py-8">
+        <section v-if="devices.length" class="flex flex-col gap-4 py-8">
           <div>
-            <h2 class="text-xl font-bold">Seus aparelhos</h2>
+            <h3 class="text-lg font-bold">Seus aparelhos</h3>
             <p class="text-sm text-muted">Remova os que você não usa ou não reconhece.</p>
           </div>
           <ul class="flex flex-col divide-y divide-line">
@@ -287,5 +264,5 @@ const deviceHint = (device: PushDevice) =>
         </section>
       </template>
     </AsyncState>
-  </section>
+  </div>
 </template>

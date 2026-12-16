@@ -50,7 +50,7 @@ watch(share.data, (data) => {
             <p class="text-sm font-bold tracking-widest text-accent uppercase">
               Tier list de {{ label }}
             </p>
-            <h1 class="text-3xl font-bold text-ink-strong md:text-5xl">
+            <h1 class="text-2xl font-bold text-ink-strong md:text-4xl">
               O ranking de {{ share.data.value.owner?.name }}
             </h1>
             <p class="text-sm text-muted">
@@ -67,7 +67,7 @@ watch(share.data, (data) => {
           <section
             class="flex w-full max-w-3xl flex-col items-center gap-4 rounded-2xl bg-brand/15 p-8 text-center"
           >
-            <h2 class="text-2xl font-bold">Do S ao F, sem medo. E a sua?</h2>
+            <h2 class="text-lg font-bold md:text-xl">Do S ao F, sem medo. E a sua?</h2>
             <p class="text-muted">
               No FaveSpace você monta sua biblioteca de animes e personagens, dá notas e a tier list
               se monta sozinha. Depois é só compartilhar.
