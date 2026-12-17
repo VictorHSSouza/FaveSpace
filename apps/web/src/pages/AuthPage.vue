@@ -6,7 +6,7 @@ import { useAction } from '@/composables/useAsync';
 import { useInstall } from '@/composables/useInstall';
 import { useSession } from '@/composables/useSession';
 import { ApiError } from '@/lib/http';
-import AppTabs from '@/components/ui/AppTabs.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import FormAlert from '@/components/ui/FormAlert.vue';
 import FormField from '@/components/ui/FormField.vue';
@@ -27,10 +27,7 @@ const mode = computed<Mode>({
     void router.replace({ query: { ...route.query, modo } });
   },
 });
-const tabs = [
-  { value: 'login' as const, label: 'Entrar' },
-  { value: 'register' as const, label: 'Criar conta' },
-];
+const showPassword = ref(false);
 const copy = {
   login: { title: 'Bem-vindo de volta', subtitle: 'Entre para ver sua biblioteca.' },
   register: { title: 'Crie sua conta', subtitle: 'Comece a montar seu espaço em segundos.' },
@@ -92,8 +89,6 @@ const errorText = computed(() =>
 
 <template>
   <AuthLayout :title="copy[mode].title" :subtitle="copy[mode].subtitle">
-    <AppTabs v-if="mode !== 'forgot'" v-model="mode" :tabs="tabs" />
-
     <FormAlert v-if="mode === 'forgot' && sentTo" tone="success">
       Se existir uma conta com <strong>{{ sentTo }}</strong>, você vai receber um e-mail com o link
       em alguns minutos. Confira também a caixa de spam.
@@ -120,14 +115,21 @@ const errorText = computed(() =>
         :submitting="submit.pending.value"
       />
       <FormField label="E-mail" for="email" :errors="action.fields.value.email">
-        <input
-          id="email"
-          v-model="form.email"
-          class="field"
-          type="email"
-          autocomplete="email"
-          required
-        />
+        <div class="relative">
+          <AppIcon
+            name="mail"
+            class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted"
+          />
+          <input
+            id="email"
+            v-model="form.email"
+            class="field pl-10"
+            type="email"
+            autocomplete="email"
+            placeholder="Seu e-mail"
+            required
+          />
+        </div>
       </FormField>
       <FormField
         v-if="mode !== 'forgot'"
@@ -136,30 +138,37 @@ const errorText = computed(() =>
         :hint="mode === 'register' ? 'Mínimo de 8 caracteres.' : undefined"
         :errors="submit.fields.value.password"
       >
-        <input
-          id="password"
-          v-model="form.password"
-          class="field"
-          type="password"
-          :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
-          required
-        />
-        <template v-if="mode === 'login'" #after>
+        <div class="relative">
+          <AppIcon
+            name="lock"
+            class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted"
+          />
+          <input
+            id="password"
+            v-model="form.password"
+            class="field px-10"
+            :type="showPassword ? 'text' : 'password'"
+            :autocomplete="mode === 'login' ? 'current-password' : 'new-password'"
+            placeholder="Sua senha"
+            required
+          />
           <button
             type="button"
-            class="tap self-end text-xs font-medium text-accent underline-offset-4 hover:underline"
-            @click="mode = 'forgot'"
+            class="absolute top-1/2 right-1 grid size-9 -translate-y-1/2 place-items-center rounded-md text-muted focus-ring hover:text-ink"
+            :aria-label="showPassword ? 'Esconder senha' : 'Mostrar senha'"
+            :aria-pressed="showPassword"
+            @click="showPassword = !showPassword"
           >
-            Esqueci minha senha
+            <AppIcon :name="showPassword ? 'eyeSlash' : 'eye'" class="size-5" />
           </button>
-        </template>
+        </div>
       </FormField>
       <FormField v-if="mode === 'register'" label="Confirmar senha" for="password_confirmation">
         <input
           id="password_confirmation"
           v-model="form.password_confirmation"
           class="field"
-          type="password"
+          :type="showPassword ? 'text' : 'password'"
           autocomplete="new-password"
           required
         />
@@ -190,13 +199,31 @@ const errorText = computed(() =>
       </BaseButton>
 
       <button
-        v-if="mode === 'forgot'"
+        v-if="mode === 'login'"
         type="button"
-        class="tap text-sm text-muted transition-colors hover:text-accent"
+        class="tap self-center text-sm font-medium text-accent underline-offset-4 hover:underline"
+        @click="mode = 'forgot'"
+      >
+        Esqueci minha senha
+      </button>
+      <button
+        v-else-if="mode === 'forgot'"
+        type="button"
+        class="tap self-center text-sm text-muted transition-colors hover:text-accent"
         @click="mode = 'login'"
       >
         ← Voltar para o login
       </button>
     </form>
+
+    <!-- Fora do formulário: troca de tela, não envia nada. -->
+    <BaseButton
+      v-if="mode !== 'forgot'"
+      variant="outline"
+      class="-mt-2 w-full"
+      @click="mode = mode === 'login' ? 'register' : 'login'"
+    >
+      {{ mode === 'login' ? 'Criar conta' : 'Já tenho conta' }}
+    </BaseButton>
   </AuthLayout>
 </template>
