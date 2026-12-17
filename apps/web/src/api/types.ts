@@ -18,6 +18,8 @@ export interface User {
   email_verified_at: string | null;
   /** Mostrar resenhas marcadas como spoiler sem o aviso. */
   show_spoilers?: boolean;
+  /** Animes cujas resenhas ficam atrás de um aviso. */
+  hidden_review_franchise_ids?: number[];
   /** O que a pessoa pode administrar (vazio nas contas comuns). */
   permissions?: string[];
   /** Chave pública do tempo real; nula quando ele está desligado. */
@@ -464,7 +466,13 @@ export interface AppNotification {
   read_at: string | null;
   created_at: string;
   actor: PersonSummary | null;
-  target: { type: 'entry' | 'character' | 'profile'; id: number; owner_id: number | null } | null;
+  target: {
+    type: 'entry' | 'character' | 'profile';
+    id: number;
+    owner_id: number | null;
+    /** Anime da entrada. */
+    franchise_id?: number;
+  } | null;
   excerpt: string | null;
   /** Resenha do aviso, para abrir a tela dela (comentários e marcações). */
   review?: { kind: ReviewKind; id: number } | null;
@@ -801,6 +809,9 @@ export interface ReviewDetail {
   id: number;
   kind: ReviewKind;
   review: string;
+  contains_spoilers?: boolean;
+  /** Vazio nas resenhas de personagem. */
+  franchise_id?: number | null;
   visibility: string;
   is_current: boolean;
   version_number: number;
@@ -838,6 +849,8 @@ export type MessageAttachment =
       author: Pick<Profile, 'id' | 'name' | 'avatar'> | null;
       title: string | null;
       image: string | null;
+      /** Vazio nas resenhas de personagem. */
+      franchise_id?: number | null;
       excerpt: string | null;
       contains_spoilers: boolean;
     }

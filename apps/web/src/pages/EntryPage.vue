@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { catalogApi, libraryApi } from '@/api';
 import type { LibraryEntry, SeasonEntry } from '@/api/types';
 import { useAction, useAsync } from '@/composables/useAsync';
+import { useHiddenReviews } from '@/composables/useHiddenReviews';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
@@ -12,6 +13,7 @@ import { characterRoute, reviewSocial } from '@/lib/library';
 import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
 import { animeTypeLabel, groupSeasons, seasonsSummary } from '@/lib/seasons';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
+import { hidesReview } from '@/lib/spoiler';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -120,6 +122,17 @@ const work = computed(() => {
   };
 });
 const review = computed(() => entry.data.value?.reviews?.find((item) => item.is_current));
+// Resenha escondida: comentários e versões anteriores só aparecem depois que ela é aberta.
+const revealed = ref(false);
+const locked = computed(
+  () =>
+    !!review.value &&
+    !revealed.value &&
+    hidesReview(
+      { ownerId: entry.data.value?.user_id, franchiseId: entry.data.value?.franchise_id },
+      user.value,
+    ),
+);
 
 // Temporadas, filmes e especiais da franquia, separados pelo tipo (a API manda pela estreia).
 const seasonGroups = computed(() =>
@@ -155,6 +168,7 @@ function onSeasonSaved(updated: SeasonEntry) {
 }
 
 const toast = useToast();
+const hiddenReviews = useHiddenReviews();
 const editing = ref(false);
 function onSaved(updated: LibraryEntry) {
   entry.data.value = { ...entry.data.value!, ...updated };
@@ -272,6 +286,7 @@ function remove() {
                     run: () => (collecting = true),
                   },
                   { label: 'Compartilhar', icon: 'share', run: () => (sharing = true) },
+                  ...hiddenReviews.menuItems(entry.data.value.franchise_id, work.title),
                 ]"
               />
               <ShareDialog
@@ -402,9 +417,11 @@ function remove() {
           <div v-else id="panel-review" role="tabpanel" aria-labelledby="tab-review">
             <ReviewBlock
               v-if="review"
+              v-model:revealed="revealed"
               :text="review.review"
               :spoiler="review.contains_spoilers"
               :owner-id="isMe ? user?.id : ownerId"
+              :franchise-id="entry.data.value.franchise_id"
               :meta="`Escrita em ${formatDate(review.created_at, 'long')}${
                 entry.data.value.score != null
                   ? ` · nota ${formatScore(entry.data.value.score)}`
@@ -428,6 +445,8 @@ function remove() {
               :review-id="review.id"
               :social="reviewSocial(review)"
               :owner-id="isMe ? user?.id : ownerId"
+              :franchise="{ id: entry.data.value.franchise_id, title: work.title }"
+              :revealed="revealed"
             />
             <p v-else-if="!isMe" class="text-muted">
               {{ name }} ainda não escreveu sobre {{ work.title }}.
@@ -444,7 +463,7 @@ function remove() {
             </button>
 
             <!-- Versões anteriores: a API guarda cada edição da resenha -->
-            <section v-if="pastReviews.length" class="mt-12 flex flex-col gap-6">
+            <section v-if="pastReviews.length && !locked" class="mt-12 flex flex-col gap-6">
               <h3 class="text-sm text-muted">
                 Versões anteriores
                 <span class="tabular-nums">({{ pastReviews.length }})</span>
@@ -466,6 +485,7 @@ function remove() {
                   <SpoilerGuard
                     :spoiler="item.contains_spoilers"
                     :owner-id="isMe ? user?.id : ownerId"
+                    :franchise-id="review ? null : entry.data.value.franchise_id"
                   >
                     <p
                       class="leading-relaxed whitespace-pre-line text-slate-600 dark:text-gray-400"

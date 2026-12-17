@@ -3,8 +3,10 @@ import { computed, ref, watch } from 'vue';
 import { libraryApi } from '@/api';
 import type { SeasonEntry } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
+import { useSession } from '@/composables/useSession';
 import { formatDate } from '@/lib/format';
 import { reviewSocial } from '@/lib/library';
+import { hidesReview } from '@/lib/spoiler';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
@@ -14,9 +16,23 @@ import ReviewActions from '@/components/social/ReviewActions.vue';
  * Resenha atual de uma temporada, com curtidas e comentários, e as versões anteriores.
  * `ownerId`: dono da biblioteca (para o aviso de spoiler e as ações).
  */
-const props = defineProps<{ season: SeasonEntry; listId: number; ownerId?: number | null }>();
+const props = defineProps<{
+  season: SeasonEntry;
+  listId: number;
+  ownerId?: number | null;
+  /** Anime (franquia) da temporada. */
+  franchise?: { id: number; title: string };
+}>();
 
 const review = computed(() => props.season.reviews?.find((item) => item.is_current));
+const { user } = useSession();
+// Resenha escondida: comentários e versões anteriores só aparecem depois que ela é aberta.
+const revealed = ref(false);
+const locked = computed(
+  () =>
+    !revealed.value &&
+    hidesReview({ ownerId: props.ownerId, franchiseId: props.franchise?.id }, user.value),
+);
 const historyPage = ref(1);
 const history = useAsync(
   (signal) =>
@@ -36,9 +52,11 @@ watch(
 <template>
   <div v-if="review" class="flex flex-col gap-6">
     <ReviewBlock
+      v-model:revealed="revealed"
       :text="review.review"
       :spoiler="review.contains_spoilers"
       :owner-id="ownerId"
+      :franchise-id="franchise?.id"
       :meta="`Escrita em ${formatDate(review.created_at, 'long')}`"
     />
     <ReviewActions
@@ -46,8 +64,10 @@ watch(
       :review-id="review.id"
       :social="reviewSocial(review)"
       :owner-id="ownerId ?? undefined"
+      :franchise="franchise"
+      :revealed="revealed"
     />
-    <section v-if="pastReviews.length" class="flex flex-col gap-4">
+    <section v-if="pastReviews.length && !locked" class="flex flex-col gap-4">
       <h3 class="text-sm text-muted">
         Versões anteriores <span class="tabular-nums">({{ pastReviews.length }})</span>
       </h3>

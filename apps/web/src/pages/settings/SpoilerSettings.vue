@@ -5,6 +5,7 @@ import { useAsync } from '@/composables/useAsync';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
+import HiddenReviews from '@/components/settings/HiddenReviews.vue';
 import SettingSwitch from '@/components/settings/SettingSwitch.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 
@@ -49,5 +50,6 @@ async function toggle(event: Event) {
         @change="toggle"
       />
     </AsyncState>
+    <HiddenReviews />
   </div>
 </template>

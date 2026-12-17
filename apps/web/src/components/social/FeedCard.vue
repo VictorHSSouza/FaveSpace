@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import type { FeedKind, ReviewFeedItem } from '@/api/types';
 import { feedAction, reviewRoute } from '@/lib/feed';
+import { useSession } from '@/composables/useSession';
+import { hidesReview } from '@/lib/spoiler';
 import { formatDate, timeAgo, workTitle } from '@/lib/format';
 import { characterRoute, entryRoute } from '@/lib/library';
 import { seasonPhrase } from '@/lib/seasons';
@@ -59,6 +61,22 @@ const subject = computed(() => {
     to: entryRoute(item.id, item.user.id),
   };
 });
+/** Anime da resenha, para quem esconde as resenhas dele; personagem não tem. */
+const franchise = computed(() =>
+  props.item.type === 'character_review_update'
+    ? undefined
+    : { id: props.item.franchise.id, title: workTitle(props.item.franchise) },
+);
+const { user } = useSession();
+const revealed = ref(false);
+/** No feed, a resenha escondida encolhe o cartão; na tela dela, só o texto dá lugar ao aviso. */
+const collapsed = computed(
+  () =>
+    !props.full &&
+    !revealed.value &&
+    !!props.item.review &&
+    hidesReview({ ownerId: props.item.user.id, franchiseId: franchise.value?.id }, user.value),
+);
 const social = computed(() => ({
   likes: props.item.review_likes_count ?? 0,
   comments: props.item.review_comments_count ?? 0,
@@ -118,7 +136,36 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
         </span>
       </header>
 
-      <div class="flex gap-4">
+      <div v-if="collapsed" class="-mt-3 flex items-center justify-between gap-3 text-sm">
+        <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
+          <ScoreBadge v-if="item.score != null" :score="item.score" />
+          <StatusPill
+            v-if="item.type !== 'character_review_update' && item.status"
+            :status="item.status.status"
+          />
+          <span>
+            Resenha escondida ·
+            <button
+              type="button"
+              class="relative tap rounded-sm font-semibold text-accent underline-offset-4 focus-ring hover:underline"
+              aria-label="Ler esta resenha"
+              @click="revealed = true"
+            >
+              Ler
+            </button>
+          </span>
+        </p>
+        <ReviewActions
+          v-if="item.review_id"
+          menu-only
+          :kind="reviewKind"
+          :review-id="item.review_id"
+          :social="social"
+          :owner-id="item.user.id"
+          :franchise="franchise"
+        />
+      </div>
+      <div v-else class="flex gap-4">
         <RouterLink :to="subject.to" class="shrink-0 focus-ring" tabindex="-1">
           <CoverImage
             :src="subject.image"
@@ -136,9 +183,11 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
           </div>
           <ReviewBlock
             v-if="item.review"
+            v-model:revealed="revealed"
             :text="item.review"
             :spoiler="item.review_contains_spoilers"
             :owner-id="item.user.id"
+            :franchise-id="franchise?.id"
             class="max-w-3xl"
             :class="!full && reviewTo && 'cursor-pointer [&_p]:line-clamp-6'"
             @click="openReview"
@@ -150,6 +199,8 @@ const profileRoute = computed(() => ({ name: 'profile', params: { id: props.item
             :review-id="item.review_id"
             :social="social"
             :owner-id="item.user.id"
+            :franchise="franchise"
+            :revealed="revealed"
             :open="full"
             :comments-to="full ? undefined : reviewTo"
           />

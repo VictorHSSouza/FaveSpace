@@ -69,6 +69,7 @@ export function entryView(
     /** Resenha marcada como spoiler e quem a escreveu (que a vê sem o aviso). */
     reviewSpoiler: !!review?.contains_spoilers,
     ownerId: entry.user_id,
+    franchiseId: entry.franchise_id,
     addedAt: formatDate(entry.created_at),
     /** Linha de metadados: status pessoal e temporadas acompanhadas. */
     meta: [

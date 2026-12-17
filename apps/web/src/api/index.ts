@@ -272,6 +272,19 @@ export const discoverApi = {
   }) => http.post<{ data: { added: number; onboarded_at: string | null } }>('/me/onboarding', body),
 };
 
+export const hiddenReviewsApi = {
+  list: (page = 1, signal?: AbortSignal) =>
+    getPage<Pick<Franchise, 'id' | 'title' | 'title_english' | 'image'>>(
+      '/me/hidden-reviews',
+      { page },
+      signal,
+    ),
+  set: (franchiseId: number, hide: boolean) =>
+    hide
+      ? http.put(`/me/hidden-reviews/${franchiseId}`)
+      : http.delete(`/me/hidden-reviews/${franchiseId}`),
+};
+
 export const profileApi = {
   show: (id?: number, signal?: AbortSignal) =>
     getResource<Profile>(id ? `/profile/${id}` : '/profile/me', undefined, signal),

@@ -58,7 +58,7 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Contém spoiler · mostrar' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Mostrar o texto com spoiler' })).toHaveCount(0);
   await page.getByTitle('Editar avaliação').click();
   await expect(page.locator('#entry-spoiler')).toBeChecked();
   await page.keyboard.press('Escape');
