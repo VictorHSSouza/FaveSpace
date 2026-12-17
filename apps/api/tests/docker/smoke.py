@@ -84,7 +84,7 @@ check(request("/api/v1/login", "POST", {}, csrf=False)[0] == 419, "Missing CSRF 
 email = "docker-" + secrets.token_hex(6) + "@example.test"
 password = secrets.token_urlsafe(24)
 code, registered = request("/api/v1/register", "POST", {
-    "name": "Docker staging smoke", "email": email, "password": password,
+    "name": "Docker staging smoke", "username": "docker_" + secrets.token_hex(6), "email": email, "password": password,
     "password_confirmation": password,
 })
 check(code == 201, "Registration failed")

@@ -21,6 +21,7 @@ class AuthTest extends TestCase
     {
         $response = $this->postJson('/api/v1/register', [
             'name' => 'Test User',
+            'username' => 'test_user',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
@@ -41,6 +42,7 @@ class AuthTest extends TestCase
     {
         $register = $this->postJson('/api/v1/register', [
             'name' => 'Test User',
+            'username' => 'searcher',
             'email' => 'searcher@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',

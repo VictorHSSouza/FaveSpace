@@ -33,7 +33,7 @@ class MailpitDeliveryTest extends TestCase
             $this->assertSame(0, Artisan::call('migrate', ['--database' => 'mailpit_test', '--force' => true, '--no-interaction' => true]), Artisan::output());
             $this->seed(RolesAndPermissionsSeeder::class);
             $email = 'backend-'.Str::lower(Str::random(16)).'@example.test';
-            $registration = $this->postJson('/api/v1/register', ['name' => 'SMTP integration', 'email' => $email, 'password' => 'password123', 'password_confirmation' => 'password123'])->assertCreated();
+            $registration = $this->postJson('/api/v1/register', ['name' => 'SMTP integration', 'username' => 'smtp_'.Str::lower(Str::random(12)), 'email' => $email, 'password' => 'password123', 'password_confirmation' => 'password123'])->assertCreated();
             $this->assertDatabaseCount('jobs', 1);
             $this->worker();
             $first = $this->message($email, 1);
