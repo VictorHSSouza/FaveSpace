@@ -6468,7 +6468,155 @@
             }
           }
         },
-        "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged."
+        "description": "Profile visibility accepts public/private only. Basic cards expose relationship request state; detailed data requires public profile, owner or effective approved follower. Setting private converts all owned public content/history to followers and retains current followers. Setting public converts followers content/history to public and accepts pending requests. Other audiences and review versions remain unchanged. avatar is not accepted here (422): the photo changes through POST/DELETE /api/v1/me/avatar, and links to images on other sites are no longer stored."
+      }
+    },
+    "/api/v1/me/avatar": {
+      "post": {
+        "operationId": "post_me_avatar",
+        "tags": [
+          "Avatars"
+        ],
+        "summary": "AvatarController@store",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The square already cropped and resized by the site: exactly 512x512, WebP, JPEG or PNG (checked by content), up to 1 MB."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Replaces the signed-in user's profile photo and returns {avatar}, the new public URL. Each upload gets a new token, so the old URL stops working and its file is deleted. Limited to 10 per hour per user."
+      },
+      "delete": {
+        "operationId": "delete_me_avatar",
+        "tags": [
+          "Avatars"
+        ],
+        "summary": "AvatarController@destroy",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Removes the profile photo (stored file or old external link) and returns {avatar: null}; the site shows the initial instead."
       }
     },
     "/api/v1/me/username": {
@@ -18881,6 +19029,56 @@
         "security": []
       }
     },
+    "/api/v1/public/avatars/{file}": {
+      "get": {
+        "operationId": "get_public_avatars_file",
+        "tags": [
+          "Avatars"
+        ],
+        "summary": "AvatarController@show",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{40}\\.(webp|jpg|png)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "WebP, JPEG or PNG image.",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or replaced photo, or the account is suspended."
+          }
+        },
+        "description": "Public, because avatars also appear on open pages such as shared tier lists. Not rate limited; cacheable forever (immutable), since the token changes on every upload. Every avatar field in the API returns this URL for uploaded photos; accounts that still have an old external link return that link until they change or remove it.",
+        "security": []
+      }
+    },
     "/api/v1/public/catalog-source": {
       "get": {
         "operationId": "get_public_catalog_source",
@@ -21469,12 +21667,6 @@
             "type": "string",
             "maxLength": 500,
             "nullable": true
-          },
-          "avatar": {
-            "type": "string",
-            "format": "uri",
-            "nullable": true,
-            "description": "HTTP or HTTPS URL only."
           },
           "visibility": {
             "$ref": "#/components/schemas/ProfileVisibility"

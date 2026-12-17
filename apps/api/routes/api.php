@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AchievementController;
 use App\Http\Controllers\Api\AnimeController;
 use App\Http\Controllers\Api\AnimeVideoController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AvatarController;
 use App\Http\Controllers\Api\CatalogFilterController;
 use App\Http\Controllers\Api\CatalogSourceController;
 use App\Http\Controllers\Api\ChallengeController;
@@ -49,6 +50,7 @@ use App\Http\Controllers\Api\UserBlockController;
 use App\Http\Controllers\Api\UsernameController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
+use App\Services\Avatars;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -67,6 +69,8 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/public/tier-shares/{token}/image', [TierShareController::class, 'image'])->where('token', '[A-Za-z0-9]{20}');
         Route::get('/public/catalog-source', CatalogSourceController::class);
     });
+    // Fora do limite de leitura: uma tela mostra muitos avatares, e o token muda a cada troca.
+    Route::get('/public/avatars/{file}', [AvatarController::class, 'show'])->where('file', Avatars::FILE_PATTERN)->name('avatars.show');
 
     Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnforceApiLimits::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
@@ -84,6 +88,8 @@ Route::group(['prefix' => 'v1'], function () {
 
         Route::get('/profile/me', [ProfileController::class, 'me']);
         Route::put('/profile/me', [ProfileController::class, 'update']);
+        Route::post('/me/avatar', [AvatarController::class, 'store'])->middleware('throttle:avatar');
+        Route::delete('/me/avatar', [AvatarController::class, 'destroy']);
         Route::get('/me/username', [UsernameController::class, 'show']);
         Route::put('/me/username', [UsernameController::class, 'update']);
         Route::get('/me/privacy', [PrivacyController::class, 'show']);

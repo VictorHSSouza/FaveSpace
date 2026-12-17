@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\AnimeListStatus;
 use App\Models\FranchiseList;
 use App\Models\User;
+use App\Services\Avatars;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -67,7 +68,7 @@ class SeasonFriendsController extends Controller
                     'people_count' => (int) $row->people_count,
                     'average_score' => $row->average_score !== null ? round((float) $row->average_score, 1) : null,
                     'people' => ($people->get($row->anime_id) ?? collect())->unique('id')->take(self::PEOPLE)
-                        ->map(fn ($person) => ['id' => (int) $person->id, 'name' => $person->name, 'username' => $person->username, 'avatar' => $person->avatar])
+                        ->map(fn ($person) => ['id' => (int) $person->id, 'name' => $person->name, 'username' => $person->username, 'avatar' => Avatars::url($person->avatar)])
                         ->values()->all(),
                 ];
             })->values()->all(),
