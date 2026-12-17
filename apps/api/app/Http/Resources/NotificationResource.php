@@ -87,11 +87,11 @@ class NotificationResource extends JsonResource
     /**
      * Para onde a notificação leva: uma entrada da biblioteca, um personagem ou um perfil.
      *
-     * @return array{type: string, id: int, owner_id: int|null}|null
+     * @return array{type: string, id: int, owner_id: int|null, franchise_id?: int}|null
      */
     private function target(): ?array
     {
-        $entry = fn (?object $list): ?array => $list ? ['type' => 'entry', 'id' => $list->id, 'owner_id' => $list->user_id] : null;
+        $entry = fn (?object $list): ?array => $list ? ['type' => 'entry', 'id' => $list->id, 'owner_id' => $list->user_id, 'franchise_id' => $list->franchise_id] : null;
 
         return match (true) {
             $this->franchise_list_review_id !== null && $this->relationLoaded('franchiseListReview') => $entry($this->franchiseListReview?->franchiseList),

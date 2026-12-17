@@ -70,7 +70,7 @@ class SeasonPremiereTest extends TestCase
             ->assertJsonPath('data.0.actor', null)
             ->assertJsonPath('data.0.anime.id', $premiere->id)
             ->assertJsonPath('data.0.anime.start_date', now()->addDays(3)->toDateString())
-            ->assertJsonPath('data.0.target', ['type' => 'entry', 'id' => $listId, 'owner_id' => $user->id]);
+            ->assertJsonPath('data.0.target', ['type' => 'entry', 'id' => $listId, 'owner_id' => $user->id, 'franchise_id' => $premiere->franchise_id]);
         $this->actingAs($user, 'sanctum')->getJson('/api/v1/notifications/unread-count')->assertJsonPath('data.unread', 1);
         $this->actingAs($dropped, 'sanctum')->getJson('/api/v1/notifications')->assertJsonPath('total', 0);
     }
