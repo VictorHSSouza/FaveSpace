@@ -7,6 +7,7 @@ import { characterRoute, entryView } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import { bannerYear } from '@/lib/recap';
 import { useOnboarding } from '@/composables/useOnboarding';
+import { useSession } from '@/composables/useSession';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
@@ -18,6 +19,7 @@ import QuoteCard from '@/components/anime/QuoteCard.vue';
 import HeroShowcase, { type Slide } from '@/components/anime/HeroShowcase.vue';
 import SeasonFriendsCarousel from '@/components/anime/SeasonFriendsCarousel.vue';
 import RecapBanner from '@/components/recap/RecapBanner.vue';
+import FirstStepsCard from '@/components/onboarding/FirstStepsCard.vue';
 
 // Requisições independentes: cada bloco carrega e falha sozinho.
 const top = useAsync((signal) =>
@@ -34,6 +36,7 @@ const characters = useAsync((signal) =>
   characterApi.library(1, { sort: 'score', order: 'desc' }, signal),
 );
 const onboarding = useOnboarding();
+const session = useSession();
 const total = computed(() => top.data.value?.meta.total);
 /** Biblioteca sem nenhum anime: a Home convida a começar, em vez de anunciar o que não existe. */
 const newcomer = computed(() => total.value === 0);
@@ -101,6 +104,11 @@ const counters = computed(() => [
       </div>
 
       <HeroShowcase :featured="featured" :loading="top.loading.value" />
+    </div>
+
+    <!-- Trilha "Primeiros passos" (some ao completar ou ao esconder) -->
+    <div v-if="session.user.value" class="py-8 empty:hidden">
+      <FirstStepsCard :user-id="session.user.value.id" />
     </div>
 
     <!-- Retrospectiva do ano (só em dezembro e janeiro) -->

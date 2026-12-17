@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { characterApi, libraryApi, profileApi } from '@/api';
 import type { Profile } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
@@ -123,7 +123,12 @@ const requests = useAsync(
 );
 const pendingRequests = computed(() => requests.data.value?.meta.total ?? 0);
 
-const editing = ref(false);
+const route = useRoute();
+const router = useRouter();
+// "Escreva sua bio" (Primeiros passos) chega com ?editar=perfil e já abre o editor.
+const editing = ref(isMe.value && route.query.editar === 'perfil');
+if (route.query.editar !== undefined)
+  void router.replace({ query: { ...route.query, editar: undefined } });
 function onSaved(updated: Profile) {
   profile.data.value = updated;
   if (session.user.value) session.user.value = { ...session.user.value, name: updated.name };
