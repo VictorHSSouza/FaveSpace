@@ -129,7 +129,7 @@ class MessageAttachments
         return [
             'type' => 'review', 'available' => true, 'kind' => $kind, 'id' => $review->id,
             'author' => $author ? ['id' => $author->id, 'name' => $author->name, 'avatar' => $author->avatar] : null,
-            'title' => $title, 'image' => $image,
+            'title' => $title, 'image' => $image, 'franchise_id' => $list?->franchise_id,
             'excerpt' => $review->contains_spoilers ? null : Str::limit((string) $review->review, 200),
             'contains_spoilers' => (bool) $review->contains_spoilers,
         ];

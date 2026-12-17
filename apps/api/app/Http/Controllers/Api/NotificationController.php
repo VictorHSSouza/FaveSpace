@@ -73,7 +73,7 @@ class NotificationController extends Controller
         $relations = array_filter([
             'actor:id,name,username,avatar,visibility' => $uses('actor_id'),
             'franchiseListReview.franchiseList:id,user_id,franchise_id' => $uses('franchise_list_review_id'),
-            'animeListReview.animeList.franchiseList:id,user_id' => $uses('anime_list_review_id'),
+            'animeListReview.animeList.franchiseList:id,user_id,franchise_id' => $uses('anime_list_review_id'),
             'characterListReview.characterList:id,user_id,character_id' => $uses('character_list_review_id'),
             'franchiseList:id,user_id,franchise_id' => $uses('franchise_list_id'),
             'anime:id,title,title_english,type,start_date' => $uses('anime_id'),

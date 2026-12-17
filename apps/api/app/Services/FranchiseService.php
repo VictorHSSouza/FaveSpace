@@ -436,6 +436,7 @@ class FranchiseService
         foreach ($destinationsByFranchise as $oldId => $destinations) {
             if (count($destinations) === 1 && ! isset($destinations[$oldId])) {
                 $this->transferFranchiseFavorites((int) $oldId, (int) array_key_first($destinations));
+                $this->transferHiddenReviews((int) $oldId, (int) array_key_first($destinations));
             }
         }
 
@@ -656,6 +657,15 @@ class FranchiseService
         }
 
         return $active;
+    }
+
+    /** Quem escondeu as resenhas de uma das franquias unidas continua sem vê-las na que ficou. */
+    private function transferHiddenReviews(int $sourceId, int $destinationId): void
+    {
+        $table = fn () => DB::table('hidden_review_franchises');
+        $table()->where('franchise_id', $sourceId)
+            ->whereIn('user_id', $table()->where('franchise_id', $destinationId)->pluck('user_id'))->delete();
+        $table()->where('franchise_id', $sourceId)->update(['franchise_id' => $destinationId]);
     }
 
     private function transferFranchiseFavorites(int $sourceId, int $destinationId): void
