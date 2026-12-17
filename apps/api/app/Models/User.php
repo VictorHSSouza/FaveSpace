@@ -69,6 +69,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         return [
             'email_verified_at' => 'datetime',
             'suspended_at' => 'datetime',
+            'deletion_requested_at' => 'datetime',
             'onboarded_at' => 'datetime',
             'username_changed_at' => 'datetime',
             'password' => 'hashed',
@@ -137,6 +138,39 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     public function scopeActive(Builder $query): Builder
     {
         return $query->whereNull($query->getModel()->qualifyColumn('suspended_at'));
+    }
+
+    /** Dias entre o pedido de exclusão e a conta ser apagada de vez. */
+    public const DELETION_GRACE_DAYS = 30;
+
+    /**
+     * Pediu para excluir a conta e ainda está no prazo. O pedido esconde a conta pela mesma marca
+     * da suspensão, com o mesmo horário: uma suspensão da moderação depois disso troca a marca.
+     */
+    public function isPendingDeletion(): bool
+    {
+        return $this->deletion_requested_at !== null && $this->suspended_at?->equalTo($this->deletion_requested_at) === true;
+    }
+
+    /** Contas com exclusão pedida e ainda no prazo. */
+    public function scopePendingDeletion(Builder $query): Builder
+    {
+        return $query->whereNotNull($query->getModel()->qualifyColumn('deletion_requested_at'))
+            ->whereColumn($query->getModel()->qualifyColumn('suspended_at'), $query->getModel()->qualifyColumn('deletion_requested_at'));
+    }
+
+    /** Pede a exclusão: some para os outros na hora e sai de todos os aparelhos. */
+    public function requestDeletion(): void
+    {
+        $now = now()->startOfSecond();
+        $this->forceFill(['suspended_at' => $now, 'deletion_requested_at' => $now])->save();
+        $this->revokeAllAccess();
+    }
+
+    /** Voltar dentro do prazo cancela o pedido. */
+    public function cancelDeletion(): void
+    {
+        $this->forceFill(['suspended_at' => null, 'deletion_requested_at' => null])->save();
     }
 
     /** Aparelhos que recebem notificações. */

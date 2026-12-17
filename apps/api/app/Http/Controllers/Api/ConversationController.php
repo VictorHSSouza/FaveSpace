@@ -105,8 +105,8 @@ class ConversationController extends Controller
         }
         $ids = $conversations->pluck('id');
         $participants = ConversationParticipant::whereIn('conversation_id', $ids)->get()->groupBy('conversation_id');
-        $others = User::whereIn('id', $conversations->map(fn (Conversation $conversation) => $conversation->otherUserId($viewer->id)))
-            ->get(['id', 'name', 'username', 'avatar'])->keyBy('id');
+        $others = User::whereIn('id', $conversations->map(fn (Conversation $conversation) => $conversation->otherUserId($viewer->id))->filter())
+            ->get(['id', 'name', 'username', 'avatar', 'suspended_at', 'deletion_requested_at'])->keyBy('id');
         $last = Message::whereIn('id', Message::whereIn('conversation_id', $ids)->groupBy('conversation_id')->selectRaw('MAX(id)'))->get()->keyBy('conversation_id');
         $unread = DB::table('messages')
             ->join('conversation_participants as mine', fn ($join) => $join->on('mine.conversation_id', '=', 'messages.conversation_id')->where('mine.user_id', $viewer->id))
@@ -121,14 +121,18 @@ class ConversationController extends Controller
             $mine = $participants[$conversation->id]->firstWhere('user_id', $viewer->id);
             $theirs = $participants[$conversation->id]->firstWhere('user_id', $otherId);
             $message = $last[$conversation->id] ?? null;
-            $other = $others[$otherId] ?? null;
+            $other = $otherId ? ($others[$otherId] ?? null) : null;
+            // Conta apagada, ou com exclusão pedida: só "Conta excluída", sem nome, foto ou perfil.
+            $deleted = $other === null || $other->isPendingDeletion();
             $blocker = $mine ? $this->messaging->sendBlocker($viewer, $conversation, $mine) : null;
 
             return [
                 'id' => $conversation->id,
-                'other' => $other ? ['id' => $other->id, 'name' => $other->name, 'username' => $other->username, 'avatar' => $other->avatar] : null,
+                'other' => $deleted
+                    ? ['id' => null, 'name' => 'Conta excluída', 'username' => null, 'avatar' => null, 'deleted' => true]
+                    : ['id' => $other->id, 'name' => $other->name, 'username' => $other->username, 'avatar' => $other->avatar, 'deleted' => false],
                 'state' => $mine?->state,
-                'blocked' => isset($blockedByMe[$otherId]),
+                'blocked' => $otherId !== null && isset($blockedByMe[$otherId]),
                 'can_send' => $blocker === null,
                 'send_blocker' => $blocker,
                 'unread_count' => (int) ($unread[$conversation->id] ?? 0),
