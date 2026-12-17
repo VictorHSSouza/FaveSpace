@@ -10,6 +10,8 @@ import { useToast } from '@/composables/useToast';
 import { formatDate } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import PasswordDialog from '@/components/settings/PasswordDialog.vue';
+import DeleteAccountDialog from '@/components/settings/DeleteAccountDialog.vue';
+import AccountExportRow from '@/components/settings/AccountExportRow.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import UsernameDialog from '@/components/social/UsernameDialog.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
@@ -59,6 +61,15 @@ async function onPasswordChanged() {
   changingPassword.value = false;
   await router.push({ name: 'auth' });
   toast.success('Senha trocada. Entre com a senha nova.');
+}
+
+const deleting = ref(false);
+async function onDeleted(deletesAt: string) {
+  deleting.value = false;
+  await router.push({ name: 'auth' });
+  toast.success(
+    `Sua conta será apagada em ${formatDate(deletesAt)}. Para cancelar, é só entrar de novo antes disso.`,
+  );
 }
 
 const leaving = ref(false);
@@ -158,6 +169,13 @@ async function signOutEverywhere() {
             Sair de todos
           </BaseButton>
         </SettingRow>
+        <AccountExportRow />
+        <SettingRow
+          title="Excluir conta"
+          hint="Some na hora para os outros e é apagada de vez em 30 dias. Entrar antes disso cancela."
+        >
+          <BaseButton size="sm" variant="danger" @click="deleting = true">Excluir conta</BaseButton>
+        </SettingRow>
 
         <UsernameDialog
           :open="changingUsername"
@@ -181,11 +199,12 @@ async function signOutEverywhere() {
       </template>
     </AsyncState>
 
-    <!-- Fora do bloco acima: trocar a senha encerra a sessão, e a janela ainda precisa avisar. -->
+    <!-- Fora do bloco acima: trocar a senha ou excluir a conta encerra a sessão, e a janela ainda precisa avisar. -->
     <PasswordDialog
       :open="changingPassword"
       @close="changingPassword = false"
       @changed="onPasswordChanged"
     />
+    <DeleteAccountDialog :open="deleting" @close="deleting = false" @deleted="onDeleted" />
   </div>
 </template>

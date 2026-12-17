@@ -12,6 +12,8 @@ const API = `${ORIGIN}/api/v1`;
  * Endereço de uma imagem do catálogo servida pela própria API: o CDN do AniList não manda
  * CORS, e sem isso o canvas não consegue desenhar a imagem (para baixar/compartilhar).
  */
+/** Endereço completo de uma rota da API, para links que o navegador abre sozinho. */
+export const apiUrl = (path: string) => `${API}${path}`;
 export const exportableImage = (url: string) => `${API}/media/image?url=${encodeURIComponent(url)}`;
 
 export class ApiError extends Error {
@@ -202,6 +204,7 @@ const validationMessages: [RegExp, (match: RegExpMatchArray) => string][] = [
     (m) => `Você poderá escolher outro nome em ${formatDate(m[1], 'long')}.`,
   ],
   [/has already been taken/, () => 'Este valor já está em uso.'],
+  [/Type "excluir minha conta" to confirm/, () => 'Digite "excluir minha conta" para confirmar.'],
   [/reset token is invalid or expired/, () => 'Este link é inválido ou expirou.'],
   [/credentials do not match|These credentials/, () => 'E-mail ou senha incorretos.'],
   [/Please wait before retrying/, () => 'Aguarde um pouco antes de tentar de novo.'],

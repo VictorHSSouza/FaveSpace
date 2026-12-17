@@ -939,16 +939,32 @@ export interface AttachmentInput {
 export interface ChatMessage {
   id: number;
   conversation_id: number;
-  sender_id: number;
+  /** Vazio quando a conta de quem enviou foi apagada. */
+  sender_id: number | null;
   body: string | null;
   status: 'sent' | 'deleted' | 'hidden';
   attachment: MessageAttachment | null;
   created_at: string;
 }
 
+/** A outra pessoa da conversa; conta excluída vem sem id, nome real, foto ou perfil. */
+export type ConversationPeer =
+  | (PersonSummary & { deleted?: false })
+  | { id: null; name: string; username: null; avatar: null; deleted: true };
+
+/** "Baixar meus dados": o pedido mais recente. */
+export interface AccountExportState {
+  status: 'pending' | 'ready' | 'failed' | 'expired' | null;
+  requested_at: string | null;
+  expires_at: string | null;
+  size: number | null;
+  can_request: boolean;
+  next_request_at: string | null;
+}
+
 export interface Conversation {
   id: number;
-  other: PersonSummary | null;
+  other: ConversationPeer | null;
   state: 'active' | 'request' | 'declined';
   /** Eu bloqueei a outra pessoa: leio, mas não escrevo. */
   blocked: boolean;
@@ -959,7 +975,7 @@ export interface Conversation {
   other_last_read_message_id: number | null;
   last_message: {
     id: number;
-    sender_id: number;
+    sender_id: number | null;
     created_at: string;
     preview: string | null;
     attachment_type: MessageAttachmentType | null;

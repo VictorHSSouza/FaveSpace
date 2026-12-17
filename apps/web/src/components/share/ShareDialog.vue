@@ -51,7 +51,9 @@ watch(
     try {
       // Quem já conversa com você aparece primeiro.
       const page = await messageApi.conversations('inbox', null);
-      recent.value = page.data.flatMap((item) => (item.other && item.can_send ? [item.other] : []));
+      recent.value = page.data.flatMap((item) =>
+        item.other && !item.other.deleted && item.can_send ? [item.other] : [],
+      );
     } catch {
       recent.value = [];
     }
