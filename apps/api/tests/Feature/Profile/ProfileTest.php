@@ -50,7 +50,6 @@ class ProfileTest extends TestCase
         $response = $this->actingAs($user, 'sanctum')->putJson('/api/v1/profile/me', [
             'username' => 'newname',
             'bio' => 'Updated bio',
-            'avatar' => 'https://example.com/avatar.png',
         ]);
 
         $response->assertStatus(200);
