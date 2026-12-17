@@ -8,8 +8,10 @@ import { timeAgo, workTitle } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import { textNotice } from '@/lib/spoiler';
 import { describeNotification, followerNames, isSystemNotification } from '@/lib/notifications';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
+import { icons, type IconName } from '@/components/ui/icons';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import FollowButton from './FollowButton.vue';
 
@@ -41,8 +43,13 @@ const hiddenExcerpt = computed(
     ),
 );
 const unread = computed(() => !item.value.read_at);
-// Aviso do sistema (estreia): sem pessoa, mostra a capa da temporada e a frase sozinha.
+// Aviso do sistema: sem pessoa, mostra a capa (estreia) ou o ícone (conquista) e a frase sozinha.
 const system = computed(() => isSystemNotification(item.value));
+
+const achievementIcon = computed<IconName>(() => {
+  const icon = item.value.achievement?.icon ?? '';
+  return icon in icons ? (icon as IconName) : 'trophy';
+});
 
 const open = () => props.items.forEach((each) => emit('open', each));
 
@@ -82,8 +89,14 @@ async function decide(decision: 'accepted' | 'declined') {
     class="group relative flex gap-3 rounded-lg transition-colors hover:bg-hover"
     :class="compact ? 'p-2' : 'p-3'"
   >
+    <span
+      v-if="item.kind === 'achievement'"
+      class="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-black"
+    >
+      <AppIcon :name="achievementIcon" class="size-5" />
+    </span>
     <CoverImage
-      v-if="system"
+      v-else-if="system"
       :src="item.anime?.image"
       :alt="item.anime ? workTitle(item.anime) : ''"
       class="h-12 w-9 shrink-0 rounded-md"

@@ -134,6 +134,7 @@ async function toggleFollow() {
   try {
     const result = await collectionApi.follow(header.value.id, on);
     header.value = { ...header.value, viewer_follows: on, followers_count: result.followers_count };
+    if (on) toast.success('Você será avisado quando esta coleção ganhar itens novos.');
   } catch (error) {
     toast.error(errorMessage(error));
   } finally {

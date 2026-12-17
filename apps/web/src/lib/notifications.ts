@@ -38,6 +38,10 @@ export function describeNotification(item: AppNotification, meId?: number) {
         return 'convidou você para os amigos próximos';
       case 'season_premiere':
         return premiereText(item);
+      case 'collection_item':
+        return collectionText(item);
+      case 'achievement':
+        return achievementText(item);
       default:
         return 'interagiu com você';
     }
@@ -48,6 +52,9 @@ export function describeNotification(item: AppNotification, meId?: number) {
   // Com mais de uma novidade, abre o perfil, onde estão todas.
   if (item.kind === 'followed_activity' && item.activity?.more && item.actor)
     to = { name: 'profile', params: { id: item.actor.id } };
+  else if (item.kind === 'collection_item' && item.collection)
+    to = { name: 'collection', params: { id: item.collection.id } };
+  else if (item.kind === 'achievement') to = { name: 'profile', hash: '#conquistas' };
   else if (item.review && item.kind && opensReview.includes(item.kind))
     to = reviewRoute(item.review.kind, item.review.id);
   else if (target?.type === 'entry') to = entryRoute(target.id, ownerId);
@@ -65,6 +72,22 @@ function activityText({ activity }: AppNotification) {
   return activity.more
     ? `${text} e tem mais ${plural(activity.more, 'novidade', 'novidades')}`
     : text;
+}
+
+/** "adicionou Frieren e mais 2 itens à coleção Para chorar" */
+function collectionText({ collection }: AppNotification) {
+  if (!collection) return 'atualizou uma coleção que você segue';
+  const { name, title, title_english, more } = collection;
+  if (!title) return `atualizou a coleção ${name}`;
+  const extra = more ? ` e mais ${plural(more, 'item', 'itens')}` : '';
+  return `adicionou ${workTitle({ title, title_english })}${extra} à coleção ${name}`;
+}
+
+function achievementText({ achievement }: AppNotification) {
+  if (!achievement) return 'Conquista desbloqueada';
+  return achievement.count > 1
+    ? `Você desbloqueou ${achievement.count} conquistas`
+    : `Conquista desbloqueada: ${achievement.name}`;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -104,5 +127,6 @@ function premiereText(item: AppNotification) {
   return `${workTitle(item.anime)} estreia ${date ? `em ${date}` : 'em breve'}`;
 }
 
-/** Notificação do sistema, sem pessoa que a fez: mostra a capa e a frase sozinha. */
-export const isSystemNotification = (item: AppNotification) => item.kind === 'season_premiere';
+/** Notificação do sistema, sem pessoa que a fez: mostra a capa ou o ícone e a frase sozinha. */
+export const isSystemNotification = (item: AppNotification) =>
+  item.kind === 'season_premiere' || item.kind === 'achievement';
