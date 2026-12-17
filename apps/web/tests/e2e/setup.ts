@@ -12,6 +12,16 @@ export interface Fixtures {
   admin_id: number;
   anime_mal_id: number;
 }
+/** Roda um comando da API no banco isolado do teste, como o agendador rodaria. */
+export function artisan(...args: string[]) {
+  if (path.basename(database) !== `favespace_integration_browser_${browserPort}.sqlite`)
+    throw new Error('Refusing a database outside the isolated browser test directory.');
+  execFileSync('php', ['artisan', ...args, '--no-interaction'], {
+    cwd: path.resolve('../api'),
+    env: { ...process.env, ...testEnvironment },
+    encoding: 'utf8',
+  });
+}
 export function seedBrowser(): Fixtures {
   if (
     path.basename(database) !== `favespace_integration_browser_${browserPort}.sqlite` ||

@@ -412,6 +412,8 @@ export interface PushPreferences {
   /** Ausentes numa API anterior a estes avisos. */
   collections?: boolean;
   achievements?: boolean;
+  challenges?: boolean;
+  weekly_summary?: boolean;
   reactions: boolean;
   hide_names: boolean;
 }
@@ -462,7 +464,12 @@ export type NotificationKind =
   | 'new_follower'
   | 'followed_activity'
   | 'collection_item'
-  | 'achievement';
+  | 'achievement'
+  | 'challenge_opened'
+  | 'challenge_ending'
+  | 'challenge_results'
+  | 'challenge_suggestion'
+  | 'weekly_summary';
 
 export interface AppNotification {
   id: string;
@@ -501,6 +508,26 @@ export interface AppNotification {
   } | null;
   /** Conquistas desbloqueadas juntas (`achievement`, sem autor): a primeira e quantas são. */
   achievement?: { name: string; icon: string; count: number } | null;
+  /**
+   * Aviso de desafio (`challenge_*`, sem autor). `more`: quantos outros abriram junto; no
+   * resultado, `winner` é o 1º lugar e `rank`, onde ficou o 1º da pessoa.
+   */
+  challenge?: {
+    slug: string;
+    title: string;
+    more: number;
+    winner: string[];
+    rank: number | null;
+  } | null;
+  /** Resumo da semana (`weekly_summary`, sem autor): os números de quando foi enviado. */
+  weekly?: {
+    week_start: string;
+    completed_count: number;
+    episodes: number;
+    reviews_count: number;
+    new_followers: number;
+    achievements: number;
+  } | null;
   /** Aviso de estreia (`season_premiere`, sem autor): a temporada e a data prevista. */
   anime?: {
     id: number;
@@ -755,6 +782,28 @@ export interface CollectionComment {
 }
 
 /** Retrospectiva do ano (só de quem está logado). */
+/** Resumo de uma semana, de segunda a domingo (`/me/recap/week/{data}`). */
+export interface WeeklyRecap {
+  week_start: string;
+  week_end: string;
+  completed_count: number;
+  episodes: number;
+  /** Estimativa: 24 minutos por episódio. */
+  hours: number;
+  reviews_count: number;
+  new_followers: number;
+  achievements: { key: string; name: string; icon: string }[];
+  /** Até 6 animes concluídos na semana, do mais recente. */
+  completed: {
+    id: number;
+    franchise_id: number;
+    title: string;
+    title_english: string | null;
+    image: string | null;
+    score: number | null;
+  }[];
+}
+
 export interface Recap {
   year: number;
   completed_count: number;

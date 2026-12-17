@@ -40,6 +40,5 @@ export const adminNavigation: NavItem[] = [
 
 /** Só o que não está no menu lateral. */
 export const footerLinks: NavItem[] = [
-  { label: 'Minha retrospectiva', to: '/retrospectiva', icon: 'sparkles' },
   { label: 'Instalar aplicativo', to: '/configuracoes/aplicativo', icon: 'download' },
 ];

@@ -201,6 +201,12 @@ export const router = createRouter({
           meta: { title: 'Spoilers' },
         },
         {
+          path: 'atividade',
+          name: 'activity-settings',
+          component: () => import('@/pages/settings/ActivitySettings.vue'),
+          meta: { title: 'Atividade' },
+        },
+        {
           path: 'notificacoes',
           name: 'push-settings',
           component: () => import('@/pages/settings/PushSettings.vue'),
@@ -226,6 +232,13 @@ export const router = createRouter({
       component: () => import('@/pages/RecapPage.vue'),
       props: true,
       meta: { title: 'Retrospectiva' },
+    },
+    {
+      path: '/retrospectiva/semana/:date(\\d{4}-\\d{2}-\\d{2})',
+      name: 'weekly-recap',
+      component: () => import('@/pages/WeeklyRecapPage.vue'),
+      props: true,
+      meta: { title: 'Resumo da semana' },
     },
     {
       path: '/colecoes',

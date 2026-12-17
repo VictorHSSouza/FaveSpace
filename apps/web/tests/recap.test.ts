@@ -1,6 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import type { Recap } from '@/api/types';
-import { bannerYear, hasRecap, peakMonth, recapSlides, recapYears, timeText } from '@/lib/recap';
+import {
+  bannerYear,
+  hasRecap,
+  peakMonth,
+  recapSlides,
+  recapYears,
+  timeText,
+  shiftWeek,
+  weekRange,
+  weekStart,
+} from '@/lib/recap';
 
 const empty: Recap = {
   year: 2026,
@@ -57,9 +67,32 @@ describe('recap', () => {
   });
 
   it('announces the recap in December and January only', () => {
-    expect(bannerYear(new Date(2026, 11, 2))).toBe(2026);
+    expect(bannerYear(new Date(2026, 11, 14))).toBeNull();
+    expect(bannerYear(new Date(2026, 11, 15))).toBe(2026);
     expect(bannerYear(new Date(2027, 0, 15))).toBe(2026);
+    expect(bannerYear(new Date(2027, 0, 16))).toBeNull();
     expect(bannerYear(new Date(2026, 5, 1))).toBeNull();
-    expect(recapYears(new Date(2026, 11, 2), 2024)).toEqual([2026, 2025, 2024]);
+    // O ano corrente só entra a partir de 15 de dezembro.
+    expect(recapYears([2026, 2024], new Date(2026, 11, 14))).toEqual([2024]);
+    expect(recapYears([2026, 2024], new Date(2026, 11, 15))).toEqual([2026, 2024]);
+    expect(recapYears([2026], new Date(2027, 0, 2))).toEqual([2026]);
+  });
+});
+
+describe('weekRange', () => {
+  it('escreve a semana por extenso, com um mês só quando não muda', () => {
+    expect(weekRange('2026-12-07', '2026-12-13')).toBe('7 a 13 de dezembro');
+    expect(weekRange('2026-12-28', '2027-01-03')).toBe('28 de dezembro a 3 de janeiro');
+  });
+});
+
+describe('semanas', () => {
+  it('acha a segunda-feira e anda de semana em semana', () => {
+    const thursday = new Date(2026, 11, 17);
+    expect(weekStart(0, thursday)).toBe('2026-12-14');
+    expect(weekStart(-1, thursday)).toBe('2026-12-07');
+    expect(weekStart(0, new Date(2026, 11, 20))).toBe('2026-12-14');
+    expect(shiftWeek('2026-12-28', 1)).toBe('2027-01-04');
+    expect(shiftWeek('2026-12-07', -1)).toBe('2026-11-30');
   });
 });

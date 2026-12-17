@@ -68,22 +68,65 @@ export function peakMonth(months: number[]) {
   return max > 0 ? months.indexOf(max) : null;
 }
 
+const isoDay = (date: Date) =>
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+
+/** Segunda-feira da semana de `today`, `weeks` semanas antes ou depois ("AAAA-MM-DD"). */
+export function weekStart(weeks = 0, today = new Date()) {
+  const monday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + weeks * 7);
+  return isoDay(monday);
+}
+
+/** A segunda-feira `weeks` semanas antes ou depois de `start` ("AAAA-MM-DD"). */
+export function shiftWeek(start: string, weeks: number) {
+  const [year, month, date] = start.split('-').map(Number);
+  return isoDay(new Date(year!, month! - 1, date! + weeks * 7));
+}
+
+/** "7 a 13 de dezembro", "29 de dezembro a 4 de janeiro" (dias "AAAA-MM-DD", sem hora). */
+export function weekRange(start: string, end: string) {
+  const day = (value: string) => {
+    const [year, month, date] = value.split('-').map(Number);
+    return new Date(year!, month! - 1, date!);
+  };
+  const [from, to] = [day(start), day(end)];
+  const format = (date: Date, options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('pt-BR', options).format(date);
+  if (from.getMonth() === to.getMonth())
+    return `${from.getDate()} a ${format(to, { day: 'numeric', month: 'long' })}`;
+  return `${format(from, { day: 'numeric', month: 'long' })} a ${format(to, { day: 'numeric', month: 'long' })}`;
+}
+
 /** "14 horas", ou "≈ 3 dias" a partir de 48 horas. */
 export function timeText(hours: number) {
   if (hours >= 48) return `≈ ${Math.round(hours / 24)} dias`;
   return plural(hours, 'hora', 'horas');
 }
 
+/** A retrospectiva de um ano abre em 15 de dezembro. */
+const OPENS_ON = 15;
+
 /**
- * Ano da retrospectiva que o banner da Home anuncia: a do ano corrente em dezembro, a do ano
- * anterior em janeiro e nenhuma no resto do ano.
+ * Ano da retrospectiva que o banner da Home anuncia: a do ano corrente de 15 a 31 de dezembro,
+ * a do ano anterior de 1º a 15 de janeiro e nenhuma no resto do ano.
  */
 export function bannerYear(now = new Date()) {
-  if (now.getMonth() === 11) return now.getFullYear();
-  if (now.getMonth() === 0) return now.getFullYear() - 1;
+  if (now.getMonth() === 11 && now.getDate() >= OPENS_ON) return now.getFullYear();
+  if (now.getMonth() === 0 && now.getDate() <= 15) return now.getFullYear() - 1;
   return null;
 }
 
-/** Anos que dá para escolher: do atual até `first`, do mais novo ao mais velho. */
-export const recapYears = (now = new Date(), first = 2020) =>
-  Array.from({ length: now.getFullYear() - first + 1 }, (_, index) => now.getFullYear() - index);
+/**
+ * Anos com retrospectiva para mostrar, do mais novo ao mais velho: os que a pessoa teve animes
+ * (`years`, da API), sem o ano corrente antes de 15 de dezembro, quando ele ainda está no meio.
+ */
+export function recapYears(years: number[], now = new Date()) {
+  const current = now.getFullYear();
+  const open = now.getMonth() === 11 && now.getDate() >= OPENS_ON;
+  return years.filter((year) => year < current || (year === current && open));
+}
