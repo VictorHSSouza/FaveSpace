@@ -7,6 +7,7 @@ use App\Models\Anime;
 use App\Models\AnimeList;
 use App\Models\AnimeListStatus;
 use App\Models\Character;
+use App\Models\CollectionItem;
 use App\Models\Franchise;
 use App\Models\FranchiseList;
 use App\Models\User;
@@ -436,7 +437,9 @@ class FranchiseService
         foreach ($destinationsByFranchise as $oldId => $destinations) {
             if (count($destinations) === 1 && ! isset($destinations[$oldId])) {
                 $this->transferFranchiseFavorites((int) $oldId, (int) array_key_first($destinations));
-                $this->transferHiddenReviews((int) $oldId, (int) array_key_first($destinations));
+                $this->transferUserChoices('hidden_review_franchises', (int) $oldId, (int) array_key_first($destinations));
+                $this->transferUserChoices('discover_dismissals', (int) $oldId, (int) array_key_first($destinations));
+                $this->transferCollectionItems((int) $oldId, (int) array_key_first($destinations));
             }
         }
 
@@ -478,6 +481,10 @@ class FranchiseService
             ->whereNotExists(function ($query) {
                 $query->select(DB::raw(1))->from('catalog_favorites')
                     ->whereColumn('catalog_favorites.franchise_id', 'franchises.id');
+            })
+            ->whereNotExists(function ($query) {
+                $query->select(DB::raw(1))->from('collection_items')
+                    ->whereColumn('collection_items.franchise_id', 'franchises.id');
             })
             ->delete();
 
@@ -659,13 +666,55 @@ class FranchiseService
         return $active;
     }
 
-    /** Quem escondeu as resenhas de uma das franquias unidas continua sem vê-las na que ficou. */
-    private function transferHiddenReviews(int $sourceId, int $destinationId): void
+    /**
+     * Uma escolha por pessoa e franquia (resenhas escondidas, "Não tenho interesse" do Explorar) feita
+     * numa das franquias unidas continua valendo na que ficou.
+     */
+    private function transferUserChoices(string $tableName, int $sourceId, int $destinationId): void
     {
-        $table = fn () => DB::table('hidden_review_franchises');
+        $table = fn () => DB::table($tableName);
         $table()->where('franchise_id', $sourceId)
-            ->whereIn('user_id', $table()->where('franchise_id', $destinationId)->pluck('user_id'))->delete();
+            ->whereIn('user_id', $table()->where('franchise_id', $destinationId)->select('user_id'))->delete();
         $table()->where('franchise_id', $sourceId)->update(['franchise_id' => $destinationId]);
+    }
+
+    /**
+     * Os itens de coleção seguem a franquia que ficou. Numa coleção que tinha as duas, fica o item que
+     * vinha antes na ordem, com as notas dos dois, e as posições são refeitas sem buracos.
+     */
+    private function transferCollectionItems(int $sourceId, int $destinationId): void
+    {
+        $duplicated = DB::table('collection_items')->where('franchise_id', $sourceId)
+            ->whereIn('collection_id', DB::table('collection_items')->where('franchise_id', $destinationId)->select('collection_id'))
+            ->orderBy('collection_id')->pluck('collection_id');
+
+        foreach ($duplicated as $collectionId) {
+            $items = fn () => DB::table('collection_items')->where('collection_id', $collectionId)->orderBy('position')->orderBy('id');
+            [$kept, $removed] = $items()->whereIn('franchise_id', [$sourceId, $destinationId])->get()->all();
+            DB::table('collection_items')->where('id', $removed->id)->delete();
+            DB::table('collection_items')->where('id', $kept->id)
+                ->update(['franchise_id' => $destinationId, 'note' => $this->mergedNote($kept->note, $removed->note)]);
+
+            foreach ($items()->get(['id', 'position']) as $index => $item) {
+                if ((int) $item->position !== $index + 1) {
+                    DB::table('collection_items')->where('id', $item->id)->update(['position' => $index + 1]);
+                }
+            }
+        }
+
+        DB::table('collection_items')->where('franchise_id', $sourceId)->update(['franchise_id' => $destinationId]);
+    }
+
+    /** As duas notas juntas quando cabem no limite da coluna; senão, a do item que ficou. */
+    private function mergedNote(?string $kept, ?string $removed): ?string
+    {
+        $notes = array_values(array_unique(array_filter([$kept, $removed], fn (?string $note): bool => filled($note))));
+        if ($notes === []) {
+            return null;
+        }
+        $merged = implode(' / ', $notes);
+
+        return mb_strlen($merged) <= CollectionItem::NOTE_MAX_LENGTH ? $merged : $notes[0];
     }
 
     private function transferFranchiseFavorites(int $sourceId, int $destinationId): void

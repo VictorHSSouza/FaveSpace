@@ -45,12 +45,18 @@ class SocialNotification extends DatabaseNotification
         return $this->belongsTo(Anime::class);
     }
 
+    public function collection(): BelongsTo
+    {
+        return $this->belongsTo(Collection::class);
+    }
+
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
         return $query->where(fn (Builder $visible) => $visible
             // Aviso do sistema (sem autor): a temporada continua na própria biblioteca de quem vê.
             ->where(fn (Builder $premieres) => $premieres->where('social_kind', 'season_premiere')->whereNotNull('anime_id')
                 ->whereHas('franchiseList', fn ($list) => $list->where('user_id', $viewer->id)))
+            ->orWhere('social_kind', 'achievement')
             ->orWhere(fn (Builder $social) => $this->socialVisibleTo($social, $viewer)));
     }
 
@@ -71,6 +77,8 @@ class SocialNotification extends DatabaseNotification
                         ->whereHas('franchiseList', fn ($list) => $list->visibleTo($viewer)->where('visibility', '<>', 'private')))
                     ->orWhere(fn (Builder $completed) => $completed->where('social_kind', 'followed_activity')
                         ->whereHas('franchiseList', fn ($list) => $list->visibleTo($viewer)))
+                    ->orWhere(fn (Builder $collections) => $collections->where('social_kind', 'collection_item')
+                        ->whereHas('collection', fn ($collection) => $collection->visibleTo($viewer)))
                     ->orWhere(fn (Builder $followers) => $followers->where('social_kind', 'new_follower')
                         ->whereExists(fn ($follows) => $follows->selectRaw('1')->from('follows')->whereColumn('follows.id', 'notifications.follow_id')->whereColumn('follows.follower_id', 'notifications.actor_id')->where('follows.following_id', $viewer->id)))
                     ->orWhere(fn (Builder $requests) => $requests->where('social_kind', 'follow_requested')

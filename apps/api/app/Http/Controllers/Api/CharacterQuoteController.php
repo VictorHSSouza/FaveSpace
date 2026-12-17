@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Character;
 use App\Models\CharacterQuote;
+use App\Services\Achievements;
 use App\Services\QueryFilters;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -211,6 +212,9 @@ class CharacterQuoteController extends Controller
         }
         if ($quote) {
             $quote->update($data);
+            if ($quote->wasChanged('status') && $quote->status === 'approved' && $quote->submitted_by !== null) {
+                app(Achievements::class)->check($quote->submitted_by, 'quotes');
+            }
         } else {
             $quote = CharacterQuote::create($data + ['language' => 'pt-BR', 'is_spoiler' => false, 'status' => 'approved']);
         }

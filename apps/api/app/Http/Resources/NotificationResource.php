@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\SocialNotification;
+use App\Services\Achievements;
 use App\Services\ReviewMentions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -54,6 +55,13 @@ class NotificationResource extends JsonResource
                 'viewer_follow_requested' => (bool) $actor->viewer_follow_requested,
             ] : null,
             'activity' => $this->social_kind === 'followed_activity' ? $this->activity() : null,
+            // Item novo numa coleção seguida: a coleção, o item e quantos mais entraram logo depois.
+            'collection' => $this->social_kind === 'collection_item' && $this->relationLoaded('collection') && $this->collection ? [
+                'id' => $this->collection->id,
+                'name' => $this->collection->title,
+                ...($this->collection_summary ?? ['title' => null, 'title_english' => null, 'more' => 0]),
+            ] : null,
+            'achievement' => $this->social_kind === 'achievement' ? Achievements::summary($this->data['keys'] ?? []) : null,
             // Aviso de estreia: a temporada e a data prevista quando o aviso foi enviado.
             'anime' => $this->social_kind === 'season_premiere' && $this->anime_id !== null && $this->relationLoaded('anime') && $this->anime ? [
                 'id' => $this->anime->id,

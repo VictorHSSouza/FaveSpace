@@ -10,6 +10,7 @@ use App\Models\CollectionComment;
 use App\Models\CollectionItem;
 use App\Models\Franchise;
 use App\Models\User;
+use App\Services\CollectionNotices;
 use App\Services\ContentVisibility;
 use App\Services\QueryFilters;
 use App\Visibility;
@@ -140,6 +141,7 @@ class CollectionController extends Controller
 
             return $model->items()->create([$field => $data[$field], 'note' => $data['note'] ?? null, 'position' => $count + 1]);
         });
+        CollectionNotices::added($item);
 
         return response()->json(['data' => $this->item($this->loadItem($item))], 201);
     }

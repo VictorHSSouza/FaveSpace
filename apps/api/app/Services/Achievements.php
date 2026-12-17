@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\User;
+use App\Notifications\AchievementUnlocked;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -31,6 +32,12 @@ class Achievements
     ];
 
     /**
+     * Metas que só outras pessoas fazem andar: podem ser alcançadas com a pessoa fora do site, então
+     * chegam como aviso novo. As outras aparecem na hora e só ficam guardadas na lista de avisos.
+     */
+    private const BY_OTHERS = ['followers', 'quotes'];
+
+    /**
      * Calcula o progresso, grava as conquistas recém-alcançadas e devolve tudo, na ordem do
      * catálogo: {key, name, description, icon, target, progress, earned_at, seen_at}.
      *
@@ -43,11 +50,11 @@ class Achievements
         $new = [];
         foreach (self::CATALOG as $key => $achievement) {
             if (! $earned->has($key) && $metrics[$achievement['metric']] >= $achievement['target']) {
-                $new[] = ['user_id' => $user->id, 'key' => $key, 'earned_at' => now()];
+                $new[] = $key;
             }
         }
         if ($new !== []) {
-            DB::table('user_achievements')->insertOrIgnore($new);
+            $this->earn($user, $new);
             $earned = DB::table('user_achievements')->where('user_id', $user->id)->get()->keyBy('key');
         }
 
@@ -61,6 +68,63 @@ class Achievements
             'earned_at' => $earned->get($key)?->earned_at,
             'seen_at' => $earned->get($key)?->seen_at,
         ])->values()->all();
+    }
+
+    /**
+     * Alguém seguiu a pessoa ou aprovou uma citação dela: confere só essa meta, sem esperar a visita.
+     * O que a outra pessoa fez já está gravado: uma falha aqui é registrada, mas não vira erro para
+     * ela, e a conquista sai na próxima visita do dono.
+     */
+    public function check(int $userId, string $metric): void
+    {
+        rescue(fn () => $this->checkMetric($userId, $metric));
+    }
+
+    private function checkMetric(int $userId, string $metric): void
+    {
+        $earned = DB::table('user_achievements')->where('user_id', $userId)->pluck('key')->all();
+        $missing = array_diff(array_keys(array_filter(self::CATALOG, fn (array $item) => $item['metric'] === $metric)), $earned);
+        if ($missing === [] || ! $user = User::active()->find($userId)) {
+            return;
+        }
+        $value = $this->fromOthers($user, $metric);
+        $this->earn($user, array_values(array_filter($missing, fn (string $key) => $value >= self::CATALOG[$key]['target'])));
+    }
+
+    /**
+     * Como um aviso apresenta as conquistas dele: nome e ícone da primeira, e quantas são.
+     *
+     * @param  list<string>  $keys
+     * @return array{name: string, icon: string, count: int}
+     */
+    public static function summary(array $keys): array
+    {
+        $known = array_values(array_intersect($keys, array_keys(self::CATALOG)));
+        $first = self::CATALOG[$known[0] ?? ''] ?? ['name' => 'Conquista', 'icon' => 'trophy'];
+
+        return ['name' => $first['name'], 'icon' => $first['icon'], 'count' => max(1, count($known))];
+    }
+
+    /** @param  list<string>  $keys */
+    private function earn(User $user, array $keys): void
+    {
+        // Duas visitas ao mesmo tempo: só quem gravou a conquista avisa.
+        $new = array_filter($keys, fn (string $key) => DB::table('user_achievements')
+            ->insertOrIgnore(['user_id' => $user->id, 'key' => $key, 'earned_at' => now()]) === 1);
+        [$others, $own] = collect($new)->partition(fn (string $key) => in_array(self::CATALOG[$key]['metric'], self::BY_OTHERS, true));
+        foreach ([[$own, true], [$others, false]] as [$group, $quiet]) {
+            if ($group->isNotEmpty()) {
+                $user->notify(new AchievementUnlocked($group->values()->all(), $quiet));
+            }
+        }
+    }
+
+    private function fromOthers(User $user, string $metric): int
+    {
+        return match ($metric) {
+            'quotes' => DB::table('character_quotes')->where('submitted_by', $user->id)->where('status', 'approved')->count(),
+            'followers' => DB::table('follows')->where('following_id', $user->id)->count(),
+        };
     }
 
     /**
@@ -84,8 +148,8 @@ class Achievements
             'characters' => DB::table('character_lists')->where('user_id', $user->id)->whereNotNull('score')->count(),
             'tier_complete' => (int) ($libraryCount >= 10 && ! (clone $lists)->whereNull('tier_id')->exists()),
             'challenges' => DB::table('challenge_entries')->where('user_id', $user->id)->count(),
-            'quotes' => DB::table('character_quotes')->where('submitted_by', $user->id)->where('status', 'approved')->count(),
-            'followers' => DB::table('follows')->where('following_id', $user->id)->count(),
+            'quotes' => $this->fromOthers($user, 'quotes'),
+            'followers' => $this->fromOthers($user, 'followers'),
         ];
     }
 }
