@@ -12,7 +12,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Regras das mensagens privadas: quem pode começar uma conversa, quem pode enviar e o que cada
- * pessoa vê. Bloqueio (nos dois sentidos) e conta suspensa valem sempre.
+ * pessoa vê. Bloqueio (nos dois sentidos) e conta suspensa valem sempre. Conta excluída (ou com
+ * exclusão pedida) não some da conversa: aparece como "Conta excluída" e não recebe mais mensagens.
  */
 class Messaging
 {
@@ -53,8 +54,10 @@ class Messaging
     {
         abort_unless($conversation->includes($viewer->id), 404);
         $other = $conversation->otherUserId($viewer->id);
-        abort_if(DB::table('user_blocks')->where('blocker_id', $other)->where('blocked_id', $viewer->id)->exists(), 404);
-        abort_unless(User::active()->whereKey($other)->exists(), 404);
+        if (! $this->isDeleted($other)) {
+            abort_if(DB::table('user_blocks')->where('blocker_id', $other)->where('blocked_id', $viewer->id)->exists(), 404);
+            abort_unless(User::active()->whereKey($other)->exists(), 404);
+        }
 
         return $conversation->participants()->where('user_id', $viewer->id)->firstOrFail();
     }
@@ -63,6 +66,9 @@ class Messaging
     public function sendBlocker(User $sender, Conversation $conversation, ConversationParticipant $mine): ?string
     {
         $other = $conversation->otherUserId($sender->id);
+        if ($this->isDeleted($other)) {
+            return 'Esta conta foi excluída.';
+        }
         if ($sender->hasBlockedInteractionWith($other)) {
             return 'Vocês não podem trocar mensagens.';
         }
@@ -111,18 +117,28 @@ class Messaging
     }
 
     /**
-     * Conversas que a pessoa vê: com mensagem, a outra conta ativa e sem ter sido bloqueada
-     * por ela. Quem bloqueou continua vendo, só para ler.
+     * Conversas que a pessoa vê: com mensagem, a outra conta ativa (ou excluída) e sem ter sido
+     * bloqueada por ela. Quem bloqueou continua vendo, só para ler.
      */
     public function visible(User $viewer): Builder
     {
         $other = DB::raw('CASE WHEN user_low_id = '.(int) $viewer->id.' THEN user_high_id ELSE user_low_id END');
+        $suspended = User::query()->whereNotNull('suspended_at')
+            ->where(fn ($moderation) => $moderation->whereNull('deletion_requested_at')->orWhereColumn('suspended_at', '<>', 'deletion_requested_at'))
+            ->select('id');
 
         return Conversation::query()
             ->where(fn ($pair) => $pair->where('user_low_id', $viewer->id)->orWhere('user_high_id', $viewer->id))
             ->whereNotNull('last_message_at')
-            ->whereNotIn($other, User::query()->whereNotNull('suspended_at')->select('id'))
-            ->whereNotIn($other, DB::table('user_blocks')->where('blocked_id', $viewer->id)->select('blocker_id'));
+            ->where(fn ($reachable) => $reachable->whereNull($other)->orWhere(fn ($present) => $present
+                ->whereNotIn($other, $suspended)
+                ->whereNotIn($other, DB::table('user_blocks')->where('blocked_id', $viewer->id)->select('blocker_id'))));
+    }
+
+    /** Conta apagada ou com exclusão pedida: vira "Conta excluída" nas conversas. */
+    public function isDeleted(?int $userId): bool
+    {
+        return $userId === null || User::pendingDeletion()->whereKey($userId)->exists();
     }
 
     /** Mensagens da outra pessoa depois da última lida (para `whereExists` dentro dos participantes). */

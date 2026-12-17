@@ -6,7 +6,10 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Conversa privada entre duas pessoas; `user_low_id` < `user_high_id`. */
+/**
+ * Conversa privada entre duas pessoas; `user_low_id` < `user_high_id`. Quando uma conta é apagada,
+ * o lado dela fica vazio e a outra pessoa continua com a conversa.
+ */
 class Conversation extends Model
 {
     protected $fillable = ['user_low_id', 'user_high_id', 'created_by', 'last_message_at'];
@@ -36,7 +39,8 @@ class Conversation extends Model
         return $this->belongsTo(User::class, 'user_high_id');
     }
 
-    public function otherUserId(int $userId): int
+    /** A outra pessoa, ou null quando a conta dela foi apagada. */
+    public function otherUserId(int $userId): ?int
     {
         return $this->user_low_id === $userId ? $this->user_high_id : $this->user_low_id;
     }

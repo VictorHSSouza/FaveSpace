@@ -57,7 +57,7 @@ class PushNotifier
         $message = Message::with('conversation', 'sender')->find($messageId);
         $conversation = $message?->conversation;
         if (! $message || $message->isGone() || $message->sender_id === $recipient->id || ! $conversation->includes($recipient->id)
-            || $message->sender->suspended_at !== null || $recipient->hasBlockedInteractionWith($message->sender_id)) {
+            || ! $message->sender || $message->sender->suspended_at !== null || $recipient->hasBlockedInteractionWith($message->sender_id)) {
             return null;
         }
         $mine = $conversation->participants()->where('user_id', $recipient->id)->first();

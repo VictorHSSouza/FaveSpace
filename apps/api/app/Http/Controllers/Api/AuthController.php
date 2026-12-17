@@ -54,9 +54,14 @@ class AuthController extends Controller
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
+        // Entrar dentro do prazo de exclusão cancela o pedido.
+        $cancelled = $user->isPendingDeletion();
+        if ($cancelled) {
+            $user->cancelDeletion();
+        }
         abort_if($user->suspended_at !== null, 403, 'Account suspended.');
 
-        return $this->authenticatedResponse($request, $user);
+        return $this->authenticatedResponse($request, $user, extra: $cancelled ? ['deletion_cancelled' => true] : []);
     }
 
     public function logout(Request $request): JsonResponse
@@ -90,9 +95,9 @@ class AuthController extends Controller
         return response()->json(['message' => 'All access revoked.']);
     }
 
-    private function authenticatedResponse(Request $request, User $user, int $status = 200): JsonResponse
+    private function authenticatedResponse(Request $request, User $user, int $status = 200, array $extra = []): JsonResponse
     {
-        $payload = ['message' => 'Authenticated successfully.', 'user' => $user->sessionData()];
+        $payload = ['message' => 'Authenticated successfully.', 'user' => $user->sessionData(), ...$extra];
         if ($request->hasSession()) {
             Auth::guard('web')->login($user, $request->boolean('remember'));
             $request->session()->regenerate();

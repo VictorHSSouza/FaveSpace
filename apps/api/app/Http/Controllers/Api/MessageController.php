@@ -89,7 +89,7 @@ class MessageController extends Controller
         $context = Message::where('conversation_id', $message->conversation_id)->where('id', '<=', $message->id)
             ->orderByDesc('id')->limit(11)->with('sender:id,name')->get()->reverse()->values()
             ->map(fn (Message $item) => [
-                'id' => $item->id, 'sender_id' => $item->sender_id, 'sender_name' => $item->sender?->name,
+                'id' => $item->id, 'sender_id' => $item->sender_id, 'sender_name' => $item->sender?->name ?? 'Conta excluída',
                 'body' => $item->isGone() ? null : $item->body, 'created_at' => $item->created_at?->toISOString(),
                 'reported' => $item->id === $message->id,
             ])->all();
