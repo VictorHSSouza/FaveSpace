@@ -67,8 +67,10 @@ test('foto de perfil: escolher, recortar, salvar e remover', async ({ page }) =>
   await expect(photo.first()).toBeVisible();
   await page.reload();
   await expect(photo.first()).toBeVisible();
-  const loaded = await photo.first().evaluate((img: HTMLImageElement) => img.naturalWidth);
-  expect(loaded).toBe(512);
+  // Visível não quer dizer carregada: espera a imagem chegar antes de medir.
+  await expect
+    .poll(() => photo.first().evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(512);
 
   await page.getByRole('button', { name: 'Trocar foto' }).click();
   await dialog.getByRole('button', { name: 'Remover foto' }).click();

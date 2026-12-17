@@ -5,6 +5,7 @@ import { authApi } from '@/api';
 import { useAction } from '@/composables/useAsync';
 import { useInstall } from '@/composables/useInstall';
 import { useSession } from '@/composables/useSession';
+import { useToast } from '@/composables/useToast';
 import { ApiError } from '@/lib/http';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -18,6 +19,7 @@ const modes: Record<string, Mode> = { cadastro: 'register', senha: 'forgot' };
 const route = useRoute();
 const router = useRouter();
 const session = useSession();
+const toast = useToast();
 
 // O modo fica na URL (?modo=cadastro / ?modo=senha) para os links e o "voltar" funcionarem.
 const mode = computed<Mode>({
@@ -48,13 +50,15 @@ const form = reactive({
 });
 
 const submit = useAction(async () => {
-  if (mode.value === 'login')
-    await session.login({
+  if (mode.value === 'login') {
+    const { deletionCancelled } = await session.login({
       email: form.email,
       password: form.password,
       remember: form.remember,
     });
-  else {
+    if (deletionCancelled)
+      toast.success('Que bom que você voltou! A exclusão da sua conta foi cancelada.');
+  } else {
     // A API ainda aceita cadastro sem ele, por causa das versões antigas do site.
     if (!form.username)
       throw new ApiError(422, { errors: { username: ['The username field is required.'] } });

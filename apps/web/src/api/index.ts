@@ -1,7 +1,8 @@
 /** Endpoints da API agrupados por domínio. As telas só falam com a API por aqui. */
-import { ApiError, csrf, getPage, getResource, http } from '@/lib/http';
+import { ApiError, apiUrl, csrf, getPage, getResource, http } from '@/lib/http';
 import type { UsernameReason } from '@/lib/username';
 import type {
+  AccountExportState,
   Recap,
   WeeklyRecap,
   Achievement,
@@ -66,7 +67,7 @@ export const authApi = {
   me: () => http.get<User>('/user'),
   async login(body: { email: string; password: string; remember?: boolean }) {
     await csrf();
-    return http.post<{ user: User }>('/login', body);
+    return http.post<{ user: User; deletion_cancelled?: boolean }>('/login', body);
   },
   async register(body: {
     name: string;
@@ -564,6 +565,20 @@ export const challengeAdminApi = {
 };
 
 /** Foto de perfil: o site envia o quadrado já recortado (512 px); a API devolve o endereço novo. */
+export const accountApi = {
+  exportState: (signal?: AbortSignal) =>
+    getResource<AccountExportState>('/me/export', undefined, signal),
+  requestExport: async () => (await http.post<{ data: AccountExportState }>('/me/export')).data,
+  /** Link direto: o navegador baixa com a sessão da conta. */
+  exportDownloadUrl: apiUrl('/me/export/download'),
+  /** A conta some para os outros e sai de todos os aparelhos; entrar em até 30 dias cancela. */
+  requestDeletion: (body: { current_password: string; confirmation: string }) =>
+    http.post<{ data: { deletion_requested_at: string; deletes_at: string } }>(
+      '/me/deletion',
+      body,
+    ),
+};
+
 export const avatarApi = {
   upload: async (image: Blob) => {
     const body = new FormData();

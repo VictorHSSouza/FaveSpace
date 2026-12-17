@@ -331,8 +331,13 @@ onBeforeUnmount(() => {
       >
         <AppIcon name="chevronLeft" />
       </RouterLink>
+      <!-- Conta excluída: só o rótulo, sem perfil para abrir. -->
+      <span v-if="other?.deleted" class="flex min-w-0 items-center gap-3">
+        <UserAvatar name="?" :src="null" :size="compact ? 'sm' : 'md'" />
+        <span class="block truncate font-bold text-muted">{{ other.name }}</span>
+      </span>
       <RouterLink
-        v-if="other"
+        v-else-if="other"
         :to="{ name: 'profile', params: { id: other.id } }"
         class="flex min-w-0 items-center gap-3 rounded-3xl focus-ring"
       >
@@ -382,7 +387,7 @@ onBeforeUnmount(() => {
           </div>
           <!-- Começo da conversa: com quem é. -->
           <div
-            v-else-if="other && !compact"
+            v-else-if="other && !other.deleted && !compact"
             class="flex flex-col items-center gap-3 px-4 pt-8 pb-10 text-center"
           >
             <UserAvatar :name="other.name" :src="other.avatar" size="card" />

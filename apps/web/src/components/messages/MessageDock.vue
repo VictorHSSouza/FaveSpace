@@ -24,7 +24,11 @@ const pill = ref<HTMLButtonElement>();
 
 /** A conversa não lida mais recente vira a prévia; sem novidade, aparecem as últimas pessoas. */
 const unread = computed(() => recent.value.find((item) => item.unread_count > 0));
-const people = computed(() => recent.value.flatMap((item) => item.other ?? []).slice(0, 3));
+const people = computed(() =>
+  recent.value
+    .flatMap((item) => (item.other && !item.other.deleted ? [item.other] : []))
+    .slice(0, 3),
+);
 /**
  * Fechado, o atalho é só um círculo que cabe na margem da página, sem cobrir os botões dela.
  * A prévia abre com o mouse em cima e, por alguns segundos, quando chega mensagem.

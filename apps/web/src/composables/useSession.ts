@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue';
-import { authApi } from '@/api';
+import { accountApi, authApi } from '@/api';
 import { ApiError, cancelReads } from '@/lib/http';
 import type { User } from '@/api/types';
 import { checkPushOwner, clearPush, devicePushEndpoint } from './usePush';
@@ -41,10 +41,13 @@ export function useSession() {
     isVerified: computed(() => !!user.value?.email_verified_at),
     restore,
     clear,
+    /** Devolve se a entrada cancelou uma exclusão de conta pedida. */
     async login(body: Parameters<typeof authApi.login>[0]) {
-      user.value = (await authApi.login(body)).user;
+      const response = await authApi.login(body);
+      user.value = response.user;
       void checkPushOwner(user.value.id);
       restored = true;
+      return { deletionCancelled: response.deletion_cancelled === true };
     },
     async register(body: Parameters<typeof authApi.register>[0]) {
       user.value = (await authApi.register(body)).user;
@@ -58,6 +61,15 @@ export function useSession() {
       cancelReads();
       await clearPush();
       clear();
+    },
+    /** Pede a exclusão: a API encerra todas as sessões e a conta some para os outros. */
+    async requestDeletion(body: Parameters<typeof accountApi.requestDeletion>[0]) {
+      await flushPending();
+      const response = await accountApi.requestDeletion(body);
+      cancelReads();
+      await clearPush();
+      clear();
+      return response.data;
     },
     /** A API encerra todas as sessões: é preciso entrar com a senha nova. */
     async changePassword(body: Parameters<typeof authApi.changePassword>[0]) {
