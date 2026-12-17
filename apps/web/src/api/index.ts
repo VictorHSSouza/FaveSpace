@@ -563,6 +563,16 @@ export const challengeAdminApi = {
   remove: (id: number) => http.delete(`/moderation/challenges/${id}`),
 };
 
+/** Foto de perfil: o site envia o quadrado já recortado (512 px); a API devolve o endereço novo. */
+export const avatarApi = {
+  upload: async (image: Blob) => {
+    const body = new FormData();
+    body.append('image', image, image.type === 'image/webp' ? 'avatar.webp' : 'avatar.jpg');
+    return (await http.post<{ data: { avatar: string } }>('/me/avatar', body)).data.avatar;
+  },
+  remove: () => http.delete('/me/avatar'),
+};
+
 /** Tier list compartilhada por link: publicar a imagem, desativar e abrir a pública. */
 export const tierShareApi = {
   mine: (signal?: AbortSignal) => getResource<TierShare[]>('/me/tier-shares', undefined, signal),

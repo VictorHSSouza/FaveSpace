@@ -13,6 +13,8 @@ import PasswordDialog from '@/components/settings/PasswordDialog.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import UsernameDialog from '@/components/social/UsernameDialog.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
+import AvatarDialog from '@/components/social/AvatarDialog.vue';
+import UserAvatar from '@/components/ui/UserAvatar.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 
@@ -29,6 +31,11 @@ function onSaved(updated: Profile) {
   if (user.value) user.value = { ...user.value, name: updated.name };
   editing.value = false;
   toast.success('Perfil atualizado.');
+}
+const choosingPhoto = ref(false);
+function onAvatar(avatar: string | null) {
+  if (profile.data.value) profile.data.value = { ...profile.data.value, avatar };
+  toast.success(avatar ? 'Foto atualizada.' : 'Foto removida.');
 }
 
 const username = useAsync((signal) => usernameApi.show(signal));
@@ -84,6 +91,26 @@ async function signOutEverywhere() {
       @retry="profile.reload"
     >
       <template v-if="profile.data.value && user">
+        <SettingRow
+          title="Foto de perfil"
+          hint="Aparece no seu perfil e ao lado do que você publica."
+        >
+          <div class="flex items-center gap-3">
+            <UserAvatar
+              :name="profile.data.value.name"
+              :src="profile.data.value.avatar"
+              size="sm"
+            />
+            <BaseButton
+              size="sm"
+              variant="outline"
+              :disabled="!isVerified"
+              @click="choosingPhoto = true"
+            >
+              {{ profile.data.value.avatar ? 'Trocar foto' : 'Adicionar foto' }}
+            </BaseButton>
+          </div>
+        </SettingRow>
         <SettingRow title="Perfil" hint="Nome e bio.">
           <BaseButton size="sm" variant="outline" :disabled="!isVerified" @click="editing = true">
             Editar perfil
@@ -142,6 +169,14 @@ async function signOutEverywhere() {
           :profile="profile.data.value"
           @close="editing = false"
           @saved="onSaved"
+          @avatar="onAvatar"
+        />
+        <AvatarDialog
+          :open="choosingPhoto"
+          :name="profile.data.value.name"
+          :current="profile.data.value.avatar"
+          @close="choosingPhoto = false"
+          @changed="onAvatar"
         />
       </template>
     </AsyncState>

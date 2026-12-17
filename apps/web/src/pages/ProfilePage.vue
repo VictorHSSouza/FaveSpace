@@ -13,6 +13,8 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import SectionHeader from '@/components/ui/SectionHeader.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
+import AvatarDialog from '@/components/social/AvatarDialog.vue';
 import CoverCard from '@/components/anime/CoverCard.vue';
 import CoverCarousel from '@/components/ui/CoverCarousel.vue';
 import CharacterGrid from '@/components/character/CharacterGrid.vue';
@@ -136,6 +138,12 @@ function onSaved(updated: Profile) {
   toast.success('Perfil atualizado.');
 }
 
+const choosingPhoto = ref(false);
+function onAvatar(avatar: string | null) {
+  if (profile.data.value) profile.data.value = { ...profile.data.value, avatar };
+  toast.success(avatar ? 'Foto atualizada.' : 'Foto removida.');
+}
+
 // Seguir muda contadores e o que fica visível: recarrega o perfil e as vitrines.
 const onFollowChanged = () =>
   void Promise.all([profile.reload(), animes.reload(), characters.reload()]);
@@ -151,7 +159,44 @@ const onFollowChanged = () =>
       <template v-if="profile.data.value">
         <!-- Cabeçalho -->
         <header class="flex flex-col gap-6 pb-8 sm:flex-row sm:items-center">
-          <UserAvatar :name="profile.data.value.name" :src="profile.data.value.avatar" size="lg" />
+          <!-- No próprio perfil, a foto é o atalho para trocá-la: a câmera aparece ao passar o mouse. -->
+          <button
+            v-if="isMe && session.isVerified.value"
+            type="button"
+            class="group relative self-start rounded-3xl focus-ring sm:self-auto"
+            :aria-label="
+              profile.data.value.avatar ? 'Trocar foto de perfil' : 'Adicionar foto de perfil'
+            "
+            @click="choosingPhoto = true"
+          >
+            <UserAvatar
+              :name="profile.data.value.name"
+              :src="profile.data.value.avatar"
+              size="lg"
+            />
+            <span
+              class="absolute inset-0 grid place-items-center rounded-3xl bg-black/55 text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+              aria-hidden="true"
+            >
+              <span class="flex flex-col items-center gap-1 text-xs font-semibold">
+                <AppIcon name="camera" class="size-8" />
+                {{ profile.data.value.avatar ? 'Trocar foto' : 'Adicionar foto' }}
+              </span>
+            </span>
+            <!-- Sem mouse (celular), a câmera fica sempre à vista, num canto. -->
+            <span
+              class="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-2 border-gray-900 bg-brand text-black [@media(hover:hover)]:hidden"
+              aria-hidden="true"
+            >
+              <AppIcon name="camera" class="size-5" />
+            </span>
+          </button>
+          <UserAvatar
+            v-else
+            :name="profile.data.value.name"
+            :src="profile.data.value.avatar"
+            size="lg"
+          />
           <div class="flex min-w-0 flex-1 flex-col gap-4">
             <div class="flex flex-col gap-1">
               <p class="text-xs font-bold tracking-widest text-accent uppercase">
@@ -345,6 +390,15 @@ const onFollowChanged = () =>
           :profile="profile.data.value"
           @close="editing = false"
           @saved="onSaved"
+          @avatar="onAvatar"
+        />
+        <AvatarDialog
+          v-if="isMe"
+          :open="choosingPhoto"
+          :name="profile.data.value.name"
+          :current="profile.data.value.avatar"
+          @close="choosingPhoto = false"
+          @changed="onAvatar"
         />
       </template>
     </AsyncState>
