@@ -34,6 +34,7 @@ class FollowService
                 $followId = DB::table('follows')->insertGetId(['follower_id' => $requester->id, 'following_id' => $target->id, 'created_at' => now(), 'updated_at' => now()]);
                 FollowRequest::where('requester_id', $requester->id)->where('target_id', $target->id)->delete();
                 $this->notifyNewFollower($target, $requester, $followId);
+                $this->checkFollowers($target->id);
 
                 return ['status' => 'following', 'follow_request_id' => null];
             }
@@ -71,6 +72,7 @@ class FollowService
             $pending = FollowRequest::availableTo($actor)->lockForUpdate()->findOrFail($request->id);
             if ($decision === 'accepted') {
                 $this->acceptLocked($pending);
+                $this->checkFollowers($actor->id);
             } else {
                 $pending->delete();
             }
@@ -84,6 +86,7 @@ class FollowService
                 $this->acceptLocked($request);
             }
         });
+        $this->checkFollowers($target->id);
     }
 
     /** Deixar de seguir e seguir de novo não avisa outra vez: o aviso antigo volta a valer. */
@@ -93,6 +96,11 @@ class FollowService
         if (! $known) {
             $target->notify(new NewFollower($followId, $follower->id));
         }
+    }
+
+    private function checkFollowers(int $userId): void
+    {
+        DB::afterCommit(fn () => app(Achievements::class)->check($userId, 'followers'));
     }
 
     private function acceptLocked(FollowRequest $request): void

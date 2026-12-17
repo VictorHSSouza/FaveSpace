@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Notifications\AchievementUnlocked;
 use App\Notifications\CloseFriendInvited;
+use App\Notifications\CollectionItemAdded;
 use App\Notifications\FollowAccepted;
 use App\Notifications\FollowedPersonActivity;
 use App\Notifications\FollowRequested;
@@ -37,6 +39,18 @@ class NotificationVisibility
             $id = $this->positiveId($data['membership_id'] ?? null);
             $references['social_kind'] = 'close_friend_invitation';
             $references['close_friend_membership_id'] = $id && DB::table('close_friend_memberships')->where('id', $id)->exists() ? $id : null;
+
+            return $references;
+        }
+        if ($type === AchievementUnlocked::class) {
+            $references['social_kind'] = 'achievement';
+
+            return $references;
+        }
+        if ($type === CollectionItemAdded::class) {
+            $id = $this->positiveId($data['collection_id'] ?? null);
+            $references['social_kind'] = 'collection_item';
+            $references['collection_id'] = $id && DB::table('collections')->where('id', $id)->exists() ? $id : null;
 
             return $references;
         }

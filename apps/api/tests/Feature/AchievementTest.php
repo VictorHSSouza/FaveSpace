@@ -9,6 +9,8 @@ use App\Models\CharacterQuote;
 use App\Models\FranchiseList;
 use App\Models\User;
 use App\Services\Achievements;
+use App\Services\PushNotifier;
+use App\Services\PushPreferences;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +47,44 @@ class AchievementTest extends TestCase
         $this->assertNull($items['library_10']['earned_at']);
         $this->assertSame(3, $items['library_10']['progress']);
         $this->assertSame(1, $items['reviews_10']['progress'], 'Versões da mesma resenha contam uma vez.');
+    }
+
+    public function test_own_achievements_stay_in_the_list_already_read(): void
+    {
+        $user = $this->user();
+        FranchiseList::factory()->count(10)->create(['user_id' => $user->id]);
+        $notices = fn () => $this->getJson('/api/v1/notifications')->assertOk()->json('data');
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/me/achievements/check')->assertOk()->assertJsonCount(2, 'data');
+        $this->postJson('/api/v1/me/achievements/check')->assertOk()->assertJsonCount(0, 'data');
+
+        $this->assertCount(1, $notices(), 'Ganhas juntas, um aviso só');
+        $this->assertSame(['achievement', null, null, ['name' => 'Primeiro passo', 'icon' => 'list', 'count' => 2]], array_values(array_intersect_key($notices()[0], array_flip(['kind', 'actor', 'target', 'achievement']))));
+        $this->assertNotNull($notices()[0]['read_at']);
+        $this->getJson('/api/v1/notifications/unread-count')->assertJsonPath('data.unread', 0);
+    }
+
+    public function test_what_others_make_happen_is_announced_without_a_visit(): void
+    {
+        $user = $this->user();
+        $fans = User::factory()->count(11)->create(['email_verified_at' => now()]);
+        foreach ($fans as $index => $fan) {
+            $fan->assignRole('user');
+            $this->actingAs($fan, 'sanctum')->postJson("/api/v1/users/{$user->id}/follow")->assertOk();
+            $this->assertSame($index < 9 ? 0 : 1, $user->notifications()->where('social_kind', 'achievement')->count());
+        }
+        $quote = CharacterQuote::create(['character_id' => Character::factory()->create(['source' => config('services.anime.provider')])->id, 'text' => 'Frase', 'language' => 'pt-BR', 'is_spoiler' => false, 'status' => 'pending', 'submitted_by' => $user->id]);
+        $admin = User::factory()->create(['email_verified_at' => now()])->assignRole('admin');
+        foreach (['approved', 'rejected', 'approved'] as $status) {
+            $this->actingAs($admin, 'sanctum')->patchJson("/api/v1/moderation/character-quotes/{$quote->id}", ['status' => $status])->assertOk();
+        }
+
+        $unread = $user->notifications()->reorder()->where('social_kind', 'achievement')->whereNull('read_at')->orderBy('created_at')->get();
+        $this->assertEqualsCanonicalizing([['followers_10'], ['quote_approved']], $unread->pluck('data.keys')->all());
+        $push = app(PushNotifier::class)->social($user->fresh(), $unread->first()->id, false)['payload']['notification'];
+        $this->assertStringStartsWith('Conquista desbloqueada: ', $push['title']);
+        $this->assertStringEndsWith('/perfil#conquistas', $push['navigate']);
+        PushPreferences::update($user, ['achievements' => false]);
+        $this->assertNull(app(PushNotifier::class)->social($user->fresh(), $unread->first()->id, false));
     }
 
     public function test_tier_list_complete_needs_ten_animes_all_with_a_tier(): void
