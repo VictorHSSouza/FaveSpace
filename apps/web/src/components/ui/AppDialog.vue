@@ -56,7 +56,10 @@ defineExpose({ scrollToTop: () => body.value?.scrollTo({ top: 0 }) });
       <header class="flex items-center justify-between gap-4">
         <div class="min-w-0">
           <p v-if="eyebrow" class="text-xs text-muted">{{ eyebrow }}</p>
-          <h2 class="truncate text-xl font-bold text-ink-strong" :class="wide && 'md:text-2xl'">
+          <h2
+            class="text-xl font-bold text-balance break-words text-ink-strong"
+            :class="wide && 'md:text-2xl'"
+          >
             {{ title }}
           </h2>
         </div>
