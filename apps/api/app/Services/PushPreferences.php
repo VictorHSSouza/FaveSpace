@@ -15,6 +15,9 @@ class PushPreferences
         // Só de quem a pessoa ligou o sininho no perfil.
         'activity' => true,
         'premieres' => true,
+        'collections' => true,
+        // Só as que dependem de outras pessoas; as outras aparecem na hora, no site.
+        'achievements' => true,
         'reactions' => false,
         // Na tela bloqueada, troca "Ana enviou uma mensagem" por "Você tem uma mensagem nova".
         'hide_names' => false,

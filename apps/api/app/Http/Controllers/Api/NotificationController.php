@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\NotificationResource;
 use App\Models\SocialNotification;
+use App\Services\CollectionNotices;
 use App\Services\FollowedActivity;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -82,6 +83,7 @@ class NotificationController extends Controller
             'animeListReview.animeList.anime:id,title,title_english' => $activity && $uses('anime_list_review_id'),
             'characterListReview.characterList.character:id,name' => $activity && $uses('character_list_review_id'),
             'franchiseList.franchise:id,title,title_english' => $activity && $uses('franchise_list_id'),
+            'collection:id,title' => $uses('collection_id'),
             'reviewComment:id,body' => $uses('review_comment_id'),
         ]);
         $items->load(array_keys($relations));
@@ -96,6 +98,9 @@ class NotificationController extends Controller
         }
         foreach (FollowedActivity::extras($request->user(), $items->toBase()) as $id => $more) {
             $items->firstWhere('id', $id)?->setAttribute('activity_more', $more);
+        }
+        foreach (CollectionNotices::summaries($items->toBase()) as $id => $summary) {
+            $items->firstWhere('id', $id)?->setAttribute('collection_summary', $summary);
         }
     }
 }

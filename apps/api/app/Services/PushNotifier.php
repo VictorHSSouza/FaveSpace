@@ -97,6 +97,8 @@ class PushNotifier
             'follow_requested', 'follow_accepted', 'new_follower' => 'follows',
             'followed_activity' => 'activity',
             'season_premiere' => 'premieres',
+            'collection_item' => 'collections',
+            'achievement' => 'achievements',
             'review_like', 'review_share', 'list_favorite' => 'reactions',
             default => null,
         };
@@ -143,6 +145,8 @@ class PushNotifier
             'new_follower' => [$name ? "{$name} começou a seguir você" : 'Você tem um seguidor novo', '/perfil/'.$item->actor_id, 'seguidor-novo'],
             'followed_activity' => [$this->activity($item, $name), $path ?? '/perfil/'.$item->actor_id.'/biblioteca/'.$item->franchise_list_id, 'atividade-'.$item->actor_id],
             'season_premiere' => [$this->premiere($item), '/biblioteca/'.$item->franchise_list_id, 'estreia-'.$item->anime_id],
+            'collection_item' => [$this->collection($item, $name), '/colecoes/'.$item->collection_id, 'colecao-'.$item->collection_id],
+            'achievement' => [$this->achievement($item), '/perfil#conquistas', 'conquista'],
         };
     }
 
@@ -156,6 +160,26 @@ class PushNotifier
         }
 
         return "{$name} publicou uma resenha de {$title}";
+    }
+
+    /** O nome da coleção é texto de outra pessoa: fica fora da tela bloqueada. */
+    private function collection(SocialNotification $item, ?string $name): string
+    {
+        $added = CollectionNotices::summaries(collect([$item]))[$item->id] ?? null;
+        $title = Str::limit(($added['title_english'] ?? null) ?: ($added['title'] ?? ''), 80);
+
+        return match (true) {
+            $title === '' => 'Uma coleção que você segue tem novidades',
+            $name === null => "{$title} entrou em uma coleção que você segue",
+            default => "{$name} adicionou {$title} a uma coleção que você segue",
+        };
+    }
+
+    private function achievement(SocialNotification $item): string
+    {
+        $earned = Achievements::summary($item->data['keys'] ?? []);
+
+        return $earned['count'] === 1 ? 'Conquista desbloqueada: '.$earned['name'] : "Você desbloqueou {$earned['count']} conquistas";
     }
 
     private function premiere(SocialNotification $item): string
