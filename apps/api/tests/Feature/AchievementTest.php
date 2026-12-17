@@ -143,6 +143,47 @@ class AchievementTest extends TestCase
         $this->getJson("/api/v1/users/{$owner->id}/achievements")->assertNotFound();
     }
 
+    public function test_first_steps_trail_ends_with_its_own_achievement(): void
+    {
+        $user = $this->user(['created_at' => '2026-12-20 10:00:00']);
+        $other = $this->user();
+        $this->actingAs($user, 'sanctum');
+        $trail = fn () => collect($this->getJson("/api/v1/users/{$user->id}/achievements")->assertOk()->json('data'))
+            ->where('group', 'first_steps')->keyBy('key');
+
+        $this->assertSame(Achievements::steps(), $trail()->keys()->reject(fn (string $key) => $key === 'first_steps_done')->values()->all());
+        $this->assertSame(count(Achievements::steps()), Achievements::CATALOG['first_steps_done']['target']);
+        $this->assertSame(0, $trail()['first_steps_done']['progress']);
+
+        $tier = $this->getJson('/api/v1/me/tier-settings/franchise')->assertOk()->json('data.tiers.0.id');
+        $list = FranchiseList::factory()->create(['user_id' => $user->id, 'score' => 8, 'tier_id' => $tier]);
+        DB::table('character_lists')->insert(['user_id' => $user->id, 'character_id' => Character::factory()->create()->id, 'score' => 9, 'created_at' => now(), 'updated_at' => now()]);
+        DB::table('follows')->insert(['follower_id' => $user->id, 'following_id' => $other->id]);
+        $list->reviews()->create(['review' => 'Ótimo', 'visibility' => 'private']);
+        $challenge = Challenge::create(['slug' => 'melhor-heroi', 'title' => 'Melhor herói', 'group_size' => 1, 'max_picks' => 5, 'status' => 'active']);
+        ChallengeEntry::create(['challenge_id' => $challenge->id, 'user_id' => $user->id, 'visibility' => 'public']);
+        $this->assertSame(7, $trail()['first_steps_done']['progress']);
+        $this->assertNull($trail()['first_steps_done']['earned_at']);
+
+        $this->putJson('/api/v1/profile/me', ['bio' => 'Fã de shounen'])->assertOk();
+        $this->assertNotNull($trail()['first_steps_done']['earned_at']);
+        $this->assertSame(['profile_bio', 'first_steps_done'], collect($this->postJson('/api/v1/me/achievements/check')->json('data'))
+            ->pluck('key')->intersect(['profile_bio', 'first_steps_done'])->values()->all(), 'Conta nova vê o toast.');
+    }
+
+    public function test_older_accounts_get_the_new_steps_without_a_toast(): void
+    {
+        $user = $this->user(['created_at' => '2026-10-01 10:00:00', 'bio' => 'Já tinha bio']);
+        FranchiseList::factory()->create(['user_id' => $user->id, 'score' => 7]);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/me/achievements/check')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.key', 'first_anime');
+        $this->assertDatabaseHas('user_achievements', ['user_id' => $user->id, 'key' => 'first_score']);
+        $this->assertDatabaseHas('user_achievements', ['user_id' => $user->id, 'key' => 'profile_bio']);
+        $notices = $user->notifications()->where('social_kind', 'achievement')->get();
+        $this->assertSame([['first_anime']], $notices->pluck('data.keys')->all(), 'Os passos novos não viram aviso.');
+    }
+
     private function user(array $attributes = []): User
     {
         $user = User::factory()->create($attributes);
