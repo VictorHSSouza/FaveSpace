@@ -27,5 +27,7 @@ describe('firstSteps', () => {
       ['first_anime', false],
     ]);
     expect(steps[0]!.title).toBe('Dê uma nota a um anime');
+    expect(steps[0]!.howTo.length).toBeGreaterThan(0);
+    expect(steps[0]!.go).toBe('Ir para a biblioteca');
   });
 });

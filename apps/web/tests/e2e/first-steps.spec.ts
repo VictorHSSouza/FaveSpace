@@ -13,11 +13,17 @@ test('primeiros passos: o cartão leva ao passo, marca o feito, esconde e volta 
 
   const card = page.getByRole('region', { name: 'Conheça o FaveSpace' });
   await expect(card).toBeVisible();
-  const bioStep = card.getByRole('link', { name: 'Fazer agora: Escreva sua bio' });
+  const bioStep = card.getByRole('button', { name: 'Fazer agora: Escreva sua bio' });
   await expect(bioStep).toBeVisible();
 
-  // "Escreva sua bio" abre o editor do perfil já aberto.
+  // "Fazer agora" mostra o passo a passo; o botão leva ao editor do perfil já aberto.
   await bioStep.click();
+  const howTo = page.getByRole('dialog', { name: 'Escreva sua bio' });
+  await expect(howTo.getByRole('listitem')).toHaveCount(3);
+  await howTo.getByRole('button', { name: 'Agora não' }).click();
+  await expect(howTo).toBeHidden();
+  await bioStep.click();
+  await howTo.getByRole('link', { name: 'Editar perfil' }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/perfil' && !url.search);
   const editor = page.getByRole('dialog');
   await editor.getByLabel('Bio').fill('Fã de animes de esporte.');

@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { achievementApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
-import { firstSteps, firstStepsHidden } from '@/lib/firstSteps';
+import { firstSteps, firstStepsHidden, type FirstStep } from '@/lib/firstSteps';
+import AppDialog from '@/components/ui/AppDialog.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
 
 const props = defineProps<{ userId: number }>();
 
@@ -14,6 +16,8 @@ const achievements = useAsync((signal) => achievementApi.list(props.userId, sign
 const steps = computed(() => firstSteps(achievements.data.value?.data ?? []));
 const done = computed(() => steps.value.filter((step) => step.done).length);
 const pending = computed(() => steps.value.some((step) => !step.done));
+// "Fazer agora" mostra o passo a passo antes de levar ao lugar certo.
+const open = ref<FirstStep>();
 const percent = computed(() => Math.round((done.value / Math.max(1, steps.value.length)) * 100));
 </script>
 
@@ -68,16 +72,42 @@ const percent = computed(() => Math.round((done.value / Math.max(1, steps.value.
           <span :class="step.done ? 'text-muted line-through' : 'font-semibold'">
             <span v-if="step.done" class="sr-only">Feito: </span>{{ step.title }}
           </span>
-          <RouterLink
+          <button
             v-if="!step.done"
-            :to="step.to"
+            type="button"
             class="tap self-start text-xs font-bold text-accent hover:underline"
             :aria-label="`Fazer agora: ${step.title}`"
+            @click="open = step"
           >
             Fazer agora
-          </RouterLink>
+          </button>
         </span>
       </li>
     </ol>
+
+    <AppDialog
+      :open="!!open"
+      :title="open?.title ?? ''"
+      eyebrow="Primeiros passos"
+      @close="open = undefined"
+    >
+      <ol v-if="open" class="flex flex-col gap-3">
+        <li v-for="(line, index) in open.howTo" :key="index" class="flex gap-3">
+          <span
+            class="grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-black"
+            aria-hidden="true"
+          >
+            {{ index + 1 }}
+          </span>
+          <span class="pt-0.5">{{ line }}</span>
+        </li>
+      </ol>
+      <template #footer>
+        <div v-if="open" class="flex flex-wrap justify-end gap-2">
+          <BaseButton variant="ghost" @click="open = undefined">Agora não</BaseButton>
+          <BaseButton :to="open.to">{{ open.go }}</BaseButton>
+        </div>
+      </template>
+    </AppDialog>
   </section>
 </template>
