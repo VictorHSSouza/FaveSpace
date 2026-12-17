@@ -86,6 +86,43 @@ describe('aviso de estreia', () => {
   });
 });
 
+describe('coleções e conquistas', () => {
+  const item = {
+    ...base,
+    kind: 'collection_item' as const,
+    target: { type: 'profile' as const, id: 7, owner_id: null },
+    collection: { id: 3, name: 'Para chorar', title: 'Sousou', title_english: 'Frieren', more: 0 },
+  };
+  const text = (patch: Partial<typeof item.collection>) =>
+    describeNotification({ ...item, collection: { ...item.collection, ...patch } }, 1).text;
+
+  it('diz o que entrou e leva à coleção', () => {
+    expect(describeNotification(item, 1)).toEqual({
+      text: 'adicionou Frieren à coleção Para chorar',
+      to: { name: 'collection', params: { id: 3 } },
+    });
+    expect(text({ more: 1 })).toBe('adicionou Frieren e mais 1 item à coleção Para chorar');
+    expect(text({ title: null as never })).toBe('atualizou a coleção Para chorar');
+  });
+
+  it('conquista é aviso do sistema e abre a seção do perfil', () => {
+    const earned: AppNotification = {
+      ...base,
+      kind: 'achievement',
+      actor: null,
+      target: null,
+      achievement: { name: 'Influente', icon: 'heart', count: 1 },
+    };
+    expect(isSystemNotification(earned)).toBe(true);
+    expect(describeNotification(earned, 1)).toEqual({
+      text: 'Conquista desbloqueada: Influente',
+      to: { name: 'profile', hash: '#conquistas' },
+    });
+    earned.achievement!.count = 3;
+    expect(describeNotification(earned, 1).text).toBe('Você desbloqueou 3 conquistas');
+  });
+});
+
 describe('seguidores novos e novidades de quem eu acompanho', () => {
   const activity = {
     ...base,

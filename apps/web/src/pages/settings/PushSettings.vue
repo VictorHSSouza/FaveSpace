@@ -72,36 +72,53 @@ async function removeDevice(device: PushDevice) {
 }
 
 // Cada escolha é salva na hora e vale para todos os aparelhos da conta.
-const types: { key: Exclude<keyof PushPreferences, 'hide_names'>; label: string; hint: string }[] =
-  [
-    { key: 'messages', label: 'Mensagens', hint: 'Quando alguém escreve para você.' },
-    {
-      key: 'message_requests',
-      label: 'Solicitações de mensagem',
-      hint: 'Quando alguém que você não segue quer conversar.',
-    },
-    {
-      key: 'comments',
-      label: 'Comentários e menções',
-      hint: 'Nas suas resenhas, em respostas e quando marcam você.',
-    },
-    {
-      key: 'follows',
-      label: 'Seguidores',
-      hint: 'Seguidores novos, pedidos para seguir você e pedidos aceitos.',
-    },
-    {
-      key: 'activity',
-      label: 'Novidades de quem você acompanha',
-      hint: 'Resenhas e animes concluídos de quem você ligou os avisos no perfil.',
-    },
-    { key: 'premieres', label: 'Estreias', hint: 'Novas temporadas de animes da sua biblioteca.' },
-    {
-      key: 'reactions',
-      label: 'Curtidas e salvos',
-      hint: 'Costumam ser muitas, por isso começam desligadas.',
-    },
-  ];
+const allTypes: {
+  key: Exclude<keyof PushPreferences, 'hide_names'>;
+  label: string;
+  hint: string;
+}[] = [
+  { key: 'messages', label: 'Mensagens', hint: 'Quando alguém escreve para você.' },
+  {
+    key: 'message_requests',
+    label: 'Solicitações de mensagem',
+    hint: 'Quando alguém que você não segue quer conversar.',
+  },
+  {
+    key: 'comments',
+    label: 'Comentários e menções',
+    hint: 'Nas suas resenhas, em respostas e quando marcam você.',
+  },
+  {
+    key: 'follows',
+    label: 'Seguidores',
+    hint: 'Seguidores novos, pedidos para seguir você e pedidos aceitos.',
+  },
+  {
+    key: 'activity',
+    label: 'Novidades de quem você acompanha',
+    hint: 'Resenhas e animes concluídos de quem você ligou os avisos no perfil.',
+  },
+  { key: 'premieres', label: 'Estreias', hint: 'Novas temporadas de animes da sua biblioteca.' },
+  {
+    key: 'collections',
+    label: 'Coleções que você segue',
+    hint: 'Quando uma delas ganha um anime ou personagem.',
+  },
+  {
+    key: 'achievements',
+    label: 'Conquistas',
+    hint: 'As que dependem de outras pessoas, como chegar a 10 seguidores.',
+  },
+  {
+    key: 'reactions',
+    label: 'Curtidas e salvos',
+    hint: 'Costumam ser muitas, por isso começam desligadas.',
+  },
+];
+// A API diz quais avisos existem: uma opção sem efeito não aparece.
+const types = computed(() =>
+  allTypes.filter(({ key }) => settings.value?.preferences[key] !== undefined),
+);
 const saving = ref<keyof PushPreferences | null>(null);
 async function toggle(key: keyof PushPreferences, event: Event) {
   const input = event.target as HTMLInputElement;
@@ -212,7 +229,7 @@ const deviceHint = (device: PushDevice) =>
               :key="type.key"
               :label="type.label"
               :hint="type.hint"
-              :checked="settings.preferences[type.key]"
+              :checked="!!settings.preferences[type.key]"
               :disabled="saving === type.key"
               @change="toggle(type.key, $event)"
             />

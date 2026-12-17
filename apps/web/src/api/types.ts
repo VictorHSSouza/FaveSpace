@@ -409,6 +409,9 @@ export interface PushPreferences {
   follows: boolean;
   activity: boolean;
   premieres: boolean;
+  /** Ausentes numa API anterior a estes avisos. */
+  collections?: boolean;
+  achievements?: boolean;
   reactions: boolean;
   hide_names: boolean;
 }
@@ -457,7 +460,9 @@ export type NotificationKind =
   | 'close_friend_invitation'
   | 'season_premiere'
   | 'new_follower'
-  | 'followed_activity';
+  | 'followed_activity'
+  | 'collection_item'
+  | 'achievement';
 
 export interface AppNotification {
   id: string;
@@ -486,6 +491,16 @@ export interface AppNotification {
     title_english?: string | null;
     more: number;
   } | null;
+  /** Item novo numa coleção seguida (`collection_item`); `title` vazio se ele já saiu dela. */
+  collection?: {
+    id: number;
+    name: string;
+    title: string | null;
+    title_english?: string | null;
+    more: number;
+  } | null;
+  /** Conquistas desbloqueadas juntas (`achievement`, sem autor): a primeira e quantas são. */
+  achievement?: { name: string; icon: string; count: number } | null;
   /** Aviso de estreia (`season_premiere`, sem autor): a temporada e a data prevista. */
   anime?: {
     id: number;
