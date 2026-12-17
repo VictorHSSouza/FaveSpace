@@ -13165,7 +13165,7 @@
             }
           }
         },
-        "description": "All achievements of a profile in catalog order: {key, name, description, icon, target, progress, earned_at}, plus meta {earned, total}. Progress is computed from existing data and newly reached goals are stored (never lost). Viewers who cannot see the profile content get only earned ones, without progress. 404 for suspended or blocked users.",
+        "description": "All achievements of a profile in catalog order: {key, name, description, icon, group, target, progress, earned_at}, plus meta {earned, total}. group is first_steps (the \"Primeiros passos\" trail: one-time steps that teach each part of the site, listed first and closed by first_steps_done, whose target is the number of other steps) or goals (bigger milestones). Progress is computed from existing data and newly reached goals are stored (never lost). Viewers who cannot see the profile content get only earned ones, without progress. 404 for suspended or blocked users.",
         "parameters": [
           {
             "name": "user",
@@ -13236,7 +13236,7 @@
             }
           }
         },
-        "description": "Stores newly reached achievements and returns the ones the viewer has not seen yet (then marks them as seen), for the unlock toast."
+        "description": "Stores newly reached achievements and returns the ones the viewer has not seen yet (then marks them as seen), for the unlock toast. Accounts created before the trail existed (2026-12-18) get the trail steps they had already done stored as seen, without a toast or notice."
       }
     },
     "/api/v1/me/tier-shares/{category}": {
