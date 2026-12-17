@@ -5,6 +5,7 @@ import {
   followerNames,
   groupFollowers,
   isSystemNotification,
+  systemIcon,
 } from '@/lib/notifications';
 
 const base: AppNotification = {
@@ -120,6 +121,87 @@ describe('coleções e conquistas', () => {
     });
     earned.achievement!.count = 3;
     expect(describeNotification(earned, 1).text).toBe('Você desbloqueou 3 conquistas');
+  });
+});
+
+describe('desafios e resumo da semana', () => {
+  const challenge = (
+    kind: AppNotification['kind'],
+    extra: Partial<NonNullable<AppNotification['challenge']>> = {},
+    action: string | null = kind,
+  ): AppNotification => ({
+    ...base,
+    kind,
+    action,
+    actor: null,
+    target: null,
+    challenge: {
+      slug: 'melhor-mentor',
+      title: 'Melhor mentor',
+      more: 0,
+      winner: [],
+      rank: null,
+      ...extra,
+    },
+  });
+
+  it('são avisos do sistema, com ícone, e abrem o desafio', () => {
+    const opened = challenge('challenge_opened', {}, 'opened');
+    expect(isSystemNotification(opened)).toBe(true);
+    expect(systemIcon(opened)).toBe('flag');
+    expect(describeNotification(opened, 1)).toEqual({
+      text: 'Desafio novo: Melhor mentor',
+      to: { name: 'challenge', params: { slug: 'melhor-mentor' } },
+    });
+    expect(describeNotification(challenge('challenge_opened', { more: 2 }, 'opened'), 1)).toEqual({
+      text: 'Novos desafios: Melhor mentor e mais 2 desafios',
+      to: { name: 'challenges' },
+    });
+    expect(describeNotification(challenge('challenge_ending', {}, 'ending'), 1).text).toBe(
+      'Falta 1 dia para o desafio Melhor mentor acabar',
+    );
+  });
+
+  it('o resultado diz o 1º lugar e, se for outro, onde ficou o meu', () => {
+    const won = challenge('challenge_results', { winner: ['Jiraiya'], rank: 1 }, 'results');
+    expect(describeNotification(won, 1).text).toBe(
+      'Resultado do desafio Melhor mentor: Jiraiya em 1º',
+    );
+    const lost = challenge('challenge_results', { winner: ['Ana', 'Bia'], rank: 3 }, 'results');
+    expect(describeNotification(lost, 1).text).toBe(
+      'Resultado do desafio Melhor mentor: Ana & Bia em 1º. Seu 1º ficou em 3º',
+    );
+    expect(describeNotification(challenge('challenge_suggestion', {}, 'rejected'), 1).text).toBe(
+      'Sua sugestão de desafio não foi aprovada: Melhor mentor',
+    );
+    expect(describeNotification(challenge('challenge_suggestion', {}, 'approved'), 1).text).toBe(
+      'Sua sugestão de desafio foi aprovada: Melhor mentor',
+    );
+  });
+
+  it('o resumo da semana diz só o que aconteceu e abre a página da semana', () => {
+    const summary: AppNotification = {
+      ...base,
+      kind: 'weekly_summary',
+      action: 'weekly_summary',
+      actor: null,
+      target: null,
+      weekly: {
+        week_start: '2026-12-07',
+        completed_count: 2,
+        episodes: 40,
+        reviews_count: 0,
+        new_followers: 1,
+        achievements: 1,
+      },
+    };
+    expect(systemIcon(summary)).toBe('chart');
+    expect(describeNotification(summary, 1)).toEqual({
+      text: 'Sua semana: 2 animes concluídos, 1 seguidor novo e 1 conquista',
+      to: { name: 'weekly-recap', params: { date: '2026-12-07' } },
+    });
+    summary.weekly = { ...summary.weekly!, completed_count: 0, new_followers: 0, achievements: 0 };
+    expect(describeNotification(summary, 1).text).toBe('Sua semana: 40 episódios');
   });
 });
 

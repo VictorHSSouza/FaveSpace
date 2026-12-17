@@ -110,6 +110,16 @@ const allTypes: {
     hint: 'As que dependem de outras pessoas, como chegar a 10 seguidores.',
   },
   {
+    key: 'challenges',
+    label: 'Desafios',
+    hint: 'Desafios novos, o último dia dos que você costuma votar e os resultados.',
+  },
+  {
+    key: 'weekly_summary',
+    label: 'Resumo da semana',
+    hint: 'Toda segunda, o que você fez na semana anterior. No site, chega sempre.',
+  },
+  {
     key: 'reactions',
     label: 'Curtidas e salvos',
     hint: 'Costumam ser muitas, por isso começam desligadas.',

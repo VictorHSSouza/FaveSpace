@@ -2,7 +2,7 @@
 import { bannerYear } from '@/lib/recap';
 import AppIcon from '@/components/ui/AppIcon.vue';
 
-/** Anuncia a retrospectiva na Home em dezembro (do ano) e em janeiro (do ano anterior). */
+/** Anuncia a retrospectiva na Home de 15 de dezembro (do ano) a 15 de janeiro (do ano anterior). */
 const year = bannerYear();
 </script>
 

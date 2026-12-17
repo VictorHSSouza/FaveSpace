@@ -7,11 +7,15 @@ import { useToast } from '@/composables/useToast';
 import { timeAgo, workTitle } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import { textNotice } from '@/lib/spoiler';
-import { describeNotification, followerNames, isSystemNotification } from '@/lib/notifications';
+import {
+  describeNotification,
+  followerNames,
+  isSystemNotification,
+  systemIcon,
+} from '@/lib/notifications';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
-import { icons, type IconName } from '@/components/ui/icons';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import FollowButton from './FollowButton.vue';
 
@@ -43,13 +47,9 @@ const hiddenExcerpt = computed(
     ),
 );
 const unread = computed(() => !item.value.read_at);
-// Aviso do sistema: sem pessoa, mostra a capa (estreia) ou o ícone (conquista) e a frase sozinha.
+// Aviso do sistema: sem pessoa, mostra a capa (estreia) ou um ícone e a frase sozinha.
 const system = computed(() => isSystemNotification(item.value));
-
-const achievementIcon = computed<IconName>(() => {
-  const icon = item.value.achievement?.icon ?? '';
-  return icon in icons ? (icon as IconName) : 'trophy';
-});
+const icon = computed(() => systemIcon(item.value));
 
 const open = () => props.items.forEach((each) => emit('open', each));
 
@@ -90,10 +90,10 @@ async function decide(decision: 'accepted' | 'declined') {
     :class="compact ? 'p-2' : 'p-3'"
   >
     <span
-      v-if="item.kind === 'achievement'"
+      v-if="icon"
       class="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-black"
     >
-      <AppIcon :name="achievementIcon" class="size-5" />
+      <AppIcon :name="icon" class="size-5" />
     </span>
     <CoverImage
       v-else-if="system"

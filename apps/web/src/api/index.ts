@@ -3,6 +3,7 @@ import { ApiError, csrf, getPage, getResource, http } from '@/lib/http';
 import type { UsernameReason } from '@/lib/username';
 import type {
   Recap,
+  WeeklyRecap,
   Achievement,
   Anime,
   Challenge,
@@ -602,6 +603,11 @@ export const achievementApi = {
 export const recapApi = {
   get: (year: number, signal?: AbortSignal) =>
     getResource<Recap>(`/me/recap/${year}`, undefined, signal),
+  /** Anos em que a pessoa começou ou concluiu algum anime, do mais novo ao mais velho. */
+  years: (signal?: AbortSignal) => getResource<number[]>('/me/recap/years', undefined, signal),
+  /** `start`: a segunda-feira que abre a semana (AAAA-MM-DD). */
+  week: (start: string, signal?: AbortSignal) =>
+    getResource<WeeklyRecap>(`/me/recap/week/${start}`, undefined, signal),
 };
 
 type CollectionBody = Partial<

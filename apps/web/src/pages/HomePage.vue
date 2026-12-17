@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { characterApi, favoritesApi, libraryApi } from '@/api';
+import { characterApi, favoritesApi, libraryApi, recapApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
 import { originTitle } from '@/lib/format';
 import { characterRoute, entryView } from '@/lib/library';
@@ -37,7 +37,12 @@ const onboarding = useOnboarding();
 const total = computed(() => top.data.value?.meta.total);
 /** Biblioteca sem nenhum anime: a Home convida a começar, em vez de anunciar o que não existe. */
 const newcomer = computed(() => total.value === 0);
-const showRecap = computed(() => bannerYear() !== null && !!total.value);
+// O banner só aparece de 15/12 a 15/01, e para quem começou ou concluiu animes naquele ano.
+const recapYear = bannerYear();
+const recapYears = useAsync((signal) => recapApi.years(signal), { immediate: recapYear !== null });
+const showRecap = computed(
+  () => recapYear !== null && !!recapYears.data.value?.includes(recapYear),
+);
 const quote = useAsync((signal) => characterApi.randomQuote(signal));
 
 const rated = computed(() =>

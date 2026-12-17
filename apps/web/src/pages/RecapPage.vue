@@ -14,6 +14,7 @@ import {
   MONTHS,
   MONTH_NAMES,
   type RecapSlide,
+  bannerYear,
   hasRecap,
   peakMonth,
   recapSlides,
@@ -30,10 +31,17 @@ const router = useRouter();
 const session = useSession();
 const toast = useToast();
 
-const year = computed(() => Number(props.year) || new Date().getFullYear());
+// Sem ano no endereço: o do banner, ou o anterior fora dele (o corrente ainda está no meio).
+const year = computed(() => Number(props.year) || (bannerYear() ?? new Date().getFullYear() - 1));
 const recap = useAsync((signal) => recapApi.get(year.value, signal), { watch: [year] });
 
-const years = recapYears().map((value) => ({ value: String(value), label: String(value) }));
+// Só os anos em que a pessoa teve animes, e sempre o que está aberto.
+const available = useAsync((signal) => recapApi.years(signal));
+const years = computed(() =>
+  [...new Set([year.value, ...recapYears(available.data.value ?? [])])]
+    .sort((a, b) => b - a)
+    .map((value) => ({ value: String(value), label: String(value) })),
+);
 const selectedYear = computed({
   get: () => String(year.value),
   set: (value: string) => void router.replace({ name: 'recap', params: { year: value } }),

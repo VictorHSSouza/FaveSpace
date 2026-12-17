@@ -3,6 +3,7 @@ import type { AppNotification, NotificationKind } from '@/api/types';
 import { formatDate, plural, workTitle } from './format';
 import { reviewRoute } from './feed';
 import { characterRoute, entryRoute } from './library';
+import { icons, type IconName } from '@/components/ui/icons';
 
 const opensReview: NotificationKind[] = ['review_comment', 'review_mention', 'followed_activity'];
 
@@ -42,6 +43,13 @@ export function describeNotification(item: AppNotification, meId?: number) {
         return collectionText(item);
       case 'achievement':
         return achievementText(item);
+      case 'challenge_opened':
+      case 'challenge_ending':
+      case 'challenge_results':
+      case 'challenge_suggestion':
+        return challengeText(item);
+      case 'weekly_summary':
+        return weeklyText(item);
       default:
         return 'interagiu com você';
     }
@@ -55,6 +63,12 @@ export function describeNotification(item: AppNotification, meId?: number) {
   else if (item.kind === 'collection_item' && item.collection)
     to = { name: 'collection', params: { id: item.collection.id } };
   else if (item.kind === 'achievement') to = { name: 'profile', hash: '#conquistas' };
+  else if (item.kind?.startsWith('challenge_') && item.challenge)
+    to = item.challenge.more
+      ? { name: 'challenges' }
+      : { name: 'challenge', params: { slug: item.challenge.slug } };
+  else if (item.kind === 'weekly_summary' && item.weekly)
+    to = { name: 'weekly-recap', params: { date: item.weekly.week_start } };
   else if (item.review && item.kind && opensReview.includes(item.kind))
     to = reviewRoute(item.review.kind, item.review.id);
   else if (target?.type === 'entry') to = entryRoute(target.id, ownerId);
@@ -88,6 +102,45 @@ function achievementText({ achievement }: AppNotification) {
   return achievement.count > 1
     ? `Você desbloqueou ${achievement.count} conquistas`
     : `Conquista desbloqueada: ${achievement.name}`;
+}
+
+/** "Desafio novo: Melhor vilão", "Resultado do desafio Melhor mentor: Jiraiya em 1º" */
+function challengeText({ kind, action, challenge }: AppNotification) {
+  if (!challenge) return 'Um desafio tem novidades';
+  const { title, more, winner, rank } = challenge;
+  switch (kind) {
+    case 'challenge_opened':
+      return more
+        ? `Novos desafios: ${title} e mais ${plural(more, 'desafio', 'desafios')}`
+        : `Desafio novo: ${title}`;
+    case 'challenge_ending':
+      return `Falta 1 dia para o desafio ${title} acabar`;
+    case 'challenge_results': {
+      const first = winner.length ? `: ${winner.join(' & ')} em 1º` : '';
+      const mine = rank && rank > 1 ? `. Seu 1º ficou em ${rank}º` : '';
+      return `Resultado do desafio ${title}${first}${mine}`;
+    }
+    default:
+      return action === 'approved'
+        ? `Sua sugestão de desafio foi aprovada: ${title}`
+        : `Sua sugestão de desafio não foi aprovada: ${title}`;
+  }
+}
+
+/** "Sua semana: 2 animes concluídos e 1 seguidor novo" */
+function weeklyText({ weekly }: AppNotification) {
+  if (!weekly) return 'Seu resumo da semana chegou';
+  const parts = [
+    weekly.completed_count &&
+      plural(weekly.completed_count, 'anime concluído', 'animes concluídos'),
+    !weekly.completed_count && weekly.episodes && plural(weekly.episodes, 'episódio', 'episódios'),
+    weekly.reviews_count && plural(weekly.reviews_count, 'resenha', 'resenhas'),
+    weekly.new_followers && plural(weekly.new_followers, 'seguidor novo', 'seguidores novos'),
+    weekly.achievements && plural(weekly.achievements, 'conquista', 'conquistas'),
+  ].filter((part): part is string => !!part);
+  if (!parts.length) return 'Seu resumo da semana chegou';
+  const last = parts.pop()!;
+  return `Sua semana: ${parts.length ? `${parts.join(', ')} e ${last}` : last}`;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -129,4 +182,18 @@ function premiereText(item: AppNotification) {
 
 /** Notificação do sistema, sem pessoa que a fez: mostra a capa ou o ícone e a frase sozinha. */
 export const isSystemNotification = (item: AppNotification) =>
-  item.kind === 'season_premiere' || item.kind === 'achievement';
+  item.kind === 'season_premiere' ||
+  item.kind === 'achievement' ||
+  item.kind === 'weekly_summary' ||
+  !!item.kind?.startsWith('challenge_');
+
+/** Ícone dos avisos do sistema sem capa: conquista, desafio e resumo da semana. */
+export function systemIcon(item: AppNotification): IconName | null {
+  if (item.kind === 'achievement') {
+    const icon = item.achievement?.icon ?? '';
+    return icon in icons ? (icon as IconName) : 'trophy';
+  }
+  if (item.kind === 'weekly_summary') return 'chart';
+  if (item.kind?.startsWith('challenge_')) return 'flag';
+  return null;
+}

@@ -28,6 +28,12 @@ export const settingsSections: SettingsSection[] = [
     hint: 'Avisos de spoiler e resenhas escondidas',
     icon: 'feed',
   },
+  {
+    name: 'activity-settings',
+    label: 'Atividade',
+    hint: 'Resumo da semana e retrospectivas',
+    icon: 'chart',
+  },
   { name: 'push-settings', label: 'Notificações', hint: 'O que avisar no aparelho', icon: 'bell' },
   {
     name: 'app-settings',

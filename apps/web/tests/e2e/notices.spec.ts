@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seedBrowser } from './setup';
+import { artisan, seedBrowser } from './setup';
 
 async function signIn(page: Page, who: string) {
   await page.goto('/entrar');
@@ -58,4 +58,69 @@ test('coleção seguida avisa do anime novo; conquista fica guardada nos avisos'
   await member.goto('/configuracoes/notificacoes');
   await expect(member.getByLabel(/^Coleções que você segue/)).toBeChecked();
   await expect(member.getByLabel(/^Conquistas/)).toBeChecked();
+});
+
+test('desafio: quem sugeriu sabe da aprovação e os outros, do desafio novo', async ({
+  browser,
+}) => {
+  seedBrowser();
+  const member = await (await browser.newContext()).newPage();
+  await signIn(member, 'member');
+  await member.goto('/desafios');
+  await member.getByRole('button', { name: 'Sugerir desafio' }).click();
+  await member.getByRole('dialog').getByLabel('Título').fill('Melhor mentor');
+  await member.getByRole('button', { name: 'Enviar sugestão' }).click();
+  await expect(member.getByRole('dialog')).toHaveCount(0);
+
+  const admin = await (await browser.newContext()).newPage();
+  await signIn(admin, 'admin');
+  await admin.goto('/admin/desafios');
+  await admin
+    .getByRole('listitem')
+    .filter({ hasText: 'Melhor mentor' })
+    .getByRole('button', { name: 'Aprovar' })
+    .click();
+  await expect(admin.getByText('Desafio aberto para votos.')).toBeVisible();
+
+  await member.goto('/notificacoes');
+  const approved = member
+    .getByRole('main')
+    .getByRole('listitem')
+    .filter({ hasText: 'Sua sugestão de desafio foi aprovada: Melhor mentor' });
+  await expect(approved).toHaveCount(1);
+  await approved.getByRole('link').click();
+  await expect(member).toHaveURL(/\/desafios\/melhor-mentor$/);
+
+  // O agendador anuncia, uma vez por dia, os desafios que abriram.
+  artisan('challenges:notify', '--announce');
+  const owner = await (await browser.newContext()).newPage();
+  await signIn(owner, 'owner');
+  await owner.goto('/notificacoes');
+  await expect(
+    owner
+      .getByRole('main')
+      .getByRole('listitem')
+      .filter({ hasText: 'Desafio novo: Melhor mentor' }),
+  ).toHaveCount(1);
+  await member.goto('/notificacoes');
+  await expect(member.getByRole('main').getByText('Desafio novo')).toHaveCount(0);
+
+  await owner.goto('/configuracoes/notificacoes');
+  await expect(owner.getByLabel(/^Desafios/)).toBeChecked();
+  await expect(owner.getByLabel(/^Resumo da semana/)).not.toBeChecked();
+
+  // A aba Atividade abre a semana passada; as setas andam entre as semanas.
+  await owner.goto('/configuracoes/atividade');
+  await expect(owner.getByRole('heading', { name: 'Retrospectivas' })).toBeVisible();
+  await owner.getByRole('link', { name: 'Ver a semana passada' }).click();
+  await expect(owner).toHaveURL(/\/retrospectiva\/semana\/\d{4}-\d{2}-\d{2}$/);
+  const lastWeek = owner.url();
+  await expect(owner.getByRole('heading', { name: 'Resumo da semana' })).toBeVisible();
+  await expect(owner.getByText('Nada para contar de')).toBeVisible();
+  await owner.getByRole('link', { name: 'Semana anterior' }).click();
+  await expect(owner).not.toHaveURL(lastWeek);
+  await owner.getByRole('link', { name: 'Semana seguinte' }).click();
+  await expect(owner).toHaveURL(lastWeek);
+  await owner.getByRole('link', { name: 'Semana seguinte' }).click();
+  await expect(owner.getByRole('link', { name: 'Semana seguinte' })).toHaveCount(0);
 });
