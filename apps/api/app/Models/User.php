@@ -80,6 +80,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'username_required' => $this->username === null,
             'permissions' => $this->getAllPermissions()->pluck('name')->intersect(self::ADMIN_PERMISSIONS)->sort()->values()->all(),
             'realtime_key' => Realtime::key(),
+            // Animes cujas resenhas a interface esconde atrás de um aviso.
+            'hidden_review_franchise_ids' => DB::table('hidden_review_franchises')->where('user_id', $this->id)->orderBy('id')->pluck('franchise_id')->all(),
         ];
     }
 

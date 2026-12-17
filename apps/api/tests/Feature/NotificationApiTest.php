@@ -24,7 +24,7 @@ class NotificationApiTest extends TestCase
             ->assertJsonPath('data.0.kind', 'review_comment')
             ->assertJsonPath('data.0.actor.id', $actor->id)
             ->assertJsonPath('data.0.actor.username', $actor->username)
-            ->assertJsonPath('data.0.target', ['type' => 'entry', 'id' => $list->id, 'owner_id' => $owner->id])
+            ->assertJsonPath('data.0.target', ['type' => 'entry', 'id' => $list->id, 'owner_id' => $owner->id, 'franchise_id' => $list->franchise_id])
             ->assertJsonPath('data.0.excerpt', 'Que resenha boa!')
             ->assertJsonPath('data.0.read_at', null);
     }

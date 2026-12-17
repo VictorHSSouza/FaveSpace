@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\FollowRequestController;
 use App\Http\Controllers\Api\FollowSuggestionController;
 use App\Http\Controllers\Api\FranchiseController;
 use App\Http\Controllers\Api\FranchiseListController;
+use App\Http\Controllers\Api\HiddenReviewController;
 use App\Http\Controllers\Api\ImageProxyController;
 use App\Http\Controllers\Api\ImportRunController;
 use App\Http\Controllers\Api\LibraryStatsController;
@@ -87,6 +88,9 @@ Route::group(['prefix' => 'v1'], function () {
         Route::put('/me/username', [UsernameController::class, 'update']);
         Route::get('/me/privacy', [PrivacyController::class, 'show']);
         Route::patch('/me/privacy', [PrivacyController::class, 'update']);
+        Route::get('/me/hidden-reviews', [HiddenReviewController::class, 'index']);
+        Route::put('/me/hidden-reviews/{franchise}', [HiddenReviewController::class, 'store'])->whereNumber('franchise');
+        Route::delete('/me/hidden-reviews/{franchise}', [HiddenReviewController::class, 'destroy'])->whereNumber('franchise');
         Route::get('/me/push', [PushController::class, 'show']);
         Route::patch('/me/push/preferences', [PushController::class, 'update']);
         Route::post('/me/push/devices', [PushController::class, 'store']);

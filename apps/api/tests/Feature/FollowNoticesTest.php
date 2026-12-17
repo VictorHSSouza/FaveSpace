@@ -115,7 +115,7 @@ class FollowNoticesTest extends TestCase
         $season->anime->forceFill(['title' => 'Frieren 2', 'title_english' => null])->save();
         $this->complete($season, now());
         [$notice] = $this->notices($bia);
-        $this->assertSame(['completed', 'Frieren 2', ['type' => 'entry', 'id' => $list->id, 'owner_id' => $ana->id], null],
+        $this->assertSame(['completed', 'Frieren 2', ['type' => 'entry', 'id' => $list->id, 'owner_id' => $ana->id, 'franchise_id' => $list->franchise_id], null],
             [$notice['activity']['kind'], $notice['activity']['title'], $notice['target'], $notice['anime']]);
     }
 

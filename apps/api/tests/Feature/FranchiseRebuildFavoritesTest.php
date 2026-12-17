@@ -45,6 +45,22 @@ class FranchiseRebuildFavoritesTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    public function test_uniao_mantem_as_resenhas_escondidas_sem_duplicar(): void
+    {
+        config(['services.anime.provider' => 'jikan']);
+        $destination = Franchise::factory()->create();
+        $source = Franchise::factory()->create();
+        [$both, $one] = User::factory()->count(2)->create();
+        DB::table('hidden_review_franchises')->insert([
+            ['user_id' => $both->id, 'franchise_id' => $destination->id], ['user_id' => $both->id, 'franchise_id' => $source->id],
+            ['user_id' => $one->id, 'franchise_id' => $source->id],
+        ]);
+        $this->link($destination->representative_anime_id, $source->representative_anime_id);
+        app(FranchiseService::class)->rebuild();
+        $this->assertDatabaseMissing('franchises', ['id' => $source->id]);
+        $this->assertEqualsCanonicalizing([$both->id, $one->id], DB::table('hidden_review_franchises')->where('franchise_id', $destination->id)->pluck('user_id')->all());
+    }
+
     public function test_divisao_preserva_id_e_favorito_no_componente_do_representante_historico(): void
     {
         $franchise = Franchise::factory()->create();

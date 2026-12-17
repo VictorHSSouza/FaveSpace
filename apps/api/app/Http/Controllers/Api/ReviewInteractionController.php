@@ -38,6 +38,7 @@ class ReviewInteractionController extends Controller
 
         return response()->json(['data' => [
             'id' => $review->id, 'visibility' => $review->visibility, 'review_publication_id' => $review->review_publication_id, 'version_number' => (int) $review->version_number, 'is_current' => (bool) $review->is_current, 'kind' => $kind, 'review' => $review->review, 'is_public' => $review->is_public,
+            'contains_spoilers' => (bool) $review->contains_spoilers, 'franchise_id' => $kind === 'character' ? null : $list->franchise_id,
             'user' => ['id' => $list->user_id, 'name' => $owner->name, 'username' => $owner->username, 'avatar' => $owner->avatar],
             'comments_count' => (int) $review->comments_count, 'likes_count' => (int) $review->likes_count,
             'shares_count' => (int) $review->shares_count, 'viewer_liked' => $interactions->contains(ReviewInteractionKind::Like),
