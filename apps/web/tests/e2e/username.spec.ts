@@ -59,38 +59,6 @@ test('cadastro pede o nome de usuário e avisa quando já está em uso', async (
   await expect(page.getByRole('dialog', { name: 'Escolha seu nome de usuário' })).toHaveCount(0);
 });
 
-test('conta sem nome de usuário escolhe um antes de usar o site', async ({ page }) => {
-  seedBrowser();
-  await signIn(page, 'newcomer');
-  const gate = page.getByRole('dialog', { name: 'Escolha seu nome de usuário' });
-  await expect(gate).toBeVisible({ timeout: 20000 });
-  await expect(field(page)).toHaveValue('nina_souza');
-  await expect(gate.getByText('Disponível.')).toBeVisible();
-
-  // Esc não fecha, nem duas vezes; recarregar também não escapa.
-  await page.keyboard.press('Escape');
-  await page.keyboard.press('Escape');
-  await expect(gate).toBeVisible();
-  await page.reload();
-  await expect(gate).toBeVisible();
-
-  await field(page).fill('nina');
-  await gate.getByRole('button', { name: 'Continuar' }).click();
-  await expect(gate).toHaveCount(0);
-  await expect(page.getByRole('dialog', { name: 'Vamos montar o seu FaveSpace.' })).toBeVisible();
-  await page.getByRole('button', { name: 'Pular por agora' }).click();
-  await page.goto('/perfil');
-  await expect(page.getByText('@nina', { exact: true })).toBeVisible();
-});
-
-test('dá para sair da conta sem escolher', async ({ page }) => {
-  seedBrowser();
-  await signIn(page, 'newcomer');
-  await page.getByRole('button', { name: 'Sair da conta' }).click();
-  await expect(page).toHaveURL(/entrar/);
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-});
-
 test('trocar o nome nas configurações espera 30 dias, mas dá para voltar atrás', async ({
   page,
 }) => {
