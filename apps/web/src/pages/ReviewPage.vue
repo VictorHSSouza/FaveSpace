@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { reviewApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
@@ -26,6 +26,7 @@ const data = computed(() => review.data.value);
 const unavailable = computed(
   () => !review.loading.value && !review.error.value && data.value === null,
 );
+const revealed = ref(false);
 const social = computed(() => ({
   likes: data.value?.likes_count ?? 0,
   comments: data.value?.comments_count ?? 0,
@@ -91,7 +92,15 @@ function back() {
               · versão {{ data.version_number }}, de {{ formatDate(data.created_at, 'long') }}. Esta
               não é a versão atual.
             </p>
-            <ReviewBlock :text="data.review" :owner-id="data.user.id" quiet class="max-w-3xl" />
+            <ReviewBlock
+              v-model:revealed="revealed"
+              :text="data.review"
+              :spoiler="data.contains_spoilers"
+              :owner-id="data.user.id"
+              :franchise-id="data.franchise_id"
+              quiet
+              class="max-w-3xl"
+            />
             <ReviewActions
               v-if="kind"
               class="max-w-3xl"
@@ -99,6 +108,8 @@ function back() {
               :review-id="data.id"
               :social="social"
               :owner-id="data.user.id"
+              :franchise="data.franchise_id ? { id: data.franchise_id } : undefined"
+              :revealed="revealed"
               open
             />
           </div>

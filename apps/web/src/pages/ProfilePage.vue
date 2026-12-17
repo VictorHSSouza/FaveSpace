@@ -24,7 +24,7 @@ import FollowButton from '@/components/social/FollowButton.vue';
 import MessageButton from '@/components/messages/MessageButton.vue';
 import ProfileEditor from '@/components/social/ProfileEditor.vue';
 import ProfileMenu from '@/components/social/ProfileMenu.vue';
-import { hidesSpoiler } from '@/lib/spoiler';
+import { textNotice } from '@/lib/spoiler';
 
 /** Sem `id` é o próprio perfil (/perfil); com `id`, o de outra pessoa (/perfil/:id). */
 const props = defineProps<{ id?: string }>();
@@ -287,7 +287,9 @@ const onFollowChanged = () =>
                   :score="entry.score"
                   :subtitle="entry.meta"
                   :text="entry.review"
-                  :spoiler="hidesSpoiler(entry.reviewSpoiler, entry.ownerId, session.user.value)"
+                  :notice="
+                    textNotice({ ...entry, spoiler: entry.reviewSpoiler }, session.user.value)
+                  "
                 />
               </CoverCarousel>
             </AsyncState>

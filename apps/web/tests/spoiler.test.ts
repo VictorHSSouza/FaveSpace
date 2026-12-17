@@ -3,7 +3,7 @@ import { createApp, h, nextTick } from 'vue';
 import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
 import { useSession } from '@/composables/useSession';
 import { entryView } from '@/lib/library';
-import { hidesSpoiler } from '@/lib/spoiler';
+import { textNotice } from '@/lib/spoiler';
 import type { LibraryEntry, User } from '@/api/types';
 
 const reader = (patch: Partial<User> = {}): User => ({
@@ -14,19 +14,29 @@ const reader = (patch: Partial<User> = {}): User => ({
   ...patch,
 });
 
-describe('hidesSpoiler', () => {
+describe('textNotice', () => {
   it('esconde só o que está marcado e não é de quem lê', () => {
-    expect(hidesSpoiler(true, 2, reader())).toBe(true);
-    expect(hidesSpoiler(false, 2, reader())).toBe(false);
-    expect(hidesSpoiler(undefined, 2, reader())).toBe(false);
-    expect(hidesSpoiler(true, 1, reader())).toBe(false);
+    expect(textNotice({ spoiler: true, ownerId: 2 }, reader())).toBe('Contém spoiler');
+    expect(textNotice({ spoiler: false, ownerId: 2 }, reader())).toBe('');
+    expect(textNotice({ ownerId: 2 }, reader())).toBe('');
+    expect(textNotice({ spoiler: true, ownerId: 1 }, reader())).toBe('');
   });
 
   it('respeita a preferência da conta e esconde para visitantes', () => {
-    expect(hidesSpoiler(true, 2, reader({ show_spoilers: true }))).toBe(false);
-    expect(hidesSpoiler(true, 2, null)).toBe(true);
+    expect(textNotice({ spoiler: true, ownerId: 2 }, reader({ show_spoilers: true }))).toBe('');
+    expect(textNotice({ spoiler: true, ownerId: 2 }, null)).toBe('Contém spoiler');
     // Citações não têm autor no aviso: escondidas para todos, menos quem pediu para ver.
-    expect(hidesSpoiler(true, undefined, reader())).toBe(true);
+    expect(textNotice({ spoiler: true }, reader())).toBe('Contém spoiler');
+  });
+
+  it('esconde as resenhas dos animes escolhidos, mesmo para quem vê spoilers', () => {
+    const me = reader({ show_spoilers: true, hidden_review_franchise_ids: [7] });
+    expect(textNotice({ ownerId: 2, franchiseId: 7 }, me)).toBe('Resenha escondida');
+    expect(textNotice({ ownerId: 2, franchiseId: 8 }, me)).toBe('');
+    expect(textNotice({ ownerId: 1, franchiseId: 7 }, me)).toBe('');
+    // Personagem não tem anime; API antiga não manda a lista.
+    expect(textNotice({ ownerId: 2, franchiseId: null }, me)).toBe('');
+    expect(textNotice({ ownerId: 2, franchiseId: 7 }, reader())).toBe('');
   });
 });
 
@@ -51,7 +61,7 @@ describe('SpoilerGuard', () => {
   it('mostra o aviso e revela o texto com um clique', async () => {
     user.value = reader();
     const el = mount({ spoiler: true, ownerId: 2 });
-    expect(el.textContent).toContain('Contém spoiler · mostrar');
+    expect(el.textContent).toContain('Contém spoiler.');
     expect(el.textContent).not.toContain('Segredo');
 
     el.querySelector('button')!.click();

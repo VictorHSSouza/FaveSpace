@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import SpoilerGuard from './SpoilerGuard.vue';
 
-/** `spoiler`/`ownerId`: o texto fica atrás do aviso para quem não é o autor. */
+/** `spoiler`/`franchiseId`/`ownerId`: quando o texto fica atrás de um aviso (ver SpoilerGuard). */
 defineProps<{
   text: string;
   meta?: string;
   quiet?: boolean;
   spoiler?: boolean;
   ownerId?: number | null;
+  franchiseId?: number | null;
 }>();
+const revealed = defineModel<boolean>('revealed', { default: false });
 </script>
 
 <!-- Texto de resenha com o filete verde ao lado; `quiet` para versões antigas e trechos. -->
@@ -21,7 +23,13 @@ defineProps<{
       <p>{{ meta }}</p>
       <slot name="actions" />
     </header>
-    <SpoilerGuard :spoiler="spoiler" :owner-id="ownerId">
+    <SpoilerGuard
+      v-model:revealed="revealed"
+      :spoiler="spoiler"
+      :owner-id="ownerId"
+      :franchise-id="franchiseId"
+      class="border-s-2 border-line ps-5"
+    >
       <p
         class="border-s-2 ps-5 leading-relaxed whitespace-pre-line"
         :class="

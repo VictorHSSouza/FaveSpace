@@ -211,6 +211,7 @@ function onSaved(updated: SeasonEntry) {
             :season="season"
             :list-id="Number(id)"
             :owner-id="isMe ? user?.id : ownerId"
+            :franchise="{ id: entry.data.value!.franchise_id, title: entryTitle }"
           />
           <p v-else class="text-muted">
             {{ isMe ? 'Você ainda não escreveu uma resenha desta temporada.' : 'Sem resenha.' }}

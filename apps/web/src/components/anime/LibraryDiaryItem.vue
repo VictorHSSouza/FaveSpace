@@ -23,7 +23,11 @@ defineProps<{ entry: EntryView; position?: number }>();
           <ScoreBadge :score="entry.score" />
           <TierBadge :tier="entry.tier" prefix class="text-xs" />
         </p>
-        <SpoilerGuard :spoiler="entry.reviewSpoiler" :owner-id="entry.ownerId">
+        <SpoilerGuard
+          :spoiler="entry.reviewSpoiler"
+          :owner-id="entry.ownerId"
+          :franchise-id="entry.review ? entry.franchiseId : null"
+        >
           <p class="line-clamp-3 text-sm break-words text-slate-600 italic dark:text-gray-300">
             {{ entry.review || 'Nenhuma resenha publicada.' }}
           </p>

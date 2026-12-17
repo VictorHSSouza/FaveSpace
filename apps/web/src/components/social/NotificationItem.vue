@@ -6,6 +6,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { timeAgo, workTitle } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
+import { textNotice } from '@/lib/spoiler';
 import { describeNotification, followerNames, isSystemNotification } from '@/lib/notifications';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
@@ -30,6 +31,14 @@ const view = computed(() =>
 );
 const name = computed(
   () => (grouped.value ? followerNames(props.items) : item.value.actor?.name) ?? 'Alguém',
+);
+// Comentário na resenha de um anime que a pessoa escondeu.
+const hiddenExcerpt = computed(
+  () =>
+    !!textNotice(
+      { ownerId: item.value.target?.owner_id, franchiseId: item.value.target?.franchise_id },
+      user.value,
+    ),
 );
 const unread = computed(() => !item.value.read_at);
 // Aviso do sistema (estreia): sem pessoa, mostra a capa da temporada e a frase sozinha.
@@ -96,7 +105,9 @@ async function decide(decision: 'accepted' | 'declined') {
           {{ view.text }}
         </template>
       </p>
-      <p v-if="item.excerpt" class="mt-0.5 line-clamp-2 text-sm text-muted">“{{ item.excerpt }}”</p>
+      <p v-if="item.excerpt" class="mt-0.5 line-clamp-2 text-sm text-muted">
+        {{ hiddenExcerpt ? 'Comentário escondido.' : `“${item.excerpt}”` }}
+      </p>
       <p class="mt-0.5 text-xs text-muted">{{ timeAgo(item.created_at) }}</p>
 
       <div v-if="follower" class="relative z-10 mt-2 w-fit">

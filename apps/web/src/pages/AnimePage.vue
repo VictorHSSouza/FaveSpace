@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router';
 import { catalogApi, libraryApi } from '@/api';
 import { useAction, useAsync } from '@/composables/useAsync';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
+import { useHiddenReviews } from '@/composables/useHiddenReviews';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { ApiError } from '@/lib/http';
@@ -34,6 +35,7 @@ const props = defineProps<{ id: string }>();
 const router = useRouter();
 const { isVerified } = useSession();
 const toast = useToast();
+const hiddenReviews = useHiddenReviews();
 const { hidden } = useLibraryRemoval();
 const collecting = ref(false);
 const sending = ref(false);
@@ -201,6 +203,7 @@ const favorite = useAction(async () => {
                     run: () => (collecting = true),
                   },
                   { label: 'Compartilhar', icon: 'share', run: () => (sending = true) },
+                  ...hiddenReviews.menuItems(franchise.data.value.id, work.title),
                 ]"
               />
               <ShareDialog

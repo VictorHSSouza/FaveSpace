@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { MessageAttachment } from '@/api/types';
+import { useSession } from '@/composables/useSession';
+import { textNotice } from '@/lib/spoiler';
 import { attachmentLabel, attachmentRoute } from '@/lib/messages';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 
 const props = defineProps<{ attachment: MessageAttachment }>();
+const { user } = useSession();
 const to = computed(() => attachmentRoute(props.attachment));
 const tierNouns = { franchise: 'animes', anime: 'temporadas', character: 'personagens' } as const;
 const item = computed(() => {
@@ -15,11 +18,19 @@ const item = computed(() => {
     return { eyebrow: 'Anime', title: value.title, image: value.image };
   if (value.type === 'character')
     return { eyebrow: 'Personagem', title: value.name, image: value.image };
+  const notice = textNotice(
+    {
+      spoiler: value.contains_spoilers,
+      ownerId: value.author?.id,
+      franchiseId: value.franchise_id,
+    },
+    user.value,
+  );
   return {
     eyebrow: `Resenha de ${value.author?.name ?? 'alguém'}`,
     title: value.title ?? 'Resenha',
     image: value.image,
-    excerpt: value.contains_spoilers ? 'Contém spoiler.' : value.excerpt,
+    excerpt: notice ? `${notice}.` : value.contains_spoilers ? 'Contém spoiler.' : value.excerpt,
   };
 });
 </script>

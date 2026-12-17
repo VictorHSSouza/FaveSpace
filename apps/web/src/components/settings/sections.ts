@@ -25,7 +25,7 @@ export const settingsSections: SettingsSection[] = [
   {
     name: 'spoiler-settings',
     label: 'Spoilers',
-    hint: 'Como tratar textos com spoiler',
+    hint: 'Avisos de spoiler e resenhas escondidas',
     icon: 'feed',
   },
   { name: 'push-settings', label: 'Notificações', hint: 'O que avisar no aparelho', icon: 'bell' },
