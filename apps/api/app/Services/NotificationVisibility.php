@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Notifications\AchievementUnlocked;
+use App\Notifications\ChallengeNotice;
 use App\Notifications\CloseFriendInvited;
 use App\Notifications\CollectionItemAdded;
 use App\Notifications\FollowAccepted;
@@ -12,6 +13,7 @@ use App\Notifications\ListFavorited;
 use App\Notifications\NewFollower;
 use App\Notifications\ReviewActivity;
 use App\Notifications\SeasonPremiering;
+use App\Notifications\WeeklySummary;
 use Illuminate\Support\Facades\DB;
 
 class NotificationVisibility
@@ -44,6 +46,18 @@ class NotificationVisibility
         }
         if ($type === AchievementUnlocked::class) {
             $references['social_kind'] = 'achievement';
+
+            return $references;
+        }
+        if ($type === ChallengeNotice::class && in_array($data['action'] ?? null, ChallengeNotice::ACTIONS, true)) {
+            $id = $this->positiveId($data['challenge_id'] ?? null);
+            $references['social_kind'] = in_array($data['action'], ['approved', 'rejected'], true) ? 'challenge_suggestion' : 'challenge_'.$data['action'];
+            $references['challenge_id'] = $id && DB::table('challenges')->where('id', $id)->exists() ? $id : null;
+
+            return $references;
+        }
+        if ($type === WeeklySummary::class) {
+            $references['social_kind'] = 'weekly_summary';
 
             return $references;
         }

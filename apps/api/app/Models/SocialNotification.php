@@ -50,13 +50,23 @@ class SocialNotification extends DatabaseNotification
         return $this->belongsTo(Collection::class);
     }
 
+    public function challenge(): BelongsTo
+    {
+        return $this->belongsTo(Challenge::class);
+    }
+
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
         return $query->where(fn (Builder $visible) => $visible
             // Aviso do sistema (sem autor): a temporada continua na própria biblioteca de quem vê.
             ->where(fn (Builder $premieres) => $premieres->where('social_kind', 'season_premiere')->whereNotNull('anime_id')
                 ->whereHas('franchiseList', fn ($list) => $list->where('user_id', $viewer->id)))
-            ->orWhere('social_kind', 'achievement')
+            ->orWhereIn('social_kind', ['achievement', 'weekly_summary'])
+            // Desafios: o desafio continua publicado; a resposta a uma sugestão, para quem a mandou.
+            ->orWhere(fn (Builder $challenges) => $challenges->whereIn('social_kind', ['challenge_opened', 'challenge_ending', 'challenge_results'])
+                ->whereHas('challenge', fn ($challenge) => $challenge->published()))
+            ->orWhere(fn (Builder $suggestions) => $suggestions->where('social_kind', 'challenge_suggestion')
+                ->whereHas('challenge', fn ($challenge) => $challenge->where('suggested_by', $viewer->id)))
             ->orWhere(fn (Builder $social) => $this->socialVisibleTo($social, $viewer)));
     }
 

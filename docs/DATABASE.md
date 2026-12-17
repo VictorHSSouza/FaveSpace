@@ -11,7 +11,7 @@ Migrations são a fonte do esquema, incluindo os CHECKs e triggers. PostgreSQL �
 | Relacionamentos | `follows` contém só vínculos efetivos; `follow_requests` guarda pedidos pendentes. `follows.notify_activity` é o sininho de quem segue, e `activity_notified_at`, o último aviso dele. Amigos próximos dependem do follow efetivo e saem em cascata. |
 | Nome de usuário | `users.username` é obrigatório, fica em minúsculas e é único; a migration que o tornou obrigatório recusa rodar enquanto houver conta sem um; `username_changed_at` é a última troca. `username_holds` guarda os nomes deixados, para o dono, até `held_until`. |
 | Resenhas escondidas | `hidden_review_franchises` guarda, por pessoa, as franquias cujas resenhas ficam atrás de um aviso. Unir franquias leva a escolha para a que ficou. |
-| Avisos | `notifications.collection_id` liga o aviso à coleção seguida; `collection_follows.notified_at` é o último aviso dela para cada pessoa. |
+| Avisos | `notifications.collection_id` liga o aviso à coleção seguida; `collection_follows.notified_at` é o último aviso dela para cada pessoa. `notifications.challenge_id` liga o aviso ao desafio; em `challenges`, `announced_at`, `reminded_at` e `results_notified_at` marcam o aviso de desafio novo, de falta um dia e de resultado, já enviados. |
 | Favoritos | Favoritos de catálogo e salvamentos de reviews/comentários são dados distintos. Pastas privadas organizam favoritos de listas; apagar pasta mantém o favorito. |
 | Importação | `import_runs.id` identifica a execução. A identidade do anime/personagem no provider é outro dado. Filas de importação e registros de execução não são o catálogo. |
 

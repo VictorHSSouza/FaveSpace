@@ -34,6 +34,13 @@ if (config('services.anime.provider') === 'tmdb') {
 // Avisa quem tem o anime na biblioteca uma semana antes da estreia de uma temporada nova.
 Schedule::command('anime:notify-premieres')->dailyAt('09:00')->withoutOverlapping(60);
 
+// Desafios: falta um dia e resultado a cada hora; os que abriram, num aviso só por dia.
+Schedule::command('challenges:notify')->hourly()->withoutOverlapping(30);
+Schedule::command('challenges:notify --announce')->dailyAt('09:00')->withoutOverlapping(30);
+
+// Resumo da semana anterior, na segunda de manhã, para quem fez algo nela.
+Schedule::command('summary:weekly')->weeklyOn(1, '09:00')->withoutOverlapping(60);
+
 Schedule::command('anime:rebuild-franchises')
     ->everyFifteenMinutes()
     ->withoutOverlapping(60);

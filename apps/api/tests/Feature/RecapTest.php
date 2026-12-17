@@ -91,6 +91,18 @@ class RecapTest extends TestCase
         $this->getJson('/api/v1/me/recap/2027')->assertNotFound();
     }
 
+    public function test_years_list_only_those_with_something_started_or_completed(): void
+    {
+        $me = $this->user();
+        $this->complete($me, $this->anime(12), '2024-05-02', 8);
+        $this->complete($me, $this->anime(24), '2026-03-10', 9);
+        $this->complete($this->user(), $this->anime(12), '2023-01-10', 7);
+        $this->travelTo(Carbon::parse('2026-06-01 10:00:00'));
+
+        $this->actingAs($me, 'sanctum')->getJson('/api/v1/me/recap/years')->assertOk()->assertExactJson(['data' => [2026, 2024]]);
+        $this->actingAs($this->user(), 'sanctum')->getJson('/api/v1/me/recap/years')->assertOk()->assertExactJson(['data' => []]);
+    }
+
     private function complete(User $user, Anime $anime, string $date, float $score): void
     {
         $this->travelTo(Carbon::parse($date.' 12:00:00'));

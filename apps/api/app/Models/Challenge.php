@@ -26,6 +26,9 @@ class Challenge extends Model
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'reviewed_at' => 'datetime',
+            'announced_at' => 'datetime',
+            'reminded_at' => 'datetime',
+            'results_notified_at' => 'datetime',
         ];
     }
 

@@ -128,7 +128,9 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/me/tier-shares', [TierShareController::class, 'index']);
         Route::get('/me/quote-suggestions', [CharacterQuoteController::class, 'mine']);
         Route::post('/me/achievements/check', [AchievementController::class, 'unseen']);
+        Route::get('/me/recap/years', [RecapController::class, 'years']);
         Route::get('/me/recap/{year}', [RecapController::class, 'show'])->whereNumber('year');
+        Route::get('/me/recap/week/{date}', [RecapController::class, 'week'])->where('date', '\d{4}-\d{2}-\d{2}');
         Route::get('/users/{user}/achievements', [AchievementController::class, 'show'])->whereNumber('user');
         Route::post('/me/tier-shares/{category}', [TierShareController::class, 'store'])->where('category', 'franchise|character')->middleware('throttle:social');
         Route::delete('/me/tier-shares/{category}', [TierShareController::class, 'destroy'])->where('category', 'franchise|character');

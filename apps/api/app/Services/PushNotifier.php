@@ -99,6 +99,8 @@ class PushNotifier
             'season_premiere' => 'premieres',
             'collection_item' => 'collections',
             'achievement' => 'achievements',
+            'challenge_opened', 'challenge_ending', 'challenge_results', 'challenge_suggestion' => 'challenges',
+            'weekly_summary' => 'weekly_summary',
             'review_like', 'review_share', 'list_favorite' => 'reactions',
             default => null,
         };
@@ -147,6 +149,8 @@ class PushNotifier
             'season_premiere' => [$this->premiere($item), '/biblioteca/'.$item->franchise_list_id, 'estreia-'.$item->anime_id],
             'collection_item' => [$this->collection($item, $name), '/colecoes/'.$item->collection_id, 'colecao-'.$item->collection_id],
             'achievement' => [$this->achievement($item), '/perfil#conquistas', 'conquista'],
+            'challenge_opened', 'challenge_ending', 'challenge_results', 'challenge_suggestion' => $this->challenge($item),
+            'weekly_summary' => ['Seu resumo da semana chegou', '/retrospectiva/semana/'.($item->data['week_start'] ?? ''), 'resumo-semana'],
         };
     }
 
@@ -173,6 +177,30 @@ class PushNotifier
             $name === null => "{$title} entrou em uma coleção que você segue",
             default => "{$name} adicionou {$title} a uma coleção que você segue",
         };
+    }
+
+    /**
+     * O título do desafio é escrito pela moderação ou por quem sugeriu: pode ir para a tela.
+     *
+     * @return array{0: string, 1: string, 2: string}
+     */
+    private function challenge(SocialNotification $item): array
+    {
+        $challenge = ChallengeNotices::summaries(collect([$item]))[$item->id] ?? null;
+        $title = Str::limit($challenge['title'] ?? '', 80);
+        $more = $challenge['more'] ?? 0;
+        $winner = implode(' & ', $challenge['winner'] ?? []);
+        $text = match ($item->data['action'] ?? null) {
+            'opened' => $more ? "Novos desafios: {$title} e mais {$more}" : "Desafio novo: {$title}",
+            'ending' => "Falta 1 dia para o desafio {$title} acabar",
+            'results' => $winner !== '' ? "Resultado do desafio {$title}: {$winner} em 1º" : "Saiu o resultado do desafio {$title}",
+            'approved' => "Sua sugestão de desafio foi aprovada: {$title}",
+            default => "Sua sugestão de desafio não foi aprovada: {$title}",
+        };
+        // Vários desafios novos de uma vez: a lista deles.
+        $path = $more ? '/desafios' : '/desafios/'.($challenge['slug'] ?? '');
+
+        return [$text, $path, 'desafio-'.$item->challenge_id.'-'.($item->data['action'] ?? '')];
     }
 
     private function achievement(SocialNotification $item): string
