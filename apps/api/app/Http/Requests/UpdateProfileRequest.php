@@ -32,7 +32,8 @@ class UpdateProfileRequest extends FormRequest
                 'max:100',
             ],
             'bio' => ['sometimes', 'nullable', 'string', 'max:500'],
-            'avatar' => ['sometimes', 'nullable', 'string', 'max:255', 'url:http,https'],
+            // A foto muda por POST/DELETE /me/avatar: link de imagem de outro site não é aceito.
+            'avatar' => ['prohibited'],
         ];
     }
 }

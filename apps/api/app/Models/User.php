@@ -5,12 +5,14 @@ namespace App\Models;
 use App\Notifications\ResetAccountPassword;
 use App\Notifications\VerifyAccountEmail;
 use App\Services\AudienceAccess;
+use App\Services\Avatars;
 use App\Services\Realtime;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
@@ -33,7 +35,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'password',
         'username',
         'bio',
-        'avatar', 'visibility', 'default_visibility', 'show_spoilers', 'message_privacy',
+        'visibility', 'default_visibility', 'show_spoilers', 'message_privacy',
     ];
 
     protected $hidden = [
@@ -41,6 +43,17 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'remember_token',
         'push_preferences',
     ];
+
+    /**
+     * A coluna guarda o caminho da foto enviada (ou um link antigo); quem lê recebe o endereço.
+     * Gravar passa por App\Services\Avatars.
+     *
+     * @return Attribute<string|null, never>
+     */
+    protected function avatar(): Attribute
+    {
+        return Attribute::get(fn (?string $value) => Avatars::url($value));
+    }
 
     /** Idioma dos e-mails de conta. As respostas da API continuam em inglês: a interface as traduz. */
     public function preferredLocale(): string
