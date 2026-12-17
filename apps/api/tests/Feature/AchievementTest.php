@@ -12,8 +12,11 @@ use App\Services\Achievements;
 use App\Services\PushNotifier;
 use App\Services\PushPreferences;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class AchievementTest extends TestCase
@@ -85,6 +88,18 @@ class AchievementTest extends TestCase
         $this->assertStringEndsWith('/perfil#conquistas', $push['navigate']);
         PushPreferences::update($user, ['achievements' => false]);
         $this->assertNull(app(PushNotifier::class)->social($user->fresh(), $unread->first()->id, false));
+    }
+
+    public function test_a_failed_check_does_not_undo_or_break_the_follow(): void
+    {
+        [$user, $fan] = [$this->user(), $this->user()];
+        Exceptions::fake([QueryException::class]);
+        Schema::rename('user_achievements', 'user_achievements_off');
+        $this->actingAs($fan, 'sanctum')->postJson("/api/v1/users/{$user->id}/follow")->assertOk();
+        Schema::rename('user_achievements_off', 'user_achievements');
+
+        $this->assertDatabaseHas('follows', ['follower_id' => $fan->id, 'following_id' => $user->id]);
+        Exceptions::assertReported(QueryException::class);
     }
 
     public function test_tier_list_complete_needs_ten_animes_all_with_a_tier(): void

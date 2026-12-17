@@ -70,8 +70,17 @@ class Achievements
         ])->values()->all();
     }
 
-    /** Alguém seguiu a pessoa ou aprovou uma citação dela: confere só essa meta, sem esperar a visita. */
+    /**
+     * Alguém seguiu a pessoa ou aprovou uma citação dela: confere só essa meta, sem esperar a visita.
+     * O que a outra pessoa fez já está gravado: uma falha aqui é registrada, mas não vira erro para
+     * ela, e a conquista sai na próxima visita do dono.
+     */
     public function check(int $userId, string $metric): void
+    {
+        rescue(fn () => $this->checkMetric($userId, $metric));
+    }
+
+    private function checkMetric(int $userId, string $metric): void
     {
         $earned = DB::table('user_achievements')->where('user_id', $userId)->pluck('key')->all();
         $missing = array_diff(array_keys(array_filter(self::CATALOG, fn (array $item) => $item['metric'] === $metric)), $earned);
