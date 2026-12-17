@@ -33,7 +33,7 @@ class CommentMentionTest extends TestCase
             ->assertCreated()->json('data');
 
         $this->assertSame("Olha isso, <@{$friend->id}>!", $comment['body']);
-        $this->assertSame([['id' => $friend->id, 'name' => 'Marina Costa', 'username' => null, 'avatar' => null]], $comment['mentions']);
+        $this->assertSame([['id' => $friend->id, 'name' => 'Marina Costa', 'username' => $friend->username, 'avatar' => null]], $comment['mentions']);
         $this->assertSame([$friend->id], collect($this->getJson("/api/v1/reviews/franchise/{$review}/comments")->json('data.0.mentions'))->pluck('id')->all());
 
         $notice = $this->actingAs($friend, 'sanctum')->getJson('/api/v1/notifications')->assertOk()->json('data.0');

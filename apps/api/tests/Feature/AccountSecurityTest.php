@@ -26,7 +26,7 @@ class AccountSecurityTest extends TestCase
         $this->freezeTime();
 
         $response = $this->postJson('/api/v1/register', [
-            'name' => 'New user', 'email' => 'new@example.com',
+            'name' => 'New user', 'username' => 'new_user', 'email' => 'new@example.com',
             'password' => 'password123', 'password_confirmation' => 'password123',
         ])->assertCreated()->assertJsonPath('user.onboarded_at', null);
         $this->assertArrayHasKey('onboarded_at', $response->json('user'));
@@ -38,7 +38,7 @@ class AccountSecurityTest extends TestCase
     public function test_cadastro_reverte_usuario_se_role_nao_existe(): void
     {
         $this->postJson('/api/v1/register', [
-            'name' => 'New user', 'email' => 'rollback@example.com',
+            'name' => 'New user', 'username' => 'rollback_user', 'email' => 'rollback@example.com',
             'password' => 'password123', 'password_confirmation' => 'password123',
         ])->assertServerError();
         $this->assertDatabaseMissing('users', ['email' => 'rollback@example.com']);

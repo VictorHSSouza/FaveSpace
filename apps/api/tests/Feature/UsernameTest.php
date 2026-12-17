@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\Models\User;
 use App\Services\Usernames;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 class UsernameTest extends TestCase
@@ -19,7 +21,7 @@ class UsernameTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
 
         return $this->postJson('/api/v1/register', $data + [
-            'name' => 'Ana Lima', 'email' => 'ana@example.com', 'password' => 'password', 'password_confirmation' => 'password',
+            'name' => 'Ana Lima', 'username' => 'ana_lima', 'email' => 'ana@example.com', 'password' => 'password', 'password_confirmation' => 'password',
         ]);
     }
 
@@ -56,17 +58,23 @@ class UsernameTest extends TestCase
             ->assertJsonPath('user.username', 'ana_lima')->assertJsonPath('user.username_required', false);
     }
 
-    public function test_sign_up_refuses_a_taken_name_and_still_works_without_one(): void
+    public function test_sign_up_refuses_a_taken_or_missing_name(): void
     {
         User::factory()->create(['username' => 'ana']);
         $this->register(['username' => 'ANA'])->assertUnprocessable()->assertJsonValidationErrors('username');
         $this->assertDatabaseMissing('users', ['email' => 'ana@example.com']);
-        $this->register()->assertCreated()->assertJsonPath('user.username_required', true);
+        foreach ([null, ''] as $missing) {
+            $this->register(['username' => $missing])->assertUnprocessable()->assertJsonValidationErrors('username');
+        }
+        $this->assertDatabaseMissing('users', ['email' => 'ana@example.com']);
+        $this->register()->assertCreated()->assertJsonPath('user.username_required', false);
     }
 
     public function test_first_choice_works_before_the_email_is_verified_and_only_once(): void
     {
-        $user = User::factory()->unverified()->create(['name' => 'João da Silva']);
+        // Conta de antes do nome obrigatório, num banco que ainda não rodou a migration.
+        $this->allowMissingUsernames();
+        $user = User::factory()->unverified()->create(['name' => 'João da Silva', 'username' => null]);
         $this->actingAs($user, 'sanctum');
 
         $this->getJson('/api/v1/me/username')->assertOk()
@@ -111,7 +119,8 @@ class UsernameTest extends TestCase
 
     public function test_the_profile_form_follows_the_same_rules_and_cannot_erase_the_name(): void
     {
-        $user = User::factory()->create();
+        $this->allowMissingUsernames();
+        $user = User::factory()->create(['username' => null]);
         $this->actingAs($user, 'sanctum');
         $this->putJson('/api/v1/profile/me', ['name' => 'Ana', 'username' => null])->assertOk()->assertJsonPath('data.username', null);
         $this->putJson('/api/v1/profile/me', ['name' => 'Bia', 'username' => 'admin'])->assertUnprocessable();
@@ -126,6 +135,38 @@ class UsernameTest extends TestCase
         $this->actingAs($user, 'sanctum')->putJson('/api/v1/profile/me', ['username' => 'Ana-Lima', 'bio' => 'Oi'])->assertOk()
             ->assertJsonPath('data.username', 'Ana-Lima');
         $this->assertNull($user->fresh()->username_changed_at);
+    }
+
+    public function test_the_database_refuses_accounts_without_a_name(): void
+    {
+        $this->expectException(QueryException::class);
+        User::factory()->create(['username' => null]);
+    }
+
+    public function test_the_migration_waits_until_every_account_has_a_name(): void
+    {
+        $this->allowMissingUsernames();
+        User::factory()->create(['username' => null]);
+        try {
+            $this->migration()->up();
+            $this->fail('Sem nome em todas as contas, a migration não roda.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('1 account(s) have no username', $exception->getMessage());
+        }
+        User::query()->update(['username' => 'ana']);
+        $this->migration()->up();
+        $this->expectException(QueryException::class);
+        User::query()->update(['username' => null]);
+    }
+
+    private function migration(): object
+    {
+        return require database_path('migrations/2026_12_23_100000_require_usernames.php');
+    }
+
+    private function allowMissingUsernames(): void
+    {
+        $this->migration()->down();
     }
 
     public function test_suggestions_are_always_available(): void

@@ -20,15 +20,14 @@ class AuthController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            // Ainda opcional: quem entra sem um escolhe no primeiro acesso.
-            'username' => ['sometimes', 'nullable', 'string', Usernames::rule()],
+            'username' => ['required', 'string', Usernames::rule()],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'device_name' => ['sometimes', 'string', 'max:100'],
             'remember' => ['sometimes', 'boolean'],
         ]);
 
-        $username = isset($data['username']) ? Usernames::normalize($data['username']) : null;
+        $username = Usernames::normalize($data['username']);
 
         return Usernames::guard($username, null, fn () => DB::transaction(function () use ($request, $data, $username): JsonResponse {
             $user = User::create([...collect($data)->only(['name', 'email', 'password'])->all(), 'username' => $username]);
