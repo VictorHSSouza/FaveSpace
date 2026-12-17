@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\AccountDeletionController;
+use App\Http\Controllers\Api\AccountExportController;
 use App\Http\Controllers\Api\AccountSecurityController;
 use App\Http\Controllers\Api\AccountSuspensionController;
 use App\Http\Controllers\Api\AchievementController;
@@ -89,6 +91,10 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/profile/me', [ProfileController::class, 'me']);
         Route::put('/profile/me', [ProfileController::class, 'update']);
         Route::post('/me/avatar', [AvatarController::class, 'store'])->middleware('throttle:avatar');
+        Route::get('/me/export', [AccountExportController::class, 'show']);
+        Route::post('/me/export', [AccountExportController::class, 'store'])->middleware('throttle:account');
+        Route::get('/me/export/download', [AccountExportController::class, 'download']);
+        Route::post('/me/deletion', [AccountDeletionController::class, 'store'])->middleware('throttle:account');
         Route::delete('/me/avatar', [AvatarController::class, 'destroy']);
         Route::get('/me/username', [UsernameController::class, 'show']);
         Route::put('/me/username', [UsernameController::class, 'update']);

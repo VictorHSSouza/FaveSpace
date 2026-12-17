@@ -19739,7 +19739,7 @@
             }
           }
         },
-        "description": "Conversations (folder=inbox) or message requests (folder=requests), newest first, 20 per page. Each item: other person, own state (active|request|declined), blocked (the viewer blocked the other person: read only), can_send and send_blocker, unread_count, other_last_read_message_id (for \"seen\") and last_message. Conversations with a suspended person or where the other person blocked the viewer are left out."
+        "description": "Conversations (folder=inbox) or message requests (folder=requests), newest first, 20 per page. Each item: other person, own state (active|request|declined), blocked (the viewer blocked the other person: read only), can_send and send_blocker, unread_count, other_last_read_message_id (for \"seen\") and last_message. Conversations with a suspended person or where the other person blocked the viewer are left out. When the other account was deleted (or its deletion is pending), other is {id: null, name: \"Conta excluída\", username: null, avatar: null, deleted: true} and can_send is false; otherwise other.deleted is false. Messages from a deleted account have sender_id null."
       },
       "post": {
         "operationId": "post_api_v1_conversations",
@@ -21248,6 +21248,269 @@
         },
         "description": "Sends a test right away: {data: {status}}, with `sent`, `gone` (the device turned push off and was removed), `retry` (its service is unavailable) or `failed`. 5 per minute."
       }
+    },
+    "/api/v1/me/export": {
+      "get": {
+        "operationId": "get_me_export",
+        "tags": [
+          "Account"
+        ],
+        "summary": "AccountExportController@show",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "State of the latest \"download my data\" request: {status (null, pending, ready, failed or expired), requested_at, expires_at, size, can_request, next_request_at}."
+      },
+      "post": {
+        "operationId": "post_me_export",
+        "tags": [
+          "Account"
+        ],
+        "summary": "AccountExportController@store",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Accepted: the file is generated in the background and an e-mail is sent when it is ready.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Already requested in the last 24 hours, or rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Starts a .zip with the account's data (one JSON per subject, the uploaded photo and a README). Once every 24 hours. The file stays available for 24 hours and only the newest one is kept."
+      }
+    },
+    "/api/v1/me/export/download": {
+      "get": {
+        "operationId": "get_me_export_download",
+        "tags": [
+          "Account"
+        ],
+        "summary": "AccountExportController@download",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The .zip file.",
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No file ready, or it expired.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Downloads the signed-in user's latest ready export. Sent with Cache-Control: private, no-store."
+      }
+    },
+    "/api/v1/me/deletion": {
+      "post": {
+        "operationId": "post_me_deletion",
+        "tags": [
+          "Account"
+        ],
+        "summary": "AccountDeletionController@store",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "current_password",
+                  "confirmation"
+                ],
+                "properties": {
+                  "current_password": {
+                    "type": "string"
+                  },
+                  "confirmation": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "The phrase \"excluir minha conta\" (case and surrounding spaces ignored)."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted: {deletion_requested_at, deletes_at}.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, or the account is an admin.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Requests the account deletion. The account is hidden at once (like a suspended one) and every session and token is revoked. Logging in within 30 days cancels it; after that the account and its files are deleted for good. Messages it sent stay for the other person with a null sender_id, shown as \"Conta excluída\"."
+      }
     }
   },
   "components": {
@@ -21913,6 +22176,10 @@
           "expires_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "deletion_cancelled": {
+            "type": "boolean",
+            "description": "Present and true when this login cancelled a pending account deletion."
           }
         }
       },

@@ -41,6 +41,9 @@ Schedule::command('challenges:notify --announce')->dailyAt('09:00')->withoutOver
 // Resumo da semana anterior, na segunda de manhã, para quem fez algo nela.
 Schedule::command('summary:weekly')->weeklyOn(1, '09:00')->withoutOverlapping(60);
 
+// Contas com exclusão pedida há mais de 30 dias e arquivos de "baixar meus dados" vencidos.
+Schedule::command('accounts:purge-deleted')->dailyAt('03:30')->withoutOverlapping(60);
+
 Schedule::command('anime:rebuild-franchises')
     ->everyFifteenMinutes()
     ->withoutOverlapping(60);
