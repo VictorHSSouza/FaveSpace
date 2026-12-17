@@ -26,6 +26,15 @@ const next = computed(() =>
 const shown = computed(() =>
   expanded.value ? items.value : [...earned.value, ...(next.value ? [next.value] : [])],
 );
+// A trilha "Primeiros passos" vem separada das metas maiores.
+const groups = computed(() =>
+  [
+    { key: 'first_steps', title: 'Primeiros passos' },
+    { key: 'goals', title: 'Metas' },
+  ]
+    .map((group) => ({ ...group, items: shown.value.filter((item) => item.group === group.key) }))
+    .filter((group) => group.items.length),
+);
 const icon = (item: Achievement): IconName =>
   item.icon in icons ? (item.icon as IconName) : 'trophy';
 const percent = (item: Achievement) =>
@@ -55,41 +64,46 @@ const percent = (item: Achievement) =>
         {{ expanded ? 'Mostrar só as ganhas' : 'Ver todas' }}
       </button>
     </header>
-    <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-      <li
-        v-for="item in shown"
-        :key="item.key"
-        class="flex items-center gap-3 rounded-xl border-2 p-3"
-        :class="item.earned_at ? 'border-brand-strong/50 bg-brand/10' : 'border-dashed border-line'"
-        :title="item.earned_at ? `Ganha em ${formatDate(item.earned_at, 'long')}` : undefined"
-      >
-        <span
-          class="grid size-11 shrink-0 place-items-center rounded-full"
-          :class="item.earned_at ? 'bg-brand text-black' : 'bg-hover text-muted'"
+    <div v-for="group in groups" :key="group.key" class="flex flex-col gap-3">
+      <h3 v-if="groups.length > 1" class="text-sm font-bold text-muted">{{ group.title }}</h3>
+      <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+        <li
+          v-for="item in group.items"
+          :key="item.key"
+          class="flex items-center gap-3 rounded-xl border-2 p-3"
+          :class="
+            item.earned_at ? 'border-brand-strong/50 bg-brand/10' : 'border-dashed border-line'
+          "
+          :title="item.earned_at ? `Ganha em ${formatDate(item.earned_at, 'long')}` : undefined"
         >
-          <AppIcon :name="icon(item)" class="size-5" />
-        </span>
-        <div class="min-w-0 flex-1">
-          <p class="text-sm leading-tight font-bold" :class="{ 'text-muted': !item.earned_at }">
-            {{ item.name }}
-          </p>
-          <p class="line-clamp-2 text-xs text-muted">{{ item.description }}</p>
-          <div
-            v-if="!item.earned_at && item.progress != null"
-            class="mt-1.5 flex items-center gap-2"
+          <span
+            class="grid size-11 shrink-0 place-items-center rounded-full"
+            :class="item.earned_at ? 'bg-brand text-black' : 'bg-hover text-muted'"
           >
-            <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-hover" aria-hidden="true">
-              <div
-                class="h-full rounded-full bg-brand-strong"
-                :style="{ width: `${percent(item)}%` }"
-              />
+            <AppIcon :name="icon(item)" class="size-5" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm leading-tight font-bold" :class="{ 'text-muted': !item.earned_at }">
+              {{ item.name }}
+            </p>
+            <p class="line-clamp-2 text-xs text-muted">{{ item.description }}</p>
+            <div
+              v-if="!item.earned_at && item.progress != null"
+              class="mt-1.5 flex items-center gap-2"
+            >
+              <div class="h-1.5 flex-1 overflow-hidden rounded-full bg-hover" aria-hidden="true">
+                <div
+                  class="h-full rounded-full bg-brand-strong"
+                  :style="{ width: `${percent(item)}%` }"
+                />
+              </div>
+              <span class="text-[10px] text-muted tabular-nums">
+                {{ item.progress }}/{{ item.target }}
+              </span>
             </div>
-            <span class="text-[10px] text-muted tabular-nums">
-              {{ item.progress }}/{{ item.target }}
-            </span>
           </div>
-        </div>
-      </li>
-    </ul>
+        </li>
+      </ul>
+    </div>
   </section>
 </template>

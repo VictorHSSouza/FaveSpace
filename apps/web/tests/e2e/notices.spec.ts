@@ -44,6 +44,8 @@ test('coleção seguida avisa do anime novo; conquista fica guardada nos avisos'
   await expect(member.getByText('Você será avisado quando esta coleção')).toBeVisible();
 
   await owner.goto(`/anime/${fixtures.franchise_id}`);
+  // O anime já está na biblioteca: a página troca para a da entrada, e o menu certo é o dela.
+  await expect(owner).toHaveURL(/\/biblioteca\/\d+$/);
   await owner.getByRole('button', { name: /^Mais opções de/ }).click();
   await owner.getByRole('menuitem', { name: 'Adicionar a uma coleção' }).click();
   await owner.getByRole('dialog').getByRole('button', { name: 'Adicionar', exact: true }).click();

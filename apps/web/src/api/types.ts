@@ -736,6 +736,8 @@ export interface Achievement {
   name: string;
   description: string;
   icon: string;
+  /** first_steps: a trilha "Primeiros passos"; goals: as metas maiores. */
+  group: 'first_steps' | 'goals';
   target: number;
   progress?: number;
   earned_at: string | null;
