@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SaveChallengeRequest;
 use App\Http\Resources\ChallengeResource;
 use App\Models\Challenge;
+use App\Services\ChallengeNotices;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -38,7 +39,7 @@ class ChallengeModerationController extends Controller
         return (new ChallengeResource($challenge->loadCount('entries')))->response()->setStatusCode(201);
     }
 
-    public function update(SaveChallengeRequest $request, int $challenge): ChallengeResource
+    public function update(SaveChallengeRequest $request, ChallengeNotices $notices, int $challenge): ChallengeResource
     {
         $model = Challenge::findOrFail($challenge);
         $data = $request->validated();
@@ -52,7 +53,9 @@ class ChallengeModerationController extends Controller
         if (isset($data['status']) && $data['status'] !== $model->status) {
             $data['reviewed_at'] = now();
         }
+        $previous = $model->status;
         $model->update($data);
+        $notices->reviewed($model, $previous);
 
         return new ChallengeResource($model->load('suggester')->loadCount('entries'));
     }

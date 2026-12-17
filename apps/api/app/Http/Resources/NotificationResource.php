@@ -61,6 +61,17 @@ class NotificationResource extends JsonResource
                 'name' => $this->collection->title,
                 ...($this->collection_summary ?? ['title' => null, 'title_english' => null, 'more' => 0]),
             ] : null,
+            // Desafio: qual é, quantos outros abriram junto e, no resultado, o 1º lugar e o meu.
+            'challenge' => $this->challenge_summary ?? null,
+            // Resumo da semana: os números de quando foi enviado; a página traz os detalhes.
+            'weekly' => $this->social_kind === 'weekly_summary' ? [
+                'week_start' => $this->data['week_start'] ?? null,
+                'completed_count' => (int) ($this->data['completed_count'] ?? 0),
+                'episodes' => (int) ($this->data['episodes'] ?? 0),
+                'reviews_count' => (int) ($this->data['reviews_count'] ?? 0),
+                'new_followers' => (int) ($this->data['new_followers'] ?? 0),
+                'achievements' => (int) ($this->data['achievements'] ?? 0),
+            ] : null,
             'achievement' => $this->social_kind === 'achievement' ? Achievements::summary($this->data['keys'] ?? []) : null,
             // Aviso de estreia: a temporada e a data prevista quando o aviso foi enviado.
             'anime' => $this->social_kind === 'season_premiere' && $this->anime_id !== null && $this->relationLoaded('anime') && $this->anime ? [

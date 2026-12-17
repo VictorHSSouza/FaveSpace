@@ -8,6 +8,8 @@ use App\Models\ChallengeEntry;
 use App\Models\ChallengePick;
 use App\Models\Character;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -80,11 +82,7 @@ class ChallengeService
             AudienceAccess::constrain($entries, $viewer, 'challenge_entries.visibility', 'challenge_entries.user_id');
         }
         $participants = (clone $entries)->count();
-        $rows = DB::table('challenge_picks')->whereIn('challenge_entry_id', (clone $entries)->select('challenge_entries.id'))
-            ->groupBy('group_key')
-            ->selectRaw('group_key, SUM(6 - position) AS points, COUNT(*) AS votes, SUM(CASE WHEN position = 1 THEN 1 ELSE 0 END) AS first_places')
-            ->orderByDesc('points')->orderByDesc('first_places')->orderByDesc('votes')->orderBy('group_key')
-            ->limit($limit)->get();
+        $rows = self::rankedGroups((clone $entries)->select('challenge_entries.id'))->limit($limit)->get();
 
         $characters = $this->characters($rows->flatMap(fn ($row) => explode('-', $row->group_key))->unique()->all());
         $mine = ChallengeEntry::where('challenge_id', $challenge->id)->where('user_id', $viewer->id)->first()
@@ -103,6 +101,19 @@ class ChallengeService
                 'viewer_position' => $mine[$row->group_key] ?? null,
             ])->all(),
         ];
+    }
+
+    /**
+     * Grupos de personagens dos votos dados, na ordem do ranking.
+     *
+     * @param  EloquentBuilder<ChallengeEntry>  $entryIds  consulta que seleciona só os ids dos votos
+     */
+    public static function rankedGroups(EloquentBuilder $entryIds): QueryBuilder
+    {
+        return DB::table('challenge_picks')->whereIn('challenge_entry_id', $entryIds)
+            ->groupBy('group_key')
+            ->selectRaw('group_key, SUM(6 - position) AS points, COUNT(*) AS votes, SUM(CASE WHEN position = 1 THEN 1 ELSE 0 END) AS first_places')
+            ->orderByDesc('points')->orderByDesc('first_places')->orderByDesc('votes')->orderBy('group_key');
     }
 
     /** O leitor vê o ranking depois de votar, ou quando o desafio já acabou. */

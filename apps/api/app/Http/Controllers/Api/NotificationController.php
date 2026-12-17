@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\NotificationResource;
 use App\Models\SocialNotification;
+use App\Services\ChallengeNotices;
 use App\Services\CollectionNotices;
 use App\Services\FollowedActivity;
 use Illuminate\Database\Eloquent\Builder;
@@ -101,6 +102,9 @@ class NotificationController extends Controller
         }
         foreach (CollectionNotices::summaries($items->toBase()) as $id => $summary) {
             $items->firstWhere('id', $id)?->setAttribute('collection_summary', $summary);
+        }
+        foreach (ChallengeNotices::summaries($items->toBase()) as $id => $summary) {
+            $items->firstWhere('id', $id)?->setAttribute('challenge_summary', $summary);
         }
     }
 }
