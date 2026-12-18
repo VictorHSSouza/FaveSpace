@@ -77,6 +77,27 @@ class FranchiseRebuildFavoritesTest extends TestCase
         $this->assertEqualsCanonicalizing([$both->id, $one->id], DB::table('discover_dismissals')->where('franchise_id', $destination->id)->pluck('user_id')->all());
     }
 
+    public function test_uniao_mantem_o_feed_e_os_animes_enviados_em_mensagens(): void
+    {
+        [$destination, $source] = Franchise::factory()->count(2)->create();
+        [$ana, $bia] = User::factory()->count(2)->create();
+        $event = DB::table('feed_events')->insertGetId([
+            'user_id' => $ana->id, 'kind' => 'completed', 'subject_type' => 'franchise', 'subject_id' => 1,
+            'franchise_id' => $source->id, 'occurred_at' => now(), 'created_at' => now(),
+        ]);
+        $conversation = DB::table('conversations')->insertGetId(['user_low_id' => $ana->id, 'user_high_id' => $bia->id]);
+        $message = DB::table('messages')->insertGetId([
+            'conversation_id' => $conversation, 'sender_id' => $ana->id, 'attachment_type' => 'franchise', 'attachment_id' => $source->id,
+        ]);
+        $this->link($destination->representative_anime_id, $source->representative_anime_id);
+
+        app(FranchiseService::class)->rebuild();
+
+        $this->assertDatabaseMissing('franchises', ['id' => $source->id]);
+        $this->assertSame($destination->id, (int) DB::table('feed_events')->where('id', $event)->value('franchise_id'));
+        $this->assertSame($destination->id, (int) DB::table('messages')->where('id', $message)->value('attachment_id'));
+    }
+
     public function test_uniao_transfere_os_itens_de_colecao_e_repetir_nao_muda_nada(): void
     {
         [$destination, $source, $other] = Franchise::factory()->count(3)->create();

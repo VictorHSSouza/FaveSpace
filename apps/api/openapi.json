@@ -6684,7 +6684,7 @@
             }
           }
         },
-        "description": "Current username, when it can be changed again and, for accounts without one, a suggestion."
+        "description": "Current username and when it can be changed again."
       },
       "put": {
         "operationId": "put_api_v1_me_username",
@@ -6745,7 +6745,7 @@
             }
           },
           "403": {
-            "description": "Email not verified (except for the first choice).",
+            "description": "Email not verified.",
             "content": {
               "application/json": {
                 "schema": {
@@ -6775,7 +6775,7 @@
             }
           }
         },
-        "description": "Chooses or changes the username. The first choice works before the email is verified and does not start the waiting period. Later changes are allowed every 30 days; the previous username is held for its owner for 30 days, and going back to a held username is allowed at any time without restarting the period."
+        "description": "Changes the username. Changes are allowed every 30 days; the previous username is held for its owner for 30 days, and going back to a held username is allowed at any time without restarting the period."
       }
     },
     "/api/v1/me/privacy": {
@@ -18944,7 +18944,7 @@
             }
           }
         },
-        "description": "Active users matching name or username (q, min 2 chars), paginated, with viewer follow state."
+        "description": "Active users matching name or username (q, min 2 chars), paginated, with viewer follow state. Each result also has `compatibility` ({percent, common_count}) and `favorites` (up to three of their best-rated franchises the viewer can see)."
       }
     },
     "/api/v1/public/tier-shares/{token}": {
@@ -22044,10 +22044,6 @@
             "type": "string",
             "nullable": true
           },
-          "username_required": {
-            "type": "boolean",
-            "description": "The account has no username yet and must choose one (PUT /me/username)."
-          },
           "email": {
             "type": "string",
             "format": "email"
@@ -23793,11 +23789,6 @@
             "format": "date-time",
             "nullable": true,
             "description": "When the username can be changed again; null when it already can."
-          },
-          "suggestion": {
-            "type": "string",
-            "nullable": true,
-            "description": "An available username based on the display name; only when the account has none."
           }
         }
       }

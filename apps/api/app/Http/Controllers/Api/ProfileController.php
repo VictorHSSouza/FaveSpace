@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\UserBlock;
 use App\Services\ProfilePrivacyService;
 use App\Services\QueryFilters;
+use App\Services\TasteCompatibility;
 use App\Services\Usernames;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -28,15 +29,18 @@ class ProfileController extends Controller
 
     /**
      * Finds other accounts by name or @username. Private profiles are listed too (only
-     * their public card), so people can find them and send a follow request.
+     * their public card), so people can find them and send a follow request. Each result
+     * carries the taste compatibility and up to three favorite covers the viewer can see.
      */
-    public function search(SearchUserRequest $request)
+    public function search(SearchUserRequest $request, TasteCompatibility $taste)
     {
         $viewer = $request->user();
         $users = User::query()->active()->whereKeyNot($viewer->id)->whereNotIn('users.id', $viewer->blockedUserIds())
             ->tap(fn ($query) => QueryFilters::text($query, ['users.name', 'users.username'], ltrim($request->validated('q'), '@')))
             ->withAudienceState($viewer)->withCount(['followers', 'following'])
             ->orderBy('users.name')->orderBy('users.id')->paginate(20)->withQueryString();
+        $cards = $taste->cards($viewer, $users->getCollection()->modelKeys());
+        $users->getCollection()->each(fn (User $user) => $user->setAttribute('taste_card', $cards[$user->id]));
 
         return UserProfileResource::collection($users);
     }
