@@ -143,7 +143,7 @@ const statusMessages: Record<ChallengeStatus, string> = {
       />
       <div class="flex items-center justify-between gap-4">
         <label class="flex items-center gap-2 text-sm">
-          <input v-model="form.featured" type="checkbox" class="accent-lime-600" /> Em destaque
+          <input v-model="form.featured" type="checkbox" class="accent-brand-600" /> Em destaque
         </label>
         <BaseButton type="submit" icon="plus" :loading="creating">Publicar</BaseButton>
       </div>

@@ -133,7 +133,7 @@ async function finish(skip = false) {
           >
             <span
               class="grid size-7 place-items-center rounded-full font-bold"
-              :class="step >= index + 1 ? 'bg-brand text-black' : 'bg-hover text-muted'"
+              :class="step >= index + 1 ? 'bg-brand text-on-brand' : 'bg-hover text-muted'"
             >
               {{ index + 1 }}
             </span>
@@ -184,7 +184,7 @@ async function finish(skip = false) {
                   <CoverImage :src="franchise.image" :alt="workTitle(franchise)" />
                   <span
                     v-if="chosen.has(franchise.id)"
-                    class="absolute end-2 top-2 grid size-8 place-items-center rounded-full bg-brand text-black"
+                    class="absolute end-2 top-2 grid size-8 place-items-center rounded-full bg-brand text-on-brand"
                   >
                     <AppIcon name="check" class="size-5" />
                   </span>
@@ -258,7 +258,7 @@ async function finish(skip = false) {
                 </span>
                 <span
                   class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold"
-                  :class="following.has(person.id) ? 'bg-brand text-black' : 'bg-hover text-ink'"
+                  :class="following.has(person.id) ? 'bg-brand text-on-brand' : 'bg-hover text-ink'"
                 >
                   {{ following.has(person.id) ? 'Seguindo' : 'Seguir' }}
                 </span>

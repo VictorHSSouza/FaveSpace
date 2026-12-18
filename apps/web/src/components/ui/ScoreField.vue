@@ -25,7 +25,7 @@ const model = defineModel<string>({ required: true });
       min="0"
       max="10"
       step="0.1"
-      class="w-full accent-lime-500"
+      class="w-full accent-brand-500"
       :class="model === '' && 'opacity-40'"
       :aria-valuetext="model === '' ? 'Sem nota' : `${formatScore(model)} de 10`"
     />

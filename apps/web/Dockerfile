@@ -11,6 +11,7 @@ RUN npm run build
 FROM nginx:stable-alpine
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/default.conf.template /etc/nginx/templates/default.conf.template
+COPY docker/security-headers.conf docker/security-headers-basic.conf /etc/nginx/snippets/
 COPY --chmod=755 docker/15-check-api-upstream.sh /docker-entrypoint.d/15-check-api-upstream.sh
 COPY --from=build /app/dist /usr/share/nginx/html
 RUN rm /etc/nginx/conf.d/default.conf && chown nginx:nginx /etc/nginx/conf.d

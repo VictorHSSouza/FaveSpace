@@ -185,7 +185,7 @@ const onFollowChanged = () =>
             </span>
             <!-- Sem mouse (celular), a câmera fica sempre à vista, num canto. -->
             <span
-              class="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-2 border-gray-900 bg-brand text-black [@media(hover:hover)]:hidden"
+              class="absolute -right-1 -bottom-1 grid size-9 place-items-center rounded-full border-2 border-gray-900 bg-brand text-on-brand [@media(hover:hover)]:hidden"
               aria-hidden="true"
             >
               <AppIcon name="camera" class="size-5" />

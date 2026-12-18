@@ -53,7 +53,7 @@ watch(
     <button
       v-if="!quiet"
       type="submit"
-      class="absolute inset-y-2 end-2 rounded-md bg-brand px-4 text-sm font-medium text-black focus-ring transition-colors hover:bg-lime-200"
+      class="absolute inset-y-2 end-2 rounded-md bg-brand px-4 text-sm font-medium text-on-brand focus-ring transition-colors hover:bg-brand-hover"
     >
       Pesquisar
     </button>

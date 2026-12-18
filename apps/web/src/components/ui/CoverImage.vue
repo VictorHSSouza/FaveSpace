@@ -22,7 +22,7 @@ const url = computed(() => (failed.value ? undefined : safeImage(props.src)));
     v-else
     role="img"
     :aria-label="alt"
-    class="grid place-items-center bg-linear-to-br from-lime-200 to-lime-400 font-bold text-gray-900 select-none dark:from-lime-300/80 dark:to-lime-600/80"
+    class="grid place-items-center bg-linear-to-br from-brand-200 to-brand-400 font-bold text-gray-900 select-none dark:from-brand-300/80 dark:to-brand-600/80"
   >
     {{ initials(alt) }}
   </div>

@@ -189,7 +189,7 @@ const remove = useAction(async () => {
             :max="MAX_ZOOM"
             step="0.01"
             :value="crop.zoom"
-            class="flex-1 accent-lime-500"
+            class="flex-1 accent-brand-500"
             @input="zoomTo(Number(($event.target as HTMLInputElement).value))"
           />
         </label>

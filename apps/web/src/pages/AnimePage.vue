@@ -167,7 +167,7 @@ const favorite = useAction(async () => {
             <div class="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                class="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-black focus-ring transition-colors hover:bg-lime-200 disabled:opacity-60"
+                class="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-on-brand focus-ring transition-colors hover:bg-brand-hover disabled:opacity-60"
                 :disabled="!isVerified || add.pending.value"
                 @click="add.run"
               >

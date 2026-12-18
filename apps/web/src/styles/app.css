@@ -6,6 +6,55 @@
 @custom-variant short (@media (min-width: 64rem) and (max-height: 42.75rem));
 
 /*
+ * Cor da marca. O verde-lima é o padrão; o roxo está em avaliação (etapa 7) e é ligado por
+ * `data-palette="purple"` no <html> (ver src/lib/theme.ts). A escala `brand-50…950` tem a mesma
+ * claridade nas duas cores, então o contraste de cada degrau não muda. Os papéis mudam:
+ * - brand: preenchimento de botões e selos, com texto `on-brand` por cima;
+ * - brand-hover: o mesmo preenchimento com o mouse em cima;
+ * - brand-strong: bordas, anéis de foco e barras;
+ * - brand-bright: texto e detalhes de destaque sobre fundo escuro.
+ */
+:root {
+  --fs-brand-50: var(--color-lime-50);
+  --fs-brand-100: var(--color-lime-100);
+  --fs-brand-200: var(--color-lime-200);
+  --fs-brand-300: var(--color-lime-300);
+  --fs-brand-400: var(--color-lime-400);
+  --fs-brand-500: var(--color-lime-500);
+  --fs-brand-600: var(--color-lime-600);
+  --fs-brand-700: var(--color-lime-700);
+  --fs-brand-800: var(--color-lime-800);
+  --fs-brand-900: var(--color-lime-900);
+  --fs-brand-950: var(--color-lime-950);
+  --fs-brand: var(--color-lime-300);
+  --fs-brand-hover: var(--color-lime-200);
+  --fs-brand-strong: var(--color-lime-500);
+  --fs-brand-bright: var(--color-lime-300);
+  --fs-on-brand: var(--color-black);
+  --fs-mark: #bbf451;
+}
+
+:root[data-palette='purple'] {
+  --fs-brand-50: oklch(98.6% 0.006 297);
+  --fs-brand-100: oklch(96.7% 0.016 297);
+  --fs-brand-200: oklch(93.8% 0.032 297);
+  --fs-brand-300: oklch(89.7% 0.056 297);
+  --fs-brand-400: oklch(84.1% 0.088 297);
+  --fs-brand-500: oklch(76.8% 0.134 297);
+  --fs-brand-600: oklch(64.8% 0.214 297);
+  --fs-brand-700: oklch(53.2% 0.22 297);
+  --fs-brand-800: oklch(45.3% 0.19 297);
+  --fs-brand-900: oklch(40.5% 0.16 297);
+  --fs-brand-950: oklch(27.4% 0.11 297);
+  --fs-brand: #8a47e7;
+  --fs-brand-hover: #7438cc;
+  --fs-brand-strong: #7438cc;
+  --fs-brand-bright: oklch(70% 0.19 297);
+  --fs-on-brand: var(--color-white);
+  --fs-mark: #8a47e7;
+}
+
+/*
  * Tokens semânticos: cada cor muda sozinha entre claro e escuro, então os
  * componentes usam `border-line`, `text-muted`, `bg-canvas`... sem repetir
  * pares `dark:` em todo lugar.
@@ -19,7 +68,7 @@
   --fs-hover: var(--color-gray-100);
   --fs-surface: var(--color-neutral-50);
   --fs-surface-2: var(--color-gray-200);
-  --fs-accent: var(--color-lime-700);
+  --fs-accent: var(--fs-brand-700);
   color-scheme: light;
 }
 
@@ -32,7 +81,7 @@
   --fs-hover: var(--color-gray-900);
   --fs-surface: var(--color-neutral-950);
   --fs-surface-2: var(--color-gray-900);
-  --fs-accent: var(--color-lime-300);
+  --fs-accent: var(--fs-brand-bright);
   color-scheme: dark;
 }
 
@@ -46,8 +95,22 @@
   --color-surface: var(--fs-surface);
   --color-surface-2: var(--fs-surface-2);
   --color-accent: var(--fs-accent);
-  --color-brand: var(--color-lime-300);
-  --color-brand-strong: var(--color-lime-500);
+  --color-brand: var(--fs-brand);
+  --color-brand-hover: var(--fs-brand-hover);
+  --color-brand-strong: var(--fs-brand-strong);
+  --color-brand-bright: var(--fs-brand-bright);
+  --color-on-brand: var(--fs-on-brand);
+  --color-brand-50: var(--fs-brand-50);
+  --color-brand-100: var(--fs-brand-100);
+  --color-brand-200: var(--fs-brand-200);
+  --color-brand-300: var(--fs-brand-300);
+  --color-brand-400: var(--fs-brand-400);
+  --color-brand-500: var(--fs-brand-500);
+  --color-brand-600: var(--fs-brand-600);
+  --color-brand-700: var(--fs-brand-700);
+  --color-brand-800: var(--fs-brand-800);
+  --color-brand-900: var(--fs-brand-900);
+  --color-brand-950: var(--fs-brand-950);
 }
 
 @theme {
@@ -131,7 +194,7 @@
 
 /* Elevação no hover usada nos cards clicáveis. */
 @utility lift {
-  @apply transition duration-300 ease-out hover:-translate-y-1 hover:border-brand-strong hover:shadow-lg hover:shadow-lime-500/10 dark:hover:border-brand/50;
+  @apply transition duration-300 ease-out hover:-translate-y-1 hover:border-brand-strong hover:shadow-lg hover:shadow-brand-500/10 dark:hover:border-brand/50;
 }
 
 /* Link ou botão só de texto: no celular, a área de toque cresce 12 px em cima e embaixo sem mudar o layout. */

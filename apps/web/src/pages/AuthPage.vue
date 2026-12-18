@@ -197,7 +197,7 @@ const errorText = computed(() =>
       </FormField>
 
       <label v-if="mode !== 'forgot'" class="flex items-start gap-3 text-sm">
-        <input v-model="form.remember" type="checkbox" class="mt-0.5 accent-lime-600" />
+        <input v-model="form.remember" type="checkbox" class="mt-0.5 accent-brand-600" />
         <span>
           Continuar conectado
           <span class="block text-muted">
@@ -211,7 +211,7 @@ const errorText = computed(() =>
           <input
             v-model="form.terms"
             type="checkbox"
-            class="mt-0.5 accent-lime-600"
+            class="mt-0.5 accent-brand-600"
             :aria-invalid="!!termsErrors"
             aria-describedby="terms-error"
           />

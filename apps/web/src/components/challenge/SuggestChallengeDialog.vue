@@ -82,7 +82,7 @@ async function submit() {
                 v-model="form.group_size"
                 type="radio"
                 :value="size.value"
-                class="accent-lime-600"
+                class="accent-brand-600"
               />
               {{ size.label }}
             </span>

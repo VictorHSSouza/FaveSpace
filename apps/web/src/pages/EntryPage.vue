@@ -249,7 +249,7 @@ function remove() {
               <button
                 v-if="isMe"
                 type="button"
-                class="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-black focus-ring transition-colors hover:bg-lime-200 disabled:opacity-60"
+                class="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-on-brand focus-ring transition-colors hover:bg-brand-hover disabled:opacity-60"
                 :disabled="!isVerified"
                 title="Editar avaliação"
                 @click="editing = true"

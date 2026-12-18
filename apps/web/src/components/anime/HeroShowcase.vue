@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
             <ScoreBadge
               v-if="slide.score != null"
               :score="slide.score"
-              class="absolute -right-4 bottom-[5%] rounded-xl bg-gray-800 px-4 py-2 text-brand! sm:-right-8 xl:text-lg 2xl:text-xl"
+              class="absolute -right-4 bottom-[5%] rounded-xl bg-gray-800 px-4 py-2 text-brand-bright! sm:-right-8 xl:text-lg 2xl:text-xl"
             />
           </RouterLink>
           <div

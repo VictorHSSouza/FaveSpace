@@ -20,6 +20,12 @@ export const letterFill = 'M219,-113H247.6L274,-32.7L300.4,-113H329L287.6,13H260
 
 export const BRAND_WIDTH = 1233;
 
+/** Cor da última fileira do símbolo na paleta ativa (`--fs-mark` em app.css). */
+function markColor() {
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--fs-mark').trim();
+  return value || '#bbf451';
+}
+
 /** Desenha a marca num canvas escuro, com a base das letras em `y`. Devolve a largura usada. */
 export function drawBrand(ctx: CanvasRenderingContext2D, x: number, y: number, size: number) {
   const scale = size / 172; // da base ao topo do "f"
@@ -27,7 +33,7 @@ export function drawBrand(ctx: CanvasRenderingContext2D, x: number, y: number, s
   ctx.translate(x, y - 13 * scale);
   ctx.scale(scale, scale);
   brandBars.forEach((bar, index) => {
-    ctx.fillStyle = index === 2 ? '#bbf451' : '#fafafa';
+    ctx.fillStyle = index === 2 ? markColor() : '#fafafa';
     ctx.beginPath();
     ctx.roundRect(bar.x, bar.y, bar.width, bar.height, BAR_RADIUS);
     ctx.fill();

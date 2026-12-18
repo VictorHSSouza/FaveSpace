@@ -12,16 +12,8 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=3" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
-    <script>
-      // Aplica o tema antes da renderização para evitar o flash de tema incorreto.
-      try {
-        const saved = localStorage.getItem('favespace.theme');
-        const dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.classList.toggle('dark', dark);
-        // A barra do sistema acompanha o fundo do site (ver src/lib/theme.ts).
-        if (dark) document.querySelector('meta[name="theme-color"]').content = '#000000';
-      } catch {}
-    </script>
+    <!-- Tema e cor antes da renderização, sem flash; arquivo à parte por causa da CSP do site. -->
+    <script src="/theme-init.js"></script>
   </head>
   <body>
     <div id="app"></div>

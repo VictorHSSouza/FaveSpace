@@ -194,7 +194,7 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
             </select>
           </div>
           <label class="flex items-center gap-3 self-end py-2 text-sm">
-            <input v-model="form.is_spoiler" type="checkbox" class="size-4 accent-lime-500" />
+            <input v-model="form.is_spoiler" type="checkbox" class="size-4 accent-brand-500" />
             Contém spoiler
           </label>
         </div>

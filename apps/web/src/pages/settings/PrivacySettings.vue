@@ -175,7 +175,7 @@ const choice =
           <legend class="mb-3 text-lg font-bold">Perfil</legend>
           <div class="grid gap-3 sm:grid-cols-2">
             <label :class="choice">
-              <input v-model="profile" type="radio" value="public" class="mt-1 accent-lime-600" />
+              <input v-model="profile" type="radio" value="public" class="mt-1 accent-brand-600" />
               <span>
                 <span class="block font-semibold">Público</span>
                 <span class="text-sm text-muted">
@@ -184,7 +184,7 @@ const choice =
               </span>
             </label>
             <label :class="choice">
-              <input v-model="profile" type="radio" value="private" class="mt-1 accent-lime-600" />
+              <input v-model="profile" type="radio" value="private" class="mt-1 accent-brand-600" />
               <span>
                 <span class="block font-semibold">Privado</span>
                 <span class="text-sm text-muted">
@@ -207,7 +207,7 @@ const choice =
                 type="radio"
                 :value="value"
                 name="audience"
-                class="mt-1 accent-lime-600"
+                class="mt-1 accent-brand-600"
               />
               <span>
                 <span class="block font-semibold">{{ audiences[value].label }}</span>
@@ -216,7 +216,7 @@ const choice =
             </label>
           </div>
           <label class="mt-2 flex items-start gap-3 text-sm">
-            <input v-model="applyToExisting" type="checkbox" class="mt-0.5 accent-lime-600" />
+            <input v-model="applyToExisting" type="checkbox" class="mt-0.5 accent-brand-600" />
             <span>
               Aplicar também ao que eu já tenho
               <span class="block text-muted">
@@ -245,7 +245,7 @@ const choice =
           <input
             type="radio"
             name="message-privacy"
-            class="mt-0.5 accent-lime-600"
+            class="mt-0.5 accent-brand-600"
             :value="option.value"
             :checked="settings.data.value.message_privacy === option.value"
             @change="changeMessagePrivacy(option.value)"

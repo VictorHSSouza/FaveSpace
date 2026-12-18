@@ -72,7 +72,7 @@ const slotLabel = (member: number) => (size === 1 ? 'Personagem' : `${member + 1
       >
         <span
           class="grid size-10 shrink-0 place-items-center rounded-full text-lg font-black"
-          :class="index === 0 ? 'bg-brand text-black' : 'bg-hover text-ink'"
+          :class="index === 0 ? 'bg-brand text-on-brand' : 'bg-hover text-ink'"
         >
           {{ ordinal(index) }}
         </span>

@@ -56,7 +56,7 @@ const hint = computed(() => {
       v-if="state.data.value?.status === 'ready'"
       :href="accountApi.exportDownloadUrl"
       download
-      class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-800 bg-brand px-3 py-1.5 text-xs font-medium text-black focus-ring transition duration-150 hover:bg-lime-200"
+      class="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-800 bg-brand px-3 py-1.5 text-xs font-medium text-on-brand focus-ring transition duration-150 hover:bg-brand-hover"
     >
       Baixar arquivo
     </a>

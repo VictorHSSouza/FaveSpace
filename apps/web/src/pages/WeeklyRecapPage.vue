@@ -168,7 +168,7 @@ const iconOf = (name: string): IconName => (name in icons ? (name as IconName) :
               class="flex items-center gap-3 font-semibold"
             >
               <span
-                class="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-black"
+                class="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand"
               >
                 <AppIcon :name="iconOf(achievement.icon)" class="size-5" />
               </span>

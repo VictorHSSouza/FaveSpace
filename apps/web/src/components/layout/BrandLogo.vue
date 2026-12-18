@@ -32,7 +32,7 @@ defineProps<{ compact?: boolean }>();
         :key="index"
         v-bind="bar"
         :rx="BAR_RADIUS"
-        :class="{ 'text-lime-600 dark:text-brand': index === 2 }"
+        :class="{ 'text-brand-600 dark:text-brand': index === 2 }"
       />
       <g v-if="!compact" :transform="`translate(${WORD_X} 0)`">
         <path :d="letterStrokes" fill="none" stroke="currentColor" :stroke-width="LETTER_STROKE" />

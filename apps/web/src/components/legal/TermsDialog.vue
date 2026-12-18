@@ -74,7 +74,7 @@ async function signOut() {
         </RouterLink>
       </div>
       <label class="flex items-start gap-3 text-sm">
-        <input v-model="agreed" type="checkbox" class="mt-0.5 accent-lime-600" />
+        <input v-model="agreed" type="checkbox" class="mt-0.5 accent-brand-600" />
         <span>
           Tenho {{ legal?.minimum_age ?? 13 }} anos ou mais e aceito os Termos de uso e a Política
           de privacidade.

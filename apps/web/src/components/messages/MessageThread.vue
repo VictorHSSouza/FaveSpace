@@ -458,7 +458,7 @@ onBeforeUnmount(() => {
                       :class="[
                         isMine(message)
                           ? [
-                              'bg-brand text-gray-900',
+                              'bg-brand text-on-brand',
                               !first && 'rounded-tr-md',
                               !last && 'rounded-br-md',
                             ]

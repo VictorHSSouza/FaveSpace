@@ -110,7 +110,7 @@ onBeforeUnmount(() => {
         <AppIcon name="chat" class="size-6 stroke-2" />
         <span
           v-if="total"
-          class="absolute -end-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-gray-900 tabular-nums"
+          class="absolute -end-2 -top-2 grid h-5 min-w-5 place-items-center rounded-full bg-brand px-1 text-[11px] font-bold text-on-brand tabular-nums"
         >
           {{ badge }}<span class="sr-only"> não lidas</span>
         </span>

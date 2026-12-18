@@ -233,7 +233,7 @@ async function report(reason: string) {
       />
       <div class="flex items-center justify-between gap-4">
         <label class="flex items-center gap-2 text-xs text-muted">
-          <input v-model="spoiler" type="checkbox" class="accent-lime-600" />
+          <input v-model="spoiler" type="checkbox" class="accent-brand-600" />
           Contém spoiler
         </label>
         <BaseButton type="submit" size="sm" :loading="sending" :disabled="!body.trim()">
