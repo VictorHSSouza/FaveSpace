@@ -1,0 +1,69 @@
+---
+# Backup diário às 4h e teste de restauração aos domingos às 5h, em timers do systemd do próprio
+# usuário (o bootstrap liga o linger, para rodarem sem ninguém conectado). Sem o remoto do rclone,
+# o backup roda mas termina com erro: o servidor não faz cópia por conta própria.
+- name: Criar as pastas
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0700"
+  loop:
+    - "{{ ansible_facts['env']['HOME'] }}/bin"
+    - "{{ ansible_facts['env']['HOME'] }}/.config/systemd/user"
+
+- name: Instalar o script
+  ansible.builtin.template:
+    src: favespace-backup.sh.j2
+    dest: "{{ ansible_facts['env']['HOME'] }}/bin/favespace-backup"
+    mode: "0700"
+
+- name: Instalar os serviços e os timers
+  ansible.builtin.copy:
+    dest: "{{ ansible_facts['env']['HOME'] }}/.config/systemd/user/{{ item.name }}"
+    mode: "0600"
+    content: "{{ item.content }}"
+  loop:
+    - name: favespace-backup.service
+      content: |
+        [Unit]
+        Description=Backup do FaveSpace
+        [Service]
+        Type=oneshot
+        ExecStart=%h/bin/favespace-backup
+    - name: favespace-backup.timer
+      content: |
+        [Unit]
+        Description=Backup diário do FaveSpace
+        [Timer]
+        OnCalendar=*-*-* 04:00
+        Persistent=true
+        RandomizedDelaySec=10m
+        [Install]
+        WantedBy=timers.target
+    - name: favespace-restore-test.service
+      content: |
+        [Unit]
+        Description=Teste de restauração do backup do FaveSpace
+        [Service]
+        Type=oneshot
+        ExecStart=%h/bin/favespace-backup --restore-test
+    - name: favespace-restore-test.timer
+      content: |
+        [Unit]
+        Description=Teste semanal de restauração do FaveSpace
+        [Timer]
+        OnCalendar=Sun *-*-* 05:00
+        Persistent=true
+        [Install]
+        WantedBy=timers.target
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Ligar os timers
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    scope: user
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: [favespace-backup.timer, favespace-restore-test.timer]

@@ -1,0 +1,14 @@
+# HTTPS da produção. O certificado do Let's Encrypt é pedido e renovado sozinho: o domínio precisa
+# apontar para este servidor, com as portas 80 e 443 abertas.
+{
+	admin 127.0.0.1:2019
+}
+
+{$FAVESPACE_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy web:8080
+}
+
+www.{$FAVESPACE_DOMAIN} {
+	redir https://{$FAVESPACE_DOMAIN}{uri} permanent
+}

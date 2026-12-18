@@ -17,6 +17,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Os pedidos chegam pelos Nginx da web e da API (e pelo Caddy, na produção), em redes
+        // privadas do Docker: sem isto, todo visitante teria o IP do proxy e dividiria o limite
+        // de tentativas de login com os outros.
+        $middleware->trustProxies(at: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
         $middleware->statefulApi();
         $middleware->api(append: [RestrictAdultContent::class]);
         $middleware->alias([
