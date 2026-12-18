@@ -23,6 +23,9 @@ class AuthController extends Controller
             'username' => ['required', 'string', Usernames::rule()],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            // Termos de uso, Política de privacidade e idade mínima (config/legal.php).
+            'accept_terms' => ['required', 'accepted'],
+            'minimum_age' => ['required', 'accepted'],
             'device_name' => ['sometimes', 'string', 'max:100'],
             'remember' => ['sometimes', 'boolean'],
         ]);
@@ -32,6 +35,7 @@ class AuthController extends Controller
         return Usernames::guard($username, null, fn () => DB::transaction(function () use ($request, $data, $username): JsonResponse {
             $user = User::create([...collect($data)->only(['name', 'email', 'password'])->all(), 'username' => $username]);
             $user->assignRole('user');
+            $user->acceptTerms();
             foreach (['franchise', 'anime', 'character'] as $category) {
                 TierService::ensure($user->id, $category);
             }

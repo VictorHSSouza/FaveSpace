@@ -27,7 +27,7 @@ class AccountSecurityTest extends TestCase
 
         $response = $this->postJson('/api/v1/register', [
             'name' => 'New user', 'username' => 'new_user', 'email' => 'new@example.com',
-            'password' => 'password123', 'password_confirmation' => 'password123',
+            'password' => 'password123', 'password_confirmation' => 'password123', 'accept_terms' => true, 'minimum_age' => true,
         ])->assertCreated()->assertJsonPath('user.onboarded_at', null);
         $this->assertArrayHasKey('onboarded_at', $response->json('user'));
         $token = PersonalAccessToken::findToken($response->json('token'));
@@ -39,7 +39,7 @@ class AccountSecurityTest extends TestCase
     {
         $this->postJson('/api/v1/register', [
             'name' => 'New user', 'username' => 'rollback_user', 'email' => 'rollback@example.com',
-            'password' => 'password123', 'password_confirmation' => 'password123',
+            'password' => 'password123', 'password_confirmation' => 'password123', 'accept_terms' => true, 'minimum_age' => true,
         ])->assertServerError();
         $this->assertDatabaseMissing('users', ['email' => 'rollback@example.com']);
         $this->assertDatabaseCount('personal_access_tokens', 0);

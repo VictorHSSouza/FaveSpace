@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Carbon\Carbon;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -32,7 +33,7 @@ class AccountDeletionTest extends TestCase
             ->assertJsonValidationErrors('confirmation');
         $deletesAt = $this->postJson('/api/v1/me/deletion', ['current_password' => 'password', 'confirmation' => ' Excluir minha conta '])
             ->assertAccepted()->json('data.deletes_at');
-        $this->assertSame(now()->addDays(30)->toDateString(), substr($deletesAt, 0, 10));
+        $this->assertEqualsWithDelta(now()->addDays(30)->getTimestamp(), Carbon::parse($deletesAt)->getTimestamp(), 60);
 
         $ana->refresh();
         $this->assertTrue($ana->isPendingDeletion());

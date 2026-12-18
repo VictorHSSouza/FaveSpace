@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\FranchiseListController;
 use App\Http\Controllers\Api\HiddenReviewController;
 use App\Http\Controllers\Api\ImageProxyController;
 use App\Http\Controllers\Api\ImportRunController;
+use App\Http\Controllers\Api\LegalController;
 use App\Http\Controllers\Api\LibraryStatsController;
 use App\Http\Controllers\Api\MessageController;
 use App\Http\Controllers\Api\MessageReportController;
@@ -50,6 +51,7 @@ use App\Http\Controllers\Api\TierController;
 use App\Http\Controllers\Api\TierShareController;
 use App\Http\Controllers\Api\UserBlockController;
 use App\Http\Controllers\Api\UsernameController;
+use App\Http\Controllers\Api\UserReportController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Services\Avatars;
@@ -70,6 +72,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/public/tier-shares/{token}', [TierShareController::class, 'show'])->where('token', '[A-Za-z0-9]{20}');
         Route::get('/public/tier-shares/{token}/image', [TierShareController::class, 'image'])->where('token', '[A-Za-z0-9]{20}');
         Route::get('/public/catalog-source', CatalogSourceController::class);
+        Route::get('/public/legal', [LegalController::class, 'show']);
     });
     // Fora do limite de leitura: uma tela mostra muitos avatares, e o token muda a cada troca.
     Route::get('/public/avatars/{file}', [AvatarController::class, 'show'])->where('file', Avatars::FILE_PATTERN)->name('avatars.show');
@@ -95,6 +98,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::post('/me/export', [AccountExportController::class, 'store'])->middleware('throttle:account');
         Route::get('/me/export/download', [AccountExportController::class, 'download']);
         Route::post('/me/deletion', [AccountDeletionController::class, 'store'])->middleware('throttle:account');
+        Route::post('/me/terms', [LegalController::class, 'accept']);
         Route::delete('/me/avatar', [AvatarController::class, 'destroy']);
         Route::get('/me/username', [UsernameController::class, 'show']);
         Route::put('/me/username', [UsernameController::class, 'update']);
@@ -232,6 +236,9 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/moderation/message-reports', [MessageReportController::class, 'index'])->middleware('verified');
         Route::patch('/moderation/message-reports/{report}', [MessageReportController::class, 'update'])->whereNumber('report');
         Route::get('/moderation/reports', [ModerationController::class, 'index'])->middleware('verified');
+        Route::get('/moderation/reports/open', [UserReportController::class, 'open'])->middleware('verified');
+        Route::get('/moderation/user-reports', [UserReportController::class, 'index'])->middleware('verified');
+        Route::patch('/moderation/user-reports/{report}', [UserReportController::class, 'update'])->whereNumber('report');
         Route::get('/moderation/events', [ModerationController::class, 'events'])->middleware('verified');
         Route::patch('/moderation/users/{user}/suspension', [AccountSuspensionController::class, 'update'])->whereNumber('user');
         Route::patch('/moderation/reports/{report}', [ModerationController::class, 'update']);
@@ -250,6 +257,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::patch('/comments/{comment}', [ReviewInteractionController::class, 'update']);
             Route::delete('/comments/{comment}', [ReviewInteractionController::class, 'destroy']);
             Route::post('/comments/{comment}/reports', [ReviewInteractionController::class, 'reportComment']);
+            Route::post('/users/{user}/reports', [UserReportController::class, 'store'])->whereNumber('user');
         });
 
         Route::group(['prefix' => 'anime'], function () {
