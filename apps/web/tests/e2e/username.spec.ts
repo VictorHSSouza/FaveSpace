@@ -18,6 +18,7 @@ test('cadastro pede o nome de usuário e avisa quando já está em uso', async (
   await page.getByLabel('E-mail', { exact: true }).fill('ana@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByLabel('Confirmar senha').fill(password);
+  await page.getByLabel(/Tenho 13 anos ou mais/).check();
   const submit = page.locator('form').getByRole('button', { name: 'Criar conta', exact: true });
   await submit.click();
   await expect(page.getByText('Campo obrigatório.')).toBeVisible();

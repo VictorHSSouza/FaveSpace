@@ -23,6 +23,7 @@ export const mainNavigation: NavItem[] = [
 
 /** Telas de administração: no menu aparecem como um item só (ver AdminNav). */
 export const adminNavigation: NavItem[] = [
+  { label: 'Denúncias', to: '/admin/denuncias', icon: 'flag', permission: 'users.manage' },
   {
     label: 'Citações',
     to: '/admin/citacoes',
@@ -41,4 +42,6 @@ export const adminNavigation: NavItem[] = [
 /** Só o que não está no menu lateral. */
 export const footerLinks: NavItem[] = [
   { label: 'Instalar aplicativo', to: '/configuracoes/aplicativo', icon: 'download' },
+  { label: 'Termos de uso', to: '/termos', icon: 'diary' },
+  { label: 'Privacidade', to: '/privacidade', icon: 'lock' },
 ];

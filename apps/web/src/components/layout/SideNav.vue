@@ -10,6 +10,7 @@ import { useSession } from '@/composables/useSession';
 import { useAdmin } from '@/composables/useAdmin';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { useMessages } from '@/composables/useMessages';
+import { useOpenReports } from '@/composables/useOpenReports';
 
 const { collapsed, mobileOpen, closeMobile } = useSidebar();
 const { user, logout } = useSession();
@@ -24,12 +25,28 @@ const items = computed<NavItem[]>(() => {
 const route = useRoute();
 // Conversas não lidas e solicitações aparecem como número ao lado de "Mensagens".
 const messages = useMessages({ poll: true });
-const badge = (to: string) =>
-  to === '/mensagens' && user.value && messages.total.value > 0
-    ? messages.total.value > 99
-      ? '99+'
-      : String(messages.total.value)
-    : '';
+// Denúncias abertas aparecem ao lado de "Administração", para quem modera.
+const reports = useOpenReports();
+watch(
+  () => can('users.manage'),
+  (moderator) => {
+    if (moderator) void reports.refresh();
+  },
+  { immediate: true },
+);
+const count = (to: string) =>
+  !user.value
+    ? 0
+    : to === '/mensagens'
+      ? messages.total.value
+      : to.startsWith('/admin') && can('users.manage')
+        ? reports.total.value
+        : 0;
+const badge = (to: string) => {
+  const value = count(to);
+  return value > 99 ? '99+' : value > 0 ? String(value) : '';
+};
+const badgeLabel = (to: string) => (to.startsWith('/admin') ? ' denúncias abertas' : ' não lidas');
 const router = useRouter();
 
 /** Recolhido por escolha ou nas telas inteiras, só no desktop; no mobile é sempre expandido. */
@@ -105,7 +122,7 @@ async function signOut() {
           v-if="badge(item.to)"
           class="ms-auto rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-gray-900 tabular-nums group-data-[collapsed=true]/nav:sr-only"
         >
-          {{ badge(item.to) }}<span class="sr-only"> não lidas</span>
+          {{ badge(item.to) }}<span class="sr-only">{{ badgeLabel(item.to) }}</span>
         </span>
       </RouterLink>
     </nav>

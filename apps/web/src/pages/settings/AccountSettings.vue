@@ -171,6 +171,19 @@ async function signOutEverywhere() {
         </SettingRow>
         <AccountExportRow />
         <SettingRow
+          title="Termos e privacidade"
+          hint="O que vale no FaveSpace e o que fazemos com seus dados."
+        >
+          <div class="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium">
+            <RouterLink :to="{ name: 'legal-terms' }" class="tap text-accent hover:underline">
+              Termos de uso
+            </RouterLink>
+            <RouterLink :to="{ name: 'legal-privacy' }" class="tap text-accent hover:underline">
+              Privacidade
+            </RouterLink>
+          </div>
+        </SettingRow>
+        <SettingRow
           title="Excluir conta"
           hint="Some na hora para os outros e é apagada de vez em 30 dias. Entrar antes disso cancela."
         >

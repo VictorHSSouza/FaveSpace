@@ -8,8 +8,9 @@ import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
 import ActionMenu, { type ActionItem } from '@/components/ui/ActionMenu.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import ProfileReportDialog from './ProfileReportDialog.vue';
 
-/** Ações menos usadas no perfil de outra pessoa: avisos de novidades e bloqueio. */
+/** Ações menos usadas no perfil de outra pessoa: avisos de novidades, denúncia e bloqueio. */
 const props = defineProps<{ profile: Profile }>();
 /** O bloqueio muda o que o perfil mostra: quem usa recarrega. */
 const emit = defineEmits<{ changed: [] }>();
@@ -18,6 +19,7 @@ const toast = useToast();
 const { confirm } = useConfirm();
 const { isVerified } = useSession();
 const busy = ref(false);
+const reporting = ref(false);
 
 async function run(action: () => Promise<unknown>, message: string) {
   busy.value = true;
@@ -70,6 +72,14 @@ const items = computed<ActionItem[]>(() => {
         ]
       : []),
     {
+      label: 'Denunciar',
+      icon: 'flag' as const,
+      disabled: !isVerified.value,
+      run: () => {
+        reporting.value = true;
+      },
+    },
+    {
       label: 'Bloquear',
       icon: 'block' as const,
       danger: true,
@@ -96,5 +106,11 @@ const items = computed<ActionItem[]>(() => {
     :items="items"
     :label="`Mais opções de ${profile.name}`"
     :loading="busy"
+  />
+  <ProfileReportDialog
+    :open="reporting"
+    :user-id="profile.id"
+    :name="profile.name"
+    @close="reporting = false"
   />
 </template>
