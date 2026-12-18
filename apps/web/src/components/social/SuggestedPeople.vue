@@ -5,9 +5,9 @@ import type { Profile, Suggestion } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { dismissSuggestion, dismissedSuggestions, suggestionReason } from '@/lib/suggestions';
 import IconButton from '@/components/ui/IconButton.vue';
-import { plural, workTitle } from '@/lib/format';
-import CoverImage from '@/components/ui/CoverImage.vue';
+import FavoriteCovers from './FavoriteCovers.vue';
 import FollowButton from './FollowButton.vue';
+import TastePill from './TastePill.vue';
 import UserRow from './UserRow.vue';
 
 withDefaults(defineProps<{ title?: string }>(), { title: 'Sugestões para você' });
@@ -51,39 +51,8 @@ function dismiss(id: number) {
         :meta="suggestionReason(person.reason)"
         avatar-size="card"
       >
-        <template #details>
-          <span
-            v-if="person.compatibility?.common_count"
-            class="mt-1 w-fit rounded-full bg-brand/15 px-2.5 py-0.5 text-xs font-semibold text-ink-strong tabular-nums"
-          >
-            <template v-if="person.compatibility.percent !== null">
-              {{ person.compatibility.percent }}% compatíveis ·
-            </template>
-            {{ plural(person.compatibility.common_count, 'anime', 'animes') }} em comum
-          </span>
-        </template>
-        <!-- Capas das entradas mais bem avaliadas que eu posso ver (perfil fechado: nenhuma). -->
-        <template #aside>
-          <ul
-            v-if="person.favorites?.length"
-            class="hidden shrink-0 gap-1.5 sm:flex"
-            aria-label="Favoritos"
-          >
-            <li
-              v-for="favorite in person.favorites"
-              :key="favorite.id"
-              class="aspect-[2/3] w-11 overflow-hidden rounded-md"
-              :title="workTitle(favorite)"
-            >
-              <RouterLink
-                :to="{ name: 'anime', params: { id: favorite.id } }"
-                class="block size-full focus-ring"
-              >
-                <CoverImage :src="favorite.image" :alt="workTitle(favorite)" />
-              </RouterLink>
-            </li>
-          </ul>
-        </template>
+        <template #details><TastePill :compatibility="person.compatibility" /></template>
+        <template #aside><FavoriteCovers :favorites="person.favorites" /></template>
         <FollowButton :profile="person" size="sm" @changed="changed.set(person.id, $event)" />
         <IconButton
           icon="close"

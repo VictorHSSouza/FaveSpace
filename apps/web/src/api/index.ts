@@ -44,6 +44,7 @@ import type {
   Conversation,
   ChatMessage,
   AttachmentInput,
+  PersonResult,
   Profile,
   Quote,
   Review,
@@ -315,7 +316,7 @@ export const profileApi = {
     http.patch(`/users/${id}/follow`, { notify_activity: on }),
   /** Pessoas por nome ou @usuário (perfis privados aparecem só com o cartão público). */
   search: (q: string, page = 1, signal?: AbortSignal) =>
-    getPage<Profile>('/users/search', { q, page }, signal),
+    getPage<PersonResult>('/users/search', { q, page }, signal),
   followers: (id: number, page = 1, signal?: AbortSignal) =>
     getPage<Profile>(`/users/${id}/followers`, { page }, signal),
   following: (id: number, page = 1, signal?: AbortSignal) =>
