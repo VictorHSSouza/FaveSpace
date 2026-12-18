@@ -31,7 +31,7 @@ class AccountExporter
         'tier-lists' => ['tier_settings' => 'user_id', 'tier_templates' => 'user_id', 'tier_shares' => 'user_id'],
         'favoritos' => ['favorite_folders' => 'user_id', 'catalog_favorites' => 'user_id'],
         'colecoes' => ['collections' => 'user_id', 'collection_follows' => 'user_id', 'collection_comments' => 'user_id'],
-        'comunidade' => ['review_comments' => 'user_id', 'review_interactions' => 'user_id', 'character_quotes' => 'submitted_by', 'quote_likes' => 'user_id', 'content_reports' => 'user_id'],
+        'comunidade' => ['review_comments' => 'user_id', 'review_interactions' => 'user_id', 'character_quotes' => 'submitted_by', 'quote_likes' => 'user_id', 'content_reports' => 'user_id', 'user_reports' => 'user_id'],
         'desafios' => ['challenge_entries' => 'user_id'],
         'conquistas' => ['user_achievements' => 'user_id'],
         'preferencias' => ['hidden_review_franchises' => 'user_id', 'discover_dismissals' => 'user_id'],

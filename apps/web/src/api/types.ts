@@ -13,6 +13,10 @@ export interface User {
   username?: string | null;
   /** A conta ainda não tem nome de usuário e precisa escolher um. */
   username_required?: boolean;
+  /** Termos novos (ou nunca aceitos): pede o aceite antes de continuar. */
+  terms_required?: boolean;
+  /** Versão dos termos que a conta aceitou. */
+  terms_version?: string | null;
   avatar?: string | null;
   email: string;
   email_verified_at: string | null;
@@ -951,6 +955,67 @@ export interface ChatMessage {
 export type ConversationPeer =
   | (PersonSummary & { deleted?: false })
   | { id: null; name: string; username: null; avatar: null; deleted: true };
+
+/** Dados das páginas de Termos de uso e Política de privacidade. */
+export interface LegalSummary {
+  version: string;
+  updated_at: string;
+  minimum_age: number;
+  responsible: string;
+  contact_email: string | null;
+}
+
+export type ProfileReportCategory = 'photo' | 'name' | 'bio' | 'spam' | 'other';
+export type ReportStatus = 'open' | 'resolved' | 'dismissed';
+
+interface ReportBase {
+  id: number;
+  status: ReportStatus;
+  created_at: string;
+  resolved_at: string | null;
+}
+
+/** Denúncia de resenha ou comentário. */
+export interface ContentReportItem extends ReportBase {
+  reason: string;
+  target_type: 'franchise_review' | 'anime_review' | 'character_review' | 'review_comment';
+  target_id: number;
+  target: {
+    id: number;
+    review?: string | null;
+    body?: string | null;
+    hidden_at: string | null;
+  } | null;
+  user: Pick<User, 'id' | 'name' | 'username'> | null;
+}
+
+/** Denúncia de mensagem: a moderação vê só a cópia guardada. */
+export interface MessageReportItem extends ReportBase {
+  reason: string;
+  message_id: number | null;
+  context: {
+    id: number;
+    sender_id: number | null;
+    sender_name: string | null;
+    body: string | null;
+    reported: boolean;
+  }[];
+  user: Pick<User, 'id' | 'name'> | null;
+}
+
+/** Denúncia de perfil, com a cópia de como ele estava. */
+export interface UserReportItem extends ReportBase {
+  category: ProfileReportCategory;
+  reason: string | null;
+  snapshot: { name: string; username: string | null; bio: string | null; avatar: string | null };
+  user: Pick<User, 'id' | 'name' | 'username'> | null;
+  reported_user:
+    | (Pick<User, 'id' | 'name' | 'username' | 'avatar'> & {
+        bio: string | null;
+        suspended_at: string | null;
+      })
+    | null;
+}
 
 /** "Baixar meus dados": o pedido mais recente. */
 export interface AccountExportState {

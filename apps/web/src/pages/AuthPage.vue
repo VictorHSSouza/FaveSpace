@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { authApi } from '@/api';
 import { useAction } from '@/composables/useAsync';
 import { useInstall } from '@/composables/useInstall';
+import { useLegal } from '@/composables/useLegal';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { ApiError } from '@/lib/http';
@@ -47,7 +48,10 @@ const form = reactive({
   password_confirmation: '',
   // O aplicativo instalado é do próprio aparelho; o navegador pode ser de um computador compartilhado.
   remember: useInstall().installed.value,
+  // Uma caixa só: a idade mínima e o aceite dos Termos e da Privacidade.
+  terms: false,
 });
+const legal = useLegal();
 
 const submit = useAction(async () => {
   if (mode.value === 'login') {
@@ -62,7 +66,9 @@ const submit = useAction(async () => {
     // A API ainda aceita cadastro sem ele, por causa das versões antigas do site.
     if (!form.username)
       throw new ApiError(422, { errors: { username: ['The username field is required.'] } });
-    await session.register({ ...form });
+    if (!form.terms) throw new ApiError(422, { errors: { terms: [termsError] } });
+    const { terms, ...fields } = form;
+    await session.register({ ...fields, accept_terms: terms, minimum_age: terms });
   }
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/';
   await router.replace(redirect.startsWith('/') && !redirect.startsWith('//') ? redirect : '/');
@@ -83,6 +89,18 @@ watch(mode, () => {
   forgot.fields.value = {};
   sentTo.value = '';
 });
+
+const termsError = 'Para criar a conta, confirme a idade e aceite os termos.';
+const termsErrors = computed(() => {
+  const fields = submit.fields.value;
+  return fields.terms ?? (fields.accept_terms || fields.minimum_age ? [termsError] : undefined);
+});
+watch(
+  () => form.terms,
+  () => {
+    delete submit.fields.value.terms;
+  },
+);
 
 const errorText = computed(() =>
   submit.error.value && mode.value === 'login' && submit.error.value.includes('sessão')
@@ -188,6 +206,39 @@ const errorText = computed(() =>
         </span>
       </label>
 
+      <div v-if="mode === 'register'" class="flex flex-col gap-1.5">
+        <label class="flex items-start gap-3 text-sm">
+          <input
+            v-model="form.terms"
+            type="checkbox"
+            class="mt-0.5 accent-lime-600"
+            :aria-invalid="!!termsErrors"
+            aria-describedby="terms-error"
+          />
+          <span>
+            Tenho {{ legal?.minimum_age ?? 13 }} anos ou mais e aceito os
+            <RouterLink
+              :to="{ name: 'legal-terms' }"
+              target="_blank"
+              class="tap font-medium text-accent underline underline-offset-4"
+            >
+              Termos de uso</RouterLink
+            >
+            e a
+            <RouterLink
+              :to="{ name: 'legal-privacy' }"
+              target="_blank"
+              class="tap font-medium text-accent underline underline-offset-4"
+            >
+              Política de privacidade</RouterLink
+            >.
+          </span>
+        </label>
+        <p v-if="termsErrors" id="terms-error" class="text-xs text-red-600 dark:text-red-400">
+          {{ termsErrors[0] }}
+        </p>
+      </div>
+
       <FormAlert v-if="errorText">{{ errorText }}</FormAlert>
 
       <BaseButton type="submit" class="w-full" :loading="action.pending.value">
@@ -229,5 +280,13 @@ const errorText = computed(() =>
     >
       {{ mode === 'login' ? 'Criar conta' : 'Já tenho conta' }}
     </BaseButton>
+    <nav class="-mt-2 flex justify-center gap-6 text-xs text-muted" aria-label="Documentos">
+      <RouterLink :to="{ name: 'legal-terms' }" class="tap hover:text-accent"
+        >Termos de uso</RouterLink
+      >
+      <RouterLink :to="{ name: 'legal-privacy' }" class="tap hover:text-accent"
+        >Privacidade</RouterLink
+      >
+    </nav>
   </AuthLayout>
 </template>

@@ -3,6 +3,11 @@ import { ApiError, apiUrl, csrf, getPage, getResource, http } from '@/lib/http';
 import type { UsernameReason } from '@/lib/username';
 import type {
   AccountExportState,
+  ContentReportItem,
+  LegalSummary,
+  MessageReportItem,
+  ProfileReportCategory,
+  UserReportItem,
   Recap,
   WeeklyRecap,
   Achievement,
@@ -76,6 +81,9 @@ export const authApi = {
     password: string;
     password_confirmation: string;
     remember?: boolean;
+    /** Aceite dos Termos e da Privacidade e a idade mínima: obrigatórios. */
+    accept_terms: boolean;
+    minimum_age: boolean;
   }) {
     await csrf();
     return http.post<{ user: User }>('/register', body);
@@ -565,6 +573,41 @@ export const challengeAdminApi = {
 };
 
 /** Foto de perfil: o site envia o quadrado já recortado (512 px); a API devolve o endereço novo. */
+export const legalApi = {
+  summary: (signal?: AbortSignal) => getResource<LegalSummary>('/public/legal', undefined, signal),
+  accept: (version: string) => http.post('/me/terms', { version }),
+};
+
+/** Denúncias e o que a moderação faz com elas (só com `users.manage`). */
+export const moderationApi = {
+  reportProfile: (userId: number, category: ProfileReportCategory, reason: string) =>
+    http.post(`/users/${userId}/reports`, { category, reason: reason || null }),
+  open: () =>
+    getResource<{ content: number; messages: number; profiles: number }>(
+      '/moderation/reports/open',
+    ),
+  content: (status: 'open' | 'closed', page = 1) =>
+    getPage<ContentReportItem>('/moderation/reports', { status, page }),
+  messages: (status: 'open' | 'closed', page = 1) =>
+    getPage<MessageReportItem>('/moderation/message-reports', { status, page }),
+  profiles: (status: 'open' | 'closed', page = 1) =>
+    getPage<UserReportItem>('/moderation/user-reports', { status, page }),
+  decideContent: (id: number, body: ModerationDecision<'hide'>) =>
+    http.patch(`/moderation/reports/${id}`, body),
+  decideMessage: (id: number, body: ModerationDecision<'hide'>) =>
+    http.patch(`/moderation/message-reports/${id}`, body),
+  decideProfile: (id: number, body: ModerationDecision<'remove_photo' | 'clear_bio'>) =>
+    http.patch(`/moderation/user-reports/${id}`, body),
+  suspend: (userId: number, reason: string) =>
+    http.patch(`/moderation/users/${userId}/suspension`, { suspended: true, reason }),
+};
+
+export interface ModerationDecision<Action extends string> {
+  status: 'resolved' | 'dismissed';
+  action?: Action | 'none';
+  reason: string;
+}
+
 export const accountApi = {
   exportState: (signal?: AbortSignal) =>
     getResource<AccountExportState>('/me/export', undefined, signal),

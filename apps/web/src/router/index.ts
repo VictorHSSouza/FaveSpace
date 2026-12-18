@@ -279,6 +279,12 @@ export const router = createRouter({
       meta: { title: 'Citações', permission: 'character.quotes.manage' },
     },
     {
+      path: '/admin/denuncias',
+      name: 'admin-reports',
+      component: () => import('@/pages/ReportsAdminPage.vue'),
+      meta: { title: 'Denúncias', permission: 'users.manage' },
+    },
+    {
       path: '/admin/descricoes',
       name: 'admin-descriptions',
       component: () => import('@/pages/DescriptionsAdminPage.vue'),
@@ -291,6 +297,18 @@ export const router = createRouter({
       component: () => import('@/pages/TierSharePage.vue'),
       props: true,
       meta: { title: 'Tier list', public: true },
+    },
+    {
+      path: '/termos',
+      name: 'legal-terms',
+      component: () => import('@/pages/legal/TermsPage.vue'),
+      meta: { title: 'Termos de uso', public: true },
+    },
+    {
+      path: '/privacidade',
+      name: 'legal-privacy',
+      component: () => import('@/pages/legal/PrivacyPage.vue'),
+      meta: { title: 'Política de privacidade', public: true },
     },
     {
       path: '/entrar',

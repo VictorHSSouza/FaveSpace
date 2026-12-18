@@ -70,6 +70,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'email_verified_at' => 'datetime',
             'suspended_at' => 'datetime',
             'deletion_requested_at' => 'datetime',
+            'terms_accepted_at' => 'datetime',
             'onboarded_at' => 'datetime',
             'username_changed_at' => 'datetime',
             'password' => 'hashed',
@@ -92,6 +93,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             ...$this->attributesToArray(),
             // A interface pede a escolha antes de qualquer outra coisa.
             'username_required' => $this->username === null,
+            // Termos novos (ou nunca aceitos): a interface pede o aceite antes de continuar.
+            'terms_required' => $this->terms_version !== config('legal.version'),
             'permissions' => $this->getAllPermissions()->pluck('name')->intersect(self::ADMIN_PERMISSIONS)->sort()->values()->all(),
             'realtime_key' => Realtime::key(),
             // Animes cujas resenhas a interface esconde atrás de um aviso.
@@ -165,6 +168,12 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         $now = now()->startOfSecond();
         $this->forceFill(['suspended_at' => $now, 'deletion_requested_at' => $now])->save();
         $this->revokeAllAccess();
+    }
+
+    /** Aceita a versão atual dos Termos de uso e da Política de privacidade. */
+    public function acceptTerms(): void
+    {
+        $this->forceFill(['terms_version' => config('legal.version'), 'terms_accepted_at' => now()])->save();
     }
 
     /** Voltar dentro do prazo cancela o pedido. */

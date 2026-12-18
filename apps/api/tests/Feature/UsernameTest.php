@@ -21,7 +21,7 @@ class UsernameTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
 
         return $this->postJson('/api/v1/register', $data + [
-            'name' => 'Ana Lima', 'username' => 'ana_lima', 'email' => 'ana@example.com', 'password' => 'password', 'password_confirmation' => 'password',
+            'name' => 'Ana Lima', 'username' => 'ana_lima', 'email' => 'ana@example.com', 'password' => 'password', 'password_confirmation' => 'password', 'accept_terms' => true, 'minimum_age' => true,
         ]);
     }
 

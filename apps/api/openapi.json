@@ -5657,6 +5657,19 @@
               "minimum": 1,
               "default": 1
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "open, or closed (resolved and dismissed). Omitted: all.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ]
+            }
           }
         ],
         "responses": {
@@ -20631,6 +20644,19 @@
               "type": "integer",
               "minimum": 1
             }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "open, or closed (resolved and dismissed). Omitted: all.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ]
+            }
           }
         ],
         "responses": {
@@ -21511,6 +21537,463 @@
         },
         "description": "Requests the account deletion. The account is hidden at once (like a suspended one) and every session and token is revoked. Logging in within 30 days cancels it; after that the account and its files are deleted for good. Messages it sent stay for the other person with a null sender_id, shown as \"Conta excluída\"."
       }
+    },
+    "/api/v1/public/legal": {
+      "get": {
+        "operationId": "get_public_legal",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "LegalController@show",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "description": "Public data for the Terms of use and Privacy policy pages: {version, updated_at, minimum_age, responsible, contact_email}. contact_email comes from FAVESPACE_CONTACT_EMAIL and is null when unset or invalid."
+      }
+    },
+    "/api/v1/me/terms": {
+      "post": {
+        "operationId": "post_me_terms",
+        "tags": [
+          "Legal"
+        ],
+        "summary": "LegalController@accept",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version"
+                ],
+                "properties": {
+                  "version": {
+                    "type": "string",
+                    "description": "Must be the current version from /public/legal."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Not the current version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Accepts the current Terms of use and Privacy policy. The session's terms_required is true while the accepted version differs from the current one."
+      }
+    },
+    "/api/v1/users/{user}/reports": {
+      "post": {
+        "operationId": "post_users_user_reports",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "UserReportController@store",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "category"
+                ],
+                "properties": {
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "photo",
+                      "name",
+                      "bio",
+                      "spam",
+                      "other"
+                    ]
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created, or the existing report from the same person.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Profile not available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, or reporting yourself.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Reports a profile (photo, name or bio). One report per person and profile; a copy of the profile is kept for moderation."
+      }
+    },
+    "/api/v1/moderation/user-reports": {
+      "get": {
+        "operationId": "get_moderation_user_reports",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "UserReportController@index",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "open, or closed (resolved and dismissed). Omitted: all.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "open",
+                "closed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Profile reports with the snapshot, the reporter and the current profile. Requires users.manage."
+      }
+    },
+    "/api/v1/moderation/user-reports/{report}": {
+      "patch": {
+        "operationId": "patch_moderation_user_reports_report",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "UserReportController@update",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "status",
+                  "reason"
+                ],
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "resolved",
+                      "dismissed"
+                    ]
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "none",
+                      "remove_photo",
+                      "clear_bio"
+                    ],
+                    "description": "Only with resolved."
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 1000
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Report not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Resolves or dismisses a profile report; resolving can remove the photo or clear the bio. Every change is recorded in the moderation events."
+      }
+    },
+    "/api/v1/moderation/reports/open": {
+      "get": {
+        "operationId": "get_moderation_reports_open",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "UserReportController@open",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Open report counts {content, messages, profiles}, for the admin menu. Requires users.manage."
+      }
     }
   },
   "components": {
@@ -21605,6 +22088,17 @@
               "type": "integer"
             },
             "description": "Franchises whose reviews the client hides behind a warning."
+          },
+          "terms_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Version of the Terms of use the account accepted."
+          },
+          "terms_required": {
+            "type": "boolean",
+            "description": "Session only: the account must accept the current Terms before continuing."
           }
         }
       },
@@ -21637,6 +22131,14 @@
             "type": "boolean",
             "default": false,
             "description": "Cookie sessions only: keeps this device signed in for 60 days after the session expires."
+          },
+          "accept_terms": {
+            "type": "boolean",
+            "description": "Must be true: accepts the Terms of use and Privacy policy (current version)."
+          },
+          "minimum_age": {
+            "type": "boolean",
+            "description": "Must be true: the person is at least the minimum age (13)."
           }
         },
         "required": [
@@ -21644,7 +22146,9 @@
           "username",
           "email",
           "password",
-          "password_confirmation"
+          "password_confirmation",
+          "accept_terms",
+          "minimum_age"
         ]
       },
       "Login": {

@@ -27,7 +27,8 @@ test('seguir avisa a pessoa, que segue de volta; o aviso de novidades fica ligad
   }
   // Só aparece para quem eu sigo.
   await options.click();
-  await expect(member.getByRole('menuitem', { name: 'Bloquear' })).toBeFocused();
+  // O menu abre no primeiro item.
+  await expect(member.getByRole('menuitem', { name: 'Denunciar' })).toBeFocused();
   await expect(turnOn).toHaveCount(0);
   await member.keyboard.press('Escape');
   await expect(options).toBeFocused();
