@@ -91,8 +91,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     {
         return [
             ...$this->attributesToArray(),
-            // A interface pede a escolha antes de qualquer outra coisa.
-            'username_required' => $this->username === null,
             // Termos novos (ou nunca aceitos): a interface pede o aceite antes de continuar.
             'terms_required' => $this->terms_version !== config('legal.version'),
             'permissions' => $this->getAllPermissions()->pluck('name')->intersect(self::ADMIN_PERMISSIONS)->sort()->values()->all(),

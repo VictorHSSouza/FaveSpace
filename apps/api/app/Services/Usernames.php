@@ -132,29 +132,6 @@ class Usernames
         }
     }
 
-    /** Um nome livre a partir do nome da pessoa: "Ana Lima" vira "ana_lima" ou "ana_lima_42". */
-    public static function suggest(string $name): string
-    {
-        $base = trim(Str::limit(Str::slug($name, '_'), self::MAX, ''), '_');
-        if (self::problem($base) === null) {
-            return $base;
-        }
-        if (! preg_match('/[a-z]/', $base) || self::problem($base) === 'reserved') {
-            $base = 'otaku';
-        }
-        $base = rtrim(substr($base, 0, self::MAX - 7), '_');
-        for ($digits = 2; $digits <= 6; $digits++) {
-            for ($try = 0; $try < 3; $try++) {
-                $candidate = $base.'_'.random_int(10 ** ($digits - 1), 10 ** $digits - 1);
-                if (self::problem($candidate) === null) {
-                    return $candidate;
-                }
-            }
-        }
-
-        return $base.'_'.random_int(100000, 999999);
-    }
-
     private static function holds(string $username): Builder
     {
         return DB::table('username_holds')->where('username', $username)->where('held_until', '>', now());

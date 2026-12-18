@@ -28,7 +28,6 @@ class UsernameController extends Controller
         return $this->state($request->user());
     }
 
-    /** A primeira escolha funciona antes de confirmar o e-mail (EnforceApiLimits). */
     public function update(Request $request): JsonResponse
     {
         $data = $request->validate(['username' => ['required', 'string', 'max:100']]);
@@ -41,7 +40,6 @@ class UsernameController extends Controller
         return response()->json(['data' => [
             'username' => $user->username,
             'next_change_at' => Usernames::nextChangeAt($user)?->toISOString(),
-            'suggestion' => $user->username === null ? Usernames::suggest($user->name) : null,
         ]]);
     }
 }

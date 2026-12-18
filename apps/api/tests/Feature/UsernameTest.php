@@ -55,7 +55,7 @@ class UsernameTest extends TestCase
     public function test_sign_up_stores_the_name_in_lowercase(): void
     {
         $this->register(['username' => 'Ana_Lima'])->assertCreated()
-            ->assertJsonPath('user.username', 'ana_lima')->assertJsonPath('user.username_required', false);
+            ->assertJsonPath('user.username', 'ana_lima');
     }
 
     public function test_sign_up_refuses_a_taken_or_missing_name(): void
@@ -67,22 +67,7 @@ class UsernameTest extends TestCase
             $this->register(['username' => $missing])->assertUnprocessable()->assertJsonValidationErrors('username');
         }
         $this->assertDatabaseMissing('users', ['email' => 'ana@example.com']);
-        $this->register()->assertCreated()->assertJsonPath('user.username_required', false);
-    }
-
-    public function test_first_choice_works_before_the_email_is_verified_and_only_once(): void
-    {
-        // Conta de antes do nome obrigatório, num banco que ainda não rodou a migration.
-        $this->allowMissingUsernames();
-        $user = User::factory()->unverified()->create(['name' => 'João da Silva', 'username' => null]);
-        $this->actingAs($user, 'sanctum');
-
-        $this->getJson('/api/v1/me/username')->assertOk()
-            ->assertExactJson(['data' => ['username' => null, 'next_change_at' => null, 'suggestion' => 'joao_da_silva']]);
-        $this->putJson('/api/v1/me/username', ['username' => 'Joao'])->assertOk()
-            ->assertExactJson(['data' => ['username' => 'joao', 'next_change_at' => null, 'suggestion' => null]]);
-
-        $this->actingAs($user->fresh(), 'sanctum')->putJson('/api/v1/me/username', ['username' => 'outro'])->assertForbidden();
+        $this->register()->assertCreated();
     }
 
     public function test_changing_waits_thirty_days_and_holds_the_previous_name(): void
@@ -167,14 +152,5 @@ class UsernameTest extends TestCase
     private function allowMissingUsernames(): void
     {
         $this->migration()->down();
-    }
-
-    public function test_suggestions_are_always_available(): void
-    {
-        User::factory()->create(['username' => 'ana_lima']);
-        $this->assertSame('bia', Usernames::suggest('Bia'));
-        foreach (['Ana Lima', 'Admin', '桜', '42', 'Maria Aparecida dos Santos Oliveira', 'X'] as $name) {
-            $this->assertNull(Usernames::problem(Usernames::suggest($name)), $name);
-        }
     }
 }
