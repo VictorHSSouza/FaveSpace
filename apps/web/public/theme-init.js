@@ -8,4 +8,6 @@ try {
   // Cor da marca em avaliação (ver src/lib/theme.ts).
   if (localStorage.getItem('favespace.palette') === 'purple')
     document.documentElement.dataset.palette = 'purple';
-} catch {}
+} catch {
+  // Sem localStorage (modo privado ou bloqueado): fica o tema do sistema.
+}
