@@ -11,8 +11,6 @@ export interface User {
   id: number;
   name: string;
   username?: string | null;
-  /** A conta ainda não tem nome de usuário e precisa escolher um. */
-  username_required?: boolean;
   /** Termos novos (ou nunca aceitos): pede o aceite antes de continuar. */
   terms_required?: boolean;
   /** Versão dos termos que a conta aceitou. */
@@ -36,8 +34,6 @@ export interface UsernameState {
   username: string | null;
   /** Quando dá para trocar de novo; nulo se já dá. */
   next_change_at: string | null;
-  /** Um nome livre, só para a conta que ainda não tem. */
-  suggestion: string | null;
 }
 
 export interface Named {
@@ -370,17 +366,24 @@ export interface LibraryStats {
 }
 
 /** Sugestão de quem seguir (`/me/suggestions`) e o porquê. */
-export interface Suggestion extends Profile {
-  reason: {
-    type: 'follows_you' | 'mutuals' | 'popular';
-    mutual_count: number;
-    mutuals: { id: number; name: string }[];
-  };
+/** Gosto de outra pessoa em relação ao meu (sugestões e busca de pessoas). */
+export interface PersonTaste {
   /** Porcentagem só a partir de 3 animes em comum. */
   compatibility: { percent: number | null; common_count: number };
   /** Até 3 das entradas mais bem avaliadas que eu posso ver. */
   favorites: { id: number; title: string; title_english: string | null; image: string | null }[];
 }
+
+export interface Suggestion extends Profile, PersonTaste {
+  reason: {
+    type: 'follows_you' | 'mutuals' | 'popular';
+    mutual_count: number;
+    mutuals: { id: number; name: string }[];
+  };
+}
+
+/** Resultado da busca de pessoas: o perfil com o gosto em relação ao meu. */
+export type PersonResult = Profile & PersonTaste;
 
 /** Motivo de uma recomendação do Explorar. */
 export type DiscoverReason =
