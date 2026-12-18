@@ -31,6 +31,8 @@ class UserProfileResource extends JsonResource
             'follows_viewer' => (bool) $this->follows_viewer,
             'viewer_blocked' => $this->when(isset($this->viewer_blocked), fn () => (bool) $this->viewer_blocked),
             'viewer_is_close_friend' => (bool) $this->viewer_is_close_friend,
+            // Só na busca de pessoas: compatibilidade e capas favoritas (TasteCompatibility::cards).
+            $this->mergeWhen(isset($this->taste_card), $this->taste_card ?? []),
         ];
     }
 }

@@ -440,6 +440,7 @@ class FranchiseService
                 $this->transferUserChoices('hidden_review_franchises', (int) $oldId, (int) array_key_first($destinations));
                 $this->transferUserChoices('discover_dismissals', (int) $oldId, (int) array_key_first($destinations));
                 $this->transferCollectionItems((int) $oldId, (int) array_key_first($destinations));
+                $this->transferReferences((int) $oldId, (int) array_key_first($destinations));
             }
         }
 
@@ -703,6 +704,17 @@ class FranchiseService
         }
 
         DB::table('collection_items')->where('franchise_id', $sourceId)->update(['franchise_id' => $destinationId]);
+    }
+
+    /**
+     * Eventos do feed e animes enviados em mensagens apontam para a franquia que ficou. Sem isso, o
+     * evento perderia a franquia ao apagar a antiga e a mensagem mostraria o anime como indisponível.
+     */
+    private function transferReferences(int $sourceId, int $destinationId): void
+    {
+        DB::table('feed_events')->where('franchise_id', $sourceId)->update(['franchise_id' => $destinationId]);
+        DB::table('messages')->where('attachment_type', 'franchise')->where('attachment_id', $sourceId)
+            ->update(['attachment_id' => $destinationId]);
     }
 
     /** As duas notas juntas quando cabem no limite da coluna; senão, a do item que ficou. */
