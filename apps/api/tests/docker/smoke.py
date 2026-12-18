@@ -85,7 +85,7 @@ email = "docker-" + secrets.token_hex(6) + "@example.test"
 password = secrets.token_urlsafe(24)
 code, registered = request("/api/v1/register", "POST", {
     "name": "Docker staging smoke", "username": "docker_" + secrets.token_hex(6), "email": email, "password": password,
-    "password_confirmation": password,
+    "password_confirmation": password, "accept_terms": True, "minimum_age": True,
 })
 check(code == 201, "Registration failed")
 check("token" not in registered, "Stateful login must not expose a bearer token")

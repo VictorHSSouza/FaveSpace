@@ -17,8 +17,12 @@ class ModerationController extends Controller
     public function index(Request $request): JsonResponse
     {
         abort_unless($request->user()->can('users.manage'), 403);
+        $data = $request->validate(['status' => ['sometimes', Rule::in(['open', 'closed'])]]);
 
-        return response()->json(ContentReport::with(['characterListReview', 'franchiseListReview', 'animeListReview', 'reviewComment'])->orderByDesc('id')->paginate(25));
+        return response()->json(ContentReport::with(['characterListReview', 'franchiseListReview', 'animeListReview', 'reviewComment', 'user:id,name,username'])
+            ->when(($data['status'] ?? null) === 'open', fn ($query) => $query->where('status', 'open'))
+            ->when(($data['status'] ?? null) === 'closed', fn ($query) => $query->where('status', '<>', 'open'))
+            ->orderByDesc('id')->paginate(25));
     }
 
     public function events(Request $request): JsonResponse

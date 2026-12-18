@@ -38,7 +38,7 @@ servidor ansible_connection=local favespace_dir=/srv/FaveSpace favespace_web_por
 3. **Atualiza:** roda as migrations e o seeder de permissões, que redefine os papéis para o padrão do código.
 4. **Sobe e confere:** espera os serviços ficarem saudáveis e testa a web e a API.
 
-Na primeira instalação não há backup: ele cria o `.env.staging` com chaves novas. **Guarde uma cópia desse arquivo.** Depois disso, o playbook nunca troca um valor dele; só acrescenta as chaves das notificações (`FAVESPACE_VAPID_*`), se faltarem.
+Na primeira instalação não há backup: ele cria o `.env.staging` com chaves novas. **Guarde uma cópia desse arquivo.** Depois disso, o playbook nunca troca um valor dele; só acrescenta as chaves das notificações (`FAVESPACE_VAPID_*`), se faltarem. O e-mail de contato das páginas de Termos e Privacidade não é criado: para mostrá-lo, acrescente `FAVESPACE_CONTACT_EMAIL=` com o endereço nesse arquivo e rode o deploy de novo.
 
 Os backups não são apagados sozinhos. Copie-os também para fora do servidor.
 

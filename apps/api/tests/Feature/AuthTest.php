@@ -25,6 +25,8 @@ class AuthTest extends TestCase
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'accept_terms' => true,
+            'minimum_age' => true,
         ]);
 
         $response->assertStatus(201);
@@ -46,6 +48,8 @@ class AuthTest extends TestCase
             'email' => 'searcher@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'accept_terms' => true,
+            'minimum_age' => true,
         ]);
 
         $register->assertStatus(201);
