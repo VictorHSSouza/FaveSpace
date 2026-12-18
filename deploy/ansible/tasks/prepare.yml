@@ -1,5 +1,12 @@
 ---
 # Nada aqui mexe no que está no ar: uma falha nesta etapa não derruba o site.
+- name: Conferir o ambiente
+  ansible.builtin.assert:
+    that:
+      - favespace_env in ['staging', 'production']
+      - favespace_env != 'production' or favespace_domain | length > 0
+    fail_msg: favespace_env é staging ou production; production pede favespace_domain.
+
 - name: Conferir o Docker Compose e o Git
   ansible.builtin.command:
     argv: "{{ item }}"
@@ -28,7 +35,7 @@
     first_install: "{{ database_volume.rc != 0 }}"
 
 # Chaves novas não abririam o banco antigo.
-- name: Recusar um banco sem o .env.staging dele
+- name: Recusar um banco sem o .env dele
   ansible.builtin.assert:
     that: first_install or env_stat.stat.exists
     fail_msg: >-
@@ -81,9 +88,9 @@
   changed_when: false
   no_log: true
 
-- name: Criar o .env.staging
+- name: Criar o .env
   ansible.builtin.template:
-    src: env.staging.j2
+    src: env.j2
     dest: "{{ env_file }}"
     mode: "0600"
     force: false
@@ -103,11 +110,30 @@
   when: network.rc != 0
   changed_when: true
 
+# Sem a senha do SMTP, ninguém recebe a verificação nem o "esqueci a senha".
+- name: Conferir o e-mail da produção
+  ansible.builtin.shell:
+    cmd: grep -q '^FAVESPACE_MAIL_PASSWORD=.' "$ENV_FILE"
+  environment:
+    ENV_FILE: "{{ env_file }}"
+  register: mail_password
+  when: production
+  changed_when: false
+  failed_when: mail_password.rc != 0
+  ignore_errors: true
+
+- name: Pedir o acesso ao SMTP
+  ansible.builtin.fail:
+    msg: >-
+      Preencha FAVESPACE_MAIL_USERNAME e FAVESPACE_MAIL_PASSWORD (SMTP do Brevo) em {{ env_file }}
+      e rode de novo. Nada do que está no ar mudou.
+  when: production and mail_password is failed
+
 - name: Conferir a configuração dos Composes
   ansible.builtin.command:
     argv: "{{ item + ['config', '--quiet'] }}"
   environment: "{{ web_env }}"
-  loop: ["{{ api_compose }}", "{{ web_compose }}"]
+  loop: "{{ [api_compose, web_compose] + ([proxy_compose] if production else []) }}"
   loop_control:
     label: "{{ item | last }}"
   changed_when: false
@@ -121,6 +147,12 @@
     - "{{ web_compose + ['build', 'web'] }}"
   loop_control:
     label: "{{ item | join(' ') }}"
+  changed_when: true
+
+- name: Baixar o Caddy
+  ansible.builtin.command:
+    argv: "{{ proxy_compose + ['pull', '--quiet'] }}"
+  when: production
   changed_when: true
 
 # Vale também para quem instalou antes desta função. Chaves que já existem nunca são trocadas:

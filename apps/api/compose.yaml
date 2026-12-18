@@ -12,7 +12,8 @@ x-application: &application
   security_opt: [no-new-privileges:true]
   environment: &application-environment
     APP_NAME: FaveSpace
-    APP_ENV: staging
+    # Em production, o site não consulta o AniList sem a autorização (ANILIST_PUBLIC_USE_APPROVED).
+    APP_ENV: ${FAVESPACE_APP_ENV:-staging}
     APP_DEBUG: 'false'
     APP_KEY: ${APP_KEY:?Set APP_KEY in apps/api/.env.staging}
     APP_URL: ${FAVESPACE_PUBLIC_URL:-http://localhost:8080}
@@ -34,11 +35,11 @@ x-application: &application
     SESSION_PATH: /
     SESSION_SECURE_COOKIE: ${FAVESPACE_SESSION_SECURE_COOKIE:-false}
     SESSION_SAME_SITE: lax
-    SESSION_COOKIE: favespace_staging_session
+    SESSION_COOKIE: ${FAVESPACE_SESSION_COOKIE:-favespace_staging_session}
     # Cache, locks e o limitador de pedidos no Redis: tiram do banco duas gravações por pedido.
     # A fila continua no banco, que entra no backup.
     CACHE_STORE: redis
-    CACHE_PREFIX: favespace_staging
+    CACHE_PREFIX: ${FAVESPACE_CACHE_PREFIX:-favespace_staging}
     REDIS_CLIENT: phpredis
     REDIS_HOST: redis
     REDIS_PORT: '6379'
@@ -57,11 +58,14 @@ x-application: &application
     VAPID_PRIVATE_KEY: ${FAVESPACE_VAPID_PRIVATE_KEY:-}
     VAPID_SUBJECT: ${FAVESPACE_VAPID_SUBJECT:-}
     FAVESPACE_CONTACT_EMAIL: ${FAVESPACE_CONTACT_EMAIL:-}
+    # Sem FAVESPACE_MAIL_HOST, os e-mails vão para o Mailpit (homologação).
     MAIL_MAILER: smtp
-    MAIL_HOST: mailpit
-    MAIL_PORT: '1025'
-    MAIL_SCHEME: 'null'
-    MAIL_FROM_ADDRESS: no-reply@favespace.test
+    MAIL_HOST: ${FAVESPACE_MAIL_HOST:-mailpit}
+    MAIL_PORT: ${FAVESPACE_MAIL_PORT:-1025}
+    MAIL_SCHEME: ${FAVESPACE_MAIL_SCHEME:-null}
+    MAIL_USERNAME: ${FAVESPACE_MAIL_USERNAME:-}
+    MAIL_PASSWORD: ${FAVESPACE_MAIL_PASSWORD:-}
+    MAIL_FROM_ADDRESS: ${FAVESPACE_MAIL_FROM:-no-reply@favespace.test}
     MAIL_FROM_NAME: FaveSpace
     LOG_CHANNEL: stderr
     LOG_LEVEL: info
@@ -134,8 +138,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      mailpit:
-        condition: service_started
 
   scheduler:
     <<: *application

@@ -57,6 +57,23 @@ class AccountSecurityTest extends TestCase
         $this->assertGuest('web');
     }
 
+    public function test_limite_de_login_vale_por_visitante_atras_do_proxy(): void
+    {
+        $viaProxy = fn (string $client) => $this->withServerVariables(['REMOTE_ADDR' => '172.18.0.5'])
+            ->withHeader('X-Forwarded-For', $client);
+
+        foreach (range(1, 10) as $attempt) {
+            $viaProxy('203.0.113.7')->postJson('/api/v1/login', ['email' => "a{$attempt}@example.test", 'password' => 'x'])
+                ->assertUnauthorized();
+        }
+        $viaProxy('203.0.113.7')->postJson('/api/v1/login', ['email' => 'b@example.test', 'password' => 'x'])->assertTooManyRequests();
+        $viaProxy('198.51.100.4')->postJson('/api/v1/login', ['email' => 'b@example.test', 'password' => 'x'])->assertUnauthorized();
+
+        // Fora das redes privadas, o cabeçalho não vale: quem forja continua com o próprio IP.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.7'])->withHeader('X-Forwarded-For', '192.0.2.1')
+            ->postJson('/api/v1/login', ['email' => 'c@example.test', 'password' => 'x'])->assertTooManyRequests();
+    }
+
     public function test_spa_exige_csrf_em_requisicao_de_escrita(): void
     {
         app()->instance('env', 'local');

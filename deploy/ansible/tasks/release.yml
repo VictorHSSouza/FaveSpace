@@ -1,9 +1,27 @@
 ---
 - name: Migrar, subir e conferir
   block:
-    - name: Subir o banco e o Mailpit
+    - name: Subir o banco (e o Mailpit, na homologação)
       ansible.builtin.command:
-        argv: "{{ api_compose + ['up', '-d', '--no-build', '--wait', 'db', 'mailpit'] }}"
+        argv: "{{ api_compose + ['up', '-d', '--no-build', '--wait', 'db'] + ([] if production else ['mailpit']) }}"
+      changed_when: true
+
+    # O banco acabou de nascer vazio; o dump vem de `accounts:keep-only` (README).
+    - name: Restaurar o banco inicial
+      ansible.builtin.shell:
+        cmd: >-
+          {{ api_compose | map('quote') | join(' ') }} exec -T db sh -c
+          'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --no-owner --no-privileges
+          --role="$FAVESPACE_DB_USER" --exit-on-error' < {{ favespace_seed_dump | quote }}
+      when: first_install and favespace_seed_dump | length > 0
+      changed_when: true
+
+    - name: Restaurar os arquivos iniciais
+      ansible.builtin.shell:
+        cmd: >-
+          {{ api_compose | map('quote') | join(' ') }} run --rm -T --no-deps --entrypoint tar artisan
+          -C /var/www/html/storage -xzf - < {{ favespace_seed_files | quote }}
+      when: first_install and favespace_seed_files | length > 0
       changed_when: true
 
     - name: Aplicar as migrations
@@ -15,7 +33,7 @@
     - name: Rodar os seeders
       ansible.builtin.command:
         argv: "{{ artisan + ['db:seed', '--class=' ~ item, '--force', '--no-interaction'] }}"
-      loop: "{{ favespace_install_seeders if first_install else favespace_update_seeders }}"
+      loop: "{{ favespace_install_seeders if first_install and not favespace_seed_dump else favespace_update_seeders }}"
       changed_when: true
 
     - name: Subir a API, o worker, o agendador e o tempo real
@@ -27,6 +45,12 @@
       ansible.builtin.command:
         argv: "{{ web_compose + ['up', '-d', '--no-build', '--wait', 'web'] }}"
       environment: "{{ web_env }}"
+      changed_when: true
+
+    - name: Subir o HTTPS
+      ansible.builtin.command:
+        argv: "{{ proxy_compose + ['up', '-d', '--wait', 'caddy'] }}"
+      when: production
       changed_when: true
 
     # Sem sessão, a API responde 401: prova que a web chega até ela.
@@ -49,11 +73,24 @@
       retries: 5
       delay: 3
 
+    # O certificado só sai com o domínio já apontado para cá: falhar aqui não derruba nada.
+    - name: Conferir o HTTPS
+      ansible.builtin.uri:
+        url: "https://{{ favespace_domain }}/healthz"
+        status_code: 200
+      register: https_check
+      until: https_check is succeeded
+      retries: 10
+      delay: 6
+      when: production
+      ignore_errors: true
+
     - name: Mostrar o resultado
       ansible.builtin.debug:
         msg:
           - "FaveSpace no ar, versão {{ revision.stdout }}."
-          - "No servidor: http://127.0.0.1:{{ favespace_web_port }}"
+          - "{{ 'Endereço: https://' ~ favespace_domain if production else 'No servidor: http://127.0.0.1:' ~ favespace_web_port }}"
+          - "{{ 'O HTTPS ainda não respondeu: confira o DNS e os logs do Caddy (README).' if production and https_check is failed else '' }}"
           - "{{ 'Primeira instalação: guarde uma cópia de ' ~ env_file if first_install else 'Backup de antes: ' ~ backup_dir }}"
   rescue:
     - name: Avisar onde parou

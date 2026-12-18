@@ -5,9 +5,11 @@
   gather_facts: true
   gather_subset: [min]
   vars:
-    env_file: "{{ favespace_dir }}/apps/api/.env.staging"
+    env_file: "{{ favespace_dir }}/apps/api/.env.{{ favespace_env }}"
+    production: "{{ favespace_env == 'production' }}"
     api_compose: [docker, compose, --env-file, "{{ env_file }}", -f, "{{ favespace_dir }}/apps/api/compose.yaml"]
     web_compose: [docker, compose, -f, "{{ favespace_dir }}/apps/web/compose.yaml"]
+    proxy_compose: [docker, compose, --env-file, "{{ env_file }}", -f, "{{ favespace_dir }}/deploy/caddy/compose.yaml"]
     web_env:
       FAVESPACE_WEB_PORT: "{{ favespace_web_port | string }}"
     artisan: "{{ api_compose + ['run', '--rm', '-T', 'artisan', 'php', 'artisan'] }}"
@@ -24,3 +26,7 @@
 
     - name: Migrar e subir
       ansible.builtin.import_tasks: tasks/release.yml
+
+    - name: Backup diário
+      ansible.builtin.import_tasks: tasks/backup_timer.yml
+      when: favespace_backup_timer | bool

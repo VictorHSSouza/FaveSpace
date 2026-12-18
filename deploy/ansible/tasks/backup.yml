@@ -1,5 +1,5 @@
 ---
-# Para o site e copia o banco, os arquivos enviados e o .env.staging. Se algo falhar aqui, o
+# Para o site e copia o banco, os arquivos enviados e o .env. Se algo falhar aqui, o
 # banco ainda não mudou: a versão que estava no ar volta.
 - name: Parar e copiar
   block:
@@ -50,10 +50,10 @@
           > {{ (backup_dir ~ '/arquivos.tar.gz') | quote }}
       changed_when: true
 
-    - name: Copiar o .env.staging
+    - name: Copiar o .env
       ansible.builtin.copy:
         src: "{{ env_file }}"
-        dest: "{{ backup_dir }}/env.staging"
+        dest: "{{ backup_dir }}/env.{{ favespace_env }}"
         remote_src: true
         mode: "0600"
   rescue:

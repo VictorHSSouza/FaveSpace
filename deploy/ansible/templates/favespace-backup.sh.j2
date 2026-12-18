@@ -1,0 +1,75 @@
+#!/bin/sh
+# Criado pelo playbook (tasks/backup_timer.yml); mudanças aqui somem no próximo deploy.
+#   favespace-backup                  banco, arquivos enviados e .env, com o site no ar
+#   favespace-backup --restore-test   restaura o backup mais novo num banco descartável
+set -eu
+umask 077
+
+env_file={{ env_file | quote }}
+compose_file={{ (favespace_dir ~ '/apps/api/compose.yaml') | quote }}
+backups={{ favespace_backup_dir | quote }}
+remote=favespace-offsite:
+compose() { docker compose --env-file "$env_file" -f "$compose_file" "$@"; }
+ping() { [ -z "$1" ] || curl -fsS -m 10 --retry 3 -o /dev/null "$1$2" || true; }
+
+if [ "${1:-}" = --restore-test ]; then
+    ping_url={{ favespace_restore_ping_url | quote }}
+    trap 'rc=$?; ping "$ping_url" /fail; docker rm -f favespace-restore-test >/dev/null 2>&1 || true; exit "$rc"' EXIT
+    latest=$(ls -1d "$backups"/daily/* | tail -n 1)
+    image=$(. "$env_file"; echo "${FAVESPACE_DATABASE_IMAGE:-favespace-db:test}")
+    docker run -d --rm --name favespace-restore-test --network none \
+        -e POSTGRES_DB=restore -e POSTGRES_PASSWORD=restore \
+        -e FAVESPACE_DB_USER=restore_app -e FAVESPACE_DB_PASSWORD=restore "$image" >/dev/null
+    tries=0
+    until docker exec favespace-restore-test pg_isready -h 127.0.0.1 -U postgres -d restore >/dev/null 2>&1; do
+        tries=$((tries + 1))
+        [ "$tries" -lt 60 ]
+        sleep 2
+    done
+    docker exec -i favespace-restore-test pg_restore -U postgres -d restore --no-owner --exit-on-error < "$latest/banco.dump"
+    users=$(docker exec favespace-restore-test psql -U postgres -d restore -Atc 'SELECT count(*) FROM users')
+    lists=$(docker exec favespace-restore-test psql -U postgres -d restore -Atc 'SELECT count(*) FROM franchise_lists')
+    tar -tzf "$latest/arquivos.tar.gz" >/dev/null
+    [ "$users" -gt 0 ]
+    trap - EXIT
+    docker rm -f favespace-restore-test >/dev/null
+    echo "Restaurado $latest: $users contas, $lists itens de biblioteca."
+    ping "$ping_url" ''
+    exit 0
+fi
+
+ping_url={{ favespace_backup_ping_url | quote }}
+# O dash termina com o código do último comando do trap: o exit no fim preserva a falha.
+trap 'rc=$?; ping "$ping_url" /fail; exit "$rc"' EXIT
+stamp=$(date +%Y%m%d-%H%M%S)
+dest="$backups/daily/$stamp"
+mkdir -p "$dest"
+compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > "$dest/banco.dump"
+compose exec -T db pg_restore -l < "$dest/banco.dump" | grep -q 'TABLE DATA public users'
+compose run --rm -T --no-deps --entrypoint tar artisan -C /var/www/html/storage -czf - app > "$dest/arquivos.tar.gz"
+cp "$env_file" "$dest/env"
+
+# Guarda 7 diários e, aos domingos, um semanal (4 ficam).
+if [ "$(date +%u)" = 7 ]; then
+    mkdir -p "$backups/weekly"
+    cp -a "$dest" "$backups/weekly/$stamp"
+fi
+for kind in daily:7 weekly:4; do
+    dir="$backups/${kind%%:*}"
+    [ -d "$dir" ] || continue
+    ls -1d "$dir"/* | head -n "-${kind##*:}" | while read -r old; do rm -rf -- "$old"; done
+done
+
+# Cópia fora do servidor, criptografada pelo próprio remoto (rclone crypt). Fica 35 dias.
+if rclone listremotes | grep -qx "$remote"; then
+    rclone copy --quiet "$dest" "${remote}daily/$stamp"
+    rclone delete --quiet --min-age 35d "${remote}daily"
+    rclone rmdirs --quiet --leave-root "${remote}daily"
+else
+    echo "Sem o remoto ${remote%:} do rclone: o backup ficou só neste servidor (README)." >&2
+    exit 1
+fi
+
+trap - EXIT
+echo "Backup em $dest."
+ping "$ping_url" ''
