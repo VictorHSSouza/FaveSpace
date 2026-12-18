@@ -182,7 +182,7 @@ function onSaved(updated: SeasonEntry) {
             <div v-if="isMe && work.premiered" class="flex flex-wrap items-center gap-3">
               <button
                 type="button"
-                class="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-black focus-ring transition-colors hover:bg-lime-200 disabled:opacity-60"
+                class="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-on-brand focus-ring transition-colors hover:bg-brand-hover disabled:opacity-60"
                 :disabled="!isVerified || !statuses.data.value"
                 @click="edit"
               >

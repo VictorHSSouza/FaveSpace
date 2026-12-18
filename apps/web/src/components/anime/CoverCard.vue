@@ -28,7 +28,7 @@ defineProps<{
     <div
       class="absolute inset-0 flex flex-col justify-end gap-1 bg-linear-to-t from-black via-black/70 to-transparent p-3 text-white transition-opacity duration-300 sm:gap-2 sm:p-4 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
     >
-      <ScoreBadge v-if="score != null" :score="score" class="text-sm text-brand!" />
+      <ScoreBadge v-if="score != null" :score="score" class="text-sm text-brand-bright!" />
       <h3 class="line-clamp-2 text-sm font-bold sm:text-lg">
         <RouterLink v-if="to" :to="to" class="after:absolute after:inset-0 focus:outline-none">
           {{ title }}

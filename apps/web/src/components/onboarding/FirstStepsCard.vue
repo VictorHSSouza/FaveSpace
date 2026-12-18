@@ -64,7 +64,7 @@ const percent = computed(() => Math.round((done.value / Math.max(1, steps.value.
       >
         <span
           class="grid size-8 shrink-0 place-items-center rounded-full"
-          :class="step.done ? 'bg-brand text-black' : 'border-2 border-dashed border-line'"
+          :class="step.done ? 'bg-brand text-on-brand' : 'border-2 border-dashed border-line'"
         >
           <AppIcon v-if="step.done" name="check" class="size-4" />
         </span>
@@ -94,7 +94,7 @@ const percent = computed(() => Math.round((done.value / Math.max(1, steps.value.
       <ol v-if="open" class="flex flex-col gap-3">
         <li v-for="(line, index) in open.howTo" :key="index" class="flex gap-3">
           <span
-            class="grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-black"
+            class="grid size-6 shrink-0 place-items-center rounded-full bg-brand text-xs font-bold text-on-brand"
             aria-hidden="true"
           >
             {{ index + 1 }}

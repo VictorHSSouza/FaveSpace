@@ -18,7 +18,7 @@ const props = withDefaults(
 );
 
 const variants = {
-  primary: 'border-gray-800 bg-brand text-black hover:bg-lime-200',
+  primary: 'border-gray-800 bg-brand text-on-brand hover:bg-brand-hover',
   outline: 'border-gray-800 dark:border-slate-700 hover:bg-hover',
   ghost: 'border-transparent text-muted hover:bg-hover hover:text-ink',
   danger: 'border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10',

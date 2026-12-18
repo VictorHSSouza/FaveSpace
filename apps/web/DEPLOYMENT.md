@@ -60,7 +60,9 @@ Preparar a API e seu worker em um projeto Compose próprio, usando banco e crede
 - Banco persistente e exclusivo da homologação, `APP_KEY` gerada uma única vez, migrations e seeders necessários executados de forma controlada. Não copiar os bancos de preview/teste do frontend nem suas credenciais de fixture.
 - WebSocket das mensagens em `/app/`, no mesmo endereço HTTP da API (o Compose da API já encaminha ao Reverb). Um proxy externo na frente da web precisa repassar `Upgrade` e `Connection`; sem isso, o site usa a consulta periódica.
 - Sessões, cache e fila com armazenamento persistente/compartilhado, worker ativo e configuração de e-mail de homologação.
-- Sanctum stateful por cookies/CSRF, incluindo validação do login pelo navegador e do PATCH das listas. Se usar os headers encaminhados pelo Nginx para construir URLs, configurar proxies confiáveis conforme a infraestrutura real.
+- Sanctum stateful por cookies/CSRF, incluindo validação do login pelo navegador e do PATCH das listas. O Nginx repassa `X-Forwarded-For` e `X-Forwarded-Proto` (os do Caddy, na produção); a API confia neles só vindos das redes privadas do Docker.
+- `/share/` (prévia das tier lists compartilhadas) também vai para a API.
+- Cabeçalhos de segurança em `docker/security-headers*.conf`, incluídos em cada `location` que tem `add_header` própria. A CSP só aceita scripts do próprio site: nada de `<script>` inline no `index.html` (o tema inicial fica em `public/theme-init.js`). A página `offline.html` fica fora da CSP.
 
 Para o acesso inicial pelo túnel acima, o ambiente da **API** deve refletir a origem vista pelo navegador:
 

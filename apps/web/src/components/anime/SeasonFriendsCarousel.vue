@@ -64,7 +64,7 @@ const animeLink = (item: SeasonFriendsItem) =>
           />
           <span
             v-if="item.average_score != null"
-            class="absolute end-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-sm font-bold text-brand tabular-nums"
+            class="absolute end-2 top-2 rounded-full bg-black/75 px-2 py-0.5 text-sm font-bold text-brand-bright tabular-nums"
             :title="`Média de ${item.people_count} pessoa(s)`"
           >
             ★ {{ formatScore(item.average_score) }}

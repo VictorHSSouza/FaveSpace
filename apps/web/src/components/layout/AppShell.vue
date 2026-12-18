@@ -18,7 +18,7 @@ const inConversation = computed(() => route.name === 'conversation');
 <template>
   <a
     href="#conteudo"
-    class="sr-only z-[60] rounded-md bg-brand px-4 py-2 text-black focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+    class="sr-only z-[60] rounded-md bg-brand px-4 py-2 text-on-brand focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
   >
     Pular para o conteúdo
   </a>

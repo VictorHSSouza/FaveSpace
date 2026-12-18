@@ -76,7 +76,7 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
           id="character-spoiler"
           v-model="form.spoiler"
           type="checkbox"
-          class="size-4 accent-lime-600"
+          class="size-4 accent-brand-600"
         />
         Contém spoiler — quem lê vê um aviso antes do texto
       </label>

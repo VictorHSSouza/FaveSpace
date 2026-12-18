@@ -91,7 +91,7 @@ async function decide(decision: 'accepted' | 'declined') {
   >
     <span
       v-if="icon"
-      class="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-black"
+      class="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-on-brand"
     >
       <AppIcon :name="icon" class="size-5" />
     </span>

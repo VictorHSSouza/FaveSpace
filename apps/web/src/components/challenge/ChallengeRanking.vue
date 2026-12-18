@@ -24,7 +24,7 @@ defineExpose({ reload: ranking.reload });
 
 const medal = (rank: number) =>
   rank === 1
-    ? 'bg-brand text-black'
+    ? 'bg-brand text-on-brand'
     : rank <= 3
       ? 'bg-ink-strong text-canvas'
       : 'bg-hover text-ink';

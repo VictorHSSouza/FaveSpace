@@ -19,7 +19,7 @@ const model = defineModel<T>({ required: true });
       :title="option.label"
       :aria-label="option.label"
       :aria-pressed="model === option.value"
-      class="rounded-md p-2.5 focus-ring transition-colors not-aria-pressed:text-muted not-aria-pressed:hover:bg-gray-200 aria-pressed:bg-brand aria-pressed:text-black dark:not-aria-pressed:hover:bg-slate-800"
+      class="rounded-md p-2.5 focus-ring transition-colors not-aria-pressed:text-muted not-aria-pressed:hover:bg-gray-200 aria-pressed:bg-brand aria-pressed:text-on-brand dark:not-aria-pressed:hover:bg-slate-800"
       @click="model = option.value"
     >
       <AppIcon :name="option.icon" class="size-5" />

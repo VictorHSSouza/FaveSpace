@@ -2,7 +2,7 @@
 import { useInstall } from '@/composables/useInstall';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
-import { setTheme, theme, type Theme } from '@/lib/theme';
+import { palette, setPalette, setTheme, theme, type Palette, type Theme } from '@/lib/theme';
 import BaseButton from '@/components/ui/BaseButton.vue';
 
 const { mode, install } = useInstall();
@@ -20,6 +20,11 @@ const themes: { value: Theme; label: string }[] = [
   { value: 'light', label: 'Claro' },
   { value: 'dark', label: 'Escuro' },
   { value: 'system', label: 'Igual ao aparelho' },
+];
+
+const palettes: { value: Palette; label: string; swatch: string }[] = [
+  { value: 'lime', label: 'Verde-lima', swatch: 'bg-lime-300' },
+  { value: 'purple', label: 'Roxo', swatch: 'bg-[#8a47e7]' },
 ];
 
 const iosSteps = [
@@ -44,7 +49,7 @@ const iosSteps = [
           <input
             type="radio"
             name="theme"
-            class="accent-lime-600"
+            class="accent-brand-600"
             :value="option.value"
             :checked="theme === option.value"
             @change="setTheme(option.value)"
@@ -53,6 +58,33 @@ const iosSteps = [
         </label>
       </fieldset>
       <p class="text-sm text-muted">Vale só para este aparelho.</p>
+    </section>
+
+    <!-- Em avaliação (etapa 7): comparar a cor de hoje com a roxa da referência. -->
+    <section class="flex flex-col gap-4 py-8">
+      <h3 class="text-lg font-bold">Cor da marca</h3>
+      <fieldset class="grid gap-3 sm:grid-cols-3">
+        <legend class="sr-only">Cor da marca neste aparelho</legend>
+        <label
+          v-for="option in palettes"
+          :key="option.value"
+          class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-line p-4 transition-colors hover:bg-hover has-checked:border-brand-strong has-checked:bg-brand/10 has-focus-visible:ring-2 has-focus-visible:ring-brand-strong"
+        >
+          <input
+            type="radio"
+            name="palette"
+            class="accent-brand-600"
+            :value="option.value"
+            :checked="palette === option.value"
+            @change="setPalette(option.value)"
+          />
+          <span class="size-5 shrink-0 rounded-full" :class="option.swatch" aria-hidden="true" />
+          <span class="font-semibold">{{ option.label }}</span>
+        </label>
+      </fieldset>
+      <p class="text-sm text-muted">
+        Em teste, para comparar as duas cores. Vale só para este aparelho.
+      </p>
     </section>
 
     <section class="flex flex-col items-start gap-4 py-8" aria-live="polite">

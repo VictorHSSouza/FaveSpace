@@ -76,7 +76,7 @@ async function submit() {
           </select>
         </label>
         <label class="flex items-center gap-2">
-          <input v-model="form.is_spoiler" type="checkbox" class="accent-lime-600" />
+          <input v-model="form.is_spoiler" type="checkbox" class="accent-brand-600" />
           Contém spoiler
         </label>
       </div>

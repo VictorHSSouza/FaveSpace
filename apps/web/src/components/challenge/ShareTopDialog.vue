@@ -116,7 +116,7 @@ async function share() {
           class="flex cursor-pointer flex-col rounded-xl border-2 border-line px-3 py-2 text-sm hover:bg-hover has-checked:border-brand-strong has-checked:bg-brand/10"
         >
           <span class="flex items-center gap-2 font-semibold">
-            <input v-model="format" type="radio" :value="option.value" class="accent-lime-600" />
+            <input v-model="format" type="radio" :value="option.value" class="accent-brand-600" />
             {{ option.label }}
           </span>
           <span class="text-xs text-muted">{{ option.hint }}</span>

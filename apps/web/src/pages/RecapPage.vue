@@ -139,7 +139,7 @@ async function exportImage(share: boolean) {
               v-for="(_, i) in slides"
               :key="i"
               class="h-1 flex-1 rounded-full transition-colors"
-              :class="i <= index ? 'bg-lime-300' : 'bg-white/20'"
+              :class="i <= index ? 'bg-brand-bright' : 'bg-white/20'"
             />
           </div>
           <button
@@ -163,7 +163,7 @@ async function exportImage(share: boolean) {
           >
             <!-- Abertura -->
             <template v-if="slide === 'intro'">
-              <p class="text-sm font-bold tracking-[0.3em] text-lime-300">RETROSPECTIVA</p>
+              <p class="text-sm font-bold tracking-[0.3em] text-brand-bright">RETROSPECTIVA</p>
               <h2 class="text-6xl leading-none font-black">
                 Seu {{ recap.data.value.year }}<br />
                 <span class="text-zinc-400">em anime</span>
@@ -174,7 +174,7 @@ async function exportImage(share: boolean) {
             <!-- Concluídos e mês a mês -->
             <template v-else-if="slide === 'completed'">
               <p class="text-zinc-400">Você concluiu</p>
-              <p class="text-8xl leading-none font-black text-lime-300">
+              <p class="text-8xl leading-none font-black text-brand-bright">
                 {{ recap.data.value.completed_count }}
               </p>
               <p class="text-2xl font-bold">
@@ -191,7 +191,7 @@ async function exportImage(share: boolean) {
                 >
                   <span
                     class="w-full rounded-t"
-                    :class="month === peak ? 'bg-lime-300' : 'bg-white/20'"
+                    :class="month === peak ? 'bg-brand-bright' : 'bg-white/20'"
                     :style="{ height: `${Math.max(4, (count / maxMonth) * 88)}px` }"
                   />
                   <span class="text-[10px] text-zinc-500">{{ MONTHS[month]!.charAt(0) }}</span>
@@ -199,14 +199,14 @@ async function exportImage(share: boolean) {
               </div>
               <p v-if="peak !== null" class="text-zinc-300">
                 Seu mês mais animado foi
-                <strong class="text-lime-300">{{ MONTH_NAMES[peak] }}</strong>.
+                <strong class="text-brand-bright">{{ MONTH_NAMES[peak] }}</strong>.
               </p>
             </template>
 
             <!-- Tempo -->
             <template v-else-if="slide === 'time'">
               <p class="text-zinc-400">Foram</p>
-              <p class="text-7xl leading-none font-black text-lime-300">
+              <p class="text-7xl leading-none font-black text-brand-bright">
                 {{ recap.data.value.episodes }}
               </p>
               <p class="text-2xl font-bold">episódios</p>
@@ -221,7 +221,7 @@ async function exportImage(share: boolean) {
             <!-- Gêneros -->
             <template v-else-if="slide === 'genres'">
               <p class="text-zinc-400">Seu gênero do ano</p>
-              <p class="text-5xl leading-tight font-black break-words text-lime-300">
+              <p class="text-5xl leading-tight font-black break-words text-brand-bright">
                 {{ recap.data.value.top_genres[0]!.name }}
               </p>
               <ol class="flex flex-col gap-3">
@@ -255,7 +255,7 @@ async function exportImage(share: boolean) {
                   <span class="text-2xl leading-tight font-black">
                     {{ title(recap.data.value.top_animes[0]!) }}
                   </span>
-                  <span class="text-3xl font-black text-lime-300">
+                  <span class="text-3xl font-black text-brand-bright">
                     ★ {{ formatScore(recap.data.value.top_animes[0]!.score) }}
                   </span>
                 </span>
@@ -298,7 +298,7 @@ async function exportImage(share: boolean) {
                   recap.data.value.top_character.origin_title
                 }}
                 · nota
-                <strong class="text-lime-300">{{
+                <strong class="text-brand-bright">{{
                   formatScore(recap.data.value.top_character.score)
                 }}</strong>
               </p>
@@ -308,7 +308,7 @@ async function exportImage(share: boolean) {
             <template v-else-if="slide === 'activity'">
               <template v-if="recap.data.value.reviews_count">
                 <p class="text-zinc-400">Você escreveu</p>
-                <p class="text-6xl leading-none font-black text-lime-300">
+                <p class="text-6xl leading-none font-black text-brand-bright">
                   {{ plural(recap.data.value.reviews_count, 'resenha', 'resenhas') }}
                 </p>
               </template>
@@ -341,7 +341,7 @@ async function exportImage(share: boolean) {
             <template v-else-if="slide === 'following' && recap.data.value.following">
               <template v-if="recap.data.value.following.percent_above >= 50">
                 <p class="text-zinc-400">Você concluiu mais animes que</p>
-                <p class="text-8xl leading-none font-black text-lime-300">
+                <p class="text-8xl leading-none font-black text-brand-bright">
                   {{ recap.data.value.following.percent_above }}%
                 </p>
                 <p class="text-2xl font-bold">
@@ -351,7 +351,7 @@ async function exportImage(share: boolean) {
               </template>
               <template v-else>
                 <p class="text-zinc-400">Quem você segue concluiu, em média,</p>
-                <p class="text-8xl leading-none font-black text-lime-300">
+                <p class="text-8xl leading-none font-black text-brand-bright">
                   {{ decimal(recap.data.value.following.average) }}
                 </p>
                 <p class="text-2xl font-bold">
@@ -369,12 +369,12 @@ async function exportImage(share: boolean) {
 
             <!-- Resumo -->
             <template v-else-if="slide === 'summary'">
-              <p class="text-sm font-bold tracking-[0.3em] text-lime-300">
+              <p class="text-sm font-bold tracking-[0.3em] text-brand-bright">
                 SEU {{ recap.data.value.year }}
               </p>
               <dl class="grid grid-cols-2 gap-3">
                 <div class="rounded-2xl bg-white/5 p-4">
-                  <dd class="text-4xl font-black text-lime-300">
+                  <dd class="text-4xl font-black text-brand-bright">
                     {{ recap.data.value.completed_count }}
                   </dd>
                   <dt class="text-sm text-zinc-400">concluídos</dt>

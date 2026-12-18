@@ -78,7 +78,7 @@ const percent = (item: Achievement) =>
         >
           <span
             class="grid size-11 shrink-0 place-items-center rounded-full"
-            :class="item.earned_at ? 'bg-brand text-black' : 'bg-hover text-muted'"
+            :class="item.earned_at ? 'bg-brand text-on-brand' : 'bg-hover text-muted'"
           >
             <AppIcon :name="icon(item)" class="size-5" />
           </span>

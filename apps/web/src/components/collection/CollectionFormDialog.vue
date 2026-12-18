@@ -101,7 +101,12 @@ async function submit() {
             :key="option.value"
             class="flex cursor-pointer items-center gap-2 rounded-xl border-2 border-line p-3 hover:bg-hover has-checked:border-brand-strong has-checked:bg-brand/10"
           >
-            <input v-model="form.kind" type="radio" :value="option.value" class="accent-lime-600" />
+            <input
+              v-model="form.kind"
+              type="radio"
+              :value="option.value"
+              class="accent-brand-600"
+            />
             {{ option.label }}
           </label>
         </div>

@@ -51,7 +51,7 @@ const shown = computed(() => props.item.picks.slice(0, 3));
         >
           <span
             class="grid size-8 shrink-0 place-items-center rounded-full text-sm font-black"
-            :class="pick.position === 1 ? 'bg-brand text-black' : 'bg-hover'"
+            :class="pick.position === 1 ? 'bg-brand text-on-brand' : 'bg-hover'"
           >
             {{ pick.position }}º
           </span>

@@ -55,7 +55,7 @@ const send = useAction(async () => {
             type="radio"
             name="category"
             :value="option.value"
-            class="accent-lime-600"
+            class="accent-brand-600"
           />
           {{ option.label }}
         </label>
