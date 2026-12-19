@@ -22,10 +22,14 @@ test('atualizar a página no meio da escolha inicial não perde os animes escolh
   const dialog = page.getByRole('dialog', { name: 'Vamos montar o seu FaveSpace.' });
   await expect(dialog).toBeVisible({ timeout: 20000 });
   await dialog.getByLabel('Buscar um anime…').fill('Integration');
-  const covers = dialog.locator('.cover-grid button');
-  await expect(covers.nth(1)).toBeVisible();
-  await covers.nth(0).click();
-  await covers.nth(1).click();
+  // A lista se refaz enquanto a busca responde: marca cada capa e confere antes de seguir.
+  for (const title of ['Integration anime', 'Integration sequel']) {
+    const cover = dialog.locator('.cover-grid button').filter({ hasText: title });
+    await expect(async () => {
+      if ((await cover.getAttribute('aria-pressed')) !== 'true') await cover.click();
+      await expect(cover).toHaveAttribute('aria-pressed', 'true', { timeout: 1000 });
+    }).toPass({ timeout: 15000 });
+  }
   await expect(dialog.getByText('2 escolhidos')).toBeVisible();
 
   await page.reload();

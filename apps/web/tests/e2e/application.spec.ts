@@ -4,7 +4,9 @@ import { seedBrowser } from './setup';
 test('sessão Sanctum e edição persistida na biblioteca', async ({ page, context }) => {
   const fixtures = seedBrowser();
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('owner@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   const login = page.waitForRequest((request) => request.url().endsWith('/api/v1/login'));
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -78,7 +80,7 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
   const fixtures = seedBrowser();
   const login = async (email: string) => {
     await page.goto('/entrar');
-    await page.getByLabel('E-mail', { exact: true }).fill(email);
+    await page.getByLabel('E-mail ou nome de usuário', { exact: true }).fill(email);
     await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
@@ -138,7 +140,9 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
 test('página do anime: explorar, ver as temporadas e extras e adicionar', async ({ page }) => {
   const fixtures = seedBrowser();
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('member@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('member@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
@@ -186,7 +190,9 @@ test('página do anime: explorar, ver as temporadas e extras e adicionar', async
 test('sinopses: importar um lote revisado e ver a sinopse em português', async ({ page }) => {
   const fixtures = seedBrowser();
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('admin@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('admin@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
@@ -226,7 +232,9 @@ test('sinopses: importar um lote revisado e ver a sinopse em português', async 
 test('tier list: editar um tier e arrastar um item', async ({ page }) => {
   seedBrowser();
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('owner@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
@@ -311,7 +319,9 @@ test('tier list: editar um tier e arrastar um item', async ({ page }) => {
 test('feed: Para você mostra resenhas públicas e Seguindo sugere pessoas', async ({ page }) => {
   seedBrowser();
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('member@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('member@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
@@ -377,7 +387,7 @@ test('mensagens: solicitação, aceitar, responder e ver o "Visto"', async ({ br
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto('/entrar');
-    await page.getByLabel('E-mail', { exact: true }).fill(email);
+    await page.getByLabel('E-mail ou nome de usuário', { exact: true }).fill(email);
     await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
@@ -481,7 +491,7 @@ test('mensagens em tempo real, e pela consulta quando a conexão é bloqueada', 
         )
       : Promise.resolve();
     await page.goto('/entrar');
-    await page.getByLabel('E-mail', { exact: true }).fill(email);
+    await page.getByLabel('E-mail ou nome de usuário', { exact: true }).fill(email);
     await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
@@ -541,7 +551,9 @@ test('aplicativo: instalar pelo botão, página sem conexão e nada pessoal guar
   for (const icon of manifest.icons) expect((await page.request.get(icon.src)).ok()).toBe(true);
 
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('owner@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
@@ -594,7 +606,9 @@ test('continuar conectado: com a sessão vencida, só entra sozinho quem marcou'
     const option = page.getByLabel('Continuar conectado');
     await expect(option).not.toBeChecked();
     if (remember) await option.check();
-    await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+    await page
+      .getByLabel('E-mail ou nome de usuário', { exact: true })
+      .fill('owner@integration.example.test');
     await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
     await page.getByRole('button', { name: 'Entrar', exact: true }).click();
     await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });

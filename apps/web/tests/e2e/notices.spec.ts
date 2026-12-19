@@ -3,7 +3,9 @@ import { artisan, seedBrowser } from './setup';
 
 async function signIn(page: Page, who: string) {
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill(`${who}@integration.example.test`);
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill(`${who}@integration.example.test`);
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });

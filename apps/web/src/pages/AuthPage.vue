@@ -53,10 +53,16 @@ const form = reactive({
 });
 const legal = useLegal();
 
+// Entrar aceita o nome de usuário; o cadastro e a recuperação só levam o que for e-mail.
+const looksLikeEmail = (value: string) => value.trim().replace(/^@/, '').includes('@');
+
 const submit = useAction(async () => {
   if (mode.value === 'login') {
+    // `email` junto mantém o login por e-mail com a API anterior (durante um deploy, por exemplo).
+    const login = form.email.trim();
     const { deletionCancelled } = await session.login({
-      email: form.email,
+      login,
+      ...(looksLikeEmail(login) ? { email: login } : {}),
       password: form.password,
       remember: form.remember,
     });
@@ -82,7 +88,8 @@ const forgot = useAction(async () => {
 });
 
 const action = computed(() => (mode.value === 'forgot' ? forgot : submit));
-watch(mode, () => {
+watch(mode, (next) => {
+  if (next !== 'login' && !looksLikeEmail(form.email)) form.email = '';
   submit.error.value = '';
   submit.fields.value = {};
   forgot.error.value = '';
@@ -104,7 +111,7 @@ watch(
 
 const errorText = computed(() =>
   submit.error.value && mode.value === 'login' && submit.error.value.includes('sessão')
-    ? 'E-mail ou senha incorretos.'
+    ? 'E-mail, nome de usuário ou senha incorretos.'
     : action.value.error.value,
 );
 </script>
@@ -136,19 +143,25 @@ const errorText = computed(() =>
         :errors="submit.fields.value.username"
         :submitting="submit.pending.value"
       />
-      <FormField label="E-mail" for="email" :errors="action.fields.value.email">
+      <FormField
+        :label="mode === 'login' ? 'E-mail ou nome de usuário' : 'E-mail'"
+        for="email"
+        :errors="action.fields.value[mode === 'login' ? 'login' : 'email']"
+      >
         <div class="relative">
           <AppIcon
-            name="mail"
+            :name="mode === 'login' ? 'user' : 'mail'"
             class="pointer-events-none absolute top-1/2 left-3 size-5 -translate-y-1/2 text-muted"
           />
           <input
             id="email"
             v-model="form.email"
             class="field pl-10"
-            type="email"
-            autocomplete="email"
-            placeholder="Seu e-mail"
+            :type="mode === 'login' ? 'text' : 'email'"
+            :autocomplete="mode === 'login' ? 'username' : 'email'"
+            autocapitalize="none"
+            spellcheck="false"
+            :placeholder="mode === 'login' ? 'Seu e-mail ou @usuário' : 'Seu e-mail'"
             required
           />
         </div>

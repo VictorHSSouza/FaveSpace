@@ -7,7 +7,9 @@ test('sair: resposta atrasada de um pedido anterior não devolve a conta', async
   const page = await context.newPage();
   await page.goto('/entrar');
   await page.getByLabel('Continuar conectado').check();
-  await page.getByLabel('E-mail', { exact: true }).fill('owner@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('owner@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
