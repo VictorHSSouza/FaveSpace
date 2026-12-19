@@ -139,7 +139,7 @@ const emptyText = computed(() =>
           <template #empty>
             <div class="flex flex-col gap-10">
               <p>{{ emptyText }}</p>
-              <SuggestedPeople title="Pessoas para seguir" />
+              <SuggestedPeople title="Pessoas para seguir" class="text-start text-base text-ink" />
             </div>
           </template>
 

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { reviewApi } from '@/api';
 import type { PersonSummary, ReviewComment, ReviewKind } from '@/api/types';
+import { useConfirm } from '@/composables/useConfirm';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { timeAgo } from '@/lib/format';
@@ -15,7 +16,7 @@ import ReportDialog from './ReportDialog.vue';
 
 const props = defineProps<{ kind: ReviewKind; reviewId: number }>();
 /** Variação do total de comentários (+1 ao comentar, −1 ao excluir). */
-const emit = defineEmits<{ count: [delta: number] }>();
+const emit = defineEmits<{ count: [delta: number]; close: [] }>();
 
 const { user, isVerified } = useSession();
 const toast = useToast();
@@ -79,6 +80,24 @@ async function send() {
   } finally {
     sending.value = false;
   }
+}
+// Cancelar fecha a caixa de comentários; com texto escrito, pergunta antes de descartar.
+const { confirm } = useConfirm();
+async function cancel() {
+  if (body.value.trim()) {
+    const ok = await confirm({
+      title: 'Descartar o comentário?',
+      message: 'O que você escreveu não será enviado.',
+      action: 'Descartar',
+      danger: true,
+    });
+    if (!ok) return;
+  }
+  body.value = '';
+  picked.value = [];
+  spoiler.value = false;
+  replyTo.value = undefined;
+  emit('close');
 }
 // Responder já marca quem escreveu o comentário (menos a si mesmo).
 function reply(comment: ReviewComment) {
@@ -236,9 +255,14 @@ async function report(reason: string) {
           <input v-model="spoiler" type="checkbox" class="accent-brand-600" />
           Contém spoiler
         </label>
-        <BaseButton type="submit" size="sm" :loading="sending" :disabled="!body.trim()">
-          {{ replyTo ? 'Responder' : 'Comentar' }}
-        </BaseButton>
+        <div class="flex items-center gap-2">
+          <BaseButton size="sm" variant="ghost" :disabled="sending" @click="cancel">
+            Cancelar
+          </BaseButton>
+          <BaseButton type="submit" size="sm" :loading="sending" :disabled="!body.trim()">
+            {{ replyTo ? 'Responder' : 'Comentar' }}
+          </BaseButton>
+        </div>
       </div>
     </form>
     <p v-else class="text-xs text-muted">Confirme seu e-mail para comentar.</p>

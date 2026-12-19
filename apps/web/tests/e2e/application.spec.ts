@@ -332,6 +332,17 @@ test('feed: Para você mostra resenhas públicas e Seguindo sugere pessoas', asy
   await expect(page.getByText('Initial opinion')).toBeVisible();
   await expect(page.getByLabel('Seu comentário')).toBeVisible();
 
+  // Cancelar fecha a caixa; com texto escrito, pergunta antes de descartar.
+  await page.getByLabel('Seu comentário').fill('Rascunho');
+  await page.getByRole('button', { name: 'Cancelar', exact: true }).click();
+  const discard = page.getByRole('dialog', { name: 'Descartar o comentário?' });
+  await discard.getByRole('button', { name: 'Descartar' }).click();
+  await expect(page.getByLabel('Seu comentário')).toHaveCount(0);
+  const toggle = page.getByRole('button', { name: /comentários$/ });
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await expect(page.getByLabel('Seu comentário')).toHaveValue('');
+
   // Marcar alguém: "@" sugere quem pode ler a resenha; o comentário mostra o nome como link.
   const box = page.getByLabel('Seu comentário');
   await box.fill('Concordo, ');

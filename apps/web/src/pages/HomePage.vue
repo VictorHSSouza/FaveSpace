@@ -71,7 +71,7 @@ const counters = computed(() => [
 </script>
 
 <template>
-  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
+  <section class="flex flex-col divide-y divide-line overflow-x-clip page-x py-8 md:py-10">
     <!-- Hero -->
     <div
       class="flex flex-col-reverse items-center justify-around gap-12 pb-16 md:flex-row md:gap-16"
