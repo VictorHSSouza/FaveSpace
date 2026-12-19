@@ -22370,9 +22370,16 @@
       "Login": {
         "type": "object",
         "properties": {
+          "login": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "E-mail or username (with or without a leading @), case-insensitive. A value with @ after the first character is treated as an e-mail."
+          },
           "email": {
             "type": "string",
-            "format": "email"
+            "format": "email",
+            "description": "Older clients: same as `login`, e-mail only. Ignored when `login` is sent.",
+            "maxLength": 255
           },
           "password": {
             "type": "string"
@@ -22387,8 +22394,19 @@
           }
         },
         "required": [
-          "email",
           "password"
+        ],
+        "anyOf": [
+          {
+            "required": [
+              "login"
+            ]
+          },
+          {
+            "required": [
+              "email"
+            ]
+          }
         ]
       },
       "ForgotPassword": {

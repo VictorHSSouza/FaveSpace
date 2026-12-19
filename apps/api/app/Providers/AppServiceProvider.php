@@ -6,6 +6,7 @@ use App\Contracts\AnimeProvider;
 use App\Contracts\CharacterProvider;
 use App\Models\Anime;
 use App\Models\Character;
+use App\Models\User;
 use App\Notifications\Channels\SocialDatabaseChannel;
 use App\Services\AniListClient;
 use App\Services\FeedEvents;
@@ -20,7 +21,6 @@ use Illuminate\Notifications\Channels\DatabaseChannel;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -82,7 +82,8 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('auth', function (Request $request) {
             return [
                 Limit::perMinute(10)->by('ip:'.$request->ip()),
-                Limit::perMinute(5)->by('account:'.hash('sha256', Str::lower((string) $request->input('email')).'|'.$request->ip())),
+                // Por conta: o identificador normalizado, para maiúsculas ou `@` não darem mais tentativas.
+                Limit::perMinute(5)->by('account:'.hash('sha256', implode('|', User::loginIdentifier(self::loginInput($request))).'|'.$request->ip())),
             ];
         });
 
@@ -98,5 +99,13 @@ class AppServiceProvider extends ServiceProvider
             'email' => $user->getEmailForPasswordReset(),
         ]));
 
+    }
+
+    /** O que foi digitado para entrar (`login`, ou `email` nas versões antigas); vazio se não for texto. */
+    private static function loginInput(Request $request): string
+    {
+        $value = $request->input('login') ?? $request->input('email');
+
+        return is_string($value) ? $value : '';
     }
 }

@@ -1498,9 +1498,14 @@ Objetivo: deixar a produção administrável e corrigir o que apareceu no primei
 ### Etapa 6 — Entrar com o Google (backend e frontend)
 - Dependência nova (precisa de aprovação): `laravel/socialite`.
 - Você cria no Google Cloud um cliente OAuth "Aplicativo da Web", com a tela de consentimento (nome, logo, política de privacidade) e o retorno `https://favespace.com.br/api/v1/auth/google/callback`. As chaves vão só para o `.env.production` no servidor.
-- E-mail do Google que já tem conta: liga as duas e entra. Conta nova: já nasce com o e-mail confirmado e vai para a escolha do nome de usuário. A conta recebe uma senha aleatória que ninguém conhece; para ter senha, usa "esqueci a senha". Sem migration.
-- Conta suspensa continua sem acesso; o login gera registro na tabela da etapa 5.
-- Aceite: entrar e criar conta pelo Google; ligar com conta existente; recusar quando o Google não confirma o e-mail.
+- E-mail do Google que já tem conta: liga as duas e entra, só quando o Google confirma o e-mail (`email_verified`). E-mail diferente não liga sozinho: a pessoa liga o Google em Configurações → Conta, já com a conta aberta.
+- Conta nova: já nasce com o e-mail confirmado (pula a tela "Confirme seu e-mail" da etapa 4) e passa pela escolha do nome de usuário e pelo aceite dos termos antes de entrar.
+- A ligação é pelo identificador da conta Google (`sub`), não pelo e-mail: migration nova com `google_id` (único, pode ser nulo). Assim, trocar de e-mail (etapa 4) não desliga o Google. Antes de rodar no banco da aplicação, backup e coordenação, como sempre.
+- Conta criada pelo Google recebe uma senha aleatória que ninguém conhece e fica marcada como "sem senha própria" (`password_changed_at` nulo, coluna da etapa 5). Entrar com e-mail ou nome de usuário e senha dá o erro comum, sem dizer como a conta foi criada. Para ter senha: "Esqueci a senha" ou "Criar senha" em Configurações → Conta.
+- Desligar o Google só é permitido para quem tem senha própria, para ninguém ficar sem forma de entrar.
+- Decidido em 19/12/2026, depois do plano da etapa B: a busca por e-mail ou nome de usuário não muda por causa do Google.
+- Conta suspensa continua sem acesso; o login gera registro na tabela da etapa 5, que anota se a pessoa entrou com senha ou com o Google.
+- Aceite: entrar e criar conta pelo Google; ligar com conta existente; recusar quando o Google não confirma o e-mail; ligar e desligar em Configurações; trocar de e-mail mantém o Google ligado; conta sem senha própria não desliga o Google.
 - Testes: API com o Google simulado; à mão, na produção, com sua conta.
 
 ### Ordem e entrega
@@ -1545,6 +1550,7 @@ Objetivo: corrigir o que apareceu usando o site publicado e deixar as telas de a
 - Feed vazio: "Pessoas para seguir" fora do bloco centralizado, alinhado como na Home.
 - Remover citação, sinopse ou desafio na administração: `ConfirmDialog` padrão ("Remover esta citação?"), sem o desfazer depois.
 - Aceite: nenhuma barra horizontal na tela inicial; foto no feed; nomes alinhados; remover pede confirmação.
+- Status: concluída em 19/12/2026 (PRs 106 e 107).
 - Testes: unitário onde houver lógica; ponta a ponta do cancelar e da confirmação.
 
 ### Etapa B — Entrar com nome de usuário (backend e frontend)
@@ -1552,6 +1558,34 @@ Objetivo: corrigir o que apareceu usando o site publicado e deixar as telas de a
 - O limite de tentativas vale para o que foi digitado normalizado e para o visitante, como hoje. A mensagem de erro continua a mesma para conta inexistente e senha errada.
 - "Esqueci a senha" continua por e-mail.
 - Testes: API (e-mail, nome, `@nome`, maiúsculas, suspensa, limite) e ponta a ponta.
+
+#### Etapa B em detalhe (planejada em 19/12/2026)
+
+Como é hoje (conferido no código):
+- `POST /login` valida `email` como e-mail e procura `User::where('email', ...)` com as letras exatamente como foram digitadas. `Ana@Gmail.com` não acha `ana@gmail.com`.
+- O limite `auth` é de 10 por minuto por IP e de 5 por minuto por `email + IP`.
+- Na web (`AuthPage.vue`), o campo é "E-mail" com `type="email"`, e o erro aparece como "E-mail ou senha incorretos.".
+- Nomes de usuário são únicos sem diferenciar maiúsculas (`lower(username)`), e `Usernames::normalize` tira o `@` e põe em minúsculas. Um nome antigo fica reservado em `username_holds` por um tempo, mas não serve para entrar.
+
+API (`backend`):
+1. `login` aceita um campo novo `login` (e-mail ou nome de usuário) e continua aceitando `email`, por causa das versões antigas do site e do aplicativo instalado. Exige um dos dois, com até 255 caracteres.
+2. Regra: se o texto tem `@` no meio (`algo@dominio`), procura pelo e-mail, sem diferenciar maiúsculas (`lower(email) = lower(?)`). Senão, `Usernames::normalize` e procura `lower(username)`. Um `@` só no começo indica nome de usuário.
+3. A resposta de erro continua igual (`401 Invalid credentials.`) para conta inexistente e senha errada, e o tempo de resposta também: com conta inexistente, compara com um hash falso, para não revelar quais nomes existem.
+4. O limite por conta passa a usar o identificador normalizado (e-mail em minúsculas, ou o nome sem `@` e em minúsculas), para que trocar maiúsculas ou pôr `@` não dê mais tentativas.
+5. Contas suspensas e com exclusão pendente seguem as mesmas regras de hoje.
+6. OpenAPI: o corpo de `/login` ganha `login` e `email` deixa de ser obrigatório (um dos dois).
+7. Testes (`AuthTest`): entrar com e-mail em maiúsculas, com o nome, com `@nome` e com `NOME`; nome antigo não entra; senha errada e conta inexistente dão o mesmo 401; suspensa dá 403; o limite conta o identificador normalizado; `email` sozinho continua funcionando.
+
+Web (`frontend`):
+1. Campo "E-mail ou nome de usuário" no modo entrar, com `type="text"`, `autocomplete="username"`, `autocapitalize="none"` e `spellcheck="false"`. O cadastro e o "Esqueci a senha" continuam com o campo de e-mail.
+2. Envia `login`. Erro: "E-mail, nome de usuário ou senha incorretos."
+3. O link de "Esqueci a senha" só leva o texto digitado para o campo de e-mail quando é um e-mail.
+4. Os gerenciadores de senha continuam preenchendo, porque `autocomplete="username"` é o padrão para isso.
+5. Testes: ponta a ponta entrando com `@nome`; os testes que usam `getByLabel('E-mail')` no login passam a usar o rótulo novo (15 arquivos).
+
+Aceite: entrar com e-mail (em qualquer caixa), com nome e com `@nome`; a mensagem de erro não diz o que estava errado; versões antigas do site continuam entrando.
+
+Ordem: PR da API primeiro, depois o da web.
 
 ### Etapa C — Sugerir citação de qualquer lugar (frontend)
 - O `SuggestQuoteDialog` ganha a escolha do personagem (o `CharacterPicker` da administração) quando não vem um personagem. Na tela inicial, "Sugerir citação" abre a janela completa: personagem, texto, idioma e spoiler, sem sair da página. Da página do personagem, continua com ele já escolhido.
@@ -1586,4 +1620,4 @@ Objetivo: corrigir o que apareceu usando o site publicado e deixar as telas de a
 - A (web) → B (API, web) → C e D (API, web) → I (web) → E (protótipo, API, web) → F e G (protótipo, web) → H (investigação e decisão). Depois, as etapas 4 a 6 do plano anterior.
 
 ### Decisões pendentes
-- Ordem acima: aguardando confirmação.
+- Ordem confirmada em 19/12/2026.

@@ -45,16 +45,23 @@ class AuthController extends Controller
         }));
     }
 
+    /** Hash de uma senha descartada, só para igualar o tempo da resposta quando a conta não existe. */
+    private const NO_ACCOUNT_HASH = '$2y$12$l/0OPun5OW1lTfu5RLHEFOSOTTtGp0BFrjAH8TFdl.Ouii2u7pNE6';
+
     public function login(Request $request): JsonResponse
     {
+        // `login` aceita e-mail ou nome de usuário; `email` fica para as versões antigas do site.
         $data = $request->validate([
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'login' => ['required_without:email', 'string', 'max:255'],
+            'email' => ['required_without:login', 'string', 'email', 'max:255'],
             'password' => ['required', 'string'],
             'device_name' => ['sometimes', 'string', 'max:100'],
             'remember' => ['sometimes', 'boolean'],
         ]);
-        $user = User::where('email', $data['email'])->first();
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        $user = User::findForLogin($data['login'] ?? $data['email']);
+        // Sem conta, compara com um hash qualquer: a resposta demora o mesmo e não revela quem existe.
+        $valid = Hash::check($data['password'], $user?->password ?? self::NO_ACCOUNT_HASH);
+        if (! $user || ! $valid) {
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
