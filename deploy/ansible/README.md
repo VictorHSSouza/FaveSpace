@@ -94,7 +94,7 @@ servidor ansible_connection=local favespace_dir=/srv/FaveSpace favespace_web_por
 1. **Prepara, com o site no ar:** atualiza o código e constrói as imagens. Se houver alterações locais no servidor, para sem descartá-las.
 2. **Para o site e faz o backup:** banco, arquivos enviados e o `.env`, em `~/favespace-backups/<data>`. Se o backup falhar, religa a versão que estava no ar.
 3. **Atualiza:** roda as migrations e o seeder de permissões, que redefine os papéis para o padrão do código.
-4. **Sobe e confere:** espera os serviços ficarem saudáveis e testa a web e a API. Na produção, sobe o Caddy e confere o HTTPS (sem derrubar nada se o certificado ainda não saiu).
+4. **Sobe e confere:** espera os serviços ficarem saudáveis e testa a web e a API. Na produção, sobe o Caddy, recarrega o `Caddyfile` (conferido antes de parar o site) e confere o HTTPS (sem derrubar nada se o certificado ainda não saiu).
 5. **Na produção, backup diário:** instala `~/bin/favespace-backup` e dois timers do systemd do usuário: backup às 4h (7 diários e 4 semanais em `~/favespace-backups`, e 35 dias no `favespace-offsite`) e teste de restauração aos domingos às 5h, num banco descartável. Sem o remoto do rclone, o backup termina com erro.
 
 Na primeira instalação não há backup: ele cria o `.env.staging` com chaves novas. **Guarde uma cópia desse arquivo.** Depois disso, o playbook nunca troca um valor dele; só acrescenta as chaves das notificações (`FAVESPACE_VAPID_*`), se faltarem. O e-mail de contato das páginas de Termos e Privacidade não é criado: para mostrá-lo, acrescente `FAVESPACE_CONTACT_EMAIL=` com o endereço nesse arquivo e rode o deploy de novo.
@@ -130,5 +130,5 @@ Isso não volta o código. Antes de religar, deixe o checkout na versão compat�
 
 - Na homologação, a web fica em `127.0.0.1:8080`, acessada por túnel SSH, e os e-mails vão para o Mailpit.
 - Se o HTTPS não responder: `docker compose --env-file apps/api/.env.production -f deploy/caddy/compose.yaml logs caddy`. O Let's Encrypt limita as tentativas por hora: confira o DNS antes de repetir.
-- O site fica fora do ar do backup até o fim da atualização.
+- O site fica fora do ar do backup até o fim da atualização. Na produção, o Caddy mostra nesse meio-tempo a página de [deploy/caddy/manutencao](../caddy/manutencao/index.html), com status 503; a API responde JSON com `"code": "maintenance"`. A mesma página aparece se a web cair. Ela só vale a partir do deploy seguinte ao que a instalou.
 - O Redis só guarda cache e fica fora do backup; reiniciá-lo não perde dados do usuário.

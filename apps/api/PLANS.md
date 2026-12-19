@@ -1437,3 +1437,85 @@ Objetivo: abrir o FaveSpace pela tela inicial, como um aplicativo, e avisar no a
 - Web: seguir de volta no próprio aviso, seguidores do mesmo dia numa linha só, botão "Avisar novidades" no perfil e a preferência nova.
 - Testes: `tests/Feature/FollowNoticesTest.php`, `tests/notifications.test.ts` e `tests/e2e/follow.spec.ts`.
 - Pendente: aplicar a migration no banco local e no servidor, só com autorização e backup. Aplique antes de publicar o código novo, que lê as colunas em todo perfil.
+
+## Depois da abertura: manutenção, papéis, cadastro e acesso — plano de 19/12/2026
+
+Objetivo: deixar a produção administrável e corrigir o que apareceu no primeiro teste com pessoas de fora, sem derrubar o site para quem estiver usando.
+
+### Como é hoje
+- A produção não tem nenhum admin. A única conta (`victor`) tem o papel `user`. As telas `/admin/desafios`, `/admin/citacoes`, `/admin/denuncias` e `/admin/descricoes` já existem, mas ninguém consegue abri-las. Também não há comando para dar papel a uma conta.
+- Os papéis são `admin` (todas as permissões), `editor` (importar animes e personagens) e `user`. A moderação já existe e depende de `users.manage` (denúncias, suspensão, mensagens denunciadas) e de `challenges.manage` (aprovar desafios).
+- A produção tem 0 desafios. Com banco inicial, o deploy só roda o `RolesAndPermissionsSeeder`. O `ChallengeSeeder` pode rodar de novo sem duplicar (`seed_key`).
+- Durante o deploy, o site fica cerca de um minuto fora, e o Caddy devolve uma página de erro em branco.
+- Na escolha inicial de animes, as escolhas ficam só na memória da janela (`OnboardingDialog.vue`): atualizar a página perde tudo.
+- Sem e-mail confirmado, a pessoa entra e faz a escolha inicial. Comentar, seguir e participar de desafios ficam bloqueados (`verified` e `EnforceApiLimits`).
+- As sessões do site ficam na tabela `sessions`, com IP, navegador e última atividade, mas somem ao sair ou vencer. Não há histórico de acessos nem tela para isso.
+- Não há login com Google. A coluna `users.password` é obrigatória.
+
+### Etapa 1 — Página de atualização (servidor)
+- Arquivos: `deploy/caddy/Caddyfile`, `deploy/caddy/compose.yaml`, `deploy/caddy/manutencao/index.html`, README.
+- Quando a web não responde (502, 503 ou 504), o Caddy mostra "Estamos atualizando, volte em instantes", com status 503 e `Retry-After: 60`. Em `/api/*` e `/share/*`, responde em JSON, para o site aberto mostrar o próprio aviso em vez de quebrar.
+- A página é um HTML único, com estilo embutido, as cores da marca e recarga sozinha a cada 30 segundos. Não carrega nada de fora (a CSP continua valendo).
+- Aceite: com a web parada, `https://favespace.com.br` mostra a página com 503; `/api/v1/me` responde JSON 503; ao religar, a página volta sozinha.
+- Testes: ensaio com o Caddy e a web parada no Docker daqui; `caddy validate`.
+
+- **Feita em 19/12/2026 (falta publicar):** regra `handle_errors 502 503 504` no `Caddyfile`, página `deploy/caddy/manutencao/index.html` sem script (recarrega a cada 20 segundos pelo `meta refresh`, com CSP própria), JSON 503 em `/api`, `/sanctum`, `/broadcasting` e `/share`. O Caddy passa a montar a pasta `deploy/caddy` inteira (a montagem de um arquivo só continuaria vendo o Caddyfile antigo depois do `git pull`). O deploy confere o Caddyfile antes de parar o site e o recarrega no fim. Ensaio com Caddy local: 503 com a web fora, JSON na API, 200 com a web de volta, `www` redirecionado. Se a cor da marca mudar, a página também muda.
+
+### Etapa 2 — Admin e moderador (backend e frontend)
+- Papel novo `moderator`, com `users.view`, `users.manage` e `challenges.manage`: vê denúncias, apaga comentários e posts denunciados, suspende contas e aprova desafios. Não mexe no catálogo, nas citações nem nas descrições.
+- Regras: moderador não suspende admin nem outro moderador. Só o admin dá ou tira papéis. Conta admin não pode ser excluída (já é assim).
+- Conta oficial `favespace`, separada da conta pessoal. O nome é reservado (`Usernames::RESERVED` recusa qualquer nome com "favespace"), então só um comando cria: `users:create-admin {email}`, que cria a conta com o e-mail já confirmado, perfil privado, fora das sugestões de quem seguir e sem escolha inicial de animes, e manda o link de "definir senha" para o e-mail. Recusa se a conta já existir.
+- Comando `users:role {username} {papel} {--remove}`, para dar ou tirar papéis pelo servidor. Registra o evento em `moderation_events`.
+- Tela: na página de denúncias, o admin dá ou tira "moderador" de uma conta. O menu de admin mostra a cada papel só o que ele pode abrir.
+- Arquivos: `RolesAndPermissionsSeeder`, comando novo, `AccountSuspensionController`, controller de papéis, rotas, OpenAPI, `ReportsAdminPage.vue`, `useAdmin`, testes.
+- Aceite: moderador abre denúncias e desafios e recebe 403 no catálogo; não suspende admin; comando dá e tira papel.
+- **Na produção, depois do deploy** (com backup antes, como o deploy já faz): `users:create-admin <e-mail da conta oficial>` e `db:seed --class=ChallengeSeeder`. A conta pessoal continua `user`; pode virar moderador pela tela, se você quiser.
+
+### Etapa 3 — Escolha inicial sobrevive a atualizar a página (frontend)
+- Guardar passo, animes escolhidos, notas e pessoas seguidas no `localStorage`, numa chave com o id da conta. Apagar ao concluir, ao sair da conta e ao entrar com outra.
+- Guardar só ids e o mínimo para mostrar o cartão (nome e capa). Nada de e-mail ou token.
+- Aceite: escolher 3 animes, atualizar, continuar com os 3; outra conta no mesmo navegador não vê as escolhas da primeira.
+- Testes: unitário do armazenamento e ponta a ponta com recarga no meio.
+
+### Etapa 4 — Confirmar o e-mail antes de usar (backend e frontend)
+- Sem e-mail confirmado, a pessoa entra, mas só vê a tela "Confirme seu e-mail": endereço usado, reenviar (com o limite atual), trocar o e-mail, sair e excluir a conta.
+- A API passa a recusar o resto (inclusive a escolha inicial e as leituras), com 403 e um código próprio que a web reconhece. Ficam liberados `me`, reenviar, confirmar, trocar e-mail, sair e excluir.
+- Contas já existentes sem confirmação caem na mesma tela na próxima visita.
+- Trocar o e-mail (hoje não existe): em Conta, com a senha atual. O endereço novo só vale depois de confirmado pelo link enviado a ele; até lá, o antigo continua. O endereço antigo recebe um aviso da troca. Vale para todas as contas, inclusive a `favespace`, e é a mesma função da tela de "confirme seu e-mail".
+- Aceite: conta nova não chega à escolha de animes antes de confirmar; depois do link, segue normalmente.
+- Testes: API (rotas liberadas e bloqueadas), web (redirecionamento e reenviar), ponta a ponta com Mailpit.
+
+### Etapa 5 — Acessos e sessões para a moderação (backend e frontend)
+- Tabela nova `access_logs`: conta, IP, navegador resumido, tipo (entrou, saiu, falhou, trocou a senha) e data. Apagada depois de 6 meses por uma tarefa diária. É o registro que o Marco Civil (art. 15) pede.
+- Colunas novas em `users`, que ficam enquanto a conta existir: `last_login_at`, `last_seen_at` (atualizada no máximo a cada 5 minutos) e `password_changed_at`. Já existem: `created_at`, `email_verified_at`, `onboarded_at`, `terms_accepted_at`, `username_changed_at`, `suspended_at` e `deletion_requested_at`.
+- Tela `/admin/acessos`, **só para admin**: buscar por nome de usuário, e-mail ou IP. Ficha da conta: criação, e-mail confirmado, termos aceitos, último login, última atividade, última troca de senha e de nome, situação (ativa, suspensa, exclusão pedida), papéis, denúncias recebidas e feitas, aparelhos com notificação, sessões abertas e o histórico de acessos. Botão para encerrar todas as sessões. Moderador não vê IP nem e-mail.
+- Política de privacidade: o que é guardado, por quanto tempo e para quê (segurança e prevenção de fraude, legítimo interesse).
+- Arquivos: migration (tabela e colunas), model, listener dos eventos de login, middleware da última atividade, tarefa de limpeza, controller, rotas, OpenAPI, página nova, `pages/legal`, testes.
+- Aceite: entrar gera registro com IP certo atrás do Caddy; moderador recebe 403; registros com mais de 6 meses somem.
+
+### Etapa 6 — Entrar com o Google (backend e frontend)
+- Dependência nova (precisa de aprovação): `laravel/socialite`.
+- Você cria no Google Cloud um cliente OAuth "Aplicativo da Web", com a tela de consentimento (nome, logo, política de privacidade) e o retorno `https://favespace.com.br/api/v1/auth/google/callback`. As chaves vão só para o `.env.production` no servidor.
+- E-mail do Google que já tem conta: liga as duas e entra. Conta nova: já nasce com o e-mail confirmado e vai para a escolha do nome de usuário. A conta recebe uma senha aleatória que ninguém conhece; para ter senha, usa "esqueci a senha". Sem migration.
+- Conta suspensa continua sem acesso; o login gera registro na tabela da etapa 5.
+- Aceite: entrar e criar conta pelo Google; ligar com conta existente; recusar quando o Google não confirma o e-mail.
+- Testes: API com o Google simulado; à mão, na produção, com sua conta.
+
+### Ordem e entrega
+- 1 sozinha (só servidor; vai junto o ajuste dos endereços do Healthchecks) → 2 (API, depois web) e as duas operações na produção → 3 (web) → 4 (API, depois web) → 5 (API, depois web) → 6 (API, depois web).
+- Cada deploy na produção só quando ninguém estiver testando. A partir da etapa 1, o deploy mostra a página de atualização.
+
+### Riscos
+- A etapa 4 trava quem não recebe o e-mail; por isso a tela oferece trocar o endereço e reenviar. Vale olhar o spam do Gmail e do Outlook antes de ligar.
+- A etapa 5 guarda dados pessoais (IP). Acesso só de admin, finalidade só de segurança e prazo de 6 meses. Não é parecer jurídico.
+- O Google pode pedir verificação da tela de consentimento se ela pedir mais que nome e e-mail; pediremos só isso. O login com Google não é cobrado, e a documentação do Google não liga a criação do cliente OAuth a uma conta de faturamento. Se o console pedir cartão, parar e rever.
+- A conta `favespace` precisa de um e-mail que você leia, para recuperar a senha.
+
+### Decisões (19/12/2026)
+1. Moderador com `users.manage` e `challenges.manage`; não vê IPs nem e-mails. Aprovado.
+2. Etapa 4: tela de "confirme seu e-mail" depois de entrar. Aprovado.
+3. Etapa 5: histórico de 6 meses, mais a ficha da conta com último login e as outras datas. Aprovado.
+4. Etapa 6: `laravel/socialite` e ligar contas pelo e-mail. Aprovado em princípio; falta confirmar o custo.
+5. Admin é a conta oficial `favespace`, não a pessoal.
+6. E-mail da conta `favespace`: apelido do Gmail por enquanto. No futuro, troca para um endereço `@favespace.com.br` pela função de trocar e-mail da etapa 4.
+7. Banco: etapa 5 cria uma tabela e três colunas; etapa 2 cria um papel. Aplicar no banco local e no servidor só com autorização e backup antes.

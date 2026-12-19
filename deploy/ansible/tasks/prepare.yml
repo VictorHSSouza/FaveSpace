@@ -155,6 +155,13 @@
   when: production
   changed_when: true
 
+# Antes de parar o site: um Caddyfile com erro só aparece aqui, com a versão antiga ainda no ar.
+- name: Conferir o Caddyfile
+  ansible.builtin.command:
+    argv: "{{ proxy_compose + ['run', '--rm', '--no-deps', 'caddy', 'caddy', 'validate', '--config', '/etc/caddy/Caddyfile'] }}"
+  when: production
+  changed_when: false
+
 # Vale também para quem instalou antes desta função. Chaves que já existem nunca são trocadas:
 # isso obrigaria todos a ativar as notificações de novo.
 - name: Criar as chaves das notificações, se faltarem

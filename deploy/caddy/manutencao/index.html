@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <!-- Sem script (a CSP desta página não deixa): a página se recarrega sozinha a cada 20 segundos. -->
+    <meta http-equiv="refresh" content="20" />
+    <title>Em atualização · FaveSpace</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --canvas: #fff;
+        --ink: #000;
+        --muted: #64748b;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --canvas: #000;
+          --ink: #fff;
+          --muted: #99a1af;
+        }
+      }
+      body {
+        box-sizing: border-box;
+        display: flex;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 2rem;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: ui-sans-serif, system-ui, sans-serif;
+        text-align: center;
+      }
+      svg {
+        width: 5rem;
+      }
+      h1 {
+        margin: 0.5rem 0 0;
+        font-size: 1.75rem;
+      }
+      p {
+        max-width: 24rem;
+        margin: 0;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      a {
+        margin-top: 0.5rem;
+        padding: 0.7rem 1.25rem;
+        border: 1px solid #1e2939;
+        border-radius: 0.5rem;
+        background: #bbf451;
+        color: #000;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      a:focus-visible {
+        outline: 3px solid #7ccf00;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <rect width="64" height="64" rx="15" fill="#bbf451" />
+      <g fill="#111114">
+        <rect x="15" y="11.5" width="36" height="11.6" rx="3.2" />
+        <rect x="15" y="26.2" width="25" height="11.6" rx="3.2" />
+        <rect x="15" y="40.9" width="11.6" height="11.6" rx="3.2" />
+      </g>
+    </svg>
+    <h1>Estamos atualizando</h1>
+    <p>
+      O FaveSpace volta em instantes. Esta página se recarrega sozinha; nada do que você salvou se
+      perde.
+    </p>
+    <a href="">Tentar de novo</a>
+  </body>
+</html>

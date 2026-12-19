@@ -7,6 +7,36 @@
 {$FAVESPACE_DOMAIN} {
 	header Strict-Transport-Security "max-age=31536000"
 	reverse_proxy web:8080
+
+	# Web fora do ar (deploy ou queda): página de atualização com 503, em vez de um erro em branco.
+	# A API e o /share respondem em JSON, para o site aberto mostrar o próprio aviso.
+	handle_errors 502 503 504 {
+		header {
+			Strict-Transport-Security "max-age=31536000"
+			Retry-After 60
+			Cache-Control no-store
+			X-Content-Type-Options nosniff
+		}
+
+		@api path /api/* /sanctum/* /broadcasting/* /share/*
+		handle @api {
+			header Content-Type "application/json; charset=utf-8"
+			respond `{"message":"O FaveSpace está em atualização. Tente de novo em instantes.","code":"maintenance"}` 503
+		}
+
+		handle {
+			header {
+				Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+				X-Frame-Options DENY
+				Referrer-Policy strict-origin-when-cross-origin
+			}
+			root * /etc/caddy/manutencao
+			rewrite * /index.html
+			file_server {
+				status 503
+			}
+		}
+	}
 }
 
 www.{$FAVESPACE_DOMAIN} {
