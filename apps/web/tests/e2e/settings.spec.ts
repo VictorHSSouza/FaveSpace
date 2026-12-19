@@ -5,7 +5,9 @@ const password = 'integration-password123';
 
 async function signIn(page: Page, who: string, secret = password) {
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill(`${who}@integration.example.test`);
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill(`${who}@integration.example.test`);
   await page.getByLabel('Senha', { exact: true }).fill(secret);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
 }

@@ -71,7 +71,8 @@ import type {
 
 export const authApi = {
   me: () => http.get<User>('/user'),
-  async login(body: { email: string; password: string; remember?: boolean }) {
+  /** `login`: e-mail ou nome de usuário (com ou sem `@`); `email` serve à API anterior. */
+  async login(body: { login: string; email?: string; password: string; remember?: boolean }) {
     await csrf();
     return http.post<{ user: User; deletion_cancelled?: boolean }>('/login', body);
   },

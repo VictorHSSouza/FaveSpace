@@ -41,7 +41,9 @@ function png(width = 800, height = 600) {
 test('foto de perfil: escolher, recortar, salvar e remover', async ({ page }) => {
   seedBrowser();
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('member@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('member@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });

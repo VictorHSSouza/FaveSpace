@@ -8,7 +8,9 @@ test('esconde as resenhas de um anime em todo o site e volta atrás', async ({ p
   const entry = `/perfil/${fixtures.owner_id}/biblioteca/${fixtures.list_id}`;
 
   await page.goto('/entrar');
-  await page.getByLabel('E-mail', { exact: true }).fill('member@integration.example.test');
+  await page
+    .getByLabel('E-mail ou nome de usuário', { exact: true })
+    .fill('member@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill('integration-password123');
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Sair' }).first()).toBeAttached();
