@@ -206,6 +206,8 @@ const validationMessages: [RegExp, (match: RegExpMatchArray) => string][] = [
   [/has already been taken/, () => 'Este valor já está em uso.'],
   [/Type "excluir minha conta" to confirm/, () => 'Digite "excluir minha conta" para confirmar.'],
   [/reset token is invalid or expired/, () => 'Este link é inválido ou expirou.'],
+  [/No account with this username/, () => 'Nenhuma conta com esse nome de usuário.'],
+  [/Suspended accounts cannot receive a role/, () => 'Contas suspensas não recebem papéis.'],
   [/credentials do not match|These credentials/, () => 'E-mail ou senha incorretos.'],
   [/Please wait before retrying/, () => 'Aguarde um pouco antes de tentar de novo.'],
   [/before or equal to today/, () => 'A data não pode estar no futuro.'],

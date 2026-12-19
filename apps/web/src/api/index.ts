@@ -603,6 +603,26 @@ export const moderationApi = {
     http.patch(`/moderation/users/${userId}/suspension`, { suspended: true, reason }),
 };
 
+/** Papéis da equipe. O papel `user`, de todo mundo, não aparece. */
+export type StaffRole = 'admin' | 'editor' | 'moderator';
+
+export interface TeamMember {
+  id: number;
+  name: string;
+  username: string;
+  avatar: string | null;
+  roles: StaffRole[];
+}
+
+/** Só para quem tem `roles.manage`: pela tela, dá e tira o papel de moderador. */
+export const teamApi = {
+  list: (signal?: AbortSignal) => getResource<TeamMember[]>('/moderation/team', undefined, signal),
+  addModerator: async (username: string) =>
+    (await http.post<{ data: TeamMember }>('/moderation/team', { username })).data,
+  removeModerator: async (userId: number) =>
+    (await http.delete<{ data: TeamMember }>(`/moderation/team/${userId}`)).data,
+};
+
 export interface ModerationDecision<Action extends string> {
   status: 'resolved' | 'dismissed';
   action?: Action | 'none';
