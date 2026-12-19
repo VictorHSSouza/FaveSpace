@@ -15,7 +15,9 @@ services:
       - '443:443'
       - '443:443/udp'
     volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # A pasta inteira, não só o arquivo: o git troca o Caddyfile por um arquivo novo, e a montagem
+      # de um arquivo só continuaria vendo o antigo. Também traz a página de manutenção.
+      - ./:/etc/caddy:ro
       # Certificados: perder o volume só faz o Caddy pedir outros.
       - caddy_data:/data
       - caddy_config:/config

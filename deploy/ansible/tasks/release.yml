@@ -53,6 +53,13 @@
       when: production
       changed_when: true
 
+    # O `up` não percebe um Caddyfile alterado no mesmo container: recarrega sem derrubar nada.
+    - name: Recarregar a configuração do Caddy
+      ansible.builtin.command:
+        argv: "{{ proxy_compose + ['exec', '-T', 'caddy', 'caddy', 'reload', '--config', '/etc/caddy/Caddyfile'] }}"
+      when: production
+      changed_when: true
+
     # Sem sessão, a API responde 401: prova que a web chega até ela.
     - name: Conferir o site
       ansible.builtin.uri:
