@@ -420,6 +420,7 @@ export interface PushPreferences {
   collections?: boolean;
   achievements?: boolean;
   challenges?: boolean;
+  quotes?: boolean;
   weekly_summary?: boolean;
   reactions: boolean;
   hide_names: boolean;
@@ -476,6 +477,7 @@ export type NotificationKind =
   | 'challenge_ending'
   | 'challenge_results'
   | 'challenge_suggestion'
+  | 'quote_suggestion'
   | 'weekly_summary';
 
 export interface AppNotification {
@@ -526,6 +528,8 @@ export interface AppNotification {
     winner: string[];
     rank: number | null;
   } | null;
+  /** Citação sugerida aprovada ou recusada (`quote_suggestion`, sem autor): de qual personagem. */
+  quote?: { id: number; character_id: number; character_name: string } | null;
   /** Resumo da semana (`weekly_summary`, sem autor): os números de quando foi enviado. */
   weekly?: {
     week_start: string;

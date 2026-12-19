@@ -1,13 +1,17 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import { characterApi } from '@/api';
+import type { Character } from '@/api/types';
 import { useAction } from '@/composables/useAsync';
 import { useToast } from '@/composables/useToast';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import FormAlert from '@/components/ui/FormAlert.vue';
+import CharacterPicker from '@/components/character/CharacterPicker.vue';
 
-const props = defineProps<{ open: boolean; characterId: number; characterName: string }>();
+type Chosen = Pick<Character, 'id' | 'name' | 'name_kanji' | 'image'>;
+/** `character`: quem já vem escolhido (dá para trocar); sem ele, a janela começa pela busca. */
+const props = defineProps<{ open: boolean; character?: Chosen | null }>();
 const emit = defineEmits<{ close: [] }>();
 const toast = useToast();
 
@@ -18,35 +22,54 @@ const languages = [
   { value: 'es', label: 'Espanhol' },
 ];
 const form = reactive({ text: '', language: 'pt-BR', is_spoiler: false });
-watch(
-  () => props.open,
-  (open) => {
-    if (open) Object.assign(form, { text: '', language: 'pt-BR', is_spoiler: false });
-  },
+const chosen = ref<Chosen | null>(null);
+const title = computed(() =>
+  chosen.value ? `Uma frase de ${chosen.value.name}` : 'Qual personagem disse?',
 );
 
 const send = useAction(() =>
-  characterApi.suggestQuote({ character_id: props.characterId, ...form, text: form.text.trim() }),
+  characterApi.suggestQuote({
+    character_id: chosen.value?.id ?? 0,
+    ...form,
+    text: form.text.trim(),
+  }),
+);
+// Ao abrir, começa do zero, com o personagem que veio escolhido (se veio).
+watch(
+  () => props.open,
+  (open) => {
+    if (!open) return;
+    Object.assign(form, { text: '', language: 'pt-BR', is_spoiler: false });
+    chosen.value = props.character ?? null;
+    send.error.value = '';
+    send.fields.value = {};
+  },
+  { immediate: true },
 );
 async function submit() {
+  if (!chosen.value) {
+    send.fields.value = { character_id: ['Escolha o personagem.'] };
+    return;
+  }
+  const name = chosen.value.name;
   if (!(await send.run())) return;
-  toast.success('Citação enviada! Ela aparece aqui quando a moderação aprovar.');
+  toast.success(`Citação enviada! Ela aparece na página de ${name} quando a moderação aprovar.`);
   emit('close');
 }
 </script>
 
 <!-- Sugerir uma frase marcante do personagem; entra na fila da moderação. -->
 <template>
-  <AppDialog
-    :open="open"
-    :title="`Uma frase de ${characterName}`"
-    eyebrow="Sugerir citação"
-    @close="emit('close')"
-  >
+  <AppDialog :open="open" :title="title" eyebrow="Sugerir citação" @close="emit('close')">
     <form class="flex flex-col gap-4" @submit.prevent="submit">
       <FormAlert v-if="send.error.value && !Object.keys(send.fields.value).length">
         {{ send.error.value }}
       </FormAlert>
+      <CharacterPicker
+        id="suggest-quote-character"
+        v-model="chosen"
+        :error="send.fields.value.character_id?.[0]"
+      />
       <label class="flex flex-col gap-2 text-sm">
         <span class="font-semibold">Citação</span>
         <textarea
@@ -88,7 +111,7 @@ async function submit() {
         <BaseButton
           type="submit"
           :loading="send.pending.value"
-          :disabled="form.text.trim().length < 3"
+          :disabled="!chosen || form.text.trim().length < 3"
         >
           Enviar
         </BaseButton>

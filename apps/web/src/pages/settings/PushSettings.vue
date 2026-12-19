@@ -115,6 +115,11 @@ const allTypes: {
     hint: 'Desafios novos, o último dia dos que você costuma votar e os resultados.',
   },
   {
+    key: 'quotes',
+    label: 'Citações sugeridas',
+    hint: 'Quando a moderação aprova ou recusa uma citação que você mandou.',
+  },
+  {
     key: 'weekly_summary',
     label: 'Resumo da semana',
     hint: 'Toda segunda, o que você fez na semana anterior. No site, chega sempre.',

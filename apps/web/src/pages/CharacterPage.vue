@@ -274,8 +274,7 @@ function remove() {
           <SuggestQuoteDialog
             v-if="character.data.value"
             :open="suggesting"
-            :character-id="character.data.value.id"
-            :character-name="character.data.value.name"
+            :character="character.data.value"
             @close="suggesting = false"
           />
         </section>
