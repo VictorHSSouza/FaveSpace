@@ -1521,3 +1521,69 @@ Objetivo: deixar a produção administrável e corrigir o que apareceu no primei
 5. Admin é a conta oficial `favespace`, não a pessoal.
 6. E-mail da conta `favespace`: apelido do Gmail por enquanto. No futuro, troca para um endereço `@favespace.com.br` pela função de trocar e-mail da etapa 4.
 7. Banco: etapa 5 cria uma tabela e três colunas; etapa 2 cria um papel. Aplicar no banco local e no servidor só com autorização e backup antes.
+
+## Correções e melhorias pedidas depois do primeiro teste — plano de 19/12/2026
+
+Objetivo: corrigir o que apareceu usando o site publicado e deixar as telas de administração e de desafios no mesmo nível do resto. Fica antes das etapas 4 a 6 do plano anterior, salvo decisão em contrário.
+
+### Como é hoje (conferido no código)
+- Comentários (`ReviewComments.vue`): a caixa só tem "Comentar"/"Responder"; não há como fechar.
+- Tela inicial (`HeroShowcase.vue`): a troca de destaque anima a imagem para os lados, e o container não corta o que sai dele; durante a animação aparece a barra horizontal.
+- Feed (`FeedCard.vue`): o avatar recebe só o nome (`<UserAvatar :name>`), sem a foto, embora a API mande `user.avatar`.
+- Feed vazio (`FeedPage.vue`): "Pessoas para seguir" fica dentro do bloco centralizado do aviso, e os nomes herdam o alinhamento ao centro.
+- Citação da tela inicial: "Sugerir citação" leva ao personagem da citação mostrada; o formulário (`SuggestQuoteDialog`) exige um personagem fixo.
+- Remover citação ou sinopse: some na hora com "Desfazer" no aviso; não pergunta antes.
+- Sinopses: a tela é toda o lote em JSON. Citações não têm lote.
+- Entrar: só com e-mail (`login` valida `email`).
+- Aprovar uma citação sugerida não avisa quem sugeriu.
+- Login com ilustrações: as três versões (painel lateral, tela inteira e mosaico) existiam só no laboratório externo; o site ficou com a minimalista (PR 88).
+
+### Etapa A — Correções rápidas (frontend)
+- "Cancelar" ao lado de "Comentar"/"Responder": fecha a caixa e limpa o texto; com texto escrito, pergunta antes de descartar.
+- Tela inicial: cortar o que sai do destaque durante a troca (`overflow-hidden` no lugar certo) e conferir a 375, 768 e 1280 px.
+- Feed: passar `item.user.avatar` (e o mesmo nos cartões de grupo e de desafio, se faltar).
+- Feed vazio: "Pessoas para seguir" fora do bloco centralizado, alinhado como na Home.
+- Remover citação, sinopse ou desafio na administração: `ConfirmDialog` padrão ("Remover esta citação?"), sem o desfazer depois.
+- Aceite: nenhuma barra horizontal na tela inicial; foto no feed; nomes alinhados; remover pede confirmação.
+- Testes: unitário onde houver lógica; ponta a ponta do cancelar e da confirmação.
+
+### Etapa B — Entrar com nome de usuário (backend e frontend)
+- O campo passa a ser "E-mail ou nome de usuário". Com `@`, procura o e-mail; sem, o nome (minúsculo, com ou sem o `@` na frente).
+- O limite de tentativas vale para o que foi digitado normalizado e para o visitante, como hoje. A mensagem de erro continua a mesma para conta inexistente e senha errada.
+- "Esqueci a senha" continua por e-mail.
+- Testes: API (e-mail, nome, `@nome`, maiúsculas, suspensa, limite) e ponta a ponta.
+
+### Etapa C — Sugerir citação de qualquer lugar (frontend)
+- O `SuggestQuoteDialog` ganha a escolha do personagem (o `CharacterPicker` da administração) quando não vem um personagem. Na tela inicial, "Sugerir citação" abre a janela completa: personagem, texto, idioma e spoiler, sem sair da página. Da página do personagem, continua com ele já escolhido.
+- Aceite: sugerir pela tela inicial sem trocar de página.
+
+### Etapa D — Aviso de citação aprovada (backend e frontend)
+- Notificação nova `QuoteApproved` para quem sugeriu: "Sua citação de {personagem} foi aprovada. Obrigado por ajudar o FaveSpace!", com link para o personagem. Vai para a lista de avisos e, se a pessoa ativou, para o aparelho, num tipo novo das preferências (ligado por padrão).
+- Recusa também avisa, com mensagem gentil: "Sua sugestão de citação de {personagem} não entrou desta vez. Obrigado por contribuir — você pode sugerir outras quando quiser." Sem link e sem mostrar o motivo interno. Decidido em 19/12/2026.
+- Testes: API (aprovar avisa uma vez; recusar avisa uma vez; repetir a ação não duplica) e o texto na web.
+
+### Etapa E — Telas de administração (frontend, e uma rota nova na API)
+- Um layout comum: cabeçalho compacto, abas da administração, filtros numa linha, listas em tabela no computador e em cartões no celular, ações agrupadas num menu.
+- Sinopses: a tela principal edita uma sinopse por vez (buscar o anime ou personagem, idioma, texto), como as citações. O lote em JSON vai para "Importar em lote", numa janela com a prévia que já existe.
+- Citações: "Importar em lote" em JSON, com prévia e confirmação, no mesmo formato das sinopses. Rota nova `POST /moderation/character-quotes/import` (prévia e confirmação, até 200 por vez, sem duplicar pelo `seed_key` ou pelo texto do mesmo personagem).
+- Desafios (administração): mesma linguagem visual; aprovar e recusar sugestões com o motivo.
+- Antes de programar: um protótipo das telas para você aprovar.
+
+### Etapa F — Tela de desafios (frontend)
+- Página `/desafios` com destaque do desafio da semana, os abertos em cartões com capa dos personagens mais votados, os encerrados com o resultado e "Sugerir desafio" visível. Protótipo antes.
+
+### Etapa G — Feed no computador (frontend)
+- Decidido em 19/12/2026: fazer a coluna lateral e avaliar no site. A partir de 1280 px, uma coluna fixa à direita (cerca de 320 px) que acompanha a rolagem, com "Pessoas para seguir" (3 nomes), "Desafios abertos" (até 3, com link) e "Estreias da semana". O feed continua com a largura de leitura de hoje. Abaixo de 1280 px a coluna some e nada muda. Se não ficar bom, a alternativa é cartões mais largos.
+
+### Etapa H — Fruits Basket (catálogo)
+- A versão de 2001 (Studio Deen, 26 episódios, adapta parte do mangá) e a de 2019 (TMS, três temporadas, adapta tudo) são adaptações diferentes da mesma obra, não continuação uma da outra. Conferir como estão no banco (mesma franquia? em que ordem?) e decidir entre: manter na mesma franquia, marcando a de 2001 como "outra adaptação" fora da ordem de assistir; ou separar em duas franquias ligadas como "relacionadas". Decidido em 19/12/2026: separar em duas franquias, ligadas como relacionadas, porque nota e progresso são de obras diferentes. Primeiro conferir no banco local e escrever um comando de correção idempotente; aplicar na produção só com autorização e backup.
+
+### Etapa I — Telas de login com ilustrações, para decidir (frontend)
+- Montar as três versões com ilustração atrás de uma escolha em Configurações → Aplicativo, como a cor da marca, para você e quem estiver testando compararem no site de verdade. Depois da decisão, fica uma só e a escolha sai.
+- Ilustrações: baixar do laboratório (`favespace-login-lab…chatgpt.site`), autorizado em 19/12/2026. Ficam numa pasta própria, conferidas como imagem antes de usar, e convertidas para WebP leve. Sem imagens de terceiros.
+
+### Ordem e entrega
+- A (web) → B (API, web) → C e D (API, web) → I (web) → E (protótipo, API, web) → F e G (protótipo, web) → H (investigação e decisão). Depois, as etapas 4 a 6 do plano anterior.
+
+### Decisões pendentes
+- Ordem acima: aguardando confirmação.

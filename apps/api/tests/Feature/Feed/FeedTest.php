@@ -35,7 +35,7 @@ class FeedTest extends TestCase
     {
         $user = User::factory()->create();
         $user->assignRole('user');
-        $followed = User::factory()->create();
+        $followed = User::factory()->create(['avatar' => 'https://example.com/avatar.png']);
         $user->following()->attach($followed->id);
 
         FranchiseList::factory()->public()->create([
@@ -51,6 +51,7 @@ class FeedTest extends TestCase
         $response->assertStatus(200);
         $response->assertJsonCount(1, 'data');
         $response->assertJsonPath('data.0.type', 'franchise_list_update');
+        $response->assertJsonPath('data.0.user.avatar', $followed->avatar);
     }
 
     public function test_feed_traz_curtidas_comentarios_e_estado_do_leitor_na_resenha(): void

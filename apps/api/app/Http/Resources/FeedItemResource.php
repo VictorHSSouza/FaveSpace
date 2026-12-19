@@ -26,7 +26,7 @@ class FeedItemResource extends JsonResource
         if ($this->resource instanceof ChallengeEntry) {
             return [
                 'id' => $this->id, 'type' => 'challenge_entry',
-                'user' => ['id' => $this->user->id, 'name' => $this->user->name, 'username' => $this->user->username],
+                'user' => ['id' => $this->user->id, 'name' => $this->user->name, 'username' => $this->user->username, 'avatar' => $this->user->avatar],
                 'challenge' => ['slug' => $this->challenge->slug, 'title' => $this->challenge->title, 'group_size' => $this->challenge->group_size],
                 'picks' => $this->picks->map(fn ($pick) => [
                     'position' => $pick->position,
@@ -42,7 +42,7 @@ class FeedItemResource extends JsonResource
 
             return [
                 'id' => $this->id, 'type' => 'season_review_update', 'franchise_list_id' => $this->franchise_list_id,
-                'user' => ['id' => $owner->id, 'name' => $owner->name, 'username' => $owner->username],
+                'user' => ['id' => $owner->id, 'name' => $owner->name, 'username' => $owner->username, 'avatar' => $owner->avatar],
                 'franchise' => ['id' => $franchise->id, 'title' => $franchise->title, 'image' => $franchise->representative?->coverImageUrl()],
                 'anime' => ['id' => $this->anime->id, 'title' => $this->anime->title, 'title_english' => $this->anime->title_english, 'type' => $this->anime->type, 'season_year' => $this->anime->season_year, 'image' => $this->anime->coverImageUrl()],
                 'status' => $this->status ? ['id' => $this->status->id, 'status' => $this->status->status] : null,
@@ -55,7 +55,7 @@ class FeedItemResource extends JsonResource
         if ($this->resource instanceof CharacterList) {
             return [
                 'id' => $this->id, 'type' => 'character_review_update',
-                'user' => ['id' => $this->user->id, 'name' => $this->user->name, 'username' => $this->user->username],
+                'user' => ['id' => $this->user->id, 'name' => $this->user->name, 'username' => $this->user->username, 'avatar' => $this->user->avatar],
                 'character' => new CharacterResource($this->character), 'score' => $this->score,
                 'review' => $latestReview?->review, 'review_contains_spoilers' => (bool) $latestReview?->contains_spoilers, 'review_id' => $latestReview?->id, 'review_publication_id' => $latestReview?->review_publication_id,
                 'version_number' => $latestReview?->version_number, 'updated_at' => $this->review_updated_at, ...$social,
@@ -71,6 +71,7 @@ class FeedItemResource extends JsonResource
                 'id' => $this->user->id,
                 'name' => $this->user->name,
                 'username' => $this->user->username,
+                'avatar' => $this->user->avatar,
             ],
             'franchise' => $this->whenLoaded('franchise', fn () => [
                 'id' => $this->franchise->id,
