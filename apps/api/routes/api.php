@@ -47,6 +47,7 @@ use App\Http\Controllers\Api\RealtimeController;
 use App\Http\Controllers\Api\RecapController;
 use App\Http\Controllers\Api\ReviewInteractionController;
 use App\Http\Controllers\Api\SeasonFriendsController;
+use App\Http\Controllers\Api\TeamController;
 use App\Http\Controllers\Api\TierController;
 use App\Http\Controllers\Api\TierShareController;
 use App\Http\Controllers\Api\UserBlockController;
@@ -242,6 +243,9 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/moderation/events', [ModerationController::class, 'events'])->middleware('verified');
         Route::patch('/moderation/users/{user}/suspension', [AccountSuspensionController::class, 'update'])->whereNumber('user');
         Route::patch('/moderation/reports/{report}', [ModerationController::class, 'update']);
+        Route::get('/moderation/team', [TeamController::class, 'index'])->middleware('verified');
+        Route::post('/moderation/team', [TeamController::class, 'store']);
+        Route::delete('/moderation/team/{user}', [TeamController::class, 'destroy'])->whereNumber('user');
         Route::group(['prefix' => 'reviews/{kind}/{reviewId}', 'where' => ['kind' => 'franchise|anime|character', 'reviewId' => '[0-9]+']], function () {
             Route::get('/', [ReviewInteractionController::class, 'show']);
             Route::get('/comments', [ReviewInteractionController::class, 'index']);

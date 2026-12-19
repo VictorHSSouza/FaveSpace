@@ -66,6 +66,23 @@ systemctl --user start favespace-backup.service && journalctl --user -u favespac
 systemctl --user start favespace-restore-test.service && journalctl --user -u favespace-restore-test -n 20
 ```
 
+**Desafios oficiais:** com banco inicial, o deploy não cria os 12 desafios oficiais (o `DatabaseSeeder` só roda numa instalação vazia, porque recriaria os que um admin apagou). Para criá-los uma vez:
+
+```bash
+ansible-playbook deploy.yml -e '{"favespace_extra_seeders": ["ChallengeSeeder"]}'
+```
+
+Rodar de novo não duplica, mas recria um desafio oficial que tenha sido apagado.
+
+**Conta oficial e equipe:** a conta admin do site é a `favespace`, separada da sua. O deploy já cria os papéis; a conta, crie uma vez, com um e-mail que você leia (ele recebe o link para definir a senha, válido por 60 minutos):
+
+```bash
+cd ~/FaveSpace
+docker compose --env-file apps/api/.env.production -f apps/api/compose.yaml run --rm artisan users:create-admin EMAIL
+```
+
+Moderadores, o admin nomeia em **Administração → Equipe**. Admin e editor só pelo servidor: `... run --rm artisan users:role NOME admin` (ou `--remove` para tirar; o site nunca fica sem admin).
+
 **7. Aviso de queda:** num monitor externo gratuito (UptimeRobot ou parecido), crie um teste HTTPS de `https://favespace.com.br/healthz` a cada minuto, com aviso por e-mail.
 
 ## Usar

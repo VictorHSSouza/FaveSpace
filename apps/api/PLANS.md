@@ -1471,6 +1471,8 @@ Objetivo: deixar a produção administrável e corrigir o que apareceu no primei
 - Aceite: moderador abre denúncias e desafios e recebe 403 no catálogo; não suspende admin; comando dá e tira papel.
 - **Na produção, depois do deploy** (com backup antes, como o deploy já faz): `users:create-admin <e-mail da conta oficial>` e `db:seed --class=ChallengeSeeder`. A conta pessoal continua `user`; pode virar moderador pela tela, se você quiser.
 
+- **Feita em 19/12/2026 (falta publicar):** papel `moderator` e permissão `roles.manage` (só admin) no `RolesAndPermissionsSeeder`; serviço `StaffRoles` (conta suspensa não recebe papel; o site nunca fica sem admin; o histórico registra `role_granted` e `role_revoked` quando o pedido vem da tela); rotas `GET`/`POST /moderation/team` e `DELETE /moderation/team/{user}`; comandos `users:create-admin` e `users:role`; a conta `favespace` fica fora das sugestões de quem seguir. Moderador não suspende admin nem outro moderador. Web: tela `/admin/equipe`, só com `roles.manage`. O menu de admin já mostrava a cada papel só o que ele pode abrir. Testes: `StaffRolesTest` (4), `AuthTest` e `team.spec.ts`. O papel novo entra no banco pelo seeder que o deploy já roda. Os desafios oficiais entram por um deploy com `-e '{"favespace_extra_seeders": ["ChallengeSeeder"]}'` (variável nova para seeders de uma vez só).
+
 ### Etapa 3 — Escolha inicial sobrevive a atualizar a página (frontend)
 - Guardar passo, animes escolhidos, notas e pessoas seguidas no `localStorage`, numa chave com o id da conta. Apagar ao concluir, ao sair da conta e ao entrar com outra.
 - Guardar só ids e o mínimo para mostrar o cartão (nome e capa). Nada de e-mail ou token.

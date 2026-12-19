@@ -30,3 +30,6 @@ favespace_restore_ping_url: ''
 # roda na primeira instalação. Inclua aqui um seeder que uma versão nova peça.
 favespace_install_seeders: [DatabaseSeeder]
 favespace_update_seeders: [RolesAndPermissionsSeeder]
+# Seeders de uma vez só, pela linha de comando: -e '{"favespace_extra_seeders": ["ChallengeSeeder"]}'.
+# Rodam depois dos outros, na mesma parada do site e depois do backup.
+favespace_extra_seeders: []

@@ -22,6 +22,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'character.quotes.manage',
             'challenges.manage',
             'descriptions.manage',
+            'roles.manage',
         ];
 
         foreach ($permissions as $permission) {
@@ -42,6 +43,10 @@ class RolesAndPermissionsSeeder extends Seeder
             'name' => 'user',
         ]);
 
+        $moderator = Role::firstOrCreate([
+            'name' => 'moderator',
+        ]);
+
         $admin->syncPermissions($permissions);
 
         $editor->syncPermissions([
@@ -50,6 +55,16 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'character.view',
             'character.import',
+        ]);
+
+        // Denúncias, suspensões e desafios. Não mexe no catálogo, nas citações, nas sinopses nem nos
+        // papéis, e não vê IPs nem e-mails.
+        $moderator->syncPermissions([
+            'anime.view',
+            'character.view',
+            'users.view',
+            'users.manage',
+            'challenges.manage',
         ]);
 
         $user->syncPermissions([

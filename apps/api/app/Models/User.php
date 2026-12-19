@@ -80,7 +80,10 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /** Permissões que liberam telas de administração. */
-    public const ADMIN_PERMISSIONS = ['users.manage', 'character.quotes.manage', 'challenges.manage', 'descriptions.manage'];
+    public const ADMIN_PERMISSIONS = ['users.manage', 'character.quotes.manage', 'challenges.manage', 'descriptions.manage', 'roles.manage'];
+
+    /** Conta oficial do site, criada por `users:create-admin`. O nome é reservado a todas as outras. */
+    public const OFFICIAL_USERNAME = 'favespace';
 
     /**
      * A própria pessoa, para a sessão dela: os dados da conta e o que ela pode administrar.
