@@ -7,6 +7,7 @@ use App\Notifications\VerifyAccountEmail;
 use App\Services\AudienceAccess;
 use App\Services\Avatars;
 use App\Services\Realtime;
+use App\Services\Usernames;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Contracts\Translation\HasLocalePreference;
@@ -84,6 +85,29 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
 
     /** Conta oficial do site, criada por `users:create-admin`. O nome é reservado a todas as outras. */
     public const OFFICIAL_USERNAME = 'favespace';
+
+    /**
+     * O que se digita para entrar, já normalizado: o e-mail em minúsculas ou o nome de usuário
+     * sem o `@` e em minúsculas. Com `@` no meio é e-mail; só no começo, nome de usuário.
+     *
+     * @return array{field: 'email'|'username', value: string}
+     */
+    public static function loginIdentifier(string $login): array
+    {
+        $login = trim($login);
+
+        return str_contains(ltrim($login, '@'), '@')
+            ? ['field' => 'email', 'value' => Str::lower($login)]
+            : ['field' => 'username', 'value' => Usernames::normalize($login)];
+    }
+
+    /** Conta de quem está entrando, pelo e-mail ou pelo nome de usuário atual, sem diferenciar maiúsculas. */
+    public static function findForLogin(string $login): ?self
+    {
+        ['field' => $field, 'value' => $value] = self::loginIdentifier($login);
+
+        return $value === '' ? null : self::query()->whereRaw("lower({$field}) = ?", [$value])->first();
+    }
 
     /**
      * A própria pessoa, para a sessão dela: os dados da conta e o que ela pode administrar.
