@@ -78,10 +78,10 @@ Rodar de novo não duplica, mas recria um desafio oficial que tenha sido apagado
 
 ```bash
 cd ~/FaveSpace
-docker compose --env-file apps/api/.env.production -f apps/api/compose.yaml run --rm artisan users:create-admin EMAIL
+docker compose --env-file apps/api/.env.production -f apps/api/compose.yaml run --rm artisan php artisan users:create-admin EMAIL
 ```
 
-Moderadores, o admin nomeia em **Administração → Equipe**. Admin e editor só pelo servidor: `... run --rm artisan users:role NOME admin` (ou `--remove` para tirar; o site nunca fica sem admin).
+Moderadores, o admin nomeia em **Administração → Equipe**. Admin e editor só pelo servidor: `... run --rm artisan php artisan users:role NOME admin` (ou `--remove` para tirar; o site nunca fica sem admin).
 
 **7. Aviso de queda:** num monitor externo gratuito (UptimeRobot ou parecido), crie um teste HTTPS de `https://favespace.com.br/healthz` a cada minuto, com aviso por e-mail.
 
