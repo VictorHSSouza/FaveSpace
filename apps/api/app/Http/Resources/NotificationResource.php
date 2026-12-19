@@ -63,6 +63,12 @@ class NotificationResource extends JsonResource
             ] : null,
             // Desafio: qual é, quantos outros abriram junto e, no resultado, o 1º lugar e o meu.
             'challenge' => $this->challenge_summary ?? null,
+            // Citação sugerida: de qual personagem, para o texto e o link.
+            'quote' => $this->social_kind === 'quote_suggestion' && $this->relationLoaded('characterQuote') && $this->characterQuote?->character ? [
+                'id' => $this->characterQuote->id,
+                'character_id' => $this->characterQuote->character->id,
+                'character_name' => $this->characterQuote->character->name,
+            ] : null,
             // Resumo da semana: os números de quando foi enviado; a página traz os detalhes.
             'weekly' => $this->social_kind === 'weekly_summary' ? [
                 'week_start' => $this->data['week_start'] ?? null,

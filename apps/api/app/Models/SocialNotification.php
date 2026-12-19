@@ -55,6 +55,11 @@ class SocialNotification extends DatabaseNotification
         return $this->belongsTo(Challenge::class);
     }
 
+    public function characterQuote(): BelongsTo
+    {
+        return $this->belongsTo(CharacterQuote::class);
+    }
+
     public function scopeVisibleTo(Builder $query, User $viewer): Builder
     {
         return $query->where(fn (Builder $visible) => $visible
@@ -67,6 +72,10 @@ class SocialNotification extends DatabaseNotification
                 ->whereHas('challenge', fn ($challenge) => $challenge->published()))
             ->orWhere(fn (Builder $suggestions) => $suggestions->where('social_kind', 'challenge_suggestion')
                 ->whereHas('challenge', fn ($challenge) => $challenge->where('suggested_by', $viewer->id)))
+            // Citação sugerida: para quem a mandou, enquanto o personagem continua no site.
+            ->orWhere(fn (Builder $quotes) => $quotes->where('social_kind', 'quote_suggestion')
+                ->whereHas('characterQuote', fn ($quote) => $quote->where('submitted_by', $viewer->id)
+                    ->whereHas('character', fn ($character) => $character->forActiveProvider()->withoutAdultOnly())))
             ->orWhere(fn (Builder $social) => $this->socialVisibleTo($social, $viewer)));
     }
 
