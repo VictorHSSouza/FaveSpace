@@ -3,6 +3,7 @@ import { accountApi, authApi } from '@/api';
 import { ApiError, cancelReads } from '@/lib/http';
 import type { User } from '@/api/types';
 import { checkPushOwner, clearPush, devicePushEndpoint } from './usePush';
+import { clearAllDrafts } from '@/lib/onboardingDraft';
 import { flushPending } from './useToast';
 
 const user = ref<User | null>(null);
@@ -29,6 +30,7 @@ async function restore(force = false) {
 }
 
 function clear() {
+  clearAllDrafts();
   user.value = null;
   restored = true;
 }
