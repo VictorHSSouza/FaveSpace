@@ -37,6 +37,7 @@ export const adminNavigation: NavItem[] = [
     icon: 'trophy',
     permission: 'challenges.manage',
   },
+  { label: 'Equipe', to: '/admin/equipe', icon: 'shield', permission: 'roles.manage' },
 ];
 
 /** Só o que não está no menu lateral. */

@@ -285,6 +285,12 @@ export const router = createRouter({
       meta: { title: 'Denúncias', permission: 'users.manage' },
     },
     {
+      path: '/admin/equipe',
+      name: 'admin-team',
+      component: () => import('@/pages/TeamAdminPage.vue'),
+      meta: { title: 'Equipe', permission: 'roles.manage' },
+    },
+    {
       path: '/admin/descricoes',
       name: 'admin-descriptions',
       component: () => import('@/pages/DescriptionsAdminPage.vue'),
