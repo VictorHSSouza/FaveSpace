@@ -30,7 +30,7 @@ class ModerationController extends Controller
         abort_unless($request->user()->can('users.manage'), 403);
         $data = $request->validate([
             'user_id' => ['sometimes', 'integer', 'min:1'], 'report_id' => ['sometimes', 'integer', 'min:1'],
-            'action' => ['sometimes', Rule::in(['user_suspended', 'user_reactivated', 'report_resolved', 'report_dismissed', 'content_hidden'])],
+            'action' => ['sometimes', Rule::in(['user_suspended', 'user_reactivated', 'report_resolved', 'report_dismissed', 'content_hidden', 'role_granted', 'role_revoked'])],
         ]);
         $query = ModerationEvent::query();
         foreach (['user_id' => 'user_original_id', 'report_id' => 'report_original_id', 'action' => 'action'] as $input => $column) {

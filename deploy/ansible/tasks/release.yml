@@ -33,7 +33,7 @@
     - name: Rodar os seeders
       ansible.builtin.command:
         argv: "{{ artisan + ['db:seed', '--class=' ~ item, '--force', '--no-interaction'] }}"
-      loop: "{{ favespace_install_seeders if first_install and not favespace_seed_dump else favespace_update_seeders }}"
+      loop: "{{ (favespace_install_seeders if first_install and not favespace_seed_dump else favespace_update_seeders) + favespace_extra_seeders }}"
       changed_when: true
 
     - name: Subir a API, o worker, o agendador e o tempo real

@@ -10985,7 +10985,7 @@
           "Moderation"
         ],
         "summary": "Suspend or reactivate an account",
-        "description": "Requires users.manage, verified email and an active account. A suspension revokes sessions and tokens and hides public social content until reactivation. Self-suspension and targeting admin accounts are forbidden. Idempotent when state is unchanged. Verified email and active account required. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute.",
+        "description": "Requires users.manage, verified email and an active account. A suspension revokes sessions and tokens and hides public social content until reactivation. Self-suspension and targeting admin accounts are forbidden; moderator accounts can only be suspended by holders of roles.manage. Idempotent when state is unchanged. Verified email and active account required. Writes share 30/minute; profile additionally 10/minute, administrative operations 20/minute, imports 5/minute.",
         "security": [
           {
             "bearerAuth": []
@@ -11145,7 +11145,9 @@
                 "user_reactivated",
                 "report_resolved",
                 "report_dismissed",
-                "content_hidden"
+                "content_hidden",
+                "role_granted",
+                "role_revoked"
               ]
             }
           },
@@ -21994,6 +21996,223 @@
         },
         "description": "Open report counts {content, messages, profiles}, for the admin menu. Requires users.manage."
       }
+    },
+    "/api/v1/moderation/team": {
+      "get": {
+        "operationId": "listTeam",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "List staff accounts (admin, editor, moderator)",
+        "description": "Requires roles.manage, verified email and an active account. Ordered by username.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Staff accounts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TeamMember"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission, unverified email or suspended account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "addModerator",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Give the moderator role to an account",
+        "description": "Requires roles.manage. Username is case-insensitive and may start with @. Idempotent. Suspended accounts cannot receive a role. Recorded as role_granted in the audit log.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username"
+                ],
+                "properties": {
+                  "username": {
+                    "type": "string",
+                    "maxLength": 30
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The account with its staff roles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TeamMember"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission, unverified email or suspended account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unknown username, suspended account or invalid input.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/team/{user}": {
+      "delete": {
+        "operationId": "removeModerator",
+        "tags": [
+          "Moderation"
+        ],
+        "summary": "Remove the moderator role from an account",
+        "description": "Requires roles.manage. Idempotent; other roles are kept. Recorded as role_revoked in the audit log.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The account with its remaining staff roles.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/TeamMember"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission, unverified email or suspended account.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Account not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -22069,6 +22288,7 @@
                 "challenges.manage",
                 "character.quotes.manage",
                 "descriptions.manage",
+                "roles.manage",
                 "users.manage"
               ]
             }
@@ -23043,7 +23263,9 @@
               "user_reactivated",
               "report_resolved",
               "report_dismissed",
-              "content_hidden"
+              "content_hidden",
+              "role_granted",
+              "role_revoked"
             ]
           },
           "actor_id": {
@@ -23789,6 +24011,37 @@
             "format": "date-time",
             "nullable": true,
             "description": "When the username can be changed again; null when it already can."
+          }
+        }
+      },
+      "TeamMember": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "name": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "avatar": {
+            "type": "string",
+            "nullable": true
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "admin",
+                "editor",
+                "moderator"
+              ]
+            }
           }
         }
       }

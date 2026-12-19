@@ -27,7 +27,7 @@ class FollowSuggestionController extends Controller
         $mutuals = DB::table('follows')->whereIn('follower_id', $following)
             ->groupBy('following_id')->selectRaw('following_id AS user_id, COUNT(*) AS mutual_count');
 
-        $users = User::query()->active()->whereKeyNot($viewer->id)
+        $users = User::query()->active()->whereKeyNot($viewer->id)->where('users.username', '<>', User::OFFICIAL_USERNAME)
             ->whereNotIn('users.id', $following)->whereNotIn('users.id', $requested)
             ->whereNotIn('users.id', $viewer->blockedUserIds())
             ->leftJoinSub($mutuals, 'suggestion_mutuals', 'suggestion_mutuals.user_id', '=', 'users.id')
