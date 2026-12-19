@@ -9,6 +9,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
 import { workTitle } from '@/lib/format';
+import { clearDraft, loadDraft, saveDraft, type DraftFranchise } from '@/lib/onboardingDraft';
 import { suggestionReason } from '@/lib/suggestions';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -23,6 +24,7 @@ import UserAvatar from '@/components/ui/UserAvatar.vue';
 /** Mínimo de animes para as recomendações terem por onde começar. */
 const MINIMUM = 3;
 const SUGGESTED = 5;
+const MAXIMUM = 20;
 
 const route = useRoute();
 const router = useRouter();
@@ -31,7 +33,11 @@ const toast = useToast();
 const onboarding = useOnboarding();
 const dialog = ref<InstanceType<typeof AppDialog>>();
 
-const step = ref<1 | 2 | 3>(1);
+// Atualizar a página no meio não perde o que já foi escolhido (ver lib/onboardingDraft).
+const userId = session.user.value?.id;
+const draft = userId ? loadDraft(userId, MAXIMUM) : null;
+
+const step = ref<1 | 2 | 3>(draft && draft.chosen.length >= MINIMUM ? draft.step : 1);
 const steps = ['Favoritos', 'Notas', 'Pessoas'];
 watch(step, () => dialog.value?.scrollToTop());
 
@@ -46,31 +52,59 @@ const results = useAsync(
   { watch: [search] },
 );
 const shown = computed(() => results.data.value ?? picks.data.value ?? []);
-const chosen = reactive(new Map<number, Franchise>());
+const chosen = reactive(
+  new Map<number, DraftFranchise>(draft?.chosen.map((franchise) => [franchise.id, franchise])),
+);
 function toggle(franchise: Franchise) {
   if (chosen.has(franchise.id)) chosen.delete(franchise.id);
-  else if (chosen.size < 20) chosen.set(franchise.id, franchise);
+  else if (chosen.size < MAXIMUM) chosen.set(franchise.id, franchise);
 }
 
 // Passo 2: notas opcionais ('' = sem nota).
-const scores = reactive(new Map<number, string>());
+const scores = reactive(
+  new Map<number, string>(
+    Object.entries(draft?.scores ?? {})
+      .map(([id, score]) => [Number(id), score] as const)
+      .filter(([id]) => chosen.has(id)),
+  ),
+);
 
 // Passo 3: pessoas para seguir.
 const people = useAsync(
   (signal) => (step.value === 3 ? profileApi.suggestions(signal) : Promise.resolve(null)),
   { watch: [step] },
 );
-const following = reactive(new Set<number>());
+const following = reactive(new Set<number>(draft?.following));
 function toggleFollow(id: number) {
   if (following.has(id)) following.delete(id);
   else following.add(id);
+}
+
+if (userId) {
+  watch(
+    () => ({
+      step: step.value,
+      chosen: [...chosen.values()].map(({ id, title, title_english, image }) => ({
+        id,
+        title,
+        title_english,
+        image,
+      })),
+      scores: Object.fromEntries([...scores].filter(([id]) => chosen.has(id))),
+      following: [...following],
+    }),
+    (current) => saveDraft(userId, current),
+  );
 }
 
 const saving = ref(false);
 /** Conta nova: fechar = pular (e não volta a abrir). Ajuste de gostos: só fecha. */
 function close() {
   if (onboarding.pending.value) void finish(true);
-  else onboarding.done();
+  else {
+    if (userId) clearDraft(userId);
+    onboarding.done();
+  }
 }
 
 async function finish(skip = false) {
@@ -88,6 +122,7 @@ async function finish(skip = false) {
             complete: true,
           },
     );
+    if (userId) clearDraft(userId);
     if (session.user.value)
       session.user.value = { ...session.user.value, onboarded_at: data.onboarded_at };
     if (!skip && data.added)
