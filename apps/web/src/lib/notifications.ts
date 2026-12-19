@@ -48,6 +48,8 @@ export function describeNotification(item: AppNotification, meId?: number) {
       case 'challenge_results':
       case 'challenge_suggestion':
         return challengeText(item);
+      case 'quote_suggestion':
+        return quoteText(item);
       case 'weekly_summary':
         return weeklyText(item);
       default:
@@ -67,6 +69,9 @@ export function describeNotification(item: AppNotification, meId?: number) {
     to = item.challenge.more
       ? { name: 'challenges' }
       : { name: 'challenge', params: { slug: item.challenge.slug } };
+  // Aprovada: abre o personagem, onde a frase já aparece. Recusada fica sem link.
+  else if (item.kind === 'quote_suggestion' && item.action === 'approved' && item.quote)
+    to = characterRoute(item.quote.character_id);
   else if (item.kind === 'weekly_summary' && item.weekly)
     to = { name: 'weekly-recap', params: { date: item.weekly.week_start } };
   else if (item.review && item.kind && opensReview.includes(item.kind))
@@ -127,6 +132,14 @@ function challengeText({ kind, action, challenge }: AppNotification) {
   }
 }
 
+/** Resposta à citação sugerida: agradece nos dois casos e não diz o motivo da recusa. */
+function quoteText({ action, quote }: AppNotification) {
+  const name = quote?.character_name ?? 'um personagem';
+  return action === 'approved'
+    ? `Sua citação de ${name} foi aprovada. Obrigado por ajudar o FaveSpace!`
+    : `Sua sugestão de citação de ${name} não entrou desta vez. Obrigado por contribuir — você pode sugerir outras quando quiser.`;
+}
+
 /** "Sua semana: 2 animes concluídos e 1 seguidor novo" */
 function weeklyText({ weekly }: AppNotification) {
   if (!weekly) return 'Seu resumo da semana chegou';
@@ -185,9 +198,10 @@ export const isSystemNotification = (item: AppNotification) =>
   item.kind === 'season_premiere' ||
   item.kind === 'achievement' ||
   item.kind === 'weekly_summary' ||
+  item.kind === 'quote_suggestion' ||
   !!item.kind?.startsWith('challenge_');
 
-/** Ícone dos avisos do sistema sem capa: conquista, desafio e resumo da semana. */
+/** Ícone dos avisos do sistema sem capa: conquista, desafio, citação e resumo da semana. */
 export function systemIcon(item: AppNotification): IconName | null {
   if (item.kind === 'achievement') {
     const icon = item.achievement?.icon ?? '';
@@ -195,5 +209,6 @@ export function systemIcon(item: AppNotification): IconName | null {
   }
   if (item.kind === 'weekly_summary') return 'chart';
   if (item.kind?.startsWith('challenge_')) return 'flag';
+  if (item.kind === 'quote_suggestion') return 'quote';
   return null;
 }

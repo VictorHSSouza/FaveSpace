@@ -179,6 +179,28 @@ describe('desafios e resumo da semana', () => {
     );
   });
 
+  it('a resposta à citação sugerida agradece e só a aprovada leva ao personagem', () => {
+    const quote = (action: string): AppNotification => ({
+      ...base,
+      kind: 'quote_suggestion',
+      action,
+      actor: null,
+      target: null,
+      quote: { id: 9, character_id: 42, character_name: 'Naruto Uzumaki' },
+    });
+    const approved = quote('approved');
+    expect(isSystemNotification(approved)).toBe(true);
+    expect(systemIcon(approved)).toBe('quote');
+    expect(describeNotification(approved, 1)).toEqual({
+      text: 'Sua citação de Naruto Uzumaki foi aprovada. Obrigado por ajudar o FaveSpace!',
+      to: { name: 'character', params: { id: 42 } },
+    });
+    expect(describeNotification(quote('rejected'), 1)).toEqual({
+      text: 'Sua sugestão de citação de Naruto Uzumaki não entrou desta vez. Obrigado por contribuir — você pode sugerir outras quando quiser.',
+      to: undefined,
+    });
+  });
+
   it('o resumo da semana diz só o que aconteceu e abre a página da semana', () => {
     const summary: AppNotification = {
       ...base,
