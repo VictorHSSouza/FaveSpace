@@ -548,7 +548,7 @@ export interface AppNotification {
 
 interface FeedBase {
   id: number;
-  user: { id: number; name: string; username?: string | null };
+  user: { id: number; name: string; username?: string | null; avatar?: string | null };
   score: number | null;
   review: string | null;
   review_id: number | null;
@@ -580,7 +580,7 @@ export type FeedItem =
   | {
       type: 'challenge_entry';
       id: number;
-      user: { id: number; name: string; username?: string | null };
+      user: { id: number; name: string; username?: string | null; avatar?: string | null };
       challenge: Pick<Challenge, 'slug' | 'title' | 'group_size'>;
       picks: Pick<ChallengePick, 'position' | 'characters'>[];
       caption: string | null;

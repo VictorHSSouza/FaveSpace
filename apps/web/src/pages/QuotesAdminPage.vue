@@ -3,6 +3,7 @@ import { computed, reactive, ref } from 'vue';
 import { characterApi, quoteAdminApi } from '@/api';
 import type { Character, Quote } from '@/api/types';
 import { useAction, useAsync } from '@/composables/useAsync';
+import { useConfirm } from '@/composables/useConfirm';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
 import { plural } from '@/lib/format';
@@ -130,18 +131,24 @@ async function submit() {
   await quotes.reload();
 }
 
-function remove(quote: Quote) {
+const { confirm } = useConfirm();
+async function remove(quote: Quote) {
+  const ok = await confirm({
+    title: 'Remover esta citação?',
+    message: `A citação de ${quote.character.name} sai do site. Não dá para desfazer.`,
+    action: 'Remover',
+    danger: true,
+  });
+  if (!ok) return;
   hidden.add(quote.id);
   if (form.id === quote.id) reset();
-  toast.undoable({
-    message: `Citação de ${quote.character.name} removida.`,
-    commit: (leaving) => quoteAdminApi.remove(quote.id, leaving),
-    undo: () => hidden.delete(quote.id),
-    onError: (error) => {
-      hidden.delete(quote.id);
-      toast.error(errorMessage(error));
-    },
-  });
+  try {
+    await quoteAdminApi.remove(quote.id);
+    toast.info(`Citação de ${quote.character.name} removida.`);
+  } catch (error) {
+    hidden.delete(quote.id);
+    toast.error(errorMessage(error));
+  }
 }
 
 const errorOf = (field: string) => save.fields.value[field]?.[0];

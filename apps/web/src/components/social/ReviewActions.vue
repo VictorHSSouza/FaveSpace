@@ -44,6 +44,12 @@ const hideItems = computed(() => menuItems(props.franchise?.id, props.franchise?
 // Estado local otimista; volta ao do servidor quando a resenha muda.
 const state = ref({ ...props.social });
 const showComments = ref(!!props.open);
+// Cancelar na caixa fecha os comentários e devolve o foco ao botão que os abriu.
+const commentsToggle = ref<HTMLButtonElement>();
+function closeComments() {
+  showComments.value = false;
+  commentsToggle.value?.focus();
+}
 watch(
   () => [props.reviewId, props.social] as const,
   () => {
@@ -120,6 +126,7 @@ const tone = (active: boolean) => (active ? 'text-accent' : 'text-muted hover:te
         </RouterLink>
         <button
           v-else
+          ref="commentsToggle"
           type="button"
           :class="[button, showComments && !locked ? 'text-ink' : 'text-muted hover:text-ink']"
           :aria-expanded="showComments && !locked"
@@ -168,6 +175,7 @@ const tone = (active: boolean) => (active ? 'text-accent' : 'text-muted hover:te
       :kind="kind"
       :review-id="reviewId"
       @count="state.comments = Math.max(0, state.comments + $event)"
+      @close="closeComments"
     />
 
     <ReportDialog

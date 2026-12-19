@@ -21,7 +21,7 @@ const shown = computed(() => props.item.picks.slice(0, 3));
 <template>
   <article class="flex gap-4 border-b border-line py-6 last:border-b-0">
     <RouterLink :to="profileRoute" class="h-fit rounded-3xl focus-ring">
-      <UserAvatar :name="item.user.name" size="sm" />
+      <UserAvatar :name="item.user.name" :src="item.user.avatar" size="sm" />
     </RouterLink>
 
     <div class="flex min-w-0 flex-1 flex-col gap-4">
