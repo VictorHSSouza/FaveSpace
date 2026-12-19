@@ -15,6 +15,7 @@ test('atualizar a página no meio da escolha inicial não perde os animes escolh
   await page.getByLabel('E-mail', { exact: true }).fill('bia@integration.example.test');
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByLabel('Confirmar senha').fill(password);
+  await expect(page.getByText('Disponível.')).toBeVisible();
   await page.getByLabel(/Tenho 13 anos ou mais/).check();
   await page.locator('form').getByRole('button', { name: 'Criar conta', exact: true }).click();
 
