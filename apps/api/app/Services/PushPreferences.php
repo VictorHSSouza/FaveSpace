@@ -17,6 +17,7 @@ class PushPreferences
         'premieres' => true,
         'collections' => true,
         'challenges' => true,
+        'quotes' => true,
         // Uma vez por semana; no site, chega sempre.
         'weekly_summary' => false,
         // Só as que dependem de outras pessoas; as outras aparecem na hora, no site.

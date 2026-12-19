@@ -1587,6 +1587,8 @@ Aceite: entrar com e-mail (em qualquer caixa), com nome e com `@nome`; a mensage
 
 Ordem: PR da API primeiro, depois o da web.
 
+Status: concluída em 19/12/2026 (PRs 108 e 109).
+
 ### Etapa C — Sugerir citação de qualquer lugar (frontend)
 - O `SuggestQuoteDialog` ganha a escolha do personagem (o `CharacterPicker` da administração) quando não vem um personagem. Na tela inicial, "Sugerir citação" abre a janela completa: personagem, texto, idioma e spoiler, sem sair da página. Da página do personagem, continua com ele já escolhido.
 - Aceite: sugerir pela tela inicial sem trocar de página.
@@ -1595,6 +1597,38 @@ Ordem: PR da API primeiro, depois o da web.
 - Notificação nova `QuoteApproved` para quem sugeriu: "Sua citação de {personagem} foi aprovada. Obrigado por ajudar o FaveSpace!", com link para o personagem. Vai para a lista de avisos e, se a pessoa ativou, para o aparelho, num tipo novo das preferências (ligado por padrão).
 - Recusa também avisa, com mensagem gentil: "Sua sugestão de citação de {personagem} não entrou desta vez. Obrigado por contribuir — você pode sugerir outras quando quiser." Sem link e sem mostrar o motivo interno. Decidido em 19/12/2026.
 - Testes: API (aprovar avisa uma vez; recusar avisa uma vez; repetir a ação não duplica) e o texto na web.
+
+#### Etapas C e D em detalhe (planejadas em 19/12/2026)
+
+Como é hoje (conferido no código):
+- Na tela inicial, o cartão da citação (`QuoteCard.vue`) mostra "Sugerida por …", o botão de curtir e um link que cobre o cartão e leva ao personagem. Não há botão de sugerir: tocar no cartão leva ao personagem, e só lá aparece "Sugerir citação".
+- `SuggestQuoteDialog.vue` exige `characterId` e `characterName` fixos. A administração já tem um `CharacterPicker` (busca por nome, com foto) que usa a mesma busca pública de personagens.
+- `POST /character-quotes/suggest` (`CharacterQuoteController::suggest`): exige `character.view`, até 500 caracteres, 4 idiomas, limite diário por pessoa; entra como `pending`.
+- A moderação muda o status em `save()` (`approved`/`rejected`, grava `reviewed_at`). Na aprovação, só confere conquistas; quem sugeriu não é avisado.
+- O aviso de desafio sugerido (`ChallengeNotices::reviewed`) é o modelo: `ChallengeNotice` com `approved`/`rejected`, guardado com `social_kind = challenge_suggestion`, mostrado em `NotificationItem.vue` e mandado ao aparelho pelo `PushNotifier`, no tipo `challenges` das preferências.
+
+Etapa C — Sugerir citação de qualquer lugar (só frontend):
+1. `SuggestQuoteDialog` passa a aceitar o personagem como opcional. Sem personagem, o primeiro campo é o `CharacterPicker` (reaproveitado da administração); com personagem, mostra o nome e a foto, com "Trocar".
+2. Na tela inicial, o cartão da citação ganha um botão "Sugerir citação" no rodapé, acima do link que cobre o cartão (como o curtir). Ele abre a janela completa (personagem, texto, idioma e spoiler) sem sair da página. Sem e-mail confirmado, fica desativado com a dica "Confirme seu e-mail para sugerir", como na página do personagem.
+3. O ranking de citações troca "Dá para sugerir novas na página de cada personagem" por um botão que abre a mesma janela.
+4. Na página do personagem, continua com ele já escolhido.
+5. Testes: Vitest da janela (com e sem personagem; enviar sem personagem mostra o erro no campo) e ponta a ponta (sugerir pela tela inicial, escolher o personagem, enviar, ver a sugestão na fila da administração).
+
+Etapa D — Aviso de citação aprovada ou recusada (backend e frontend):
+1. API: notificação nova `QuoteReviewed` (`approved`/`rejected`, `quote_id`, `character_id`), guardada com `social_kind = quote_suggestion`. Avisa só quando a moderação muda o status de uma citação sugerida por alguém (`submitted_by`): de `pending` ou `rejected` para `approved`, ou de `pending` para `rejected`. Editar texto ou idioma não avisa, e repetir o mesmo status não duplica.
+2. Textos:
+   - Aprovada: "Sua citação de {personagem} foi aprovada. Obrigado por ajudar o FaveSpace!" Tocar leva ao personagem.
+   - Recusada: "Sua sugestão de citação de {personagem} não entrou desta vez. Obrigado por contribuir — você pode sugerir outras quando quiser." Sem o motivo interno e sem link.
+3. Conta suspensa ou com exclusão pendente não recebe (`User::active()`, como nos desafios). Personagem removido ou adulto: o aviso some da lista, como os outros avisos com referência que deixou de existir (`NotificationVisibility`).
+4. Aparelho: tipo novo `quotes` em `PushPreferences::DEFAULTS` (ligado por padrão) e em `PushNotifier`; na web, a opção "Citações sugeridas" em Configurações → Notificações. O aviso respeita "esconder nomes".
+5. Web: `NotificationItem.vue` mostra os dois textos, com o ícone de citação.
+6. Exportar dados: a lista de avisos exportada já inclui todos os tipos; conferir que o novo aparece com o texto.
+7. OpenAPI: tipo novo na lista de avisos e a preferência `quotes`.
+8. Testes: API (aprovar avisa uma vez; recusar avisa uma vez; recusada e depois aprovada avisa as duas vezes; editar o texto não avisa; sem `submitted_by` não avisa; suspensa não recebe; preferência desligada não manda ao aparelho) e web (os textos no `NotificationItem` e a opção nova nas preferências).
+
+Entrega: PR da API (etapa D), copiado para a sua pasta assim que estiver pronto e testado; depois o PR da web (C e D). Nada de banco: a notificação usa a tabela de avisos que já existe, sem migration.
+
+Decidido em 19/12/2026: o botão "Sugerir citação" no cartão da tela inicial já vem com o personagem daquela citação escolhido, e dá para trocar. O design da etapa C é mostrado antes do commit.
 
 ### Etapa E — Telas de administração (frontend, e uma rota nova na API)
 - Um layout comum: cabeçalho compacto, abas da administração, filtros numa linha, listas em tabela no computador e em cartões no celular, ações agrupadas num menu.

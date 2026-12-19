@@ -100,6 +100,7 @@ class PushNotifier
             'collection_item' => 'collections',
             'achievement' => 'achievements',
             'challenge_opened', 'challenge_ending', 'challenge_results', 'challenge_suggestion' => 'challenges',
+            'quote_suggestion' => 'quotes',
             'weekly_summary' => 'weekly_summary',
             'review_like', 'review_share', 'list_favorite' => 'reactions',
             default => null,
@@ -150,8 +151,25 @@ class PushNotifier
             'collection_item' => [$this->collection($item, $name), '/colecoes/'.$item->collection_id, 'colecao-'.$item->collection_id],
             'achievement' => [$this->achievement($item), '/perfil#conquistas', 'conquista'],
             'challenge_opened', 'challenge_ending', 'challenge_results', 'challenge_suggestion' => $this->challenge($item),
+            'quote_suggestion' => $this->quote($item),
             'weekly_summary' => ['Seu resumo da semana chegou', '/retrospectiva/semana/'.($item->data['week_start'] ?? ''), 'resumo-semana'],
         };
+    }
+
+    /**
+     * Resposta à citação sugerida. O nome do personagem vem do catálogo: pode ir para a tela.
+     *
+     * @return array{0: string, 1: string, 2: string}
+     */
+    private function quote(SocialNotification $item): array
+    {
+        $character = $item->characterQuote?->character;
+        $name = Str::limit($character->name ?? 'um personagem', 80);
+        $tag = 'citacao-'.$item->character_quote_id;
+
+        return ($item->data['action'] ?? null) === 'approved'
+            ? ["Sua citação de {$name} foi aprovada. Obrigado por ajudar o FaveSpace!", '/personagens/'.$character?->id, $tag]
+            : ["Sua sugestão de citação de {$name} não entrou desta vez. Obrigado por contribuir!", '/notificacoes', $tag];
     }
 
     private function activity(SocialNotification $item, ?string $name): string

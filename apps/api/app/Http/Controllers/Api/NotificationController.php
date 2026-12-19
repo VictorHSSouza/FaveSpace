@@ -85,6 +85,8 @@ class NotificationController extends Controller
             'characterListReview.characterList.character:id,name' => $activity && $uses('character_list_review_id'),
             'franchiseList.franchise:id,title,title_english' => $activity && $uses('franchise_list_id'),
             'collection:id,title' => $uses('collection_id'),
+            'characterQuote:id,character_id' => $uses('character_quote_id'),
+            'characterQuote.character:id,name' => $uses('character_quote_id'),
             'reviewComment:id,body' => $uses('review_comment_id'),
         ]);
         $items->load(array_keys($relations));

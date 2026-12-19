@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Character;
 use App\Models\CharacterQuote;
+use App\Models\User;
+use App\Notifications\QuoteReviewed;
 use App\Services\Achievements;
 use App\Services\QueryFilters;
 use Illuminate\Database\Eloquent\Builder;
@@ -211,15 +213,29 @@ class CharacterQuoteController extends Controller
             $data['reviewed_at'] = now();
         }
         if ($quote) {
+            $previous = $quote->status;
             $quote->update($data);
             if ($quote->wasChanged('status') && $quote->status === 'approved' && $quote->submitted_by !== null) {
                 app(Achievements::class)->check($quote->submitted_by, 'quotes');
             }
+            $this->answerSuggestion($quote, $previous);
         } else {
             $quote = CharacterQuote::create($data + ['language' => 'pt-BR', 'is_spoiler' => false, 'status' => 'approved']);
         }
 
         return response()->json(['data' => $quote], $quote->wasRecentlyCreated ? 201 : 200);
+    }
+
+    /** Avisa quem sugeriu quando a moderação aprova ou recusa. Uma recusada ainda pode ser aprovada depois. */
+    private function answerSuggestion(CharacterQuote $quote, string $previous): void
+    {
+        $action = match (true) {
+            $quote->status === 'approved' && in_array($previous, ['pending', 'rejected'], true) => 'approved',
+            $quote->status === 'rejected' && $previous === 'pending' => 'rejected',
+            default => null,
+        };
+        $author = $action && $quote->submitted_by ? User::query()->active()->find($quote->submitted_by) : null;
+        $author?->notify(new QuoteReviewed($action, $quote->id));
     }
 
     public function destroy(Request $request, CharacterQuote $quote): JsonResponse

@@ -11,6 +11,7 @@ use App\Notifications\FollowedPersonActivity;
 use App\Notifications\FollowRequested;
 use App\Notifications\ListFavorited;
 use App\Notifications\NewFollower;
+use App\Notifications\QuoteReviewed;
 use App\Notifications\ReviewActivity;
 use App\Notifications\SeasonPremiering;
 use App\Notifications\WeeklySummary;
@@ -53,6 +54,13 @@ class NotificationVisibility
             $id = $this->positiveId($data['challenge_id'] ?? null);
             $references['social_kind'] = in_array($data['action'], ['approved', 'rejected'], true) ? 'challenge_suggestion' : 'challenge_'.$data['action'];
             $references['challenge_id'] = $id && DB::table('challenges')->where('id', $id)->exists() ? $id : null;
+
+            return $references;
+        }
+        if ($type === QuoteReviewed::class && in_array($data['action'] ?? null, QuoteReviewed::ACTIONS, true)) {
+            $id = $this->positiveId($data['character_quote_id'] ?? null);
+            $references['social_kind'] = 'quote_suggestion';
+            $references['character_quote_id'] = $id && DB::table('character_quotes')->where('id', $id)->exists() ? $id : null;
 
             return $references;
         }
