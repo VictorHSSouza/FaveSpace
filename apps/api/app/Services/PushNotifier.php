@@ -213,7 +213,7 @@ class PushNotifier
             'ending' => "Falta 1 dia para o desafio {$title} acabar",
             'results' => $winner !== '' ? "Resultado do desafio {$title}: {$winner} em 1º" : "Saiu o resultado do desafio {$title}",
             'approved' => "Sua sugestão de desafio foi aprovada: {$title}",
-            default => "Sua sugestão de desafio não foi aprovada: {$title}",
+            default => "Sua sugestão de desafio {$title} não entrou desta vez.".(($challenge['reason'] ?? null) ? ' Motivo: '.Str::limit($challenge['reason'], 120) : ''),
         };
         // Vários desafios novos de uma vez: a lista deles.
         $path = $more ? '/desafios' : '/desafios/'.($challenge['slug'] ?? '');

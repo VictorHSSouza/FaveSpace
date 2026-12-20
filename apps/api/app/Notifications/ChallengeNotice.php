@@ -10,7 +10,8 @@ use Illuminate\Notifications\Notification;
  * - `opened`: desafios que começaram a valer; `challenge_ids` junta os que abriram no mesmo dia.
  * - `ending`: falta um dia para acabar um desafio em que a pessoa ainda não votou.
  * - `results`: o desafio em que ela votou acabou; guarda o 1º lugar e onde ficou o 1º dela.
- * - `approved` e `rejected`: a resposta à sugestão de desafio que ela mandou.
+ * - `approved` e `rejected`: a resposta à sugestão de desafio que ela mandou; a recusa pode
+ *   levar o motivo escrito pela moderação (`reason`).
  */
 class ChallengeNotice extends Notification
 {

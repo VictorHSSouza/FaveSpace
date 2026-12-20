@@ -193,6 +193,7 @@ Route::group(['prefix' => 'v1'], function () {
         Route::delete('/moderation/challenges/{challenge}', [ChallengeModerationController::class, 'destroy'])->whereNumber('challenge');
         Route::get('/moderation/character-quotes', [CharacterQuoteController::class, 'adminIndex']);
         Route::post('/moderation/character-quotes', [CharacterQuoteController::class, 'store']);
+        Route::post('/moderation/character-quotes/import', [CharacterQuoteController::class, 'import']);
         Route::patch('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'update'])->whereNumber('quote');
         Route::delete('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'destroy'])->whereNumber('quote');
         Route::post('/moderation/descriptions/import', [DescriptionImportController::class, 'store']);

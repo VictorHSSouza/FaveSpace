@@ -27,6 +27,7 @@ class ChallengeResource extends JsonResource
             'status' => $this->status,
             'featured' => $this->featured,
             'is_open' => $this->isOpen(),
+            'rejection_reason' => $this->when($request->user()?->can('challenges.manage') ?? false, fn () => $this->rejection_reason),
             'starts_at' => $this->starts_at,
             'ends_at' => $this->ends_at,
             'entries_count' => $this->whenCounted('entries'),
