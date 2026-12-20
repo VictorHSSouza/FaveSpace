@@ -31,6 +31,8 @@ class ChallengeResource extends JsonResource
             'starts_at' => $this->starts_at,
             'ends_at' => $this->ends_at,
             'entries_count' => $this->whenCounted('entries'),
+            'following_votes' => $this->when(isset($this->following_votes_count), fn () => (int) $this->following_votes_count),
+            'leaders' => $this->when($this->resource->hasAttribute('leaders'), fn () => $this->leaders),
             'viewer_participated' => $this->when(isset($this->viewer_participated), fn () => (bool) $this->viewer_participated),
             'suggested_by' => $this->whenLoaded('suggester', fn () => $this->suggester ? [
                 'id' => $this->suggester->id, 'name' => $this->suggester->name, 'username' => $this->suggester->username,
