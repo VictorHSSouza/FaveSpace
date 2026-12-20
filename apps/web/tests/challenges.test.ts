@@ -5,8 +5,10 @@ import {
   draftProblem,
   emptyGroup,
   groupKey,
+  groupKind,
   groupName,
   groupOrigin,
+  timeLeft,
 } from '@/lib/challenges';
 
 const person = (id: number, name = `P${id}`, origin = 'Show') => ({
@@ -54,5 +56,18 @@ describe('challenges', () => {
       { character_ids: [3] },
       { character_ids: [1] },
     ]);
+  });
+
+  it('dá nome ao filtro pelo tamanho do grupo', () => {
+    expect([1, 2, 3, 4].map(groupKind)).toEqual(['Personagens', 'Duplas', 'Trios', 'Grupos de 4']);
+  });
+
+  it('diz quanto falta para o desafio acabar', () => {
+    const now = new Date(2026, 11, 20, 10);
+    expect(timeLeft(null, now)).toBeNull();
+    expect(timeLeft(new Date(2026, 11, 20, 9).toISOString(), now)).toBeNull();
+    expect(timeLeft(new Date(2026, 11, 20, 22).toISOString(), now)).toBe('termina hoje');
+    expect(timeLeft(new Date(2026, 11, 21, 8).toISOString(), now)).toBe('termina amanhã');
+    expect(timeLeft(new Date(2026, 11, 23, 10).toISOString(), now)).toBe('termina em 3 dias');
   });
 });

@@ -113,7 +113,10 @@ const meta = computed(() => {
           </p>
         </header>
 
-        <div class="grid gap-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <!-- Coluna de largura fixa no celular: nomes longos (trios) não empurram a página para os lados. -->
+        <div
+          class="grid grid-cols-[minmax(0,1fr)] gap-12 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]"
+        >
           <!-- Votar ou ver o meu Top -->
           <div class="flex flex-col gap-6">
             <template v-if="showEditor">
@@ -182,8 +185,8 @@ const meta = computed(() => {
                       class="aspect-2/3 w-12 rounded-md text-[10px] ring-2 ring-canvas"
                     />
                   </div>
-                  <div class="min-w-0">
-                    <p class="truncate font-semibold">{{ groupName(pick.characters) }}</p>
+                  <div class="min-w-0 flex-1">
+                    <p class="line-clamp-2 font-semibold">{{ groupName(pick.characters) }}</p>
                     <p class="truncate text-xs text-muted">{{ groupOrigin(pick.characters) }}</p>
                   </div>
                 </li>
