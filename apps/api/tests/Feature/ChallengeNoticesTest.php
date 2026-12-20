@@ -39,7 +39,7 @@ class ChallengeNoticesTest extends TestCase
         $this->artisan('challenges:notify --announce')->assertSuccessful();
         [$notice] = $this->notices($ana);
         $this->assertSame(['challenge_opened', 'opened', null], [$notice['kind'], $notice['action'], $notice['actor']]);
-        $this->assertSame(['slug' => 'melhor-casal', 'title' => 'Melhor casal', 'more' => 1, 'winner' => [], 'rank' => null], $notice['challenge']);
+        $this->assertSame(['slug' => 'melhor-casal', 'title' => 'Melhor casal', 'more' => 1, 'winner' => [], 'rank' => null, 'reason' => null], $notice['challenge']);
         $this->assertCount(1, $this->notices($bia));
         $this->assertSame([], $this->notices($this->admin), 'Quem criou os desafios não é avisado');
         $this->assertSame(['Novos desafios: Melhor casal e mais 1', '/desafios'], $this->push($ana, $notice['id']));
@@ -115,13 +115,16 @@ class ChallengeNoticesTest extends TestCase
         $this->actingAs($this->admin, 'sanctum');
         $this->patchJson('/api/v1/moderation/challenges/'.Challenge::where('slug', $yes)->value('id'), ['status' => 'active'])->assertOk();
         $this->travel(1)->minutes();
-        $this->patchJson('/api/v1/moderation/challenges/'.Challenge::where('slug', $no)->value('id'), ['status' => 'rejected'])->assertOk();
+        $this->patchJson('/api/v1/moderation/challenges/'.Challenge::where('slug', $no)->value('id'), ['status' => 'rejected', 'rejection_reason' => '  Já existe um desafio parecido.  '])->assertOk();
+        $this->getJson('/api/v1/moderation/challenges?status=rejected')->assertJsonPath('data.0.rejection_reason', 'Já existe um desafio parecido.');
         $this->patchJson('/api/v1/moderation/challenges/'.Challenge::where('slug', $yes)->value('id'), ['featured' => true])->assertOk();
 
         $notices = $this->notices($ana);
         $this->assertSame([['challenge_suggestion', 'rejected', 'Pior final'], ['challenge_suggestion', 'approved', 'Melhor rival']],
             array_map(fn (array $item) => [$item['kind'], $item['action'], $item['challenge']['title']], $notices));
-        $this->assertSame(['Sua sugestão de desafio não foi aprovada: Pior final', '/desafios/pior-final'], $this->push($ana, $notices[0]['id']));
+        $this->assertSame('Já existe um desafio parecido.', $notices[0]['challenge']['reason']);
+        $this->assertNull($notices[1]['challenge']['reason']);
+        $this->assertSame(['Sua sugestão de desafio Pior final não entrou desta vez. Motivo: Já existe um desafio parecido.', '/desafios/pior-final'], $this->push($ana, $notices[0]['id']));
         $this->assertSame([], $this->notices($bia));
 
         $this->artisan('challenges:notify --announce')->assertSuccessful();
@@ -131,6 +134,7 @@ class ChallengeNoticesTest extends TestCase
         $this->travel(1)->minutes();
         $this->actingAs($this->admin, 'sanctum')->patchJson('/api/v1/moderation/challenges/'.Challenge::where('slug', $no)->value('id'), ['status' => 'active'])->assertOk();
         $this->assertSame(['approved', 'Pior final'], [$this->notices($ana)[0]['action'], $this->notices($ana)[0]['challenge']['title']], 'Recusada e aprovada depois');
+        $this->assertNull(Challenge::where('slug', $no)->value('rejection_reason'), 'Aprovar apaga o motivo');
 
         PushPreferences::update($ana, ['challenges' => false]);
         $this->assertNull(app(PushNotifier::class)->social($ana, $notices[0]['id'], false));

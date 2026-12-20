@@ -13,7 +13,7 @@ class Challenge extends Model
 
     protected $fillable = [
         'slug', 'title', 'description', 'group_size', 'max_picks', 'scope', 'status', 'featured',
-        'starts_at', 'ends_at', 'seed_key', 'created_by', 'suggested_by', 'reviewed_at',
+        'starts_at', 'ends_at', 'seed_key', 'created_by', 'suggested_by', 'reviewed_at', 'rejection_reason',
     ];
 
     protected function casts(): array

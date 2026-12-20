@@ -53,6 +53,15 @@ class ChallengeModerationController extends Controller
         if (isset($data['status']) && $data['status'] !== $model->status) {
             $data['reviewed_at'] = now();
         }
+        // O motivo só vale para a recusa: aprovar depois apaga o que ficou.
+        if (($data['status'] ?? $model->status) !== 'rejected') {
+            unset($data['rejection_reason']);
+            if ($model->rejection_reason !== null) {
+                $data['rejection_reason'] = null;
+            }
+        } elseif (array_key_exists('rejection_reason', $data)) {
+            $data['rejection_reason'] = trim((string) $data['rejection_reason']) ?: null;
+        }
         $previous = $model->status;
         $model->update($data);
         $notices->reviewed($model, $previous);

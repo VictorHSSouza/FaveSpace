@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\QuoteReviewed;
 use App\Services\Achievements;
 use App\Services\QueryFilters;
+use App\Services\QuoteImporter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ class CharacterQuoteController extends Controller
 {
     /** Sugestões por pessoa a cada 24 horas. */
     private const DAILY_SUGGESTIONS = 5;
+
+    public const MAX_IMPORT = 200;
 
     public function catalog(Request $request): JsonResponse
     {
@@ -186,6 +189,18 @@ class CharacterQuoteController extends Controller
             ])
             ->withLikeState($request->user())
             ->orderByDesc('created_at')->orderByDesc('id')->paginate(25)->withQueryString());
+    }
+
+    /** Moderação: importação em lote (prévia com `dry_run` e confirmação), até 200 por vez. */
+    public function import(Request $request, QuoteImporter $importer): JsonResponse
+    {
+        $this->authorizeAdmin($request);
+        $data = $request->validate([
+            'dry_run' => ['required', 'boolean'],
+            'items' => ['required', 'array', 'list', 'min:1', 'max:'.self::MAX_IMPORT],
+        ]);
+
+        return response()->json(['data' => $importer->import($data['items'], (bool) $data['dry_run'])]);
     }
 
     public function store(Request $request): JsonResponse

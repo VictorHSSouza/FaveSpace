@@ -29,6 +29,7 @@ class SaveChallengeRequest extends FormRequest
             'max_picks' => ['sometimes', 'integer', 'between:1,10'],
             'status' => ['sometimes', Rule::in(Challenge::STATUSES)],
             'featured' => ['sometimes', 'boolean'],
+            'rejection_reason' => ['sometimes', 'nullable', 'string', 'max:300'],
             'starts_at' => ['sometimes', 'nullable', 'date'],
             'ends_at' => ['sometimes', 'nullable', 'date', 'after:starts_at'],
             'scope' => ['sometimes', 'nullable', 'array:franchise_ids'],

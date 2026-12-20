@@ -109,7 +109,8 @@ class ChallengeNotices
         };
         $author = $challenge->suggested_by ? User::query()->active()->find($challenge->suggested_by) : null;
         if ($action && $author) {
-            $author->notify(new ChallengeNotice($action, $challenge->id));
+            $reason = $action === 'rejected' ? $challenge->rejection_reason : null;
+            $author->notify(new ChallengeNotice($action, $challenge->id, $reason ? ['reason' => $reason] : []));
         }
     }
 
@@ -139,6 +140,7 @@ class ChallengeNotices
                     ? collect(explode('-', $item->data['winner']))->map(fn ($id) => $names[(int) $id] ?? null)->filter()->values()->all()
                     : [],
                 'rank' => $item->data['rank'] ?? null,
+                'reason' => $item->data['reason'] ?? null,
             ]])->all();
     }
 
