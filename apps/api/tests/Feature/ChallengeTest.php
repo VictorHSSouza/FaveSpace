@@ -131,6 +131,37 @@ class ChallengeTest extends TestCase
         $this->getJson('/api/v1/challenges?participated=1')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $plain->id);
     }
 
+    public function test_listing_shows_leaders_only_where_the_ranking_is_open_and_counts_followed_votes(): void
+    {
+        $challenge = $this->challenge();
+        [$a, $b, $c, $d] = Character::factory()->count(4)->create()->all();
+        [$me, $friend, $secret, $stranger] = [$this->user(), $this->user(), $this->user(), $this->user()];
+        $me->following()->attach([$friend->id, $secret->id]);
+
+        $this->vote($friend, $challenge, [[$a->id], [$b->id]])->assertCreated();
+        $this->vote($secret, $challenge, [[$a->id], [$c->id]], ['visibility' => 'private'])->assertCreated();
+        $this->vote($stranger, $challenge, [[$b->id], [$d->id]])->assertCreated();
+
+        // Sem o meu voto, o ranking do aberto fica fechado; o voto privado não entra na contagem.
+        $this->actingAs($me, 'sanctum')->getJson('/api/v1/challenges')->assertOk()
+            ->assertJsonPath('data.0.leaders', null)
+            ->assertJsonPath('data.0.following_votes', 1);
+
+        $this->vote($me, $challenge, [[$c->id], [$a->id]])->assertCreated();
+        $this->getJson('/api/v1/challenges')->assertOk()
+            ->assertJsonCount(3, 'data.0.leaders')
+            ->assertJsonPath('data.0.leaders.0.group_key', (string) $a->id)
+            ->assertJsonPath('data.0.leaders.0.characters.0.id', $a->id)
+            ->assertJsonPath('data.0.leaders.0.share', 75)
+            ->assertJsonPath('data.0.leaders.0.viewer_position', 2)
+            ->assertJsonPath('data.0.leaders.1.viewer_position', null);
+
+        $challenge->update(['status' => 'closed']);
+        $this->actingAs($this->user(), 'sanctum')->getJson('/api/v1/challenges')->assertOk()
+            ->assertJsonPath('data.0.leaders.0.group_key', (string) $a->id)
+            ->assertJsonPath('data.0.following_votes', 0);
+    }
+
     public function test_users_suggest_and_admins_review_challenges(): void
     {
         $user = $this->user();

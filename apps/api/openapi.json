@@ -17634,7 +17634,7 @@
             }
           }
         },
-        "description": "Published challenges (active and closed), featured first, then active, then newest. Filters: status=active|closed, participated=1. Items carry entries_count and viewer_participated."
+        "description": "Published challenges (active and closed), featured first, then active, then newest. Filters: status=active|closed, participated=1. Items carry entries_count, viewer_participated, following_votes (votes by people the viewer follows, respecting each entry's audience) and leaders: the top three ranking groups, each with group_key, characters, share (% of participants) and viewer_position (the viewer's position for that group, or null). leaders is null while the viewer cannot see the ranking (an active challenge they have not voted in)."
       }
     },
     "/api/v1/challenges/{challenge}": {

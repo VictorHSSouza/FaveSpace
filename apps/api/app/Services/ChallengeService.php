@@ -116,6 +116,50 @@ class ChallengeService
             ->orderByDesc('points')->orderByDesc('first_places')->orderByDesc('votes')->orderBy('group_key');
     }
 
+    /**
+     * Os três primeiros de cada desafio da lista, em `leaders`, com a mesma conta do ranking.
+     * Fica nulo onde o leitor ainda não pode ver o ranking (aberto e sem o voto dele).
+     *
+     * @param  Collection<int, Challenge>  $challenges  vindos de uma consulta com `viewer_participated`
+     */
+    public function leaders(Collection $challenges, User $viewer, int $limit = 3): void
+    {
+        $challenges->each(fn (Challenge $challenge) => $challenge->setAttribute('leaders', null));
+        $visible = $challenges->filter(fn (Challenge $challenge) => $challenge->status === 'closed'
+            || ($challenge->ends_at !== null && $challenge->ends_at->isPast())
+            || (bool) $challenge->viewer_participated);
+        if ($visible->isEmpty()) {
+            return;
+        }
+
+        $ids = $visible->pluck('id')->all();
+        $entries = fn () => ChallengeEntry::query()->whereHas('user', fn ($users) => $users->active())
+            ->whereNotIn('challenge_entries.user_id', $viewer->blockedUserIds());
+        $participants = $entries()->whereIn('challenge_entries.challenge_id', $ids)
+            ->groupBy('challenge_entries.challenge_id')
+            ->selectRaw('challenge_entries.challenge_id, COUNT(*) AS total')->pluck('total', 'challenge_id');
+        $rows = $visible->mapWithKeys(fn (Challenge $challenge) => [$challenge->id => self::rankedGroups(
+            $entries()->where('challenge_entries.challenge_id', $challenge->id)->select('challenge_entries.id'),
+        )->limit($limit)->get()]);
+        $characters = $this->characters($rows->flatten(1)->flatMap(fn ($row) => explode('-', $row->group_key))->unique()->values()->all());
+        $mine = DB::table('challenge_picks')
+            ->join('challenge_entries', 'challenge_entries.id', '=', 'challenge_picks.challenge_entry_id')
+            ->where('challenge_entries.user_id', $viewer->id)->whereIn('challenge_entries.challenge_id', $ids)
+            ->get(['challenge_entries.challenge_id', 'challenge_picks.group_key', 'challenge_picks.position'])
+            ->groupBy('challenge_id');
+
+        $visible->each(function (Challenge $challenge) use ($participants, $rows, $characters, $mine): void {
+            $total = (int) ($participants[$challenge->id] ?? 0);
+            $positions = collect($mine->get($challenge->id))->pluck('position', 'group_key');
+            $challenge->setAttribute('leaders', $rows[$challenge->id]->values()->map(fn ($row) => [
+                'group_key' => $row->group_key,
+                'characters' => $this->ordered($row->group_key, $characters),
+                'share' => $total ? (int) round($row->votes / $total * 100) : 0,
+                'viewer_position' => isset($positions[$row->group_key]) ? (int) $positions[$row->group_key] : null,
+            ])->all());
+        });
+    }
+
     /** O leitor vê o ranking depois de votar, ou quando o desafio já acabou. */
     public function canSeeRanking(Challenge $challenge, User $viewer): bool
     {

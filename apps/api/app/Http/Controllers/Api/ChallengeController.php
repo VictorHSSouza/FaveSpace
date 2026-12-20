@@ -10,11 +10,13 @@ use App\Http\Resources\ChallengeResource;
 use App\Models\Challenge;
 use App\Models\ChallengeEntry;
 use App\Models\User;
+use App\Services\AudienceAccess;
 use App\Services\ChallengeService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class ChallengeController extends Controller
 {
@@ -25,7 +27,9 @@ class ChallengeController extends Controller
 
     /**
      * Desafios abertos e encerrados: destaques primeiro, depois os mais recentes.
-     * `?status=active|closed`, `?participated=1` (só os que eu votei).
+     * `?status=active|closed`, `?participated=1` (só os que eu votei). Cada um traz os três
+     * primeiros (`leaders`, nulo enquanto o leitor não pode ver o ranking) e quantas pessoas que
+     * ele segue votaram (`following_votes`).
      */
     public function index(Request $request): AnonymousResourceCollection
     {
@@ -39,7 +43,14 @@ class ChallengeController extends Controller
             ->when($request->boolean('participated'), fn (Builder $query) => $query->whereHas('entries', fn ($entries) => $entries->where('user_id', $viewer->id)))
             ->orderByDesc('featured')->orderByRaw("CASE WHEN status = 'active' THEN 0 ELSE 1 END")->orderByDesc('created_at')->orderByDesc('id');
 
-        return ChallengeResource::collection($query->paginate(24)->withQueryString());
+        $page = $query->withCount(['entries as following_votes_count' => fn (Builder $entries) => AudienceAccess::constrain(
+            $entries->whereHas('user', fn ($users) => $users->active())
+                ->whereIn('challenge_entries.user_id', DB::table('follows')->where('follower_id', $viewer->id)->select('following_id')),
+            $viewer, 'challenge_entries.visibility', 'challenge_entries.user_id',
+        )])->paginate(24)->withQueryString();
+        $this->challenges->leaders($page->getCollection(), $viewer);
+
+        return ChallengeResource::collection($page);
     }
 
     /** Um desafio com o meu Top (se eu já votei). Sugestões só aparecem para quem sugeriu. */
