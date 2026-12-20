@@ -26,6 +26,7 @@ import type {
   CollectionItem,
   Compatibility,
   DescriptionImportResult,
+  QuoteImportResult,
   LibraryStats,
   FeedCardPage,
   FeedItem,
@@ -363,6 +364,14 @@ export const quoteAdminApi = {
       : http.post<{ data: Quote }>('/moderation/character-quotes', body),
   remove: (id: number, keepalive = false) =>
     http.delete(`/moderation/character-quotes/${id}`, { keepalive }),
+  /** Lote de citações: `dryRun` só classifica; sem ele, grava as novas. */
+  import: async (items: unknown[], dryRun: boolean) =>
+    (
+      await http.post<{ data: QuoteImportResult }>('/moderation/character-quotes/import', {
+        dry_run: dryRun,
+        items,
+      })
+    ).data,
 };
 
 /** Descrições revisadas do catálogo, importadas em lote (só administradores). */

@@ -64,6 +64,45 @@ test('coleção seguida avisa do anime novo; conquista fica guardada nos avisos'
   await expect(member.getByLabel(/^Conquistas/)).toBeChecked();
 });
 
+test('desafio recusado: o motivo escolhido chega a quem sugeriu', async ({ browser }) => {
+  seedBrowser();
+  const member = await (await browser.newContext()).newPage();
+  await signIn(member, 'member');
+  await member.goto('/desafios');
+  await member.getByRole('button', { name: 'Sugerir desafio' }).click();
+  await member.getByRole('dialog').getByLabel('Título').fill('Pior final');
+  await member.getByRole('button', { name: 'Enviar sugestão' }).click();
+  await expect(member.getByRole('dialog')).toHaveCount(0);
+
+  const admin = await (await browser.newContext()).newPage();
+  await signIn(admin, 'admin');
+  await admin.goto('/admin/desafios');
+  await admin
+    .getByRole('listitem')
+    .filter({ hasText: 'Pior final' })
+    .getByRole('button', { name: 'Recusar…' })
+    .click();
+  const dialog = admin.getByRole('dialog').filter({ hasText: 'Pior final' });
+  // O primeiro motivo já vem escolhido.
+  await expect(dialog.getByRole('combobox')).toHaveValue('Já existe um desafio parecido.');
+  await dialog.getByLabel('Detalhe (opcional)').fill('Veja o Melhor final.');
+  await dialog.getByRole('button', { name: 'Recusar' }).click();
+  await expect(admin.getByText('Sugestão recusada.')).toBeVisible();
+  await admin.getByRole('tab', { name: 'Recusados' }).click();
+  await expect(
+    admin.getByText('Já existe um desafio parecido. Veja o Melhor final.'),
+  ).toBeVisible();
+
+  await member.goto('/notificacoes');
+  await expect(
+    member
+      .getByRole('main')
+      .getByText(
+        'Sua sugestão de desafio Pior final não entrou desta vez. Motivo: Já existe um desafio parecido. Veja o Melhor final.',
+      ),
+  ).toBeVisible();
+});
+
 test('desafio: quem sugeriu sabe da aprovação e os outros, do desafio novo', async ({
   browser,
 }) => {

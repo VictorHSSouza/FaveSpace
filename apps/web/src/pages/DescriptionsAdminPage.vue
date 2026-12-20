@@ -1,74 +1,134 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
-import { descriptionAdminApi } from '@/api';
-import type { DescriptionImportResult, DescriptionImportStatus } from '@/api/types';
-import { useAction } from '@/composables/useAsync';
+import { computed, reactive, ref, watch } from 'vue';
+import { catalogApi, characterApi, descriptionAdminApi } from '@/api';
+import type { Anime, CatalogIds, Character, Franchise } from '@/api/types';
+import { useAction, useAsync } from '@/composables/useAsync';
 import { useToast } from '@/composables/useToast';
-import { importReference, importStatusLabels, parseDescriptionBatch } from '@/lib/descriptions';
-import { plural } from '@/lib/format';
-import BaseButton from '@/components/ui/BaseButton.vue';
-import FormAlert from '@/components/ui/FormAlert.vue';
+import { workTitle } from '@/lib/format';
+import DescriptionImportDialog from '@/components/admin/DescriptionImportDialog.vue';
+import FranchisePicker from '@/components/anime/FranchisePicker.vue';
+import CharacterPicker from '@/components/character/CharacterPicker.vue';
 import AdminNav from '@/components/layout/AdminNav.vue';
+import AppDialog from '@/components/ui/AppDialog.vue';
+import AppTabs from '@/components/ui/AppTabs.vue';
+import AsyncState from '@/components/ui/AsyncState.vue';
+import BaseButton from '@/components/ui/BaseButton.vue';
+import CoverImage from '@/components/ui/CoverImage.vue';
+import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
+import EditorFooter from '@/components/ui/EditorFooter.vue';
 import PageHero from '@/components/ui/PageHero.vue';
+import ReviewField from '@/components/ui/ReviewField.vue';
 
 /**
- * Importação em lote das sinopses e descrições revisadas: o lote passa sempre por uma prévia
- * (nada é gravado) e só depois é confirmado. A prévia vale para o texto colado naquele momento.
+ * Sinopses e descrições em português, no mesmo desenho das citações: a busca com a lista do que
+ * dá para editar (as temporadas da franquia ou o personagem) e o formulário numa janela. A
+ * gravação usa a mesma importação do lote, com um item só: prévia e confirmação.
  */
 const toast = useToast();
-const placeholder =
-  '{"items": [{"type": "anime", "anilist_id": 21, "language": "pt-BR", "text": "…"}]}';
-const source = ref('');
-const parseError = ref('');
-const result = ref<DescriptionImportResult | null>(null);
+const batchOpen = ref(false);
 
-// Mudar o lote invalida a prévia: a confirmação sempre corresponde ao que foi conferido.
-watch(source, () => {
-  if (result.value?.dry_run) result.value = null;
-  parseError.value = '';
-});
+type Kind = 'anime' | 'character';
+const kind = ref<Kind>('anime');
+const kinds = [
+  { value: 'anime' as const, label: 'Animes' },
+  { value: 'character' as const, label: 'Personagens' },
+];
 
-async function loadFile(event: Event) {
-  const file = (event.target as HTMLInputElement).files?.[0];
-  if (file) source.value = await file.text();
-  (event.target as HTMLInputElement).value = '';
+// Animes: a busca acha a franquia; a lista mostra as temporadas dela.
+const franchise = ref<Franchise | null>(null);
+const seasons = useAsync(
+  async (signal) =>
+    franchise.value ? ((await catalogApi.franchise(franchise.value.id, signal)).seasons ?? []) : [],
+  { watch: [franchise], immediate: false },
+);
+const character = ref<Pick<Character, 'id' | 'name' | 'name_kanji' | 'image'> | null>(null);
+
+type Target = (Anime | Character) & CatalogIds;
+const chosen = ref<{ kind: Kind; id: number } | null>(null);
+const target = useAsync<Target | null>(
+  async (signal) => {
+    if (!chosen.value) return null;
+    return chosen.value.kind === 'anime'
+      ? catalogApi.anime(chosen.value.id, signal)
+      : characterApi.show(chosen.value.id, signal);
+  },
+  { watch: [chosen], immediate: false },
+);
+function switchKind(value: Kind) {
+  kind.value = value;
+  close();
+  franchise.value = null;
+  character.value = null;
+}
+function edit(value: { kind: Kind; id: number }) {
+  close();
+  chosen.value = value;
 }
 
-async function send(dryRun: boolean) {
-  const parsed = parseDescriptionBatch(source.value);
-  if ('error' in parsed) {
-    parseError.value = parsed.error;
+const name = computed(() => {
+  const item = target.data.value;
+  if (!item) return '';
+  return 'title' in item ? workTitle(item) : item.name;
+});
+const hasPortuguese = (item: { description_languages?: string[] }) =>
+  item.description_languages?.includes('pt-BR') ?? false;
+const editing = computed(() => target.data.value?.description?.language === 'pt-BR');
+
+// Formulário: começa com o texto em português de hoje, se houver.
+const form = reactive({ text: '', source_credit: '', has_spoilers: false });
+watch(
+  () => target.data.value,
+  (item) => {
+    const current = item?.description?.language === 'pt-BR' ? item.description : null;
+    Object.assign(form, {
+      text: current?.text ?? '',
+      source_credit: current?.source_credit ?? '',
+      has_spoilers: current?.has_spoilers ?? false,
+    });
+    save.error.value = '';
+  },
+);
+function close() {
+  chosen.value = null;
+  target.data.value = null;
+  Object.assign(form, { text: '', source_credit: '', has_spoilers: false });
+  save.error.value = '';
+}
+
+/** Como a importação acha o item: pelo id do AniList ou do MAL, iguais em todo ambiente. */
+function reference(item: CatalogIds) {
+  if (item.source === 'anilist' && item.external_id) return { anilist_id: item.external_id };
+  const mal = item.mal_id ?? (item.source === 'jikan' ? item.external_id : null);
+  return mal ? { mal_id: mal } : null;
+}
+
+const save = useAction(async () => {
+  const item = target.data.value!;
+  if (!form.text.trim()) throw new Error('Escreva o texto em português.');
+  const ids = reference(item);
+  if (!ids) throw new Error('Este item não tem id do AniList nem do MyAnimeList.');
+  const batch = [
+    {
+      type: chosen.value!.kind,
+      ...ids,
+      language: 'pt-BR',
+      text: form.text,
+      source_credit: form.source_credit.trim() || null,
+      has_spoilers: form.has_spoilers,
+    },
+  ];
+  const [checked] = (await descriptionAdminApi.import(batch, true)).items;
+  if (checked?.status === 'invalid') throw new Error(checked.error ?? 'O texto não foi aceito.');
+  if (checked?.status === 'not_found') throw new Error('O item não foi encontrado no catálogo.');
+  if (checked?.status === 'unchanged') {
+    toast.info('Nada mudou: o texto já é este.');
     return;
   }
-  result.value = await descriptionAdminApi.import(parsed.items, dryRun);
-  if (!dryRun) {
-    const written = result.value.summary.new + result.value.summary.replace;
-    toast.success(`${plural(written, 'descrição gravada', 'descrições gravadas')}.`);
-  }
-}
-const preview = useAction(() => send(true));
-const confirm = useAction(() => send(false));
-const busy = computed(() => preview.pending.value || confirm.pending.value);
-const actionError = computed(() => parseError.value || preview.error.value || confirm.error.value);
-
-const writable = computed(() =>
-  result.value?.dry_run ? result.value.summary.new + result.value.summary.replace : 0,
-);
-const order: DescriptionImportStatus[] = ['new', 'replace', 'unchanged', 'not_found', 'invalid'];
-const groups = computed(() =>
-  order
-    .map((status) => ({
-      status,
-      items: result.value?.items.filter((item) => item.status === status) ?? [],
-    }))
-    .filter((group) => group.items.length),
-);
-const originLabel = {
-  provider: 'catálogo',
-  favespace: 'FaveSpace',
-  community: 'comunidade',
-  machine: 'tradução automática',
-};
+  await descriptionAdminApi.import(batch, false);
+  toast.success(checked?.status === 'replace' ? 'Sinopse atualizada.' : 'Sinopse salva.');
+  if (chosen.value?.kind === 'anime') void seasons.reload();
+  close();
+});
 </script>
 
 <template>
@@ -77,130 +137,169 @@ const originLabel = {
     <PageHero
       class="pt-8"
       eyebrow="Administração"
-      title="Sinopses e descrições"
-      subtitle="Importe em lote os textos revisados em português. Nada é gravado antes da prévia."
+      title="Sinopses"
+      subtitle="Revise as sinopses dos animes e as descrições dos personagens em português."
+    >
+      <template #actions>
+        <BaseButton variant="outline" icon="download" @click="batchOpen = true">
+          Importar em lote
+        </BaseButton>
+      </template>
+    </PageHero>
+    <DescriptionImportDialog
+      :open="batchOpen"
+      @close="batchOpen = false"
+      @imported="franchise && seasons.reload()"
     />
 
-    <div class="grid items-start gap-12 py-8 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-      <form class="flex flex-col gap-5 card p-6 xl:sticky xl:top-8" @submit.prevent="preview.run()">
-        <h2 class="text-xl font-bold text-ink-strong">Lote</h2>
-        <p class="text-sm text-muted">
-          Cada item aponta o anime ou personagem pelo <code>anilist_id</code> ou pelo
-          <code>mal_id</code>, com <code>type</code>, <code>language</code> (pt-BR),
-          <code>text</code> e, se houver, <code>source_credit</code> e <code>has_spoilers</code>.
-        </p>
-        <div class="flex flex-col gap-2">
-          <label for="descriptions-batch" class="text-sm text-muted">JSON do lote</label>
-          <textarea
-            id="descriptions-batch"
-            v-model="source"
-            rows="14"
-            spellcheck="false"
-            class="field-quiet resize-y font-mono text-xs"
-            :placeholder="placeholder"
-          />
-        </div>
-        <label
-          class="flex cursor-pointer items-center gap-2 self-start text-sm text-muted hover:text-ink"
+    <AppDialog :open="!!chosen" :title="editing ? 'Editar sinopse' : 'Nova sinopse'" @close="close">
+      <AsyncState
+        :loading="target.loading.value && !target.data.value"
+        :error="target.error.value"
+        @retry="target.reload"
+      >
+        <form
+          v-if="target.data.value"
+          class="flex flex-col gap-7"
+          novalidate
+          @submit.prevent="save.run()"
         >
-          <input type="file" accept=".json,application/json" class="sr-only" @change="loadFile" />
-          <span class="underline-offset-4 hover:underline">Enviar arquivo .json</span>
-        </label>
-        <FormAlert v-if="actionError">{{ actionError }}</FormAlert>
-        <div class="flex flex-wrap gap-3">
-          <BaseButton
-            type="submit"
-            variant="outline"
-            :loading="preview.pending.value"
-            :disabled="confirm.pending.value"
-          >
-            Ver prévia
-          </BaseButton>
-          <BaseButton
-            :disabled="!writable || busy"
-            :loading="confirm.pending.value"
-            @click="confirm.run()"
-          >
-            {{ writable ? `Importar ${plural(writable, 'item', 'itens')}` : 'Importar' }}
-          </BaseButton>
-        </div>
-      </form>
-
-      <div class="flex flex-col gap-8" aria-live="polite">
-        <p v-if="!result" class="text-muted">
-          A prévia mostra o que entra, o que substitui um texto existente e o que não foi encontrado
-          no catálogo deste ambiente.
-        </p>
-        <template v-else>
-          <div class="flex flex-col gap-2">
-            <h2 class="text-xl font-bold text-ink-strong">
-              {{ result.dry_run ? 'Prévia' : 'Importação concluída' }}
-            </h2>
-            <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted tabular-nums">
-              <span v-for="status in order" :key="status">
-                {{ importStatusLabels[status] }}: {{ result.summary[status] }}
-              </span>
-            </p>
+          <div class="flex gap-4">
+            <CoverImage
+              :src="target.data.value.image"
+              :alt="name"
+              class="h-16 w-11 shrink-0 rounded-md text-xs"
+            />
+            <div class="flex min-w-0 flex-1 flex-col gap-2 text-sm">
+              <p class="font-semibold text-ink-strong">{{ name }}</p>
+              <p class="text-xs text-muted">Hoje no site</p>
+              <DescriptionBlock
+                :description="target.data.value.description"
+                empty="Ainda sem sinopse."
+              />
+            </div>
           </div>
+          <ReviewField
+            id="description-text"
+            v-model="form.text"
+            label="Texto em português"
+            :max="10000"
+            placeholder="A sinopse revisada, sem spoilers além do começo da história…"
+          />
+          <div class="grid gap-7 sm:grid-cols-2">
+            <div class="flex flex-col gap-2">
+              <label for="description-credit" class="text-sm text-muted">
+                Fonte original (opcional)
+              </label>
+              <input
+                id="description-credit"
+                v-model="form.source_credit"
+                maxlength="120"
+                class="field-quiet"
+                placeholder="ex.: Crunchyroll"
+              />
+            </div>
+            <label class="flex items-center gap-3 self-end py-2 text-sm">
+              <input v-model="form.has_spoilers" type="checkbox" class="size-4 accent-brand-500" />
+              Contém spoiler
+            </label>
+          </div>
+          <EditorFooter :saving="save.pending.value" :error="save.error.value" @cancel="close" />
+        </form>
+      </AsyncState>
+    </AppDialog>
 
-          <section
-            v-for="group in groups"
-            :key="group.status"
-            class="flex flex-col gap-3"
-            :aria-label="importStatusLabels[group.status]"
-          >
-            <h3 class="font-semibold text-ink-strong">
-              {{ importStatusLabels[group.status] }} ({{ group.items.length }})
-            </h3>
-            <ul class="flex flex-col">
-              <li
-                v-for="item in group.items"
-                :key="item.index"
-                class="flex flex-col gap-2 border-b border-line py-4 last:border-b-0"
-              >
-                <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <span class="font-semibold text-ink">
-                    {{ item.target?.name ?? importReference(item) }}
-                  </span>
-                  <span class="text-xs text-muted">
-                    item {{ item.index + 1 }} · {{ item.type ?? '?' }} · {{ importReference(item) }}
+    <!-- Lista -->
+    <div class="flex flex-col gap-6 py-8">
+      <AppTabs :model-value="kind" :tabs="kinds" @update:model-value="switchKind" />
+      <div class="sm:max-w-sm">
+        <FranchisePicker
+          v-if="kind === 'anime'"
+          id="descriptions-anime"
+          @pick="franchise = $event"
+        />
+        <CharacterPicker v-else id="descriptions-character" v-model="character" />
+      </div>
+
+      <template v-if="kind === 'anime'">
+        <p v-if="!franchise" class="text-sm text-muted">
+          Busque a franquia para ver as temporadas e quais já têm sinopse em português.
+        </p>
+        <AsyncState
+          v-else
+          :loading="seasons.loading.value && !seasons.data.value"
+          :error="seasons.error.value"
+          :empty="!seasons.data.value?.length"
+          empty-text="Esta franquia não tem temporadas no catálogo."
+          @retry="seasons.reload"
+        >
+          <ul class="flex flex-col">
+            <li
+              v-for="season in seasons.data.value"
+              :key="season.id"
+              class="flex items-center gap-4 border-b border-line py-5 last:border-b-0"
+            >
+              <CoverImage
+                :src="season.image"
+                :alt="workTitle(season)"
+                class="h-16 w-11 shrink-0 rounded-md text-xs"
+              />
+              <div class="flex min-w-0 flex-1 flex-col gap-2">
+                <p class="font-semibold text-ink-strong">{{ workTitle(season) }}</p>
+                <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                  <span v-if="season.type || season.season_year">
+                    {{ [season.type, season.season_year].filter(Boolean).join(' · ') }}
                   </span>
                   <span
-                    v-if="item.has_spoilers"
-                    class="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs text-amber-700 dark:text-amber-300"
+                    class="rounded-full px-2 py-0.5"
+                    :class="
+                      hasPortuguese(season)
+                        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                    "
                   >
-                    spoiler
+                    {{ hasPortuguese(season) ? 'em português' : 'falta português' }}
                   </span>
                 </p>
-                <p v-if="item.error" class="text-sm text-red-600 dark:text-red-400">
-                  {{ item.error }}
-                </p>
-                <div
-                  v-else-if="item.status === 'replace' && item.current"
-                  class="grid gap-3 text-sm md:grid-cols-2"
-                >
-                  <div class="flex flex-col gap-1">
-                    <span class="text-xs text-muted">
-                      Atual ({{ originLabel[item.current.origin] }})
-                    </span>
-                    <p class="whitespace-pre-line text-muted line-through decoration-line/60">
-                      {{ item.current.text }}
-                    </p>
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <span class="text-xs text-muted">Novo</span>
-                    <p class="whitespace-pre-line">{{ item.text }}</p>
-                  </div>
-                </div>
-                <p v-else-if="item.text" class="text-sm whitespace-pre-line">{{ item.text }}</p>
-                <p v-if="item.source_credit && !item.error" class="text-xs text-muted">
-                  Fonte original: {{ item.source_credit }}
-                </p>
-              </li>
-            </ul>
-          </section>
-        </template>
-      </div>
+              </div>
+              <button
+                type="button"
+                class="shrink-0 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
+                @click="edit({ kind: 'anime', id: season.id })"
+              >
+                Editar
+              </button>
+            </li>
+          </ul>
+        </AsyncState>
+      </template>
+      <template v-else>
+        <p v-if="!character" class="text-sm text-muted">
+          Busque o personagem para editar a descrição dele.
+        </p>
+        <ul v-else class="flex flex-col">
+          <li class="flex items-center gap-4 py-5">
+            <CoverImage
+              :src="character.image"
+              :alt="character.name"
+              class="h-16 w-11 shrink-0 rounded-md text-xs"
+            />
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
+              <p class="font-semibold text-ink-strong">{{ character.name }}</p>
+              <p v-if="character.name_kanji" class="text-xs text-muted">
+                {{ character.name_kanji }}
+              </p>
+            </div>
+            <button
+              type="button"
+              class="shrink-0 text-sm text-muted underline-offset-4 hover:text-ink hover:underline"
+              @click="edit({ kind: 'character', id: character.id })"
+            >
+              Editar
+            </button>
+          </li>
+        </ul>
+      </template>
     </div>
   </section>
 </template>
