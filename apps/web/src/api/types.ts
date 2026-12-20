@@ -656,7 +656,20 @@ export interface Challenge {
   viewer_entry?: ChallengeEntry | null;
   /** Motivo da recusa, escrito pela moderação (só para quem modera). */
   rejection_reason?: string | null;
+  /** Na lista: votos de quem eu sigo (que eu posso ver). */
+  following_votes?: number;
+  /** Na lista: os três primeiros; nulo enquanto eu não posso ver o ranking (aberto e sem meu voto). */
+  leaders?: ChallengeLeader[] | null;
   created_at: string;
+}
+
+export interface ChallengeLeader {
+  group_key: string;
+  characters: Character[];
+  /** % dos participantes que colocaram esse grupo no Top. */
+  share: number;
+  /** Onde eu coloquei esse grupo (ou nulo). */
+  viewer_position: number | null;
 }
 
 export interface ChallengeRankingRow {

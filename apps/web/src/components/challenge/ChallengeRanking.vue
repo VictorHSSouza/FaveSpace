@@ -86,7 +86,9 @@ const medal = (rank: number) =>
             </RouterLink>
           </div>
           <div class="min-w-0 flex-1">
-            <p class="truncate font-semibold text-ink-strong">{{ groupName(row.characters) }}</p>
+            <p class="line-clamp-2 font-semibold text-ink-strong">
+              {{ groupName(row.characters) }}
+            </p>
             <p class="truncate text-xs text-muted">{{ groupOrigin(row.characters) }}</p>
             <div class="mt-1.5 h-1.5 overflow-hidden rounded-full bg-hover" aria-hidden="true">
               <div
