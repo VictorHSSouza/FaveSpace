@@ -213,7 +213,8 @@ export const characterApi = {
   catalog: (page: number, q: string, signal?: AbortSignal) =>
     getPage<Character>(
       q ? '/character/search' : '/character',
-      { page, q: q || undefined, sort: q ? undefined : 'favourites', order: 'desc' },
+      // Com texto, a API ordena por relevância (nome igual, depois começando com o texto).
+      q ? { page, q } : { page, sort: 'favourites', order: 'desc' },
       signal,
     ),
   show: (id: number, signal?: AbortSignal) =>

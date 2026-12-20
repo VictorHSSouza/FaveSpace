@@ -53,8 +53,8 @@ async function submit() {
   emit('saved', entry);
 }
 
-// Lado a lado: dupla em 2 colunas; trio ou mais em 2 e depois 3.
-const columns = size === 1 ? '' : size === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3';
+// Dupla lado a lado; trio ou mais um embaixo do outro (lado a lado, a busca ficava estreita demais).
+const columns = size === 2 ? 'sm:grid-cols-2' : '';
 
 const ordinal = (index: number) => `${index + 1}º`;
 const slotLabel = (member: number) => (size === 1 ? 'Personagem' : `${member + 1}º personagem`);
@@ -67,11 +67,11 @@ const slotLabel = (member: number) => (size === 1 ? 'Personagem' : `${member + 1
       <li
         v-for="(group, index) in groups"
         :key="index"
-        class="flex gap-4 rounded-xl border-2 border-line p-4"
-        :class="index === 0 && 'border-brand-strong/60 bg-brand/5'"
+        class="flex items-start gap-3 rounded-xl border-2 p-3 sm:gap-4 sm:p-4"
+        :class="index === 0 ? 'border-brand-strong/60 bg-brand/5' : 'border-line'"
       >
         <span
-          class="grid size-10 shrink-0 place-items-center rounded-full text-lg font-black"
+          class="mt-0.5 grid size-10 shrink-0 place-items-center rounded-full text-base font-black"
           :class="index === 0 ? 'bg-brand text-on-brand' : 'bg-hover text-ink'"
         >
           {{ ordinal(index) }}
@@ -83,10 +83,12 @@ const slotLabel = (member: number) => (size === 1 ? 'Personagem' : `${member + 1
             :key="member"
             :model-value="group[member] ?? null"
             :label="slotLabel(member)"
+            :hide-label="size === 1"
+            variant="boxed"
             @update:model-value="group[member] = $event"
           />
         </div>
-        <div class="flex shrink-0 flex-col items-center gap-1">
+        <div class="-me-1 flex shrink-0 flex-col items-center sm:flex-row">
           <IconButton
             icon="chevronUp"
             :label="`Subir a ${ordinal(index)} posição`"

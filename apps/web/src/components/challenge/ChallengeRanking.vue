@@ -22,12 +22,13 @@ const ranking = useAsync((signal) => challengeApi.ranking(props.slug, scope.valu
 });
 defineExpose({ reload: ranking.reload });
 
-const medal = (rank: number) =>
-  rank === 1
-    ? 'bg-brand text-on-brand'
-    : rank <= 3
-      ? 'bg-ink-strong text-canvas'
-      : 'bg-hover text-ink';
+// Ouro, prata e bronze para o pódio; os demais em cinza.
+const medals: Record<number, string> = {
+  1: 'bg-linear-to-br from-amber-300 to-amber-500 text-amber-950',
+  2: 'bg-linear-to-br from-slate-200 to-slate-400 text-slate-900',
+  3: 'bg-linear-to-br from-orange-300 to-orange-700 text-orange-950',
+};
+const medal = (rank: number) => medals[rank] ?? 'bg-hover text-ink';
 </script>
 
 <!-- Ranking de um desafio: geral ou entre quem eu sigo, com o meu voto destacado. -->
@@ -61,8 +62,8 @@ const medal = (rank: number) =>
         <li
           v-for="row in ranking.data.value?.rows"
           :key="row.group_key"
-          class="flex items-center gap-4 py-3"
-          :class="{ '-mx-3 rounded-xl bg-brand/10 px-3': row.viewer_position }"
+          class="flex items-center gap-4 py-4"
+          :class="{ '-mx-3 my-1 rounded-xl bg-brand/10 px-3': row.viewer_position }"
         >
           <span
             class="grid size-9 shrink-0 place-items-center rounded-full text-sm font-black tabular-nums"
