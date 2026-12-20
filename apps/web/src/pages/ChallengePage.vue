@@ -8,6 +8,7 @@ import { useToast } from '@/composables/useToast';
 import { formatDate, plural } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import { challengeFormat, groupName, groupOrigin } from '@/lib/challenges';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
@@ -140,7 +141,7 @@ const meta = computed(() => {
               <div class="flex flex-wrap items-end justify-between gap-3">
                 <h2 class="text-lg font-bold md:text-xl">Meu Top</h2>
                 <div class="flex flex-wrap gap-2">
-                  <BaseButton icon="share" size="sm" @click="sharing = true">
+                  <BaseButton icon="share" variant="outline" size="sm" @click="sharing = true">
                     Compartilhar
                   </BaseButton>
                   <BaseButton
@@ -154,7 +155,8 @@ const meta = computed(() => {
                   </BaseButton>
                   <BaseButton
                     v-if="challenge.data.value.is_open"
-                    variant="ghost"
+                    icon="trash"
+                    variant="danger"
                     size="sm"
                     :loading="removing"
                     @click="removeVote"
@@ -211,7 +213,9 @@ const meta = computed(() => {
               v-else
               class="flex flex-col items-center gap-3 rounded-xl border-2 border-dashed border-line p-8 text-center"
             >
-              <p class="text-4xl" aria-hidden="true">🏆</p>
+              <span class="grid size-12 place-items-center rounded-full bg-brand/20 text-accent">
+                <AppIcon name="lock" class="size-5" />
+              </span>
               <p class="font-semibold">O ranking aparece depois do seu voto.</p>
               <p class="text-sm text-muted">
                 Assim ninguém vai na onda dos outros. Monte seu Top e descubra quem está ganhando.

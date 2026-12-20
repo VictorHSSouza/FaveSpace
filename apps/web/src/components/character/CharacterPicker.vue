@@ -3,16 +3,31 @@ import { ref, watch } from 'vue';
 import { characterApi } from '@/api';
 import type { Character } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
+import { originTitle } from '@/lib/format';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 
-withDefaults(defineProps<{ id: string; error?: string; label?: string }>(), {
-  label: 'Personagem',
-});
+const props = withDefaults(
+  defineProps<{
+    id: string;
+    error?: string;
+    label?: string;
+    /** Só para leitores de tela (quando o contexto já diz o que é). */
+    hideLabel?: boolean;
+    /** `boxed`: campo com borda e escolhido em cartão, para formulários de destaque (votar). */
+    variant?: 'quiet' | 'boxed';
+  }>(),
+  { label: 'Personagem', variant: 'quiet' },
+);
 /** Personagem escolhido (nome e imagem para mostrar; o formulário usa o `id`). */
-const model = defineModel<Pick<Character, 'id' | 'name' | 'name_kanji' | 'image'> | null>({
+const model = defineModel<
+  | (Pick<Character, 'id' | 'name' | 'name_kanji' | 'image'> &
+      Partial<Pick<Character, 'origin_title' | 'origin_title_english'>>)
+  | null
+>({
   required: true,
 });
+const boxed = props.variant === 'boxed';
 
 const text = ref('');
 const query = ref('');
@@ -36,12 +51,26 @@ function pick(character: Character) {
 <!-- Busca no catálogo e escolha de um personagem; depois de escolhido vira um "chip". -->
 <template>
   <div class="flex flex-col gap-2">
-    <label :for="id" class="text-sm text-muted">{{ label }}</label>
-    <div v-if="model" class="flex items-center gap-3 border-b border-line py-2">
-      <CoverImage :src="model.image" :alt="model.name" class="h-12 w-8 rounded text-xs" />
+    <label :for="id" class="text-sm text-muted" :class="hideLabel && 'sr-only'">{{ label }}</label>
+    <div
+      v-if="model"
+      class="flex items-center gap-3"
+      :class="boxed ? 'rounded-lg border-2 border-line bg-canvas p-2' : 'border-b border-line py-2'"
+    >
+      <CoverImage
+        :src="model.image"
+        :alt="model.name"
+        class="shrink-0 rounded text-xs"
+        :class="boxed ? 'h-14 w-10' : 'h-12 w-8'"
+      />
       <div class="min-w-0 flex-1">
-        <p class="truncate font-semibold text-ink-strong">{{ model.name }}</p>
-        <p v-if="model.name_kanji" class="truncate text-xs text-muted">{{ model.name_kanji }}</p>
+        <p class="line-clamp-2 font-semibold text-ink-strong">{{ model.name }}</p>
+        <p v-if="boxed && originTitle(model)" class="truncate text-xs text-muted">
+          {{ originTitle(model) }}
+        </p>
+        <p v-else-if="model.name_kanji" class="truncate text-xs text-muted">
+          {{ model.name_kanji }}
+        </p>
       </div>
       <button
         type="button"
@@ -55,13 +84,18 @@ function pick(character: Character) {
     <div v-else class="relative">
       <AppIcon
         name="search"
-        class="pointer-events-none absolute inset-y-0 start-0 my-auto size-4 text-muted"
+        class="pointer-events-none absolute inset-y-0 my-auto size-4 text-muted"
+        :class="boxed ? 'start-3' : 'start-0'"
       />
       <input
         :id="id"
         v-model="text"
         type="search"
-        class="field-quiet ps-7"
+        :class="
+          boxed
+            ? 'h-11 w-full rounded-lg border-2 border-line bg-canvas ps-9 pe-3 text-sm focus-ring placeholder:text-muted'
+            : 'field-quiet ps-7'
+        "
         placeholder="Buscar pelo nome…"
         autocomplete="off"
       />
@@ -80,7 +114,12 @@ function pick(character: Character) {
               :alt="character.name"
               class="h-10 w-7 shrink-0 rounded text-xs"
             />
-            <span class="min-w-0 truncate text-sm">{{ character.name }}</span>
+            <span class="flex min-w-0 flex-col">
+              <span class="truncate text-sm">{{ character.name }}</span>
+              <span v-if="originTitle(character)" class="truncate text-xs text-muted">
+                {{ originTitle(character) }}
+              </span>
+            </span>
           </button>
         </li>
         <li v-if="!results.data.value?.length" class="px-3 py-2 text-sm text-muted">
