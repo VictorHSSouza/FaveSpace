@@ -2,7 +2,19 @@
 import { useInstall } from '@/composables/useInstall';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
-import { palette, setPalette, setTheme, theme, type Palette, type Theme } from '@/lib/theme';
+import { computed } from 'vue';
+import { loginArt } from '@/lib/loginArt';
+import {
+  loginStyle,
+  palette,
+  setLoginStyle,
+  setPalette,
+  setTheme,
+  theme,
+  type LoginStyle,
+  type Palette,
+  type Theme,
+} from '@/lib/theme';
 import BaseButton from '@/components/ui/BaseButton.vue';
 
 const { mode, install } = useInstall();
@@ -26,6 +38,17 @@ const palettes: { value: Palette; label: string; swatch: string }[] = [
   { value: 'lime', label: 'Verde-lima', swatch: 'bg-lime-300' },
   { value: 'purple', label: 'Roxo', swatch: 'bg-[#8a47e7]' },
 ];
+
+// As miniaturas acompanham a cor da marca escolhida acima.
+const loginStyles = computed(() => {
+  const art = loginArt[palette.value];
+  return [
+    { value: 'minimal', label: 'Minimalista', hint: 'A de hoje, sem ilustração.', art: null },
+    { value: 'split', label: 'Painel lateral', hint: 'A ilustração ao lado.', art: art.split },
+    { value: 'immersive', label: 'Tela inteira', hint: 'O cenário ao fundo.', art: art.immersive },
+    { value: 'mosaic', label: 'Mosaico', hint: 'Várias cenas lado a lado.', art: art.mosaic },
+  ] satisfies { value: LoginStyle; label: string; hint: string; art: string | null }[];
+});
 
 const iosSteps = [
   'Abra este site no Safari.',
@@ -84,6 +107,47 @@ const iosSteps = [
       </fieldset>
       <p class="text-sm text-muted">
         Em teste, para comparar as duas cores. Vale só para este aparelho.
+      </p>
+    </section>
+
+    <!-- Em avaliação (etapa I): comparar a tela de entrada de hoje com as três ilustradas. -->
+    <section class="flex flex-col gap-4 py-8">
+      <h3 class="text-lg font-bold">Tela de entrada</h3>
+      <fieldset class="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <legend class="sr-only">Tela de entrada neste aparelho</legend>
+        <label
+          v-for="option in loginStyles"
+          :key="option.value"
+          class="flex cursor-pointer flex-col overflow-hidden rounded-xl border-2 border-line transition-colors hover:bg-hover has-checked:border-brand-strong has-checked:bg-brand/10 has-focus-visible:ring-2 has-focus-visible:ring-brand-strong"
+        >
+          <img
+            v-if="option.art"
+            :src="option.art"
+            alt=""
+            loading="lazy"
+            class="aspect-video w-full object-cover"
+          />
+          <span v-else class="grid aspect-video w-full place-items-center surface-gradient">
+            <span class="h-3/5 w-2/5 rounded-lg border-2 border-line bg-canvas/90" />
+          </span>
+          <span class="flex items-start gap-3 p-4">
+            <input
+              type="radio"
+              name="login-style"
+              class="mt-1 accent-brand-600"
+              :value="option.value"
+              :checked="loginStyle === option.value"
+              @change="setLoginStyle(option.value)"
+            />
+            <span class="flex flex-col">
+              <span class="font-semibold">{{ option.label }}</span>
+              <span class="text-sm text-muted">{{ option.hint }}</span>
+            </span>
+          </span>
+        </label>
+      </fieldset>
+      <p class="text-sm text-muted">
+        Em teste, para comparar. Aparece quando você sai da conta e vale só para este aparelho.
       </p>
     </section>
 
