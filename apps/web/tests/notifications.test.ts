@@ -172,7 +172,13 @@ describe('desafios e resumo da semana', () => {
       'Resultado do desafio Melhor mentor: Ana & Bia em 1º. Seu 1º ficou em 3º',
     );
     expect(describeNotification(challenge('challenge_suggestion', {}, 'rejected'), 1).text).toBe(
-      'Sua sugestão de desafio não foi aprovada: Melhor mentor',
+      'Sua sugestão de desafio Melhor mentor não entrou desta vez.',
+    );
+    const reason = { reason: 'Já existe um desafio parecido.' };
+    expect(
+      describeNotification(challenge('challenge_suggestion', reason, 'rejected'), 1).text,
+    ).toBe(
+      'Sua sugestão de desafio Melhor mentor não entrou desta vez. Motivo: Já existe um desafio parecido.',
     );
     expect(describeNotification(challenge('challenge_suggestion', {}, 'approved'), 1).text).toBe(
       'Sua sugestão de desafio foi aprovada: Melhor mentor',

@@ -112,7 +112,7 @@ function achievementText({ achievement }: AppNotification) {
 /** "Desafio novo: Melhor vilão", "Resultado do desafio Melhor mentor: Jiraiya em 1º" */
 function challengeText({ kind, action, challenge }: AppNotification) {
   if (!challenge) return 'Um desafio tem novidades';
-  const { title, more, winner, rank } = challenge;
+  const { title, more, winner, rank, reason } = challenge;
   switch (kind) {
     case 'challenge_opened':
       return more
@@ -128,7 +128,7 @@ function challengeText({ kind, action, challenge }: AppNotification) {
     default:
       return action === 'approved'
         ? `Sua sugestão de desafio foi aprovada: ${title}`
-        : `Sua sugestão de desafio não foi aprovada: ${title}`;
+        : `Sua sugestão de desafio ${title} não entrou desta vez.${reason ? ` Motivo: ${reason}` : ''}`;
   }
 }
 

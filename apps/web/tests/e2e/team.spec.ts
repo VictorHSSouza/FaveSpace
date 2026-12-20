@@ -16,7 +16,7 @@ test('admin torna alguém moderador, que vê as denúncias mas não a equipe', a
   const admin = await (await browser.newContext()).newPage();
   await signIn(admin, 'admin');
   await admin.goto('/admin/equipe');
-  await expect(admin.getByRole('heading', { name: 'Equipe' })).toBeVisible();
+  await expect(admin.getByRole('heading', { name: 'Equipe', exact: true })).toBeVisible();
 
   await admin.getByLabel('Novo moderador').fill('@ninguem_aqui');
   await admin.getByRole('button', { name: 'Tornar moderador' }).click();

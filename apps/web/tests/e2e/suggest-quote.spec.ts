@@ -16,11 +16,14 @@ test('sugerir citação pela tela inicial, com o personagem já escolhido', asyn
   const admin = await (await browser.newContext()).newPage();
   await signIn(admin, 'admin');
   await admin.goto('/admin/citacoes');
-  await admin.getByPlaceholder('Buscar pelo nome…').fill('Integration');
-  await admin.getByRole('button', { name: /Integration character/ }).click();
-  await admin.getByLabel('Citação').fill('Eu nunca volto atrás na minha palavra.');
-  await admin.getByRole('button', { name: 'Salvar' }).click();
-  await expect(admin.getByText('Citação cadastrada.')).toBeVisible();
+  await admin.getByRole('button', { name: 'Nova citação' }).click();
+  const editor = admin.getByRole('dialog', { name: 'Nova citação' });
+  await editor.getByPlaceholder('Buscar pelo nome…').fill('Integration');
+  await editor.getByRole('button', { name: /Integration character/ }).click();
+  await editor.getByLabel('Citação').fill('Eu nunca volto atrás na minha palavra.');
+  await editor.getByRole('button', { name: 'Salvar' }).click();
+  await expect(editor).toBeHidden();
+  await expect(admin.getByText('Citação cadastrada.', { exact: true })).toBeVisible();
 
   const page = await (await browser.newContext()).newPage();
   await signIn(page, 'member');

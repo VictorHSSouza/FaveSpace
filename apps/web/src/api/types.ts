@@ -527,6 +527,8 @@ export interface AppNotification {
     more: number;
     winner: string[];
     rank: number | null;
+    /** Sugestão recusada: o motivo escrito pela moderação, se houver. */
+    reason?: string | null;
   } | null;
   /** Citação sugerida aprovada ou recusada (`quote_suggestion`, sem autor): de qual personagem. */
   quote?: { id: number; character_id: number; character_name: string } | null;
@@ -652,6 +654,8 @@ export interface Challenge {
   viewer_participated?: boolean;
   suggested_by?: PersonSummary | null;
   viewer_entry?: ChallengeEntry | null;
+  /** Motivo da recusa, escrito pela moderação (só para quem modera). */
+  rejection_reason?: string | null;
   created_at: string;
 }
 
@@ -873,6 +877,33 @@ export interface DescriptionImportItem {
   source_credit: string | null;
   has_spoilers: boolean;
   error: string | null;
+}
+
+export type QuoteImportStatus = 'new' | 'duplicate' | 'not_found' | 'invalid';
+
+export interface QuoteImportItem {
+  index: number;
+  status: QuoteImportStatus;
+  character_anilist_id: number | null;
+  character_mal_id: number | null;
+  character: { id: number; name: string } | null;
+  text: string | null;
+  language: string;
+  is_spoiler: boolean;
+  error: string | null;
+}
+
+export interface QuoteImportResult {
+  dry_run: boolean;
+  summary: Record<QuoteImportStatus, number>;
+  items: QuoteImportItem[];
+}
+
+/** Ids do catálogo de origem, para apontar o item na importação de sinopses. */
+export interface CatalogIds {
+  source?: string;
+  external_id?: number | null;
+  mal_id?: number | null;
 }
 
 export interface DescriptionImportResult {

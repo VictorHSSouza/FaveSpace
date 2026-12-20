@@ -198,6 +198,8 @@ test('sinopses: importar um lote revisado e ver a sinopse em português', async 
   await expect(page).toHaveURL((url) => url.pathname === '/', { timeout: 20000 });
 
   await page.goto('/admin/descricoes');
+  await page.getByRole('button', { name: 'Importar em lote' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Importar sinopses em lote' });
   const batch = {
     items: [
       {
@@ -210,23 +212,43 @@ test('sinopses: importar um lote revisado e ver a sinopse em português', async 
       { type: 'anime', mal_id: 1, language: 'pt-BR', text: 'Fora do catálogo.' },
     ],
   };
-  await page.getByLabel('JSON do lote').fill(JSON.stringify(batch));
-  await page.getByRole('button', { name: 'Ver prévia' }).click();
+  await dialog.getByLabel('JSON do lote').fill(JSON.stringify(batch));
+  await dialog.getByRole('button', { name: 'Ver prévia' }).click();
 
   // A prévia separa o que entra do que não existe neste ambiente, sem gravar nada.
-  await expect(page.getByRole('heading', { name: 'Prévia' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'Prévia' })).toBeVisible();
   await expect(
-    page.getByRole('region', { name: 'Novas' }).getByText('Integration anime'),
+    dialog.getByRole('region', { name: 'Novas' }).getByText('Integration anime'),
   ).toBeVisible();
   await expect(
-    page.getByRole('region', { name: 'Não encontradas no catálogo' }).getByText('MAL 1').first(),
+    dialog.getByRole('region', { name: 'Não encontradas no catálogo' }).getByText('MAL 1').first(),
   ).toBeVisible();
-  await page.getByRole('button', { name: 'Importar 1 item' }).click();
-  await expect(page.getByRole('heading', { name: 'Importação concluída' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Importar 1 item' }).click();
+  await expect(dialog.getByRole('heading', { name: 'Importação concluída' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
 
   await page.goto(`/anime/${fixtures.franchise_id}`);
   await expect(page.getByText('Uma sinopse revisada para o teste.')).toBeVisible();
   await expect(page.getByText('Texto do FaveSpace · Fonte original: Crunchyroll')).toBeVisible();
+
+  // Uma de cada vez: escolher a temporada, ver o texto de hoje e gravar o revisado.
+  await page.goto('/admin/descricoes');
+  await page.getByPlaceholder('Buscar anime pelo nome…').fill('Integration');
+  await page
+    .getByRole('button', { name: /Integration anime/ })
+    .first()
+    .click();
+  const season = page.getByRole('listitem').filter({ hasText: /Integration anime.*em português/ });
+  await season.getByRole('button', { name: 'Editar' }).click();
+  const editor = page.getByRole('dialog', { name: 'Editar sinopse' });
+  const text = editor.getByLabel('Texto em português');
+  await expect(text).toHaveValue('Uma sinopse revisada para o teste.');
+  await text.fill('Outra sinopse, escrita uma de cada vez.');
+  await editor.getByRole('button', { name: 'Salvar' }).click();
+  await expect(editor).toBeHidden();
+  await expect(page.getByText('Sinopse atualizada.')).toBeVisible();
+  await page.goto(`/anime/${fixtures.franchise_id}`);
+  await expect(page.getByText('Outra sinopse, escrita uma de cada vez.')).toBeVisible();
 });
 
 test('tier list: editar um tier e arrastar um item', async ({ page }) => {
