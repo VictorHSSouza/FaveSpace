@@ -4325,7 +4325,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. With a non-empty q and no sort, results are ranked by relevance (order is ignored): names starting with q, or a nickname equal to it, first; then names with a word starting with q; then the rest. Within each band, favourites + 1 decide, weighted ten times for characters in franchises of the viewer's library; ID breaks ties."
       }
     },
     "/api/v1/character/import": {
@@ -4583,7 +4583,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. With a non-empty q and no sort, results are ranked by relevance (order is ignored): names starting with q, or a nickname equal to it, first; then names with a word starting with q; then the rest. Within each band, favourites + 1 decide, weighted ten times for characters in franchises of the viewer's library; ID breaks ties."
       }
     },
     "/api/v1/character/{character}": {

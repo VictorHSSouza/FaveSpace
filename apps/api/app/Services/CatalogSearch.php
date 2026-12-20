@@ -6,6 +6,7 @@ use App\Models\Anime;
 use App\Models\Character;
 use App\Models\CharacterNickname;
 use App\Models\Franchise;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 
 class CatalogSearch
@@ -96,7 +97,7 @@ class CatalogSearch
         $query->whereIn('franchises.id', $titles->union($animes));
     }
 
-    public static function character(array $filters, ?Builder $query = null): Builder
+    public static function character(array $filters, ?Builder $query = null, ?User $viewer = null): Builder
     {
         $query = ($query ?? Character::query())->listable();
         foreach (['q', 'name'] as $field) {
@@ -130,7 +131,37 @@ class CatalogSearch
             });
         }
 
+        if (isset($filters['q']) && trim($filters['q']) !== '' && ! isset($filters['sort'])) {
+            return self::relevance($query, $filters['q'], $viewer);
+        }
+
         return QueryFilters::order($query, ['name' => 'characters.name', 'favourites' => 'characters.favourites', 'created_at' => 'characters.created_at'], $filters, 'name');
+    }
+
+    /**
+     * Busca com texto e sem ordem pedida: primeiro o nome que começa com o texto (ou o apelido igual
+     * a ele), depois o que tem uma palavra começando com ele, e por fim o resto. Em cada faixa, vêm
+     * os mais favoritados, com peso dez para os de franquias da biblioteca de quem busca. Na ordem
+     * alfabética, "Fern" ficava atrás de "Anton Ferner".
+     */
+    private static function relevance(Builder $query, string $term, ?User $viewer): Builder
+    {
+        $term = mb_strtolower(trim($term));
+        $like = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
+        $query->orderByRaw(
+            "CASE WHEN LOWER(characters.name) LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM character_nicknames WHERE character_nicknames.character_id = characters.id AND LOWER(character_nicknames.nickname) = ?) THEN 0
+                WHEN LOWER(characters.name) LIKE ? ESCAPE '!' THEN 1
+                ELSE 2 END",
+            [$like.'%', $term, '% '.$like.'%'],
+        );
+        // O peso da biblioteca multiplica os favoritos em vez de passar na frente de tudo: assim um
+        // figurante de um anime que a pessoa viu não toma o lugar de Gon Freecss na busca por "gon".
+        $library = $viewer
+            ? 'CASE WHEN EXISTS (SELECT 1 FROM anime_character JOIN animes ON animes.id = anime_character.anime_id JOIN franchise_lists ON franchise_lists.franchise_id = animes.franchise_id WHERE anime_character.character_id = characters.id AND franchise_lists.user_id = ?) THEN 10 ELSE 1 END'
+            : '1';
+
+        return $query->orderByRaw("(COALESCE(characters.favourites, 0) + 1) * {$library} DESC", $viewer ? [$viewer->id] : [])
+            ->orderBy('characters.id');
     }
 
     private static function categories(Builder $query, array $filters): void
