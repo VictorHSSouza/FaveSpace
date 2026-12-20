@@ -21,7 +21,7 @@ class CharacterController extends Controller
 
         // Primeiro os 25 da página, depois os detalhes só deles: juntos, o banco calcularia imagem e
         // origem também dos que ficaram nas páginas anteriores.
-        $characters = CatalogSearch::character($request->filters())->select('characters.id')->without('approvedDescriptions')
+        $characters = CatalogSearch::character($request->filters(), viewer: $request->user())->select('characters.id')->without('approvedDescriptions')
             ->paginate(25)->withQueryString();
         $ids = $characters->getCollection()->modelKeys();
         $characters->setCollection(Character::query()->withoutAdultOnly()->withImage()->withOrigin()->findMany($ids)

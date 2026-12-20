@@ -5,6 +5,8 @@ namespace Tests\Feature\Character;
 use App\Models\Anime;
 use App\Models\Character;
 use App\Models\CharacterNickname;
+use App\Models\Franchise;
+use App\Models\FranchiseList;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -38,6 +40,32 @@ class CaracterSearchTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertJsonPath('data.0.name', 'Luffy');
+    }
+
+    public function test_busca_com_texto_ordena_por_relevancia_e_pesa_a_biblioteca(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+        $make = fn (string $name, int $favourites) => Character::factory()->create(['name' => $name, 'favourites' => $favourites, 'source' => 'jikan']);
+        $make('Anton Ferner', 3);
+        $make('Bob Fernandez', 0);
+        $make('Fernando', 50);
+        $make('Fern', 8000);
+        $obscure = $make('Fernobelia', 10);
+        $franchise = Franchise::factory()->create();
+        Anime::factory()->create(['franchise_id' => $franchise->id])->characters()->attach($obscure->id);
+        FranchiseList::factory()->create(['user_id' => $user->id, 'franchise_id' => $franchise->id]);
+
+        // Começa com o texto antes de ter uma palavra com ele; em cada faixa, favoritos com peso
+        // dez para a biblioteca (11 × 10 passa de 51, mas não de 8001).
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/character/search?q=fern')
+            ->assertOk()
+            ->assertJsonPath('data.*.name', ['Fern', 'Fernobelia', 'Fernando', 'Anton Ferner', 'Bob Fernandez']);
+
+        // Uma ordem pedida continua valendo.
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/character/search?q=fern&sort=name')
+            ->assertOk()
+            ->assertJsonPath('data.0.name', 'Anton Ferner');
     }
 
     public function test_usuario_nao_pode_pesquisar_personagens_sem_permissao(): void
