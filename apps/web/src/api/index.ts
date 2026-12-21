@@ -667,6 +667,80 @@ export const teamApi = {
     (await http.delete<{ data: TeamMember }>(`/moderation/team/${userId}`)).data,
 };
 
+export type AccountStatus = 'active' | 'suspended' | 'deletion_requested';
+export type AccessEvent =
+  | 'registered'
+  | 'login'
+  | 'login_failed'
+  | 'logout'
+  | 'logout_all'
+  | 'password_changed'
+  | 'password_reset'
+  | 'email_changed'
+  | 'sessions_revoked';
+
+export interface AccountSummary {
+  id: number;
+  name: string;
+  username: string | null;
+  email: string;
+  avatar: string | null;
+  status: AccountStatus;
+  last_seen_at: string | null;
+}
+
+export interface AccountRecord extends AccountSummary {
+  pending_email: string | null;
+  roles: string[];
+  created_at: string | null;
+  email_verified_at: string | null;
+  terms_accepted_at: string | null;
+  last_login_at: string | null;
+  password_changed_at: string | null;
+  username_changed_at: string | null;
+  suspended_at: string | null;
+  deletion_requested_at: string | null;
+  reports: { received: number; made: number };
+  push_devices: { name: string | null; last_used_at: string | null; created_at: string | null }[];
+  sessions: {
+    kind: 'browser' | 'token';
+    name: string | null;
+    ip: string | null;
+    last_used_at: string | null;
+  }[];
+}
+
+export interface AccessEntry {
+  id: number;
+  event: AccessEvent;
+  ip: string | null;
+  agent: string | null;
+  created_at: string;
+}
+
+/** Só admin (`accounts.access`): ficha da conta com e-mail, IP e o histórico de acessos. */
+export const accountAccessApi = {
+  search: (q: string, signal?: AbortSignal) =>
+    getResource<AccountSummary[]>('/moderation/accounts', { q }, signal),
+  /** Quem usou o site nos últimos `minutes` minutos, e quantos nas últimas 24 horas. */
+  online: (signal?: AbortSignal) =>
+    http.get<{ data: AccountSummary[]; counts: { now: number; day: number }; minutes: number }>(
+      '/moderation/accounts/online',
+      undefined,
+      signal,
+    ),
+  show: (userId: number, signal?: AbortSignal) =>
+    getResource<AccountRecord>(`/moderation/accounts/${userId}`, undefined, signal),
+  logs: (userId: number, cursor?: string | null, signal?: AbortSignal) =>
+    http.get<{ data: AccessEntry[]; next_cursor: string | null }>(
+      `/moderation/accounts/${userId}/access-logs`,
+      cursor ? { cursor } : undefined,
+      signal,
+    ),
+  revoke: (userId: number, reason: string) =>
+    http.post(`/moderation/accounts/${userId}/revoke-sessions`, { reason }),
+};
+
 export interface ModerationDecision<Action extends string> {
   status: 'resolved' | 'dismissed';
   action?: Action | 'none';
