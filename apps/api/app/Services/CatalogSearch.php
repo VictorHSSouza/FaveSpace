@@ -107,7 +107,7 @@ class CatalogSearch
             $matches = Character::query()->toBase()->select('characters.id');
             QueryFilters::text($matches, ['characters.name', 'characters.name_kanji'], $filters[$field]);
             if ($field === 'q') {
-                $nicknames = CharacterNickname::query()->toBase()->select('character_nicknames.character_id');
+                $nicknames = CharacterNickname::query()->visible()->toBase()->select('character_nicknames.character_id');
                 QueryFilters::text($nicknames, ['character_nicknames.nickname'], $filters[$field]);
                 $matches->union($nicknames);
             }
@@ -151,7 +151,7 @@ class CatalogSearch
         $like = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
         // Apelido conta como nome quando o texto é uma palavra inteira dele: "Deku (デク)" põe o Izuku
         // na faixa de "deku", mas "Gonpachirou" (Tanjirou) não passa Gon Freecss na de "gon".
-        $nickname = fn (string $where) => "EXISTS (SELECT 1 FROM character_nicknames WHERE character_nicknames.character_id = characters.id AND ({$where}))";
+        $nickname = fn (string $where) => "EXISTS (SELECT 1 FROM character_nicknames WHERE character_nicknames.character_id = characters.id AND character_nicknames.hidden_at IS NULL AND ({$where}))";
         $first = $nickname("LOWER(character_nicknames.nickname) = ? OR LOWER(character_nicknames.nickname) LIKE ? ESCAPE '!' OR LOWER(character_nicknames.nickname) LIKE ? ESCAPE '!'");
         $inner = $nickname("LOWER(character_nicknames.nickname) LIKE ? ESCAPE '!' OR LOWER(character_nicknames.nickname) LIKE ? ESCAPE '!'");
         $query->orderByRaw(

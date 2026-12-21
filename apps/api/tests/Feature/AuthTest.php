@@ -125,7 +125,7 @@ class AuthTest extends TestCase
 
         $user->syncRoles('admin');
         $login()->assertJsonPath('user.permissions', [
-            'challenges.manage', 'character.quotes.manage', 'descriptions.manage', 'roles.manage', 'users.manage',
+            'challenges.manage', 'character.nicknames.manage', 'character.quotes.manage', 'descriptions.manage', 'roles.manage', 'users.manage',
         ]);
 
         $user->syncRoles(['user', 'moderator']);

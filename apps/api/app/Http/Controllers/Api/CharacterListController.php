@@ -44,7 +44,7 @@ class CharacterListController extends Controller
             $q->whereHas('character', function ($characters) use ($f) {
                 $characters->where(function ($names) use ($f) {
                     QueryFilters::text($names, ['characters.name', 'characters.name_kanji'], trim($f['q']));
-                    $names->orWhereHas('characterNicknames', function ($nicknames) use ($f) {
+                    $names->orWhereHas('visibleNicknames', function ($nicknames) use ($f) {
                         QueryFilters::text($nicknames, ['character_nicknames.nickname'], trim($f['q']));
                     });
                 });
