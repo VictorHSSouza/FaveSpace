@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import { characterApi } from '@/api';
 import type { CharacterEntry } from '@/api/types';
+import { useAdmin } from '@/composables/useAdmin';
 import { useAsync } from '@/composables/useAsync';
 import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
@@ -11,6 +12,7 @@ import { characterRoute, reviewSocial } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
+import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
@@ -64,6 +66,13 @@ const facts = computed(() => {
 });
 const about = computed(() => character.data.value?.description);
 const origin = computed(() => (character.data.value ? originTitle(character.data.value) : ''));
+// Até cinco apelidos à vista; "+N" mostra o resto.
+const { can } = useAdmin();
+const nicknames = computed(() => character.data.value?.nicknames ?? []);
+const allNicknames = ref(false);
+const shownNicknames = computed(() =>
+  allNicknames.value ? nicknames.value : nicknames.value.slice(0, 5),
+);
 const backRoute = computed(() =>
   isMe.value ? '/personagens' : { name: 'user-characters', params: { id: ownerId.value } },
 );
@@ -127,6 +136,39 @@ function remove() {
               <p v-if="character.data.value.name_kanji" class="text-muted">
                 {{ character.data.value.name_kanji }}
               </p>
+              <div
+                v-if="nicknames.length || can('character.nicknames.manage')"
+                class="flex flex-wrap items-center gap-1.5 text-sm"
+              >
+                <template v-if="nicknames.length">
+                  <span class="mr-0.5 text-muted">Também conhecido como</span>
+                  <span
+                    v-for="nickname in shownNicknames"
+                    :key="nickname"
+                    class="rounded-full border border-line px-2.5 py-0.5 text-[0.8125rem] font-semibold"
+                  >
+                    {{ nickname }}
+                  </span>
+                  <button
+                    v-if="nicknames.length > shownNicknames.length"
+                    type="button"
+                    class="rounded-full border border-dashed border-line px-2.5 py-0.5 text-[0.8125rem] text-muted focus-ring hover:text-ink"
+                    :aria-label="`Mostrar mais ${nicknames.length - shownNicknames.length} apelidos`"
+                    @click="allNicknames = true"
+                  >
+                    +{{ nicknames.length - shownNicknames.length }}
+                  </button>
+                </template>
+                <RouterLink
+                  v-if="can('character.nicknames.manage')"
+                  :to="{ name: 'admin-nicknames', query: { personagem: character.data.value.id } }"
+                  class="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-accent hover:underline"
+                  :class="{ 'ms-1.5': nicknames.length > 0 }"
+                >
+                  <AppIcon name="pencil" class="size-3.5" />
+                  {{ nicknames.length ? 'Editar apelidos' : 'Adicionar apelidos' }}
+                </RouterLink>
+              </div>
               <p v-if="origin" class="text-sm text-muted">
                 em
                 <RouterLink

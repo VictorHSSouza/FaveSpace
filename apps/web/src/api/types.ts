@@ -273,6 +273,19 @@ export interface Character {
   origin_franchise_id?: number | null;
   origin_title?: string | null;
   origin_title_english?: string | null;
+  /** Apelidos como o site os mostra ("Deku (デク)" vira "Deku"); só na página do personagem. */
+  nicknames?: string[];
+  /** Nas buscas com texto: o apelido que trouxe o personagem quando o nome não tem o texto. */
+  matched_nickname?: string | null;
+}
+
+/** Apelido na administração: `origin` diz se veio da importação ou da equipe. */
+export interface CharacterNickname {
+  id: number;
+  nickname: string;
+  label: string;
+  origin: 'provider' | 'staff';
+  hidden: boolean;
 }
 
 export type CharacterOrigin = Pick<

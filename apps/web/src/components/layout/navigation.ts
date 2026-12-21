@@ -32,6 +32,12 @@ export const adminNavigation: NavItem[] = [
   },
   { label: 'Sinopses', to: '/admin/descricoes', icon: 'diary', permission: 'descriptions.manage' },
   {
+    label: 'Apelidos',
+    to: '/admin/apelidos',
+    icon: 'user',
+    permission: 'character.nicknames.manage',
+  },
+  {
     label: 'Desafios',
     to: '/admin/desafios',
     icon: 'trophy',

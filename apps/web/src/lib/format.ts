@@ -1,6 +1,7 @@
 import type {
   Anime,
   CatalogDescription,
+  Character,
   CharacterOrigin,
   Franchise,
   Quote,
@@ -135,6 +136,17 @@ export const workTitle = (work: Pick<Franchise | Anime, 'title' | 'title_english
 /** Nome da obra de origem do personagem ("" quando a API não sabe). */
 export const originTitle = (character: CharacterOrigin) =>
   character.origin_title_english?.trim() || character.origin_title || '';
+
+/** Linha de baixo de um personagem na busca: "conhecido como Charizard · Pocket Monsters". */
+export const characterSubtitle = (
+  character: CharacterOrigin & Pick<Character, 'matched_nickname' | 'name_kanji'>,
+) =>
+  [
+    character.matched_nickname ? `conhecido como ${character.matched_nickname}` : '',
+    originTitle(character) || (character.matched_nickname ? '' : character.name_kanji || ''),
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
 /** Dia de uma estreia: "hoje", "amanhã" ou "sáb., 9 jan." (data "AAAA-MM-DD", sem fuso). */
 export function premiereDay(value: string, now = new Date()) {

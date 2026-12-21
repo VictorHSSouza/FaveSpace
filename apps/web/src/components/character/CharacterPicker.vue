@@ -116,7 +116,14 @@ function pick(character: Character) {
             />
             <span class="flex min-w-0 flex-col">
               <span class="truncate text-sm">{{ character.name }}</span>
-              <span v-if="originTitle(character)" class="truncate text-xs text-muted">
+              <span
+                v-if="character.matched_nickname || originTitle(character)"
+                class="truncate text-xs text-muted"
+              >
+                <span v-if="character.matched_nickname" class="font-semibold text-accent">
+                  conhecido como {{ character.matched_nickname }}
+                </span>
+                <template v-if="character.matched_nickname && originTitle(character)"> · </template>
                 {{ originTitle(character) }}
               </span>
             </span>
