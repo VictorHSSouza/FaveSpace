@@ -174,6 +174,55 @@ class FranchiseSplitsTest extends TestCase
         $this->assertDatabaseHas('franchise_lists', ['id' => $list->id, 'franchise_id' => $split]);
     }
 
+    /**
+     * Configuração real: as duas adaptações de Fruits Basket, ligadas só por ALTERNATIVE, viram
+     * franquias diferentes e relacionadas. A de 2001 mantém o id; quem só registrou a de 2019, ou não
+     * registrou temporada nenhuma (vai para a mais popular), leva a entrada inteira.
+     */
+    public function test_fruits_basket_de_2001_e_de_2019_viram_franquias_relacionadas(): void
+    {
+        config(['services.anime.provider' => 'anilist']);
+        $franchise = Franchise::factory()->create(['source' => 'anilist']);
+        $old = $franchise->representative;
+        $old->update(['source' => 'anilist', 'external_id' => 120, 'type' => 'TV', 'start_date' => '2001-07-05', 'popularity' => 100531]);
+        $seasons = [];
+        foreach ([[105334, '2019-04-06', 315235], [111762, '2020-04-07', 188346], [124194, '2021-04-06', 179018], [136192, '2022-02-18', 50031]] as [$externalId, $start, $popularity]) {
+            $seasons[] = Anime::factory()->create(['source' => 'anilist', 'franchise_id' => $franchise->id, 'external_id' => $externalId, 'type' => 'TV', 'start_date' => $start, 'popularity' => $popularity]);
+        }
+        DB::table('anime_relations')->insert([
+            ['anime_id' => $old->id, 'related_anime_id' => $seasons[0]->id, 'relation_type' => 'ALTERNATIVE'],
+            ['anime_id' => $seasons[0]->id, 'related_anime_id' => $old->id, 'relation_type' => 'ALTERNATIVE'],
+        ]);
+        foreach ([[0, 1], [1, 2], [2, 3]] as [$from, $to]) {
+            $this->link($seasons[$from]->id, $seasons[$to]->id);
+        }
+        $watched2019 = FranchiseList::factory()->create(['franchise_id' => $franchise->id, 'score' => 9]);
+        $this->season($watched2019->id, $seasons[1]->id, progress: 25);
+        // Toda entrada tem uma temporada, vazia, para cada anime da franquia.
+        $scoreOnly = FranchiseList::factory()->create(['franchise_id' => $franchise->id, 'score' => 8]);
+        foreach ([$old, ...$seasons] as $anime) {
+            $this->season($scoreOnly->id, $anime->id);
+        }
+        $watched2001 = FranchiseList::factory()->create(['franchise_id' => $franchise->id, 'score' => 6]);
+        $this->season($watched2001->id, $old->id, progress: 26);
+
+        app(FranchiseService::class)->rebuild('anilist');
+
+        $this->assertSame($franchise->id, $old->fresh()->franchise_id);
+        $new = $seasons[0]->fresh()->franchise_id;
+        $this->assertNotSame($franchise->id, $new);
+        foreach ($seasons as $season) {
+            $this->assertSame($new, $season->fresh()->franchise_id);
+        }
+        $this->assertDatabaseHas('franchise_lists', ['id' => $watched2019->id, 'franchise_id' => $new, 'score' => 9]);
+        $this->assertDatabaseHas('franchise_lists', ['id' => $scoreOnly->id, 'franchise_id' => $new, 'score' => 8]);
+        $this->assertDatabaseHas('franchise_lists', ['id' => $watched2001->id, 'franchise_id' => $franchise->id, 'score' => 6]);
+        $related = app(FranchiseService::class)->relatedFranchises($franchise->fresh());
+        $this->assertSame([[$new, 'related']], array_map(fn (array $item) => [$item['id'], $item['relation']], $related));
+
+        $this->assertSame(0, app(FranchiseService::class)->rebuild('anilist'));
+    }
+
     private function popularity(int $first, int $second, int $third): void
     {
         $this->first->update(['popularity' => $first]);
