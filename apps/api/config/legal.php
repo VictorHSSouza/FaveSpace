@@ -8,8 +8,8 @@
  * Correção de texto: mude só `updated_at`, sem pedir aceite de novo.
  */
 return [
-    'version' => '2026-12-17',
-    'updated_at' => '2026-12-17',
+    'version' => '2026-12-21',
+    'updated_at' => '2026-12-21',
     'minimum_age' => 13,
     'responsible' => 'Equipe FaveSpace',
     'contact_email' => env('FAVESPACE_CONTACT_EMAIL'),

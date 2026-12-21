@@ -43,6 +43,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'password',
         'remember_token',
         'push_preferences',
+        'last_login_at',
+        'last_seen_at',
+        'password_changed_at',
     ];
 
     /**
@@ -74,6 +77,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'terms_accepted_at' => 'datetime',
             'onboarded_at' => 'datetime',
             'username_changed_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'last_seen_at' => 'datetime',
+            'password_changed_at' => 'datetime',
             'password' => 'hashed',
             'show_spoilers' => 'boolean',
             'push_preferences' => 'array',
@@ -81,7 +87,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
     }
 
     /** Permissões que liberam telas de administração. */
-    public const ADMIN_PERMISSIONS = ['users.manage', 'character.quotes.manage', 'character.nicknames.manage', 'challenges.manage', 'descriptions.manage', 'roles.manage'];
+    public const ADMIN_PERMISSIONS = ['users.manage', 'character.quotes.manage', 'character.nicknames.manage', 'challenges.manage', 'descriptions.manage', 'roles.manage', 'accounts.access'];
 
     /** Conta oficial do site, criada por `users:create-admin`. O nome é reservado a todas as outras. */
     public const OFFICIAL_USERNAME = 'favespace';
