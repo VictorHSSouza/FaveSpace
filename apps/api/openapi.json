@@ -8234,7 +8234,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit."
+        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Accounts without a verified email can only use GET /user, POST /email/verification-notification, PUT and DELETE /me/email, PUT /password, POST /me/terms, POST /me/deletion, POST /logout and POST /logout-all; every other authenticated route answers 403 with code EMAIL_UNVERIFIED."
       }
     },
     "/api/v1/users/{user}/block": {
@@ -22743,6 +22743,271 @@
           }
         },
         "description": "Authenticated active account required. Requires character.nicknames.manage (admin and editor). origin is provider (imported) or staff. Removing a provider nickname only hides it (hidden: true), so later imports never recreate or show it again; removing a staff nickname deletes it. Hidden nicknames are left out of searches and of the character page. label is the displayed text: a trailing parenthesised Japanese-only part is dropped (\"Deku (デク)\" shows as \"Deku\"). Characters of another provider return 404. Shows a hidden nickname again."
+      }
+    },
+    "/api/v1/email/change/{id}/{hash}": {
+      "get": {
+        "operationId": "get_api_v1_email_change_id_hash",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "EmailChangeController@confirm",
+        "security": [],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "hash",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "expires",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "signature",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "302": {
+            "description": "Opened in a browser (Accept: text/html): redirects to the website page with the result."
+          },
+          "403": {
+            "description": "Invalid or expired link.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The address was taken by another account meanwhile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Signed, expiring link sent to the new address by PUT /me/email (valid for auth.verification.expire minutes; hash is sha1 of the pending address). The signature is the authorization proof; login is not required. Requesting another address or DELETE /me/email invalidates older links. On success the pending address becomes the account email, marked verified, and the old address receives a notice. Browsers (Accept: text/html) are redirected to /email-confirmado?status=trocado, expirado or em-uso; JSON clients get 200, 403 or 409 (address taken meanwhile)."
+      }
+    },
+    "/api/v1/me/email": {
+      "put": {
+        "operationId": "put_api_v1_me_email",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "EmailChangeController@update",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required; allowed before the email is verified. The new address only replaces the current one after the link sent to it is opened (GET /email/change/{id}/{hash}); until then the current address keeps working. GET /user carries pending_email. Requires current_password. The address is trimmed and lowercased; 422 when it is the current address or another account's. Replaces any pending address.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "current_password"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "maxLength": 255
+                  },
+                  "current_password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "delete_api_v1_me_email",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "EmailChangeController@destroy",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required; allowed before the email is verified. The new address only replaces the current one after the link sent to it is opened (GET /email/change/{id}/{hash}); until then the current address keeps working. GET /user carries pending_email. Cancels the pending address; its link stops working."
       }
     }
   },

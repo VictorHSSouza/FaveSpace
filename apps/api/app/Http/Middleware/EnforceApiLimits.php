@@ -6,8 +6,6 @@ use App\Http\Controllers\Api\AccountSecurityController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ImageProxyController;
 use App\Http\Controllers\Api\ImportRunController;
-use App\Http\Controllers\Api\NotificationController;
-use App\Http\Controllers\Api\OnboardingController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\UsernameController;
 use Closure;
@@ -42,11 +40,7 @@ class EnforceApiLimits
         if (in_array($controller, [AuthController::class, AccountSecurityController::class], true)) {
             return $next($request);
         }
-        // Primeiro acesso: dá para escolher animes e pessoas antes de confirmar o e-mail.
-        $onboarding = $controller === OnboardingController::class && $request->user()->onboarded_at === null;
-        // Marcar os próprios avisos como lidos não publica nada: também não espera a confirmação.
-        $reading = $controller === NotificationController::class;
-        abort_unless($onboarding || $reading || $request->user()->hasVerifiedEmail(), 403, 'Your email address is not verified.');
+        // Sem e-mail confirmado, só chegam aqui as ações da tela "Confirme seu e-mail" (EnsureEmailVerified).
         $limiter = match (true) {
             $request->is('api/v1/moderation/*') => 'moderation',
             $controller === ImportRunController::class => 'import',
