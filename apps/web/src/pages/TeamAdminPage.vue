@@ -28,7 +28,7 @@ const roleLabels: Record<StaffRole, string> = {
 const roleGuide: { role: StaffRole; text: string; note?: string }[] = [
   {
     role: 'admin',
-    text: 'Faz tudo: equipe, catálogo, citações, sinopses, denúncias e desafios.',
+    text: 'Faz tudo: equipe, acessos, catálogo, citações, sinopses, denúncias e desafios.',
     note: 'Muda só pelo comando users:role no servidor.',
   },
   {

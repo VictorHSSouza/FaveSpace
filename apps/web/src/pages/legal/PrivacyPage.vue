@@ -28,12 +28,22 @@ import LegalLayout from '@/components/legal/LegalLayout.vue';
         <strong>Dados técnicos:</strong> endereço de internet (IP) e navegador, nas sessões e nos
         registros do servidor, e o endereço de notificações do aparelho, se você ligar os avisos.
       </li>
+      <li>
+        <strong>Registro de acessos:</strong> quando você cria a conta, entra, sai, erra a senha ou
+        troca a senha ou o e-mail, guardamos a data, o IP e o tipo de navegador (como "Chrome ·
+        Windows"). Guardamos também a data do último login e da última atividade.
+      </li>
     </ul>
 
     <h2>Para quê</h2>
     <ul>
       <li>Fazer o site funcionar para você (a sua conta e o que você publica).</li>
       <li>Manter o site seguro: limites contra spam, proteção da conta e moderação.</li>
+      <li>
+        Investigar acessos indevidos e fraudes, com o registro de acessos. Isso é feito por legítimo
+        interesse (segurança e prevenção de fraude) e para cumprir o Marco Civil da Internet. Só a
+        administração do site vê esse registro.
+      </li>
       <li>
         Mandar e-mails da conta: confirmar o e-mail, trocar a senha e avisar que seus dados estão
         prontos.
@@ -76,6 +86,10 @@ import LegalLayout from '@/components/legal/LegalLayout.vue';
       das cópias de segurança quando elas forem substituídas. As mensagens que você enviou continuam
       com quem as recebeu, sem o seu nome. Registros técnicos do servidor são guardados por pouco
       tempo.
+    </p>
+    <p>
+      O registro de acessos fica 6 meses, como pede o Marco Civil da Internet (art. 15), mesmo que a
+      conta seja excluída antes, e depois é apagado.
     </p>
 
     <h2>Seus direitos</h2>
