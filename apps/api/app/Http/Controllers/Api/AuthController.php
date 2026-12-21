@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccessLog;
 use App\Models\PushSubscription;
 use App\Models\User;
 use App\Services\TierService;
@@ -34,6 +35,7 @@ class AuthController extends Controller
 
         return Usernames::guard($username, null, fn () => DB::transaction(function () use ($request, $data, $username): JsonResponse {
             $user = User::create([...collect($data)->only(['name', 'email', 'password'])->all(), 'username' => $username]);
+            $user->forceFill(['password_changed_at' => now()])->save();
             $user->assignRole('user');
             $user->acceptTerms();
             foreach (['franchise', 'anime', 'character'] as $category) {
@@ -41,7 +43,7 @@ class AuthController extends Controller
             }
             event(new Registered($user));
 
-            return $this->authenticatedResponse($request, $user->refresh(), 201);
+            return $this->authenticatedResponse($request, $user->refresh(), 201, event: 'registered');
         }));
     }
 
@@ -62,6 +64,8 @@ class AuthController extends Controller
         // Sem conta, compara com um hash qualquer: a resposta demora o mesmo e não revela quem existe.
         $valid = Hash::check($data['password'], $user?->password ?? self::NO_ACCOUNT_HASH);
         if (! $user || ! $valid) {
+            AccessLog::record($request, $user, 'login_failed');
+
             return response()->json(['message' => 'Invalid credentials.'], 401);
         }
 
@@ -70,7 +74,10 @@ class AuthController extends Controller
         if ($cancelled) {
             $user->cancelDeletion();
         }
-        abort_if($user->suspended_at !== null, 403, 'Account suspended.');
+        if ($user->suspended_at !== null) {
+            AccessLog::record($request, $user, 'login_failed');
+            abort(403, 'Account suspended.');
+        }
 
         return $this->authenticatedResponse($request, $user, extra: $cancelled ? ['deletion_cancelled' => true] : []);
     }
@@ -82,6 +89,7 @@ class AuthController extends Controller
         if (! empty($data['push_endpoint'])) {
             $request->user()->pushSubscriptions()->where('endpoint_hash', PushSubscription::hash($data['push_endpoint']))->delete();
         }
+        AccessLog::record($request, $request->user(), 'logout');
         if ($request->hasSession()) {
             // `logout()` renovaria o remember_token e desconectaria os outros aparelhos lembrados.
             Auth::guard('web')->logoutCurrentDevice();
@@ -97,6 +105,7 @@ class AuthController extends Controller
     public function logoutAll(Request $request): JsonResponse
     {
         $request->user()->revokeAllAccess();
+        AccessLog::record($request, $request->user(), 'logout_all');
         if ($request->hasSession()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();
@@ -106,8 +115,10 @@ class AuthController extends Controller
         return response()->json(['message' => 'All access revoked.']);
     }
 
-    private function authenticatedResponse(Request $request, User $user, int $status = 200, array $extra = []): JsonResponse
+    private function authenticatedResponse(Request $request, User $user, int $status = 200, array $extra = [], string $event = 'login'): JsonResponse
     {
+        $user->forceFill(['last_login_at' => now()])->saveQuietly();
+        AccessLog::record($request, $user, $event);
         $payload = ['message' => 'Authenticated successfully.', 'user' => $user->sessionData(), ...$extra];
         if ($request->hasSession()) {
             Auth::guard('web')->login($user, $request->boolean('remember'));

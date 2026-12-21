@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccessLog;
 use App\Models\User;
 use App\Notifications\ConfirmNewEmail;
 use App\Notifications\EmailChanged;
@@ -70,6 +71,7 @@ class EmailChangeController extends Controller
         $old = $user->email;
         $wasVerified = $user->hasVerifiedEmail();
         DB::transaction(fn () => $user->forceFill(['email' => $pending, 'pending_email' => null, 'email_verified_at' => now()])->save());
+        AccessLog::record($request, $user, 'email_changed');
         if (! $wasVerified) {
             event(new Verified($user));
         }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AccountAccessController;
 use App\Http\Controllers\Api\AccountDeletionController;
 use App\Http\Controllers\Api\AccountExportController;
 use App\Http\Controllers\Api\AccountSecurityController;
@@ -59,6 +60,7 @@ use App\Http\Controllers\Api\UserReportController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureEmailVerified;
+use App\Http\Middleware\TouchLastSeen;
 use App\Services\Avatars;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -84,7 +86,7 @@ Route::group(['prefix' => 'v1'], function () {
     // Fora do limite de leitura: uma tela mostra muitos avatares, e o token muda a cada troca.
     Route::get('/public/avatars/{file}', [AvatarController::class, 'show'])->where('file', Avatars::FILE_PATTERN)->name('avatars.show');
 
-    Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsureEmailVerified::class, EnforceApiLimits::class])->group(function () {
+    Route::middleware(['auth:sanctum', EnsureAccountActive::class, TouchLastSeen::class, EnsureEmailVerified::class, EnforceApiLimits::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::put('/me/email', [EmailChangeController::class, 'update'])->middleware('throttle:account');
         Route::delete('/me/email', [EmailChangeController::class, 'destroy']);
@@ -259,6 +261,11 @@ Route::group(['prefix' => 'v1'], function () {
         Route::get('/moderation/team', [TeamController::class, 'index'])->middleware('verified');
         Route::post('/moderation/team', [TeamController::class, 'store']);
         Route::delete('/moderation/team/{user}', [TeamController::class, 'destroy'])->whereNumber('user');
+        Route::get('/moderation/accounts', [AccountAccessController::class, 'index']);
+        Route::get('/moderation/accounts/online', [AccountAccessController::class, 'online']);
+        Route::get('/moderation/accounts/{user}', [AccountAccessController::class, 'show'])->whereNumber('user');
+        Route::get('/moderation/accounts/{user}/access-logs', [AccountAccessController::class, 'logs'])->whereNumber('user');
+        Route::post('/moderation/accounts/{user}/revoke-sessions', [AccountAccessController::class, 'revoke'])->whereNumber('user');
         Route::group(['prefix' => 'reviews/{kind}/{reviewId}', 'where' => ['kind' => 'franchise|anime|character', 'reviewId' => '[0-9]+']], function () {
             Route::get('/', [ReviewInteractionController::class, 'show']);
             Route::get('/comments', [ReviewInteractionController::class, 'index']);

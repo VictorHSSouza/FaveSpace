@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\AccessLog;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
@@ -35,9 +36,10 @@ class AccountSecurityController extends Controller
         ]);
         $status = Password::reset($data, function (User $user, string $password): void {
             DB::transaction(function () use ($user, $password): void {
-                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60)])->save();
+                $user->forceFill(['password' => $password, 'remember_token' => Str::random(60), 'password_changed_at' => now()])->save();
                 $user->revokeAllAccess();
             });
+            AccessLog::record(request(), $user, 'password_reset');
             event(new PasswordReset($user));
         });
         if ($status !== Password::PASSWORD_RESET) {
@@ -55,9 +57,10 @@ class AccountSecurityController extends Controller
         ]);
         DB::transaction(function () use ($request, $data): void {
             $user = $request->user();
-            $user->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60)])->save();
+            $user->forceFill(['password' => $data['password'], 'remember_token' => Str::random(60), 'password_changed_at' => now()])->save();
             $user->revokeAllAccess();
         });
+        AccessLog::record($request, $request->user(), 'password_changed');
         if ($request->hasSession()) {
             Auth::guard('web')->logout();
             $request->session()->invalidate();

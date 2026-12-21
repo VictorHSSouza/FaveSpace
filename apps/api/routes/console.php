@@ -1,9 +1,13 @@
 <?php
 
+use App\Models\AccessLog;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Schedule;
 
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
+// Registro de acessos: 6 meses (Marco Civil, art. 15).
+Schedule::command('model:prune', ['--model' => [AccessLog::class]])->dailyAt('04:00')->withoutOverlapping(60);
 
 // Artisan::command('inspire', function () {
 //     $this->comment(Inspiring::quote());

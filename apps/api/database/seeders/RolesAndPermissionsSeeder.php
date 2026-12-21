@@ -24,6 +24,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'challenges.manage',
             'descriptions.manage',
             'roles.manage',
+            // Ficha da conta com IP, e-mail e histórico de acessos: só admin.
+            'accounts.access',
         ];
 
         foreach ($permissions as $permission) {
