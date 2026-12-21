@@ -3974,6 +3974,66 @@
         "description": "Returns a random anime from the active provider with at least one non-blank registered image URL. Adult content is excluded. Requires anime.view."
       }
     },
+    "/api/v1/anime/premieres": {
+      "get": {
+        "operationId": "get_api_v1_anime_premieres",
+        "tags": [
+          "Anime"
+        ],
+        "summary": "Premieres of the week for the feed side column",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Animes premiering from today through six days ahead (app timezone): the five most popular, returned in date order (then ID). data.mode is week; when that window is empty, mode is upcoming and the window is days 7 to 60. Only exact dates count: start_date_precision day, or, for animes imported before that column, a date not on the 1st. Items: id, franchise_id, title, title_english, type, start_date (Y-m-d), image. Adult content and animes without a franchise are excluded. Requires anime.view."
+      }
+    },
     "/api/v1/anime/{anime}": {
       "get": {
         "operationId": "get_api_v1_anime_anime",
