@@ -556,6 +556,9 @@ return [
             [3229, 10213, 'Kimi ga Aruji de Shitsuji ga Ore de ↔ Maji de Watashi ni Koi Shinasai!'],
             // Franquia #15085: Zero kara Hajimeru Mahou no Sho, Mahoutsukai Reimeiki.
             [97682, 133175, 'Zero kara Hajimeru Mahou no Sho ↔ Mahoutsukai Reimeiki'],
+
+            // Fruits Basket: a versão de 2001 e a de 2019 são adaptações diferentes, ligadas como ALTERNATIVE.
+            [120, 105334, 'Fruits Basket (2001) ↔ Fruits Basket: 1st Season (2019)'],
         ],
         'separate' => [
             [1735, 97938, 'Naruto × Boruto'],
@@ -791,6 +794,8 @@ return [
             [3229, 10213, 'Kimi ga Aruji de Shitsuji ga Ore de × Maji de Watashi ni Koi Shinasai!'],
             // Franquia #15085.
             [97682, 133175, 'Zero kara Hajimeru Mahou no Sho × Mahoutsukai Reimeiki'],
+            // Fruits Basket.
+            [120, 105334, 'Fruits Basket (2001) × Fruits Basket (2019)'],
         ],
     ],
 ];

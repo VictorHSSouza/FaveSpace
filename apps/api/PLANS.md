@@ -1651,6 +1651,35 @@ Decidido em 19/12/2026: o botão "Sugerir citação" no cartão da tela inicial 
 ### Etapa H — Fruits Basket (catálogo)
 - A versão de 2001 (Studio Deen, 26 episódios, adapta parte do mangá) e a de 2019 (TMS, três temporadas, adapta tudo) são adaptações diferentes da mesma obra, não continuação uma da outra. Conferir como estão no banco (mesma franquia? em que ordem?) e decidir entre: manter na mesma franquia, marcando a de 2001 como "outra adaptação" fora da ordem de assistir; ou separar em duas franquias ligadas como "relacionadas". Decidido em 19/12/2026: separar em duas franquias, ligadas como relacionadas, porque nota e progresso são de obras diferentes. Primeiro conferir no banco local e escrever um comando de correção idempotente; aplicar na produção só com autorização e backup.
 
+#### Etapa H em detalhe (planejada em 21/12/2026)
+
+**Execução (21/12/2026):** corte e `separate` em `config/franchise_splits.php`; teste `test_fruits_basket_de_2001_e_de_2019_viram_franquias_relacionadas`. No PostgreSQL local, depois do backup `backups/favespace-local-before-fruits-basket-20261221-095418.dump`, a simulação mostrou só os 4 animes de 2019 mudando; aplicado, a de 2001 ficou na franquia 16829 e as de 2019 foram para a 24275 ("Fruits Basket: 1st Season"), ligadas como `related`. Um segundo recálculo não muda nada, e a biblioteca do dono continua com 100 entradas. Falta a produção (H3).
+
+Como está no banco local (conferido em 21/12/2026, só leitura): uma franquia só, "Fruits Basket" (id 16829), com 5 animes. A de 2001 (AniList 120, 26 episódios) é a representante. A de 2019 (1st Season, 105334), a 2nd Season (111762), The Final (124194) e o filme prelude (136192, 2022) vêm em sequência. A única ponte entre as duas versões é `ALTERNATIVE` entre 120 e 105334. No banco local ninguém tem entrada nessa franquia.
+
+Não precisa de comando novo: o mecanismo de 08/12/2026 já faz isso de forma idempotente. O `anime:rebuild-franchises` ignora os pares de `config/franchise_splits.php` (`cuts`), falha sem gravar se um par de `separate` continuar junto, e tem `--dry-run`. A ligação cortada continua em `anime_relations` e vira "franquia relacionada" (`ALTERNATIVE` aparece como `related`).
+
+H1 — Configuração (API, `backend`):
+- `cuts`: `[120, 105334, 'Fruits Basket (2001) ↔ Fruits Basket: 1st Season (2019)']`.
+- `separate`: `[120, 105334, 'Fruits Basket (2001) × Fruits Basket (2019)']`, para uma relação nova não juntar de novo.
+- Resultado esperado: a de 2001 fica na franquia 16829 (é a representante, então mantém o id), e a de 2019, a 2nd Season, The Final e o prelude vão para uma franquia nova. A página de cada uma mostra a outra em "Franquias relacionadas".
+- Teste Feature no molde dos cortes de 08/12/2026: as duas versões terminam em franquias diferentes e ligadas como `related`; quem tem só temporadas de 2019 registradas leva a entrada inteira (nota, status e resenha) para a franquia nova; um segundo recálculo não muda nada.
+
+H2 — Banco local (operação separada, com backup):
+- Backup com `pg_dump`, `--dry-run` e conferência de que só Fruits Basket muda; então o recálculo de verdade e a conferência: 2 franquias, a biblioteca do dono com 100 entradas.
+
+H3 — Produção (só com autorização e backup; o deploy não roda o recálculo):
+- Depois do deploy com a configuração nova: backup, `php artisan anime:rebuild-franchises --dry-run` no servidor, e conferir no relatório que só Fruits Basket muda. Se o catálogo de produção tiver relações que o local não tem, o relatório mostra outras mudanças, e aí paramos para revisar.
+- Antes, contar (só leitura) as entradas na franquia "Fruits Basket" e quantas têm temporadas de cada versão, para saber o que muda para cada pessoa.
+- Então o recálculo de verdade, e conferir de novo.
+
+O que acontece com quem já tem entrada (regras de 08/12/2026):
+- Só temporadas de 2019 registradas: a entrada inteira muda para a franquia nova, com nota, status e resenha.
+- Temporadas das duas versões: a nota, o status e a resenha ficam na de 2001; as temporadas de 2019 vão para uma entrada nova na franquia nova, sem nota.
+- Sem nenhuma temporada registrada (só nota da franquia): a entrada segue a parte mais popular (regra de 08/12/2026, `test_entrada_sem_registro_por_temporada_segue_a_parte_mais_popular`). No AniList, a 1st Season de 2019 tem popularidade 315.235 e a de 2001, 100.531: essas entradas vão para a de 2019, com nota, status e resenha.
+
+Plano aprovado em 21/12/2026. Corrigido no mesmo dia: o texto aprovado dizia que a entrada sem temporadas registradas ficava na de 2001; a regra existente a leva para a parte mais popular, a de 2019, que era a alternativa proposta. Antes de aplicar em produção, contar quantas entradas há em cada caso.
+
 ### Etapa I — Telas de login com ilustrações, para decidir (frontend)
 - Montar as três versões com ilustração atrás de uma escolha em Configurações → Aplicativo, como a cor da marca, para você e quem estiver testando compararem no site de verdade. Depois da decisão, fica uma só e a escolha sai.
 - Ilustrações: baixar do laboratório (`favespace-login-lab…chatgpt.site`), autorizado em 19/12/2026. Ficam numa pasta própria, conferidas como imagem antes de usar, e convertidas para WebP leve. Sem imagens de terceiros.
