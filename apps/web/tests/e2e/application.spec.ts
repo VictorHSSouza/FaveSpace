@@ -390,12 +390,16 @@ test('feed: Para você mostra resenhas públicas e Seguindo sugere pessoas', asy
   await page.getByRole('button', { name: '← Voltar' }).click();
   await expect(page).toHaveURL((url) => url.pathname === '/feed');
   await expect(page.getByText('Initial opinion')).toBeVisible();
+  // A 1280 px, a coluna ao lado sugere pessoas; com o feed vazio, a sugestão fica só no meio.
+  const side = page.getByRole('complementary', { name: 'Para você' });
+  await expect(side.getByRole('heading', { name: 'Pessoas para seguir' })).toBeVisible();
 
   // "Seguindo" fica na URL e, vazio, sugere pessoas para seguir.
   await page.getByRole('tab', { name: 'Seguindo' }).click();
   await expect(page).toHaveURL(/aba=seguindo/);
   await expect(page.getByText(/Nada por aqui ainda/)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Pessoas para seguir' })).toBeVisible();
+  await expect(side.getByRole('heading', { name: 'Pessoas para seguir' })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole('tab', { name: 'Seguindo' })).toHaveAttribute(
     'aria-selected',

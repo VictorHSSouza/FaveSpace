@@ -136,6 +136,19 @@ export const workTitle = (work: Pick<Franchise | Anime, 'title' | 'title_english
 export const originTitle = (character: CharacterOrigin) =>
   character.origin_title_english?.trim() || character.origin_title || '';
 
+/** Dia de uma estreia: "hoje", "amanhã" ou "sáb., 9 jan." (data "AAAA-MM-DD", sem fuso). */
+export function premiereDay(value: string, now = new Date()) {
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
+  const date = new Date(year!, month! - 1, day!);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((date.getTime() - today.getTime()) / 86_400_000);
+  if (days === 0) return 'hoje';
+  if (days === 1) return 'amanhã';
+  return new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })
+    .format(date)
+    .replace(/(?<=\d) de /, ' ');
+}
+
 export function yearRange(start?: number | null, end?: number | null) {
   if (!start) return '';
   return end && end !== start ? `${start}–${end}` : String(start);
