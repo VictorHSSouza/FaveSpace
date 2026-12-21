@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { feedApi } from '@/api';
 import type { ChallengeFeedItem, FeedCard, FeedTab, ReviewFeedItem } from '@/api/types';
 import { useToast } from '@/composables/useToast';
+import { useMediaQuery } from '@/composables/useMediaQuery';
 import { appendCards, feedReason, recallFeed, rememberFeed } from '@/lib/feed';
 import { ApiError, errorMessage, isCancelled } from '@/lib/http';
 import { vReveal } from '@/lib/reveal';
@@ -15,6 +16,7 @@ import FeedCardView from '@/components/social/FeedCard.vue';
 import FeedGroupCard from '@/components/social/FeedGroupCard.vue';
 import SuggestedPeople from '@/components/social/SuggestedPeople.vue';
 import ChallengeFeedCard from '@/components/challenge/ChallengeFeedCard.vue';
+import FeedSidebar from '@/components/social/FeedSidebar.vue';
 
 const tabs: { value: FeedTab; label: string }[] = [
   { value: 'for_you', label: 'Para você' },
@@ -111,6 +113,9 @@ const emptyText = computed(() =>
     ? 'Nada por aqui ainda. Quando as pessoas que você segue avaliarem, concluírem ou escreverem sobre um anime, aparece aqui.'
     : 'Ainda não há resenhas públicas para mostrar. Siga algumas pessoas para ver o que elas andam assistindo.',
 );
+
+// Só no computador largo: assim o celular não busca o que não vai mostrar.
+const wide = useMediaQuery('(min-width: 1280px)');
 </script>
 
 <template>
@@ -121,63 +126,76 @@ const emptyText = computed(() =>
       subtitle="Notas, conclusões e resenhas de quem você segue e da comunidade."
     />
 
-    <div class="flex flex-col gap-6 pt-4">
-      <AppTabs v-model="tab" :tabs="tabs" />
+    <!-- A partir de 1280 px, uma coluna à direita que acompanha a rolagem; o feed mantém a largura. -->
+    <div class="pt-4 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:items-start xl:gap-12">
+      <div class="flex min-w-0 flex-col gap-6">
+        <AppTabs v-model="tab" :tabs="tabs" />
 
-      <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`">
-        <AsyncState
-          :loading="loading && !loaded"
-          :error="cards.length ? '' : error"
-          :empty="loaded && !cards.length"
-          @retry="load(true)"
-        >
-          <template #loading>
-            <div class="flex flex-col gap-6 py-6" aria-hidden="true">
-              <div v-for="n in 4" :key="n" class="h-32 animate-pulse rounded-xl bg-hover" />
-            </div>
-          </template>
-          <template #empty>
-            <div class="flex flex-col gap-10">
-              <p>{{ emptyText }}</p>
-              <SuggestedPeople title="Pessoas para seguir" class="text-start text-base text-ink" />
-            </div>
-          </template>
-
-          <div class="flex flex-col">
-            <template v-for="(card, index) in cards" :key="card.key">
-              <FeedGroupCard
-                v-if="card.type === 'group'"
-                v-reveal="index % 20"
-                :card="card"
-                :reason="feedReason(card.reason)"
-              />
-              <FeedCardView
-                v-else-if="isReview(card)"
-                v-reveal="index % 20"
-                :item="reviewEntry(card)"
-                :kinds="single(card).kinds"
-                :at="card.occurred_at"
-                :reason="feedReason(card.reason)"
-              />
-              <ChallengeFeedCard v-else v-reveal="index % 20" :item="challengeEntry(card)" />
+        <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`">
+          <AsyncState
+            :loading="loading && !loaded"
+            :error="cards.length ? '' : error"
+            :empty="loaded && !cards.length"
+            @retry="load(true)"
+          >
+            <template #loading>
+              <div class="flex flex-col gap-6 py-6" aria-hidden="true">
+                <div v-for="n in 4" :key="n" class="h-32 animate-pulse rounded-xl bg-hover" />
+              </div>
             </template>
-          </div>
-        </AsyncState>
+            <template #empty>
+              <div class="flex flex-col gap-10">
+                <p>{{ emptyText }}</p>
+                <SuggestedPeople
+                  title="Pessoas para seguir"
+                  class="text-start text-base text-ink"
+                />
+              </div>
+            </template>
 
-        <div
-          v-if="loaded && cards.length"
-          ref="sentinel"
-          class="flex flex-col items-center gap-3 py-6"
-        >
-          <p v-if="error" class="text-sm text-red-600 dark:text-red-400" role="alert">
-            {{ error }}
-          </p>
-          <BaseButton v-if="cursor" variant="outline" :loading="loading" @click="load(false)">
-            {{ error ? 'Tentar de novo' : 'Carregar mais' }}
-          </BaseButton>
-          <p v-else class="text-sm text-muted">Você chegou ao fim do feed.</p>
+            <div class="flex flex-col">
+              <template v-for="(card, index) in cards" :key="card.key">
+                <FeedGroupCard
+                  v-if="card.type === 'group'"
+                  v-reveal="index % 20"
+                  :card="card"
+                  :reason="feedReason(card.reason)"
+                />
+                <FeedCardView
+                  v-else-if="isReview(card)"
+                  v-reveal="index % 20"
+                  :item="reviewEntry(card)"
+                  :kinds="single(card).kinds"
+                  :at="card.occurred_at"
+                  :reason="feedReason(card.reason)"
+                />
+                <ChallengeFeedCard v-else v-reveal="index % 20" :item="challengeEntry(card)" />
+              </template>
+            </div>
+          </AsyncState>
+
+          <div
+            v-if="loaded && cards.length"
+            ref="sentinel"
+            class="flex flex-col items-center gap-3 py-6"
+          >
+            <p v-if="error" class="text-sm text-red-600 dark:text-red-400" role="alert">
+              {{ error }}
+            </p>
+            <BaseButton v-if="cursor" variant="outline" :loading="loading" @click="load(false)">
+              {{ error ? 'Tentar de novo' : 'Carregar mais' }}
+            </BaseButton>
+            <p v-else class="text-sm text-muted">Você chegou ao fim do feed.</p>
+          </div>
         </div>
       </div>
+      <aside
+        v-if="wide"
+        aria-label="Para você"
+        class="sticky top-24 -mx-2 max-h-[calc(100dvh-7rem)] [scrollbar-width:thin] overflow-x-hidden overflow-y-auto px-2 pt-14"
+      >
+        <FeedSidebar :hide-people="loaded && !cards.length" />
+      </aside>
     </div>
   </section>
 </template>

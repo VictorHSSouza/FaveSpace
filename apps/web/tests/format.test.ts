@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   compatibilityLabel,
   formatScore,
+  premiereDay,
   quoteAuthor,
   safeImage,
   seasonLabel,
@@ -140,5 +141,16 @@ describe('quoteAuthor', () => {
     expect(quoteAuthor({ submitter: null })).toBe('FaveSpace');
     expect(quoteAuthor({})).toBe('FaveSpace');
     expect(quoteAuthor({ submitter: { id: 3, name: 'Yudie', username: 'yudie' } })).toBe('Yudie');
+  });
+});
+
+describe('premiereDay', () => {
+  const now = new Date(2027, 0, 4, 22, 30);
+  it('diz hoje e amanhã pelo calendário, sem fuso', () => {
+    expect(premiereDay('2027-01-04', now)).toBe('hoje');
+    expect(premiereDay('2027-01-05', now)).toBe('amanhã');
+  });
+  it('mostra o dia da semana e a data nos outros dias', () => {
+    expect(premiereDay('2027-01-09', now)).toBe('sáb., 9 jan.');
   });
 });

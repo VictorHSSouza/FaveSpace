@@ -1099,3 +1099,19 @@ export interface Conversation {
   } | null;
   last_message_at: string | null;
 }
+
+/** Estreia para a coluna do feed. `mode`: `week` (de hoje a 6 dias) ou `upcoming` (até 60 dias). */
+export interface PremiereItem {
+  id: number;
+  franchise_id: number | null;
+  title: string;
+  title_english: string | null;
+  type: string | null;
+  start_date: string;
+  image: string | null;
+}
+
+export interface Premieres {
+  mode: 'week' | 'upcoming';
+  items: PremiereItem[];
+}
