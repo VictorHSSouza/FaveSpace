@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\MessageReportController;
 use App\Http\Controllers\Api\ModerationController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\OnboardingController;
+use App\Http\Controllers\Api\PremiereController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\PushController;
@@ -296,6 +297,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::get('/', [AnimeController::class, 'index']);
             Route::get('/search', [AnimeController::class, 'search']);
             Route::get('/random', [AnimeController::class, 'random']);
+            Route::get('/premieres', PremiereController::class);
             Route::get('/all', [AnimeController::class, 'all']);
             Route::post('/import', [ImportRunController::class, 'anime'])
                 ->middleware(['permission:anime.import', 'throttle:import']);
