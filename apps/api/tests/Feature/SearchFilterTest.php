@@ -253,6 +253,27 @@ class SearchFilterTest extends TestCase
         $this->getJson('/api/v1/anime?q=Match&sort=score&order=desc&page=2')->assertOk()->assertJsonCount(2, 'data')->assertJsonPath('data.1.id', $items->first()->id);
     }
 
+    public function test_title_sort_follows_the_displayed_title_ignoring_case_and_leading_quotes(): void
+    {
+        $viewer = $this->viewer();
+        $expected = ['Chainsaw Man', 'death note', 'My Hero Academia', 'ROLL OVER AND DIE'];
+        foreach ([['Boku no Hero Academia', 'My Hero Academia'], ['"Omae Gotoki ga Maou ni"', 'ROLL OVER AND DIE'], ['Chainsaw Man', null], ['death note', '  ']] as [$title, $english]) {
+            $list = FranchiseList::factory()->create(['user_id' => $viewer->id]);
+            $list->franchise->update(['title' => $title, 'title_english' => $english]);
+            $anime = Anime::findOrFail($list->franchise->representative_anime_id);
+            $anime->update(['title' => $title, 'title_english' => $english]);
+            $list->seasons()->create(['anime_id' => $anime->id]);
+        }
+        $shown = fn (array $items, ?string $key = null) => collect($items)->map(fn ($item) => $key ? $item[$key] : $item)
+            ->map(fn ($work) => trim((string) ($work['title_english'] ?? '')) ?: $work['title'])->all();
+
+        $this->actingAs($viewer, 'sanctum');
+        $this->assertSame($expected, $shown($this->getJson('/api/v1/anime/lists?sort=title&order=asc')->assertOk()->json('data'), 'franchise'));
+        $this->assertSame($expected, $shown($this->getJson('/api/v1/anime/lists/seasons?sort=title&order=asc')->assertOk()->json('data'), 'anime'));
+        $this->assertSame($expected, $shown($this->getJson('/api/v1/anime?sort=title&order=asc')->assertOk()->json('data')));
+        $this->assertSame($expected, $shown($this->getJson('/api/v1/anime/franchises?sort=title&order=asc')->assertOk()->json('data')));
+    }
+
     public function test_null_scores_sort_last_in_both_directions(): void
     {
         $viewer = $this->viewer();

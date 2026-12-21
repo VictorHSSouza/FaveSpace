@@ -68,6 +68,29 @@ class CaracterSearchTest extends TestCase
             ->assertJsonPath('data.0.name', 'Anton Ferner');
     }
 
+    public function test_apelido_que_comeca_com_o_texto_conta_como_nome_na_ordem(): void
+    {
+        $user = User::factory()->create();
+        $user->assignRole('user');
+        $izuku = Character::factory()->create(['name' => 'Izuku Midoriya', 'favourites' => 9000, 'source' => 'jikan']);
+        CharacterNickname::create(['character_id' => $izuku->id, 'nickname' => 'Deku (デク)']);
+        Character::factory()->create(['name' => 'Deku', 'favourites' => 5, 'source' => 'jikan']);
+        $satoshi = Character::factory()->create(['name' => 'Satoshi', 'favourites' => 4000, 'source' => 'jikan']);
+        CharacterNickname::create(['character_id' => $satoshi->id, 'nickname' => 'Ash Ketchum']);
+        Character::factory()->create(['name' => 'Ashcroft', 'favourites' => 3, 'source' => 'jikan']);
+        Character::factory()->create(['name' => 'Dax Ash', 'favourites' => 8000, 'source' => 'jikan']);
+        $tanjirou = Character::factory()->create(['name' => 'Tanjirou Kamado', 'favourites' => 99000, 'source' => 'jikan']);
+        CharacterNickname::create(['character_id' => $tanjirou->id, 'nickname' => 'Gonpachirou']);
+        Character::factory()->create(['name' => 'Gon Freecss', 'favourites' => 15000, 'source' => 'jikan']);
+
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/character/search?q=deku')
+            ->assertOk()->assertJsonPath('data.*.name', ['Izuku Midoriya', 'Deku']);
+        $this->getJson('/api/v1/character/search?q=ash')
+            ->assertOk()->assertJsonPath('data.*.name', ['Satoshi', 'Ashcroft', 'Dax Ash']);
+        $this->getJson('/api/v1/character/search?q=gon')
+            ->assertOk()->assertJsonPath('data.*.name', ['Gon Freecss', 'Tanjirou Kamado']);
+    }
+
     public function test_usuario_nao_pode_pesquisar_personagens_sem_permissao(): void
     {
         $response = $this->getJson('/api/v1/character/search?q=Luffy');

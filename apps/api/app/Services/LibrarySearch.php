@@ -40,7 +40,7 @@ class LibrarySearch
         }
 
         return QueryFilters::order($query, [
-            'title' => '(SELECT franchises.title FROM franchises WHERE franchises.id = franchise_lists.franchise_id)',
+            'title' => '(SELECT '.QueryFilters::displayTitle('franchises').' FROM franchises WHERE franchises.id = franchise_lists.franchise_id)',
             'status' => '(SELECT anime_list_status.status FROM anime_list_status WHERE anime_list_status.id = franchise_lists.status_id)',
             'score' => $score, 'created_at' => 'franchise_lists.created_at', 'updated_at' => 'franchise_lists.updated_at',
             'started_at' => 'franchise_lists.started_at', 'completed_at' => 'franchise_lists.completed_at',
@@ -78,7 +78,7 @@ class LibrarySearch
         }
 
         return QueryFilters::order($query, [
-            'title' => '(SELECT animes.title FROM animes WHERE animes.id = anime_lists.anime_id)',
+            'title' => '(SELECT '.QueryFilters::displayTitle('animes').' FROM animes WHERE animes.id = anime_lists.anime_id)',
             'status' => '(SELECT anime_list_status.status FROM anime_list_status WHERE anime_list_status.id = anime_lists.status_id)',
             'score' => 'anime_lists.score', 'progress' => 'anime_lists.progress', 'completed_at' => 'anime_lists.completed_at',
             'created_at' => 'anime_lists.created_at', 'updated_at' => 'anime_lists.updated_at',
