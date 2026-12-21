@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Character } from '@/api/types';
-import { originTitle } from '@/lib/format';
+import { characterSubtitle } from '@/lib/format';
 import { characterRoute } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import CharacterTile from './CharacterTile.vue';
@@ -28,7 +28,7 @@ defineProps<{
     <li v-for="(character, index) in characters" :key="character.id" v-reveal="index">
       <CharacterTile
         :name="character.name"
-        :subtitle="originTitle(character) || character.name_kanji"
+        :subtitle="characterSubtitle(character)"
         :image="character.image"
         :score="character.score"
         :to="characterRoute(character.id, userId)"

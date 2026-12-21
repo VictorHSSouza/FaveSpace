@@ -3,6 +3,7 @@ import { ApiError, apiUrl, csrf, getPage, getResource, http } from '@/lib/http';
 import type { UsernameReason } from '@/lib/username';
 import type {
   AccountExportState,
+  CharacterNickname,
   Achievement,
   Anime,
   AppNotification,
@@ -377,6 +378,30 @@ export const quoteAdminApi = {
         items,
       })
     ).data,
+};
+
+/** Apelidos dos personagens (admin e editor). Tirar um da importação só o esconde. */
+export const nicknameAdminApi = {
+  list: (characterId: number, signal?: AbortSignal) =>
+    getResource<CharacterNickname[]>(
+      `/moderation/characters/${characterId}/nicknames`,
+      undefined,
+      signal,
+    ),
+  add: async (characterId: number, nickname: string) =>
+    (
+      await http.post<{ data: CharacterNickname }>(
+        `/moderation/characters/${characterId}/nicknames`,
+        { nickname },
+      )
+    ).data,
+  /** Devolve o apelido escondido (importação) ou `null` (da equipe, apagado de vez). */
+  remove: async (id: number) =>
+    (await http.delete<{ data: CharacterNickname | null }>(`/moderation/character-nicknames/${id}`))
+      .data,
+  restore: async (id: number) =>
+    (await http.post<{ data: CharacterNickname }>(`/moderation/character-nicknames/${id}/restore`))
+      .data,
 };
 
 /** Descrições revisadas do catálogo, importadas em lote (só administradores). */

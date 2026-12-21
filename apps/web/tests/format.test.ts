@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  characterSubtitle,
   compatibilityLabel,
   formatScore,
   premiereDay,
@@ -152,5 +153,23 @@ describe('premiereDay', () => {
   });
   it('mostra o dia da semana e a data nos outros dias', () => {
     expect(premiereDay('2027-01-09', now)).toBe('sáb., 9 jan.');
+  });
+});
+
+describe('characterSubtitle', () => {
+  it('mostra o apelido que trouxe o personagem antes da obra', () => {
+    expect(
+      characterSubtitle({ matched_nickname: 'Charizard', origin_title: 'Pocket Monsters' }),
+    ).toBe('conhecido como Charizard · Pocket Monsters');
+    expect(characterSubtitle({ matched_nickname: 'Deku', name_kanji: '緑谷 出久' })).toBe(
+      'conhecido como Deku',
+    );
+  });
+
+  it('sem apelido, fica a obra ou o nome em japonês', () => {
+    expect(characterSubtitle({ origin_title: 'Sousou no Frieren', name_kanji: 'フェルン' })).toBe(
+      'Sousou no Frieren',
+    );
+    expect(characterSubtitle({ name_kanji: 'フェルン' })).toBe('フェルン');
   });
 });

@@ -279,6 +279,12 @@ export const router = createRouter({
       meta: { title: 'Citações', permission: 'character.quotes.manage' },
     },
     {
+      path: '/admin/apelidos',
+      name: 'admin-nicknames',
+      component: () => import('@/pages/NicknamesAdminPage.vue'),
+      meta: { title: 'Apelidos', permission: 'character.nicknames.manage' },
+    },
+    {
       path: '/admin/denuncias',
       name: 'admin-reports',
       component: () => import('@/pages/ReportsAdminPage.vue'),
