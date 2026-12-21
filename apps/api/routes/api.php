@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\ChallengeModerationController;
 use App\Http\Controllers\Api\CharacterController;
 use App\Http\Controllers\Api\CharacterListController;
+use App\Http\Controllers\Api\CharacterNicknameController;
 use App\Http\Controllers\Api\CharacterQuoteController;
 use App\Http\Controllers\Api\CloseFriendController;
 use App\Http\Controllers\Api\CollectionController;
@@ -198,6 +199,10 @@ Route::group(['prefix' => 'v1'], function () {
         Route::patch('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'update'])->whereNumber('quote');
         Route::delete('/moderation/character-quotes/{quote}', [CharacterQuoteController::class, 'destroy'])->whereNumber('quote');
         Route::post('/moderation/descriptions/import', [DescriptionImportController::class, 'store']);
+        Route::get('/moderation/characters/{character}/nicknames', [CharacterNicknameController::class, 'index'])->whereNumber('character');
+        Route::post('/moderation/characters/{character}/nicknames', [CharacterNicknameController::class, 'store'])->whereNumber('character');
+        Route::delete('/moderation/character-nicknames/{nickname}', [CharacterNicknameController::class, 'destroy'])->whereNumber('nickname');
+        Route::post('/moderation/character-nicknames/{nickname}/restore', [CharacterNicknameController::class, 'restore'])->whereNumber('nickname');
         Route::get('/feed', [FeedController::class, 'index']);
         Route::get('/me/favorites/texts', [FavoriteController::class, 'texts']);
         Route::get('/me/favorites/catalog', [FavoriteController::class, 'catalog']);

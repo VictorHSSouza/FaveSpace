@@ -20,6 +20,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'users.view',
             'users.manage',
             'character.quotes.manage',
+            'character.nicknames.manage',
             'challenges.manage',
             'descriptions.manage',
             'roles.manage',
@@ -55,6 +56,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             'character.view',
             'character.import',
+            'character.nicknames.manage',
         ]);
 
         // Denúncias, suspensões e desafios. Não mexe no catálogo, nas citações, nas sinopses nem nos

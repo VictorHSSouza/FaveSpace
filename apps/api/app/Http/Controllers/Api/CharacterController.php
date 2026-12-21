@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\SearchCharacterRequest;
 use App\Http\Resources\CharacterResource;
 use App\Models\Character;
+use App\Models\CharacterNickname;
 use App\Services\CatalogSearch;
 use Illuminate\Http\Request;
 
@@ -27,6 +28,16 @@ class CharacterController extends Controller
         $characters->setCollection(Character::query()->withoutAdultOnly()->withImage()->withOrigin()->findMany($ids)
             ->sortBy(fn (Character $character) => array_search($character->id, $ids, true))->values());
 
+        // Com texto, diz qual apelido trouxe o personagem quando o nome não tem o texto: quem busca
+        // "charizard" vê "Lizardon · conhecido como Charizard".
+        $term = trim((string) ($request->filters()['q'] ?? ''));
+        if ($term !== '') {
+            $characters->getCollection()->load('visibleNicknames')->each(function (Character $character) use ($term): void {
+                $character->setAttribute('matched_nickname', CharacterNickname::matching($character, $character->visibleNicknames, $term));
+                $character->unsetRelation('visibleNicknames');
+            });
+        }
+
         return CharacterResource::collection($characters);
     }
 
@@ -42,7 +53,7 @@ class CharacterController extends Controller
             abort(404);
         }
 
-        return new CharacterResource(Character::withImage()->withOrigin()->findOrFail($character->id));
+        return new CharacterResource(Character::withImage()->withOrigin()->with('visibleNicknames')->findOrFail($character->id));
     }
 
     public function search(SearchCharacterRequest $request)

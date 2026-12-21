@@ -4385,7 +4385,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. With a non-empty q and no sort, results are ranked by relevance (order is ignored): names starting with q, or a nickname equal to it, first; then names with a word starting with q; then the rest. Within each band, favourites + 1 decide, weighted ten times for characters in franchises of the viewer's library; ID breaks ties."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. With a non-empty q and no sort, results are ranked by relevance (order is ignored): names starting with q, or a visible nickname starting with q as a whole word (\"deku\" matches \"Deku (デク)\", \"gon\" does not match \"Gonpachirou\"), first; then names with a word starting with q, or a nickname with q as a whole word; then the rest. With a non-empty q, each item carries matched_nickname: the displayed nickname that explains the match when name and name_kanji do not contain q (a whole-word match first, else the first containing q), or null. Within each band, favourites + 1 decide, weighted ten times for characters in franchises of the viewer's library; ID breaks ties."
       }
     },
     "/api/v1/character/import": {
@@ -4643,7 +4643,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. With a non-empty q and no sort, results are ranked by relevance (order is ignored): names starting with q, or a nickname equal to it, first; then names with a word starting with q; then the rest. Within each band, favourites + 1 decide, weighted ten times for characters in franchises of the viewer's library; ID breaks ties."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. With a non-empty q and no sort, results are ranked by relevance (order is ignored): names starting with q, or a visible nickname starting with q as a whole word (\"deku\" matches \"Deku (デク)\", \"gon\" does not match \"Gonpachirou\"), first; then names with a word starting with q, or a nickname with q as a whole word; then the rest. With a non-empty q, each item carries matched_nickname: the displayed nickname that explains the match when name and name_kanji do not contain q (a whole-word match first, else the first containing q), or null. Within each band, favourites + 1 decide, weighted ten times for characters in franchises of the viewer's library; ID breaks ties."
       }
     },
     "/api/v1/character/{character}": {
@@ -4744,7 +4744,7 @@
             }
           }
         },
-        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
+        "description": " Authenticated reads are limited to 120/minute per user; searches have an additional shared 30/minute limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. The response carries nicknames: visible nicknames as displayed, without repeats (case-insensitive), in creation order."
       }
     },
     "/api/v1/comments/{comment}": {
@@ -22361,6 +22361,388 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/moderation/characters/{character}/nicknames": {
+      "get": {
+        "operationId": "get_api_v1_moderation_characters_character_nicknames",
+        "tags": [
+          "Character nicknames"
+        ],
+        "summary": "GET /api/v1/moderation/characters/{character}/nicknames",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "character",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Character not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Requires character.nicknames.manage (admin and editor). origin is provider (imported) or staff. Removing a provider nickname only hides it (hidden: true), so later imports never recreate or show it again; removing a staff nickname deletes it. Hidden nicknames are left out of searches and of the character page. label is the displayed text: a trailing parenthesised Japanese-only part is dropped (\"Deku (デク)\" shows as \"Deku\"). Characters of another provider return 404. Lists every nickname of the character, hidden ones included, in creation order."
+      },
+      "post": {
+        "operationId": "post_api_v1_moderation_characters_character_nicknames",
+        "tags": [
+          "Character nicknames"
+        ],
+        "summary": "POST /api/v1/moderation/characters/{character}/nicknames",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "character",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A hidden nickname with the same text (case-insensitive) was shown again.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Character not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Nickname created.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Requires character.nicknames.manage (admin and editor). origin is provider (imported) or staff. Removing a provider nickname only hides it (hidden: true), so later imports never recreate or show it again; removing a staff nickname deletes it. Hidden nicknames are left out of searches and of the character page. label is the displayed text: a trailing parenthesised Japanese-only part is dropped (\"Deku (デク)\" shows as \"Deku\"). Characters of another provider return 404. Adds a staff nickname.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "nickname"
+                ],
+                "properties": {
+                  "nickname": {
+                    "type": "string",
+                    "maxLength": 100,
+                    "description": "Trimmed; a visible nickname with the same text (case-insensitive) returns 422."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/moderation/character-nicknames/{nickname}": {
+      "delete": {
+        "operationId": "delete_api_v1_moderation_character_nicknames_nickname",
+        "tags": [
+          "Character nicknames"
+        ],
+        "summary": "DELETE /api/v1/moderation/character-nicknames/{nickname}",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "nickname",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Character not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Requires character.nicknames.manage (admin and editor). origin is provider (imported) or staff. Removing a provider nickname only hides it (hidden: true), so later imports never recreate or show it again; removing a staff nickname deletes it. Hidden nicknames are left out of searches and of the character page. label is the displayed text: a trailing parenthesised Japanese-only part is dropped (\"Deku (デク)\" shows as \"Deku\"). Characters of another provider return 404. Hides a provider nickname (data is the item) or deletes a staff one (data is null)."
+      }
+    },
+    "/api/v1/moderation/character-nicknames/{nickname}/restore": {
+      "post": {
+        "operationId": "post_api_v1_moderation_character_nicknames_nickname_restore",
+        "tags": [
+          "Character nicknames"
+        ],
+        "summary": "POST /api/v1/moderation/character-nicknames/{nickname}/restore",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "nickname",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or email not verified.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Character not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "description": "Authenticated active account required. Requires character.nicknames.manage (admin and editor). origin is provider (imported) or staff. Removing a provider nickname only hides it (hidden: true), so later imports never recreate or show it again; removing a staff nickname deletes it. Hidden nicknames are left out of searches and of the character page. label is the displayed text: a trailing parenthesised Japanese-only part is dropped (\"Deku (デク)\" shows as \"Deku\"). Characters of another provider return 404. Shows a hidden nickname again."
       }
     }
   },

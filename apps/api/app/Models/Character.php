@@ -159,6 +159,24 @@ class Character extends Model
         return $this->hasMany(CharacterNickname::class);
     }
 
+    /** Apelidos que o site mostra e que contam na busca: sem os que a equipe escondeu. */
+    public function visibleNicknames()
+    {
+        return $this->hasMany(CharacterNickname::class)->whereNull('character_nicknames.hidden_at')->orderBy('character_nicknames.id');
+    }
+
+    /**
+     * Apelidos como o site os mostra, sem repetir: "Deku" (da equipe) e "Deku (デク)" (da
+     * importação) aparecem uma vez só.
+     *
+     * @return list<string>
+     */
+    public function nicknameLabels(): array
+    {
+        return $this->visibleNicknames->map(fn (CharacterNickname $nickname) => CharacterNickname::display($nickname->nickname))
+            ->unique(fn (string $label) => mb_strtolower($label))->values()->all();
+    }
+
     public function characterImages()
     {
         return $this->hasMany(CharacterImage::class);

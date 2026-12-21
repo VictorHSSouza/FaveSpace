@@ -123,11 +123,15 @@ class CharacterService
             ]);
         }
 
+        // Só acrescenta: um apelido escondido pela equipe continua escondido, e a mesma grafia com
+        // outras maiúsculas não vira um segundo apelido.
+        $known = $characterModel->characterNicknames()->pluck('nickname')->map(fn (string $nickname) => mb_strtolower($nickname))->all();
         foreach ($character->nicknames as $nickname) {
-            CharacterNickname::firstOrCreate([
-                'character_id' => $characterModel->id,
-                'nickname' => $nickname,
-            ]);
+            if (in_array(mb_strtolower($nickname), $known, true)) {
+                continue;
+            }
+            CharacterNickname::create(['character_id' => $characterModel->id, 'nickname' => $nickname, 'origin' => CharacterNickname::PROVIDER]);
+            $known[] = mb_strtolower($nickname);
         }
 
         foreach ($character->voiceActors as $voiceActor) {

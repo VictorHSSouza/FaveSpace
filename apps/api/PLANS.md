@@ -1655,6 +1655,45 @@ Decidido em 19/12/2026: o botão "Sugerir citação" no cartão da tela inicial 
 - Montar as três versões com ilustração atrás de uma escolha em Configurações → Aplicativo, como a cor da marca, para você e quem estiver testando compararem no site de verdade. Depois da decisão, fica uma só e a escolha sai.
 - Ilustrações: baixar do laboratório (`favespace-login-lab…chatgpt.site`), autorizado em 19/12/2026. Ficam numa pasta própria, conferidas como imagem antes de usar, e convertidas para WebP leve. Sem imagens de terceiros.
 
+### Etapa J — Apelidos dos personagens (API e web)
+Feita em 21/12/2026: API (migration `2026_12_29_100000_add_nickname_origin_and_hidden`, permissão `character.nicknames.manage`, rotas da equipe, `nicknames` e `matched_nickname`) e web (página do personagem, buscas, aba Apelidos). Migration aplicada no banco local depois do backup `favespace-local-before-nicknames-20261221-091649.dump`; em produção o deploy aplica a migration e o `RolesAndPermissionsSeeder`.
+Pedido em 21/12/2026. Já feito antes desta etapa: a busca acha pelo apelido e, na ordem, o apelido conta como nome quando o texto é uma palavra inteira dele ("deku" traz o Izuku Midoriya em 1º).
+
+Como está hoje (conferido no banco local em 21/12/2026):
+- 46.546 apelidos em 33.598 personagens, vindos da importação (Jikan e AniList). Até 22 num personagem; 2 repetidos no mesmo personagem.
+- 4.420 trazem o nome japonês entre parênteses: "Deku (デク)", "8 Man (エイトマン)".
+- Faltam apelidos conhecidos, e a importação só acrescenta (`firstOrCreate`): um apelido apagado à mão voltaria na próxima importação.
+- Nenhuma tela mostra o apelido; quem busca "Charizard" vê "Lizardon" sem saber por quê.
+
+Objetivo: mostrar o apelido na página do personagem e nas buscas, e a equipe poder acrescentar e tirar apelidos sem que a importação desfaça.
+
+J1 — API, dados (migration nova; aplicar no banco local só com backup e autorização):
+- `character_nicknames.origin` (`provider` ou `staff`, padrão `provider`) e `hidden_at` (nulo).
+- Apagar um apelido da importação só o esconde (`hidden_at`); a importação não recria nem reexibe um escondido. Apagar um apelido da equipe apaga de vez.
+- Escondidos não contam na busca nem aparecem.
+- Repetidos (mesmo personagem, mesma grafia sem diferença de maiúsculas) viram um só na migration.
+
+J2 — API, leitura:
+- Página do personagem (`GET /character/{id}`): `nicknames`, lista de textos visíveis, na ordem de cadastro.
+- Buscas de personagem com `q` (catálogo, `/character/search`, seletor de personagem): `matched_nickname` quando o nome não tem o texto mas um apelido tem (o de palavra inteira primeiro; senão o primeiro que contém o texto). Nulo nos outros casos.
+- Para mostrar, o apelido sai sem o trecho final entre parênteses só com escrita japonesa: "Deku (デク)" vira "Deku". O texto guardado não muda.
+
+J3 — API, equipe:
+- Permissão nova `character.nicknames.manage`, para admin e editor (o moderador não mexe no catálogo).
+- `GET /moderation/characters/{id}/nicknames` (todos, com `origin` e `hidden`), `POST` (`nickname`, até 100 letras, sem repetir; a mesma grafia escondida volta a aparecer) e `DELETE /moderation/character-nicknames/{id}` (esconde ou apaga, como em J1); `POST /moderation/character-nicknames/{id}/restore` reexibe um escondido.
+- OpenAPI e testes: a importação não desfaz o que a equipe fez; escondido some da busca; sem permissão dá 403.
+
+J4 — Web:
+- Página do personagem: abaixo do nome, "Também conhecido como Deku, …", até cinco e "+N" que abre o resto.
+- Resultados de busca (seletor de personagem dos desafios, citações e coleções; Explorar; Personagens): com `matched_nickname`, a linha de baixo mostra "conhecido como Charizard" no lugar do anime.
+- Aba "Apelidos" na administração, no padrão de Citações e Sinopses (decidido em 21/12/2026): escolher o personagem, ver a lista (da importação ou da equipe), tirar e mostrar de novo; "Novo apelido" abre a janela de acrescentar.
+- Na página do personagem, quem tem a permissão vê um link discreto "Editar apelidos", que abre a aba com o personagem já escolhido.
+- Vitest para o texto mostrado; e2e: a equipe acrescenta "Deku", a busca mostra "conhecido como Deku", tirar um da importação não volta depois de importar de novo.
+
+Aceite: buscar "charizard" mostra "Lizardon · conhecido como Charizard"; a página do Izuku mostra "Também conhecido como Deku"; a equipe acrescenta e tira apelidos, e uma nova importação não desfaz.
+
+Decidido em 21/12/2026: o japonês entre parênteses sai só na tela; admin e editor editam (o moderador não); sugestão de apelido por quem usa o site fica para depois.
+
 ### Ordem e entrega
 - A (web) → B (API, web) → C e D (API, web) → I (web) → E (protótipo, API, web) → F e G (protótipo, web) → H (investigação e decisão). Depois, as etapas 4 a 6 do plano anterior.
 
