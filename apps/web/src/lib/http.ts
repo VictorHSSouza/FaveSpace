@@ -110,6 +110,10 @@ async function request<T>(
       data,
       Number(response.headers.get('retry-after')) || 0,
     );
+    // E-mail ainda não confirmado: a sessão é recarregada e o site mostra a tela de confirmação.
+    if (response.status === 403 && data?.code === 'EMAIL_UNVERIFIED') {
+      window.dispatchEvent(new Event('favespace:email-unverified'));
+    }
     const suspended = data?.code === 'ACCOUNT_SUSPENDED' || data?.message === 'Account suspended.';
     if ((response.status === 401 && !path.endsWith('/login') && path !== '/user') || suspended) {
       window.dispatchEvent(new Event('favespace:session-expired'));
@@ -203,6 +207,8 @@ const validationMessages: [RegExp, (match: RegExpMatchArray) => string][] = [
     /username can be changed again on (\S+)\.$/,
     (m) => `Você poderá escolher outro nome em ${formatDate(m[1], 'long')}.`,
   ],
+  [/email has already been taken/, () => 'Este e-mail já tem conta no FaveSpace.'],
+  [/already your email address/, () => 'Este já é o seu e-mail.'],
   [/has already been taken/, () => 'Este valor já está em uso.'],
   [/Type "excluir minha conta" to confirm/, () => 'Digite "excluir minha conta" para confirmar.'],
   [/reset token is invalid or expired/, () => 'Este link é inválido ou expirou.'],

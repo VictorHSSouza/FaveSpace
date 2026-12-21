@@ -50,9 +50,7 @@ const suggesting = ref(false);
         >
           <span>Sugerida por {{ quoteAuthor(quote) }}</span>
           <!-- Cartão estreito (celular): os botões ganham a linha toda, com o coração à direita. -->
-          <div
-            class="-ms-2 -me-2 flex items-center @max-[19rem]:w-full @max-[19rem]:justify-between"
-          >
+          <div class="-ms-2 -me-2 mt-2 flex w-full items-center justify-between">
             <button
               v-if="user"
               type="button"

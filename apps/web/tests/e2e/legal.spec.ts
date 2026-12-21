@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { artisan, seedBrowser } from './setup';
+import { artisan, confirmEmail, seedBrowser } from './setup';
 
 const password = 'integration-password123';
 
@@ -41,6 +41,13 @@ test('cadastro exige o aceite e contas antigas aceitam no próximo acesso', asyn
   ).toBeVisible();
   await page.getByLabel(/Tenho 13 anos ou mais/).check();
   await submit.click();
+
+  // Conta nova espera o e-mail confirmado.
+  await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible({
+    timeout: 20000,
+  });
+  confirmEmail('ana@integration.example.test');
+  await page.getByRole('button', { name: 'Já confirmei' }).click();
   await expect(page.getByRole('dialog', { name: 'Vamos montar o seu FaveSpace.' })).toBeVisible({
     timeout: 20000,
   });

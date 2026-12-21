@@ -92,9 +92,10 @@ export function startRealtime() {
   started = true;
   const { user } = useSession();
   watch(
-    () => [user.value?.id, user.value?.realtime_key] as const,
-    ([id, key]) => {
-      if (id && key) void open(id, key);
+    () => [user.value?.id, user.value?.realtime_key, !!user.value?.email_verified_at] as const,
+    ([id, key, verified]) => {
+      // Sem e-mail confirmado, a API recusa o canal: o site só mostra a tela de confirmação.
+      if (id && key && verified) void open(id, key);
       else close();
     },
     { immediate: true },

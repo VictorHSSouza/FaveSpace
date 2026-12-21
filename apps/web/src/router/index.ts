@@ -388,6 +388,13 @@ navigator.serviceWorker?.addEventListener('message', (event) => {
   void router.push(path);
 });
 
+// A API recusou por falta de e-mail confirmado: recarrega a sessão, e o site mostra a tela.
+window.addEventListener('favespace:email-unverified', () => {
+  void useSession()
+    .restore(true)
+    .catch(() => undefined);
+});
+
 // Sessão expirada ou conta suspensa em qualquer requisição: volta para o login.
 window.addEventListener('favespace:session-expired', () => {
   useSession().clear();

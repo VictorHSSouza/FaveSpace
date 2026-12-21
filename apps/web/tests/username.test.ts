@@ -23,6 +23,9 @@ describe('nome de usuário', () => {
       'Este nome já está em uso.',
     );
     expect(translateValidation('The email has already been taken.')).toBe(
+      'Este e-mail já tem conta no FaveSpace.',
+    );
+    expect(translateValidation('The name has already been taken.')).toBe(
       'Este valor já está em uso.',
     );
     expect(

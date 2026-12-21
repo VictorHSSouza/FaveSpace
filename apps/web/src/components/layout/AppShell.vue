@@ -5,7 +5,6 @@ import { useSession } from '@/composables/useSession';
 import SideNav from './SideNav.vue';
 import TopBar from './TopBar.vue';
 import SiteFooter from './SiteFooter.vue';
-import VerifyBanner from './VerifyBanner.vue';
 
 const MessageDock = defineAsyncComponent(() => import('@/components/messages/MessageDock.vue'));
 const route = useRoute();
@@ -29,7 +28,6 @@ const inConversation = computed(() => route.name === 'conversation');
     <SideNav />
     <div class="flex min-w-0 flex-1 flex-col">
       <TopBar v-if="!inConversation" :class="{ 'lg:hidden': fullscreen }" />
-      <VerifyBanner />
       <main
         id="conteudo"
         class="flex-1"

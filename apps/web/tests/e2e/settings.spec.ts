@@ -24,7 +24,7 @@ test('configurações: seções, tema e bloqueio de pessoas', async ({ page }) =
   await page.getByRole('link', { name: 'Configurações' }).click();
   await expect(page).toHaveURL(/configuracoes\/conta$/);
   await expect(page.getByRole('heading', { name: 'Conta' })).toBeVisible();
-  await expect(page.getByText('Confirmado')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Trocar e-mail' })).toBeVisible();
 
   const menu = page.getByRole('navigation', { name: 'Seções das configurações' });
   await menu.getByRole('link', { name: 'Aparência e aplicativo' }).click();
