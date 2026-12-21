@@ -38,7 +38,7 @@ class CatalogSearch
         self::relations($query, $filters);
 
         return QueryFilters::order($query, [
-            'title' => 'animes.title', 'score' => 'animes.score', 'popularity' => 'animes.popularity',
+            'title' => QueryFilters::displayTitle('animes'), 'score' => 'animes.score', 'popularity' => 'animes.popularity',
             'start_date' => 'animes.start_date', 'season_year' => $year, 'episodes' => 'animes.episodes',
         ], $filters, 'title');
     }
@@ -82,7 +82,7 @@ class CatalogSearch
         self::relations($query, $filters, 'animes.');
 
         return QueryFilters::order($query, [
-            'title' => 'franchises.title', 'score' => 'catalog_summary.score_average', 'popularity' => 'catalog_summary.popularity_max',
+            'title' => QueryFilters::displayTitle('franchises'), 'score' => 'catalog_summary.score_average', 'popularity' => 'catalog_summary.popularity_max',
             'start_date' => 'catalog_summary.start_date', 'season_year' => 'catalog_summary.year_start',
             'episodes' => 'catalog_summary.episodes_total', 'seasons_count' => 'catalog_summary.seasons_count',
         ], $filters, 'title');
@@ -139,8 +139,9 @@ class CatalogSearch
     }
 
     /**
-     * Busca com texto e sem ordem pedida: primeiro o nome que começa com o texto (ou o apelido igual
-     * a ele), depois o que tem uma palavra começando com ele, e por fim o resto. Em cada faixa, vêm
+     * Busca com texto e sem ordem pedida: primeiro o nome que começa com o texto (ou o apelido que
+     * começa com ele como palavra inteira), depois o que tem uma palavra começando com ele (ou o
+     * apelido que o tem como palavra), e por fim o resto. Em cada faixa, vêm
      * os mais favoritados, com peso dez para os de franquias da biblioteca de quem busca. Na ordem
      * alfabética, "Fern" ficava atrás de "Anton Ferner".
      */
@@ -148,11 +149,16 @@ class CatalogSearch
     {
         $term = mb_strtolower(trim($term));
         $like = str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $term);
+        // Apelido conta como nome quando o texto é uma palavra inteira dele: "Deku (デク)" põe o Izuku
+        // na faixa de "deku", mas "Gonpachirou" (Tanjirou) não passa Gon Freecss na de "gon".
+        $nickname = fn (string $where) => "EXISTS (SELECT 1 FROM character_nicknames WHERE character_nicknames.character_id = characters.id AND ({$where}))";
+        $first = $nickname("LOWER(character_nicknames.nickname) = ? OR LOWER(character_nicknames.nickname) LIKE ? ESCAPE '!' OR LOWER(character_nicknames.nickname) LIKE ? ESCAPE '!'");
+        $inner = $nickname("LOWER(character_nicknames.nickname) LIKE ? ESCAPE '!' OR LOWER(character_nicknames.nickname) LIKE ? ESCAPE '!'");
         $query->orderByRaw(
-            "CASE WHEN LOWER(characters.name) LIKE ? ESCAPE '!' OR EXISTS (SELECT 1 FROM character_nicknames WHERE character_nicknames.character_id = characters.id AND LOWER(character_nicknames.nickname) = ?) THEN 0
-                WHEN LOWER(characters.name) LIKE ? ESCAPE '!' THEN 1
+            "CASE WHEN LOWER(characters.name) LIKE ? ESCAPE '!' OR {$first} THEN 0
+                WHEN LOWER(characters.name) LIKE ? ESCAPE '!' OR {$inner} THEN 1
                 ELSE 2 END",
-            [$like.'%', $term, '% '.$like.'%'],
+            [$like.'%', $term, $like.' %', $like.' (%', '% '.$like.'%', '% '.$like, '% '.$like.' %'],
         );
         // O peso da biblioteca multiplica os favoritos em vez de passar na frente de tudo: assim um
         // figurante de um anime que a pessoa viu não toma o lugar de Gon Freecss na busca por "gon".

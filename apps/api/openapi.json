@@ -215,7 +215,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. sort=title orders by the displayed title (title_english when not blank, else title), case-insensitive and ignoring leading quotes and punctuation."
       }
     },
     "/api/v1/anime/all": {
@@ -638,7 +638,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. sort=title orders by the displayed title (title_english when not blank, else title), case-insensitive and ignoring leading quotes and punctuation."
       }
     },
     "/api/v1/anime/franchises/search": {
@@ -864,7 +864,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Score uses the rounded average of all seasons, episodes uses their total, year/season_year uses the initial summary year, and popularity uses popularity_max. Format/status/season must match a single season; genre/tag/studio selections match the union across the franchise. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. sort=title orders by the displayed title (title_english when not blank, else title), case-insensitive and ignoring leading quotes and punctuation."
       }
     },
     "/api/v1/anime/franchises/{franchise}": {
@@ -1359,7 +1359,7 @@
             }
           }
         },
-        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
+        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last. sort=title orders by the displayed title (title_english when not blank, else title), case-insensitive and ignoring leading quotes and punctuation."
       },
       "post": {
         "operationId": "post_api_v1_anime_lists",
@@ -2799,7 +2799,7 @@
             }
           }
         },
-        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed."
+        "description": "Filters run before pagination and totals. Page size is 25. Null sort values are always last; ID breaks ties in the requested direction. Legacy /search and index routes share the same query. Text aliases are combined with q using AND. Text searches also consume the shared search rate limit. Responses carry description (see Description schema; null when there is none) and description_languages (languages with a published description); synopsis/about were removed. sort=title orders by the displayed title (title_english when not blank, else title), case-insensitive and ignoring leading quotes and punctuation."
       }
     },
     "/api/v1/anime/users/{user}/lists": {
@@ -3035,7 +3035,7 @@
             }
           }
         },
-        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
+        "description": "Accessible franchise lists, filtered before totals and pagination. score_min/max and score sorting use the displayed effective score: manual score or rounded season average. Embedded seasons remain complete. Default updated_at desc, ID desc; null sort values last. q also searches season titles. Search rate limit applies when text is supplied. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last. sort=title orders by the displayed title (title_english when not blank, else title), case-insensitive and ignoring leading quotes and punctuation."
       }
     },
     "/api/v1/anime/users/{user}/stats": {
@@ -12447,7 +12447,7 @@
             }
           }
         },
-        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
+        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last. sort=title orders by the displayed title (title_english when not blank, else title), case-insensitive and ignoring leading quotes and punctuation."
       }
     },
     "/api/v1/anime/users/{user}/lists/seasons": {
@@ -12674,7 +12674,7 @@
             }
           }
         },
-        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last."
+        "description": "Paginated AnimeList resources across the requested owner library. Parent list/profile audiences, blocks, suspension, provider and adult restrictions are enforced before counting. franchise_list_id remains in each item. Default updated_at desc, ID desc. Hidden/missing parent references return no matching items; blocked target profiles follow the existing 404 behavior. sort=tier asc means best tier first; desc reverses tiers only. Both preserve internal positions and leave unclassified entries last. sort=title orders by the displayed title (title_english when not blank, else title), case-insensitive and ignoring leading quotes and punctuation."
       }
     },
     "/api/v1/anime/filters": {

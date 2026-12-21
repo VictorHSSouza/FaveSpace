@@ -40,6 +40,16 @@ class QueryFilters
             ->orderBy($query->qualifyColumn('id'), $direction);
     }
 
+    /**
+     * Chave da ordem alfabética: o título que o site mostra (o inglês, quando existe; senão o
+     * original), sem diferença entre maiúsculas e minúsculas e sem aspas ou sinais no começo.
+     * Ordenar pelo original deixava "My Hero Academia" (Boku no Hero Academia) no B.
+     */
+    public static function displayTitle(string $table): string
+    {
+        return "LTRIM(LOWER(COALESCE(NULLIF(TRIM({$table}.title_english), ''), {$table}.title)), '\"''“”‘’«»¡¿([{<@#*.-–—_~!?')";
+    }
+
     public static function year(string $table): string
     {
         return "COALESCE({$table}.season_year, CAST(SUBSTR(CAST({$table}.start_date AS TEXT), 1, 4) AS INTEGER))";
