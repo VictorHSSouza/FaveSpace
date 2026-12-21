@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { seedBrowser } from './setup';
+import { confirmEmail, seedBrowser } from './setup';
 
 const password = 'integration-password123';
 const draftKeys = () =>
@@ -18,6 +18,13 @@ test('atualizar a página no meio da escolha inicial não perde os animes escolh
   await expect(page.getByText('Disponível.')).toBeVisible();
   await page.getByLabel(/Tenho 13 anos ou mais/).check();
   await page.locator('form').getByRole('button', { name: 'Criar conta', exact: true }).click();
+
+  // Conta nova espera o e-mail confirmado.
+  await expect(page.getByRole('heading', { name: 'Confirme seu e-mail' })).toBeVisible({
+    timeout: 20000,
+  });
+  confirmEmail('bia@integration.example.test');
+  await page.getByRole('button', { name: 'Já confirmei' }).click();
 
   const dialog = page.getByRole('dialog', { name: 'Vamos montar o seu FaveSpace.' });
   await expect(dialog).toBeVisible({ timeout: 20000 });

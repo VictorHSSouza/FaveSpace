@@ -11,6 +11,7 @@ import { formatDate } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import PasswordDialog from '@/components/settings/PasswordDialog.vue';
 import DeleteAccountDialog from '@/components/settings/DeleteAccountDialog.vue';
+import EmailChangeDialog from '@/components/settings/EmailChangeDialog.vue';
 import AccountExportRow from '@/components/settings/AccountExportRow.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import UsernameDialog from '@/components/social/UsernameDialog.vue';
@@ -49,11 +50,17 @@ function onUsernameSaved(state: UsernameState) {
   toast.success(`Agora você é @${state.username}.`);
 }
 
-const sent = ref(false);
-const resend = useAction(authApi.resendVerification);
-async function sendVerification() {
-  if ((await resend.run()) !== undefined) sent.value = true;
-  else toast.error(resend.error.value);
+// Trocar o e-mail: o novo só vale depois do link; até lá, a linha mostra o endereço esperando.
+const changingEmail = ref(false);
+function onEmailChange(pending: string) {
+  changingEmail.value = false;
+  toast.success(`Link enviado para ${pending}. Abra o link para concluir a troca.`);
+}
+const cancelEmail = useAction(authApi.cancelEmailChange);
+async function cancelEmailChange() {
+  if ((await cancelEmail.run()) === undefined) return void toast.error(cancelEmail.error.value);
+  if (user.value) user.value = { ...user.value, pending_email: null };
+  toast.info('Troca de e-mail cancelada.');
 }
 
 const changingPassword = ref(false);
@@ -143,18 +150,27 @@ async function signOutEverywhere() {
             Trocar nome
           </BaseButton>
         </SettingRow>
-        <SettingRow title="E-mail" :hint="user.email">
-          <span v-if="isVerified" class="text-sm font-semibold text-accent">Confirmado</span>
-          <span v-else-if="sent" class="text-sm font-semibold text-accent">E-mail enviado!</span>
-          <BaseButton
-            v-else
-            size="sm"
-            variant="outline"
-            :loading="resend.pending.value"
-            @click="sendVerification"
-          >
-            Reenviar confirmação
-          </BaseButton>
+        <SettingRow title="E-mail">
+          <template #hint>
+            {{ user.email }}
+            <template v-if="user.pending_email">
+              · trocando para {{ user.pending_email }}: abra o link enviado a ele
+            </template>
+          </template>
+          <div class="flex flex-wrap items-center justify-end gap-3">
+            <button
+              v-if="user.pending_email"
+              type="button"
+              class="tap text-sm font-medium text-muted hover:text-ink hover:underline disabled:opacity-60"
+              :disabled="cancelEmail.pending.value"
+              @click="cancelEmailChange"
+            >
+              Cancelar troca
+            </button>
+            <BaseButton size="sm" variant="outline" @click="changingEmail = true">
+              Trocar e-mail
+            </BaseButton>
+          </div>
         </SettingRow>
         <SettingRow title="Senha" hint="Trocar a senha sai da conta em todos os aparelhos.">
           <BaseButton size="sm" variant="outline" @click="changingPassword = true">
@@ -190,6 +206,11 @@ async function signOutEverywhere() {
           <BaseButton size="sm" variant="danger" @click="deleting = true">Excluir conta</BaseButton>
         </SettingRow>
 
+        <EmailChangeDialog
+          :open="changingEmail"
+          @close="changingEmail = false"
+          @saved="onEmailChange"
+        />
         <UsernameDialog
           :open="changingUsername"
           @close="changingUsername = false"

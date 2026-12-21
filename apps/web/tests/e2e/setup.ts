@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { database, testEnvironment, browserPort } from './environment';
+import { apiPort, database, testEnvironment, browserPort } from './environment';
 export interface Fixtures {
   character_id: number;
   owner_id: number;
@@ -44,4 +44,20 @@ export function seedBrowser(): Fixtures {
     .find((line) => line.trim().startsWith('{') && line.includes('owner_id'));
   if (!line) throw new Error('Integration seeder did not return fixture IDs.');
   return JSON.parse(line) as Fixtures;
+}
+
+/** Confirma o e-mail da conta como o link do e-mail faria (o envio de verdade não sai do teste). */
+export function confirmEmail(email: string) {
+  artisan(
+    'tinker',
+    `--execute=App\\Models\\User::where('email', '${email}')->firstOrFail()->markEmailAsVerified();`,
+  );
+}
+
+/** Link que a API manda ao endereço novo numa troca de e-mail, assinado como o de verdade. */
+export function emailChangeLink(email: string): string {
+  return artisan(
+    'tinker',
+    `--execute=$u = App\\Models\\User::where('email', '${email}')->firstOrFail(); Illuminate\\Support\\Facades\\URL::forceRootUrl('http://localhost:${apiPort}'); echo Illuminate\\Support\\Facades\\URL::temporarySignedRoute('email.change.confirm', now()->addHour(), ['id' => $u->id, 'hash' => sha1($u->pending_email)]);`,
+  ).trim();
 }

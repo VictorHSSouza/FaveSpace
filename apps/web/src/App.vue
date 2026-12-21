@@ -12,6 +12,9 @@ const OnboardingDialog = defineAsyncComponent(
   () => import('@/components/onboarding/OnboardingDialog.vue'),
 );
 const TermsDialog = defineAsyncComponent(() => import('@/components/legal/TermsDialog.vue'));
+const VerifyEmailScreen = defineAsyncComponent(
+  () => import('@/components/auth/VerifyEmailScreen.vue'),
+);
 const route = useRoute();
 const { user } = useSession();
 const onboarding = useOnboarding();
@@ -20,6 +23,8 @@ startRealtime();
 
 <template>
   <RouterView v-if="route.meta.public" />
+  <!-- Sem e-mail confirmado, o site todo é a tela de confirmação. -->
+  <VerifyEmailScreen v-else-if="user && !user.email_verified_at" />
   <!-- Antes da primeira rota não se sabe se a página é pública: montar o menu aqui consultaria a
        API sem sessão e mandaria quem abriu um link público para a tela de entrar. -->
   <AppShell v-else-if="route.matched.length">

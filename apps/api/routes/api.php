@@ -23,6 +23,7 @@ use App\Http\Controllers\Api\CompatibilityController;
 use App\Http\Controllers\Api\ConversationController;
 use App\Http\Controllers\Api\DescriptionImportController;
 use App\Http\Controllers\Api\DiscoverController;
+use App\Http\Controllers\Api\EmailChangeController;
 use App\Http\Controllers\Api\FavoriteController;
 use App\Http\Controllers\Api\FavoriteFolderController;
 use App\Http\Controllers\Api\FeedController;
@@ -57,6 +58,7 @@ use App\Http\Controllers\Api\UsernameController;
 use App\Http\Controllers\Api\UserReportController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
+use App\Http\Middleware\EnsureEmailVerified;
 use App\Services\Avatars;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -66,6 +68,8 @@ Route::group(['prefix' => 'v1'], function () {
     Route::post('/password/reset', [AccountSecurityController::class, 'resetPassword'])->middleware('throttle:account');
     Route::get('/email/verify/{id}/{hash}', [AccountSecurityController::class, 'verifyEmail'])
         ->middleware('throttle:account')->name('verification.verify');
+    Route::get('/email/change/{id}/{hash}', [EmailChangeController::class, 'confirm'])
+        ->middleware('throttle:account')->whereNumber('id')->name('email.change.confirm');
     Route::post('/register', [AuthController::class, 'register'])
         ->middleware('throttle:auth');
     Route::post('/login', [AuthController::class, 'login'])
@@ -80,8 +84,10 @@ Route::group(['prefix' => 'v1'], function () {
     // Fora do limite de leitura: uma tela mostra muitos avatares, e o token muda a cada troca.
     Route::get('/public/avatars/{file}', [AvatarController::class, 'show'])->where('file', Avatars::FILE_PATTERN)->name('avatars.show');
 
-    Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnforceApiLimits::class])->group(function () {
+    Route::middleware(['auth:sanctum', EnsureAccountActive::class, EnsureEmailVerified::class, EnforceApiLimits::class])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
+        Route::put('/me/email', [EmailChangeController::class, 'update'])->middleware('throttle:account');
+        Route::delete('/me/email', [EmailChangeController::class, 'destroy']);
         Route::post('/logout-all', [AuthController::class, 'logoutAll']);
         Route::put('/password', [AccountSecurityController::class, 'changePassword'])->middleware('throttle:account');
         Route::post('/email/verification-notification', [AccountSecurityController::class, 'resendVerification'])->middleware('throttle:account');

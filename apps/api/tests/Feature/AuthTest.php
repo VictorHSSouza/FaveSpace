@@ -40,7 +40,7 @@ class AuthTest extends TestCase
         $this->assertTrue($user->can('anime.view'));
     }
 
-    public function test_usuario_registrado_pode_acessar_busca_de_animes(): void
+    public function test_usuario_registrado_acessa_a_busca_depois_de_confirmar_o_email(): void
     {
         $register = $this->postJson('/api/v1/register', [
             'name' => 'Test User',
@@ -55,11 +55,12 @@ class AuthTest extends TestCase
         $register->assertStatus(201);
         $token = $register->json('token');
 
-        $response = $this->withToken($token)
-            ->getJson('/api/v1/anime/search?q=Anything');
+        $this->withToken($token)->getJson('/api/v1/anime/search?q=Anything')
+            ->assertForbidden()->assertJsonPath('code', 'EMAIL_UNVERIFIED');
 
-        $this->assertNotEquals(403, $response->status());
-        $response->assertStatus(200);
+        User::where('email', 'searcher@example.com')->firstOrFail()->markEmailAsVerified();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/anime/search?q=Anything')->assertOk();
     }
 
     public function test_usuario_sem_role_nao_pode_acessar_rotas_com_permissao(): void

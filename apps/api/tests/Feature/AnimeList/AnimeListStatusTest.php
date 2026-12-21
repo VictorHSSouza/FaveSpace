@@ -84,11 +84,12 @@ class AnimeListStatusTest extends TestCase
         $this->actingAs($user, 'sanctum')->getJson('/api/v1/anime/lists/statuses')->assertForbidden();
     }
 
-    public function test_leitura_nao_exige_email_verificado(): void
+    public function test_leitura_tambem_espera_o_email_confirmado(): void
     {
         $user = User::factory()->unverified()->create();
         $user->assignRole('user');
 
-        $this->actingAs($user, 'sanctum')->getJson('/api/v1/anime/lists/statuses')->assertOk();
+        $this->actingAs($user, 'sanctum')->getJson('/api/v1/anime/lists/statuses')
+            ->assertForbidden()->assertJsonPath('code', 'EMAIL_UNVERIFIED');
     }
 }

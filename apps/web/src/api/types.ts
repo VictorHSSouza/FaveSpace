@@ -18,6 +18,8 @@ export interface User {
   avatar?: string | null;
   email: string;
   email_verified_at: string | null;
+  /** Endereço novo esperando o link de confirmação; até lá, `email` continua valendo. */
+  pending_email?: string | null;
   /** Mostrar resenhas marcadas como spoiler sem o aviso. */
   show_spoilers?: boolean;
   /** Animes cujas resenhas ficam atrás de um aviso. */

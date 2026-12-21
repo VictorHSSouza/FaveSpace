@@ -18,13 +18,17 @@ class OnboardingTest extends TestCase
         $this->seed(RolesAndPermissionsSeeder::class);
     }
 
-    public function test_new_account_picks_animes_before_confirming_the_email_and_finishes(): void
+    public function test_new_account_confirms_the_email_before_picking_animes_and_finishes(): void
     {
         $user = $this->user(['email_verified_at' => null, 'onboarded_at' => null, 'default_visibility' => 'private']);
         [$first, $second] = $this->franchises(2);
         $friend = $this->user();
 
         $this->actingAs($user, 'sanctum')->getJson('/api/v1/user')->assertJsonPath('onboarded_at', null);
+        $this->getJson('/api/v1/me/onboarding/picks')->assertForbidden()->assertJsonPath('code', 'EMAIL_UNVERIFIED');
+        $this->postJson('/api/v1/me/onboarding', ['complete' => true])->assertForbidden();
+
+        $user->markEmailAsVerified();
         $this->getJson('/api/v1/me/onboarding/picks')->assertOk()->assertJsonCount(2, 'data');
 
         $this->postJson('/api/v1/me/onboarding', ['items' => [
@@ -36,9 +40,6 @@ class OnboardingTest extends TestCase
         $this->assertDatabaseHas('follows', ['follower_id' => $user->id, 'following_id' => $friend->id]);
         $this->assertNotNull($user->fresh()->onboarded_at);
         $this->getJson('/api/v1/me/onboarding/picks')->assertJsonCount(0, 'data');
-
-        // Concluído e sem e-mail confirmado: vale a regra de sempre.
-        $this->postJson('/api/v1/me/onboarding', ['items' => [['franchise_id' => $first->id]]])->assertForbidden();
     }
 
     public function test_items_are_limited_and_must_be_listed_catalog_entries(): void

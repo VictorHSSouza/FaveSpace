@@ -14,7 +14,7 @@ class ApiAbuseLimitsTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
-    public function test_escritas_de_produto_exigem_email_verificado_com_leituras_e_fluxos_de_acesso_disponiveis(): void
+    public function test_sem_email_verificado_so_ficam_os_fluxos_de_acesso(): void
     {
         [$user, $other] = $this->users();
         $user->forceFill(['email_verified_at' => null])->save();
@@ -35,9 +35,10 @@ class ApiAbuseLimitsTest extends TestCase
             ['POST', '/api/v1/anime/import', []],
         ];
         foreach ($writes as [$method, $url, $body]) {
-            $this->json($method, $url, $body)->assertForbidden();
+            $this->json($method, $url, $body)->assertForbidden()->assertJsonPath('code', 'EMAIL_UNVERIFIED');
         }
-        $this->getJson('/api/v1/profile/me')->assertOk();
+        $this->getJson('/api/v1/profile/me')->assertForbidden()->assertJsonPath('code', 'EMAIL_UNVERIFIED');
+        $this->getJson('/api/v1/user')->assertOk()->assertJsonPath('email_verified_at', null);
         $this->postJson('/api/v1/email/verification-notification')->assertOk();
         $this->postJson('/api/v1/logout')->assertOk();
     }

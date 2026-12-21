@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'pending_email'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
@@ -120,6 +120,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             ...$this->attributesToArray(),
             // Termos novos (ou nunca aceitos): a interface pede o aceite antes de continuar.
             'terms_required' => $this->terms_version !== config('legal.version'),
+            // Troca de e-mail esperando o link enviado ao endereço novo.
+            'pending_email' => $this->pending_email,
             'permissions' => $this->getAllPermissions()->pluck('name')->intersect(self::ADMIN_PERMISSIONS)->sort()->values()->all(),
             'realtime_key' => Realtime::key(),
             // Animes cujas resenhas a interface esconde atrás de um aviso.

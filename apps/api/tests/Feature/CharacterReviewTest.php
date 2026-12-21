@@ -228,7 +228,7 @@ class CharacterReviewTest extends TestCase
         $this->postJson('/api/v1/character/lists', ['character_id' => $c->id])->assertUnprocessable();
         $owner->forceFill(['email_verified_at' => null])->save();
         $this->postJson('/api/v1/character/lists', ['character_id' => Character::factory()->create()->id])->assertForbidden();
-        $this->getJson('/api/v1/character/lists')->assertOk();
+        $this->getJson('/api/v1/character/lists')->assertForbidden();
     }
 
     public function test_character_library_paginates_and_does_not_add_queries_per_item(): void

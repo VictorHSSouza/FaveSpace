@@ -103,6 +103,10 @@ export const authApi = {
     password_confirmation: string;
   }) => http.put('/password', body),
   resendVerification: () => http.post('/email/verification-notification'),
+  /** O endereço novo só vale depois do link enviado a ele. */
+  changeEmail: async (body: { email: string; current_password: string }) =>
+    (await http.put<{ data: { pending_email: string } }>('/me/email', body)).data,
+  cancelEmailChange: () => http.delete('/me/email'),
   async forgotPassword(email: string) {
     await csrf();
     return http.post('/password/forgot', { email });
