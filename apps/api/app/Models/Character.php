@@ -67,22 +67,34 @@ class Character extends Model
         ]);
     }
 
+    /** A franchise far less known than the character's biggest one (a PV, a CM, a music video) is not the origin. */
+    private const ORIGIN_MIN_REACH = 0.2;
+
     /**
      * Adds the franchise the character comes from as origin_franchise_id, origin_title and
-     * origin_title_english: the one where they are a main character, else the earliest one.
+     * origin_title_english: the earliest one where they are a main character (else, where they
+     * appear at all), leaving out the little-known ones next to their most popular franchise.
      */
     public function scopeWithOrigin(Builder $query): Builder
     {
+        $appearances = fn (): QueryBuilder => DB::table('anime_character')
+            ->join('animes', 'animes.id', '=', 'anime_character.anime_id')
+            ->whereColumn('anime_character.character_id', 'characters.id')
+            ->whereNotNull('animes.franchise_id')
+            ->where(fn (QueryBuilder $animes) => $animes->whereNull('animes.is_adult')->orWhere('animes.is_adult', false))
+            ->groupBy('animes.franchise_id')
+            ->select('animes.franchise_id')
+            ->selectRaw("MIN(CASE WHEN anime_character.role = 'MAIN' THEN 0 ELSE 1 END) AS billing")
+            ->selectRaw('MIN(animes.start_date) AS first_date')
+            ->selectRaw('MAX(COALESCE(animes.popularity, 0)) AS reach');
         $origin = fn (string $column): Builder => Franchise::query()
             ->select("franchises.{$column}")
-            ->join('animes', 'animes.franchise_id', '=', 'franchises.id')
-            ->join('anime_character', 'anime_character.anime_id', '=', 'animes.id')
-            ->whereColumn('anime_character.character_id', 'characters.id')
-            ->where(fn (Builder $animes) => $animes->whereNull('animes.is_adult')->orWhere('animes.is_adult', false))
-            ->orderByRaw("CASE WHEN anime_character.role = 'MAIN' THEN 0 ELSE 1 END")
-            ->orderByRaw('animes.start_date IS NULL')
-            ->orderBy('animes.start_date')
-            ->orderBy('animes.id')
+            ->joinSub($appearances(), 'appearances', 'appearances.franchise_id', '=', 'franchises.id')
+            ->orderBy('appearances.billing')
+            ->orderByRaw('CASE WHEN appearances.reach >= '.self::ORIGIN_MIN_REACH.' * MAX(appearances.reach) OVER (PARTITION BY appearances.billing) THEN 0 ELSE 1 END')
+            ->orderByRaw('appearances.first_date IS NULL')
+            ->orderBy('appearances.first_date')
+            ->orderBy('franchises.id')
             ->limit(1);
 
         return $query->addSelect([

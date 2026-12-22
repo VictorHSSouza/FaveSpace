@@ -200,6 +200,22 @@ class CharacterReviewTest extends TestCase
         $this->getJson("/api/v1/character/{$guest->id}")->assertOk()->assertJsonPath('data.origin_title', 'Older Show');
     }
 
+    public function test_a_promotional_video_is_not_the_origin_even_when_it_came_first(): void
+    {
+        $promo = Franchise::factory()->create(['title' => 'Show PV']);
+        $show = Franchise::factory()->create(['title' => 'Show']);
+        $crossover = Franchise::factory()->create(['title' => 'Crossover']);
+        $lead = Character::factory()->create();
+        foreach ([[$promo, '2018-12-03', 8000], [$show, '2020-10-03', 400000], [$crossover, '2022-01-01', 900000]] as [$franchise, $date, $popularity]) {
+            $lead->animes()->attach(Anime::factory()->create(['franchise_id' => $franchise->id, 'start_date' => $date, 'popularity' => $popularity]), ['role' => 'MAIN']);
+        }
+
+        $this->actingAs($this->user(), 'sanctum');
+        $this->getJson("/api/v1/character/{$lead->id}")->assertOk()
+            ->assertJsonPath('data.origin_franchise_id', $show->id)
+            ->assertJsonPath('data.origin_title', 'Show');
+    }
+
     public function test_historical_versions_and_saved_texts_respect_visibility_changes_and_moderation(): void
     {
         $owner = $this->user();
