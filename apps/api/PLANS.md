@@ -1509,6 +1509,7 @@ Objetivo: deixar a produção administrável e corrigir o que apareceu no primei
 - Conta suspensa continua sem acesso; o login gera registro na tabela da etapa 5, que anota se a pessoa entrou com senha ou com o Google.
 - Aceite: entrar e criar conta pelo Google; ligar com conta existente; recusar quando o Google não confirma o e-mail; ligar e desligar em Configurações; trocar de e-mail mantém o Google ligado; conta sem senha própria não desliga o Google.
 - Testes: API com o Google simulado; à mão, na produção, com sua conta.
+- Feita em 21/12/2026. `laravel/socialite` aprovado nesse dia; ele usa o `cacert.pem` do projeto e limite de 10 s (`services.google.guzzle`), porque não passa pelo `Http::globalOptions`. Testada no ambiente local com o Google de verdade. Migration `2027_01_01_100000`: `users.google_id` (único, pode ser nulo). Ida e volta do Google em `routes/web.php`, com sessão, sob `/api/v1/auth/google/` (`redirect`, `callback`, `pending`, `register`), porque o Google volta sem os cabeçalhos que o Sanctum usa e o `state` precisa da sessão; o Nginx já passa `/api` para a API. Limite próprio `google` (20 por minuto por IP), porque ida, volta e cadastro somam várias chamadas. Conta nova: o Google manda para `/entrar?modo=google`, onde a pessoa escolhe o nome de usuário e aceita os termos em até 30 minutos. Avisos da volta em `?google=` (cancelado, erro, nao-confirmado, outra-conta, suspensa, indisponivel, entre-primeiro, em-uso, ligado). `GET /auth/providers` diz se o botão aparece (só com as duas chaves). `POST /me/password` (criar senha, só sem senha própria) e `DELETE /me/google` (só com senha própria). Sessão com `has_password` e `google_linked`. Eventos novos no registro de acessos: `registered_google`, `login_google`, `password_created`, `google_linked`, `google_unlinked`. Conta sem confirmar com o mesmo e-mail que o Google confirma fica confirmada. Política de privacidade com a conta Google, ainda na versão `2026-12-21` (a etapa 5 ainda não foi para a produção). Chaves na produção: `FAVESPACE_GOOGLE_CLIENT_ID` e `FAVESPACE_GOOGLE_CLIENT_SECRET` no `.env.production`, passadas pelo `compose.yaml`. Testes: `GoogleAuthTest` (8) e `google.spec.ts` (2).
 
 ### Ordem e entrega
 - 1 sozinha (só servidor; vai junto o ajuste dos endereços do Healthchecks) → 2 (API, depois web) e as duas operações na produção → 3 (web) → 4 (API, depois web) → 5 (API, depois web) → 6 (API, depois web).
@@ -1524,7 +1525,7 @@ Objetivo: deixar a produção administrável e corrigir o que apareceu no primei
 1. Moderador com `users.manage` e `challenges.manage`; não vê IPs nem e-mails. Aprovado.
 2. Etapa 4: tela de "confirme seu e-mail" depois de entrar. Aprovado.
 3. Etapa 5: histórico de 6 meses, mais a ficha da conta com último login e as outras datas. Aprovado.
-4. Etapa 6: `laravel/socialite` e ligar contas pelo e-mail. Aprovado em princípio; falta confirmar o custo.
+4. Etapa 6: `laravel/socialite` e ligar contas pelo e-mail. Aprovado; dependência aprovada em 21/12/2026.
 5. Admin é a conta oficial `favespace`, não a pessoal.
 6. E-mail da conta `favespace`: apelido do Gmail por enquanto. No futuro, troca para um endereço `@favespace.com.br` pela função de trocar e-mail da etapa 4.
 7. Banco: etapa 5 cria uma tabela e três colunas; etapa 2 cria um papel. Aplicar no banco local e no servidor só com autorização e backup antes.

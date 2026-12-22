@@ -10,6 +10,7 @@
         "laravel/framework": "^13.17",
         "laravel/reverb": "^1.15",
         "laravel/sanctum": "^4.0",
+        "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0",
         "minishlink/web-push": "^11",
         "spatie/laravel-permission": "^8.3"

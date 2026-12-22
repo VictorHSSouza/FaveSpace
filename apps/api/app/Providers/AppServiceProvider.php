@@ -87,6 +87,9 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        // Entrar com o Google: ida, volta e o cadastro em duas etapas contam juntos, por IP.
+        RateLimiter::for('google', fn (Request $request) => Limit::perMinute(20)->by('ip:'.$request->ip()));
+
         // Trocar a foto: 10 vezes por hora.
         RateLimiter::for('avatar', fn (Request $request) => Limit::perHour(10)->by($request->user()?->id ?: $request->ip()));
         RateLimiter::for('account', fn (Request $request) => Limit::perMinute(5)->by($request->user()?->id ?: $request->ip()));
