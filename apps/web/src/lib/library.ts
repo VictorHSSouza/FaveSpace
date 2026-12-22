@@ -99,3 +99,9 @@ export const reviewSocial = (review: {
   liked: !!review.viewer_liked,
   saved: !!review.viewer_favorited,
 });
+
+/** Texto do botão que abre a avaliação de um item que já está na lista. */
+export const rateLabel = (entry: { score?: unknown; reviews?: { is_current?: boolean }[] }) =>
+  entry.score != null || entry.reviews?.some((review) => review.is_current)
+    ? 'Editar avaliação'
+    : 'Avaliar';

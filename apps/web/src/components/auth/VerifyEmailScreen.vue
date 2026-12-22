@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { authApi } from '@/api';
 import { useAction } from '@/composables/useAsync';
+import { useConfirm } from '@/composables/useConfirm';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { formatDate } from '@/lib/format';
@@ -16,6 +17,7 @@ import DeleteAccountDialog from '@/components/settings/DeleteAccountDialog.vue';
 const router = useRouter();
 const toast = useToast();
 const session = useSession();
+const { confirm } = useConfirm();
 const { user } = session;
 
 const sent = ref(false);
@@ -58,6 +60,12 @@ async function cancelChange() {
 
 const leaving = ref(false);
 async function signOut() {
+  const ok = await confirm({
+    title: 'Sair da sua conta?',
+    message: 'Para voltar neste aparelho, será preciso entrar de novo.',
+    action: 'Sair',
+  });
+  if (!ok) return;
   leaving.value = true;
   try {
     await session.logout();

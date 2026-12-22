@@ -25,7 +25,7 @@ const STEPS: Record<string, { title: string; howTo: string[]; go: string; to: Ro
       title: 'Dê uma nota a um anime',
       howTo: [
         'Na sua biblioteca, abra um anime.',
-        'Clique em "Na minha biblioteca" para editar a avaliação.',
+        'Clique em "Avaliar".',
         'Escolha a nota em "Sua nota" e salve.',
       ],
       go: 'Ir para a biblioteca',
