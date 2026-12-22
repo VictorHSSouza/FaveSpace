@@ -33,16 +33,22 @@ class CatalogFavorite extends Model
         return $this->belongsTo(FranchiseList::class);
     }
 
+    public function character(): BelongsTo
+    {
+        return $this->belongsTo(Character::class);
+    }
+
     public function folder(): BelongsTo
     {
         return $this->belongsTo(FavoriteFolder::class);
     }
 
-    public function target(): Anime|Franchise|FranchiseList|null
+    public function target(): Anime|Franchise|FranchiseList|Character|null
     {
         return match (true) {
             $this->anime_id !== null => $this->anime,
             $this->franchise_id !== null => $this->franchise,
+            $this->character_id !== null => $this->character,
             default => $this->franchiseList,
         };
     }
@@ -56,6 +62,8 @@ class CatalogFavorite extends Model
         return $query->where(fn (Builder $targets) => $targets
             ->whereHas('anime', fn (Builder $animes) => $animes->forActiveProvider()->withoutHentai())
             ->orWhereHas('franchise', fn (Builder $franchises) => $franchises->forActiveProvider()->withoutHentai())
-            ->orWhereHas('franchiseList', fn (Builder $lists) => $lists->visibleTo($viewer)->where('visibility', '<>', 'private')));
+            ->orWhereHas('franchiseList', fn (Builder $lists) => $lists->visibleTo($viewer)->where('visibility', '<>', 'private'))
+            ->when($viewer->can('character.view'), fn (Builder $visible) => $visible
+                ->orWhereHas('character', fn (Builder $characters) => $characters->forActiveProvider()->withoutAdultOnly())));
     }
 }

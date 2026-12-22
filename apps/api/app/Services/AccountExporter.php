@@ -124,6 +124,7 @@ class AccountExporter
         $this->label($groups['biblioteca']['franchise_lists'], 'franchise_id', 'franchises', 'title');
         $this->label($groups['biblioteca']['anime_lists'], 'anime_id', 'animes', 'title');
         $this->label($groups['personagens']['character_lists'], 'character_id', 'characters', 'name');
+        $this->label($groups['favoritos']['catalog_favorites'], 'character_id', 'characters', 'name');
 
         return $groups;
     }

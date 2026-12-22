@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Anime;
 use App\Models\AnimeList;
+use App\Models\Character;
 use App\Models\FranchiseList;
 use App\Models\User;
 use App\Notifications\ListFavorited;
@@ -54,6 +56,34 @@ class FavoriteApiTest extends TestCase
         $this->deleteJson($url.'/favorite')->assertOk()->assertJsonPath('data.favorites_count', 0);
         $this->deleteJson($url.'/favorite')->assertOk();
         $this->assertDatabaseCount('catalog_favorites', 0);
+    }
+
+    public function test_personagem_pode_ser_favoritado_e_some_se_ficar_so_em_obra_adulta(): void
+    {
+        [$list, , $viewer] = $this->fixture();
+        $character = Character::factory()->create(['source' => 'jikan']);
+        $url = "/api/v1/character/{$character->id}";
+        $this->postJson($url.'/favorite')->assertUnauthorized();
+        $this->actingAs($viewer, 'sanctum');
+        $id = $this->postJson($url.'/favorite')->assertOk()->assertJsonPath('data.favorites_count', 1)->json('data.favorite_id');
+        $this->postJson($url.'/favorite')->assertOk()->assertJsonPath('data.favorite_id', $id);
+        $this->postJson($url.'/favorite', ['folder_id' => $viewer->favoriteFolders()->create(['name' => 'Lists'])->id])->assertUnprocessable();
+        $this->getJson($url)->assertOk()->assertJsonPath('data.viewer_favorited', true)->assertJsonPath('data.favorites_count', 1);
+        $this->postJson('/api/v1/character/lists', ['character_id' => $character->id, 'score' => 9, 'expected_review_id' => null])->assertCreated();
+        $this->getJson('/api/v1/character/lists')->assertOk()->assertJsonPath('data.0.character.viewer_favorited', true);
+        $this->getJson('/api/v1/me/favorites/catalog?type=character')->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.type', 'character')->assertJsonPath('data.0.target.title', $character->name);
+        $this->getJson('/api/v1/me/favorites/catalog?type=franchise')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->actingAs($list->user, 'sanctum')->getJson($url)->assertOk()->assertJsonPath('data.viewer_favorited', false)->assertJsonPath('data.favorites_count', 1);
+
+        $this->actingAs($viewer, 'sanctum');
+        $character->animes()->attach(Anime::factory()->create(['is_adult' => true]), ['role' => 'MAIN']);
+        $this->getJson('/api/v1/me/favorites/catalog')->assertOk()->assertJsonPath('meta.total', 0);
+        $this->postJson($url.'/favorite')->assertNotFound();
+        $character->animes()->detach();
+        $this->deleteJson($url.'/favorite')->assertOk()->assertJsonPath('data.favorites_count', 0);
+        $this->assertDatabaseCount('catalog_favorites', 0);
+        Notification::assertNothingSent();
     }
 
     #[TestWith(['franchise'])]

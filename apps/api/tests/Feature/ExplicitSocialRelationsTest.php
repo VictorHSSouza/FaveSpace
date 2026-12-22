@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AnimeList;
+use App\Models\Character;
 use App\Models\FranchiseList;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -88,6 +89,7 @@ class ExplicitSocialRelationsTest extends TestCase
     #[TestWith(['multiple'])]
     #[TestWith(['duplicate'])]
     #[TestWith(['folder_on_anime'])]
+    #[TestWith(['with_character'])]
     public function test_banco_rejeita_favoritos_de_catalogo_invalidos(string $invalid): void
     {
         $list = FranchiseList::factory()->create();
@@ -96,6 +98,7 @@ class ExplicitSocialRelationsTest extends TestCase
         match ($invalid) {
             'none' => $row['anime_id'] = null,
             'multiple' => $row['franchise_id'] = $list->franchise_id,
+            'with_character' => $row['character_id'] = Character::factory()->create()->id,
             'duplicate' => DB::table('catalog_favorites')->insert($row),
             'folder_on_anime' => $row['folder_id'] = $list->user->favoriteFolders()->create(['name' => 'Private'])->id,
         };

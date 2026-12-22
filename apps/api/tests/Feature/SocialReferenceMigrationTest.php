@@ -156,6 +156,45 @@ class SocialReferenceMigrationTest extends TestCase
         });
     }
 
+    #[TestWith(['sqlite'])]
+    #[TestWith(['pgsql'])]
+    public function test_favoritos_existentes_ficam_ao_incluir_personagens(string $driver): void
+    {
+        $this->isolated($driver, function (): void {
+            [$list] = $this->legacyFixture();
+            (require database_path('migrations/'.$this->conversion))->up();
+            (require database_path('migrations/2026_10_27_002809_create_catalog_favorites_and_folders_tables.php'))->up();
+            $folder = DB::table('favorite_folders')->insertGetId(['user_id' => $list->user_id, 'name' => 'Keep']);
+            $kept = DB::table('catalog_favorites')->insertGetId(['user_id' => $list->user_id, 'franchise_list_id' => $list->id, 'folder_id' => $folder, 'created_at' => '2026-11-01 10:00:00']);
+            $migration = require database_path('migrations/2027_01_02_100000_add_character_to_catalog_favorites.php');
+            $migration->up();
+            $this->assertDatabaseHas('catalog_favorites', ['id' => $kept, 'franchise_list_id' => $list->id, 'folder_id' => $folder, 'created_at' => '2026-11-01 10:00:00']);
+
+            $migration->down();
+            $this->assertFalse(Schema::hasColumn('catalog_favorites', 'character_id'));
+            $migration->up();
+            $character = DB::table('characters')->insertGetId(['external_id' => 1, 'source' => 'jikan', 'name' => 'Hero']);
+            $favorite = ['user_id' => $list->user_id, 'character_id' => $character];
+            DB::table('catalog_favorites')->insert($favorite);
+            foreach ([$favorite, [...$favorite, 'franchise_id' => $list->franchise_id], ['user_id' => $list->user_id]] as $row) {
+                try {
+                    DB::transaction(fn () => DB::table('catalog_favorites')->insert($row));
+                    $this->fail('Database must keep one target per favorite, without duplicates.');
+                } catch (QueryException $exception) {
+                    $this->assertNotEmpty($exception->getMessage());
+                }
+            }
+            try {
+                $migration->down();
+                $this->fail('Rollback must preserve character favorites.');
+            } catch (LogicException) {
+                $this->assertDatabaseCount('catalog_favorites', 2);
+            }
+            DB::table('characters')->where('id', $character)->delete();
+            $this->assertDatabaseCount('catalog_favorites', 1);
+        });
+    }
+
     private function legacyFixture(): array
     {
         $attributes = FranchiseList::factory()->public()->make()->getAttributes();

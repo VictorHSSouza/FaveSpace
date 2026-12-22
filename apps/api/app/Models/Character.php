@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasCatalogFavorites;
 use App\Models\Concerns\HasDescriptions;
 use App\Services\CatalogSearch;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,6 +15,7 @@ use Illuminate\Support\Facades\DB;
 
 class Character extends Model
 {
+    use HasCatalogFavorites;
     use HasDescriptions;
     use HasFactory;
 

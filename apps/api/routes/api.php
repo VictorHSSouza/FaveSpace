@@ -231,6 +231,7 @@ Route::group(['prefix' => 'v1'], function () {
             Route::match(['POST', 'DELETE'], '/comments/{comment}/favorite', [FavoriteController::class, 'comment'])->whereNumber('comment');
             Route::match(['POST', 'DELETE'], '/anime/{anime}/favorite', [FavoriteController::class, 'anime'])->whereNumber('anime');
             Route::match(['POST', 'DELETE'], '/anime/franchises/{franchise}/favorite', [FavoriteController::class, 'franchise'])->whereNumber('franchise');
+            Route::match(['POST', 'DELETE'], '/character/{character}/favorite', [FavoriteController::class, 'character'])->whereNumber('character');
             Route::match(['POST', 'DELETE'], '/anime/lists/{franchiseList}/favorite', [FavoriteController::class, 'franchiseList'])->whereNumber('franchiseList');
         });
         Route::get('/blocks', [UserBlockController::class, 'index']);
