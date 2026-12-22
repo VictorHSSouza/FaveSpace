@@ -70,6 +70,31 @@ class AccountSecurityController extends Controller
         return response()->json(['message' => 'Password changed. Please log in again.']);
     }
 
+    /** Conta criada pelo Google, sem senha própria: cria uma sem pedir a atual. */
+    public function createPassword(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_if($user->password_changed_at !== null, 422, 'This account already has a password. Use the password change form.');
+        $data = $request->validate(['password' => ['required', 'string', 'min:8', 'confirmed']]);
+        $user->forceFill(['password' => $data['password'], 'password_changed_at' => now()])->save();
+        AccessLog::record($request, $user, 'password_created');
+
+        return response()->json(['message' => 'Password created.', 'data' => ['has_password' => true]]);
+    }
+
+    /** Só quem tem senha própria desliga o Google, para não ficar sem forma de entrar. */
+    public function unlinkGoogle(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        abort_if($user->password_changed_at === null, 422, 'Create a password before unlinking Google.');
+        if ($user->google_id !== null) {
+            $user->forceFill(['google_id' => null])->save();
+            AccessLog::record($request, $user, 'google_unlinked');
+        }
+
+        return response()->json(['message' => 'Google unlinked.', 'data' => ['google_linked' => false]]);
+    }
+
     public function resendVerification(Request $request): JsonResponse
     {
         if (! $request->user()->hasVerifiedEmail()) {

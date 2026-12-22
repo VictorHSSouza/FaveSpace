@@ -57,6 +57,7 @@ use App\Http\Controllers\Api\TierShareController;
 use App\Http\Controllers\Api\UserBlockController;
 use App\Http\Controllers\Api\UsernameController;
 use App\Http\Controllers\Api\UserReportController;
+use App\Http\Controllers\GoogleAuthController;
 use App\Http\Middleware\EnforceApiLimits;
 use App\Http\Middleware\EnsureAccountActive;
 use App\Http\Middleware\EnsureEmailVerified;
@@ -76,6 +77,8 @@ Route::group(['prefix' => 'v1'], function () {
         ->middleware('throttle:auth');
     Route::post('/login', [AuthController::class, 'login'])
         ->middleware('throttle:auth');
+    // Formas de entrar ligadas neste servidor (hoje, só o Google).
+    Route::get('/auth/providers', [GoogleAuthController::class, 'providers'])->middleware('throttle:read');
     Route::get('/usernames/availability', [UsernameController::class, 'availability'])->middleware('throttle:search');
     Route::middleware('throttle:read')->group(function () {
         Route::get('/public/tier-shares/{token}', [TierShareController::class, 'show'])->where('token', '[A-Za-z0-9]{20}');
@@ -92,6 +95,8 @@ Route::group(['prefix' => 'v1'], function () {
         Route::delete('/me/email', [EmailChangeController::class, 'destroy']);
         Route::post('/logout-all', [AuthController::class, 'logoutAll']);
         Route::put('/password', [AccountSecurityController::class, 'changePassword'])->middleware('throttle:account');
+        Route::post('/me/password', [AccountSecurityController::class, 'createPassword'])->middleware('throttle:account');
+        Route::delete('/me/google', [AccountSecurityController::class, 'unlinkGoogle'])->middleware('throttle:account');
         Route::post('/email/verification-notification', [AccountSecurityController::class, 'resendVerification'])->middleware('throttle:account');
         Route::get('/imports/{importRun}', [ImportRunController::class, 'show']);
         Route::delete('/imports/{importRun}', [ImportRunController::class, 'destroy']);

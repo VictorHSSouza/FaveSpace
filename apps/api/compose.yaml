@@ -57,6 +57,9 @@ x-application: &application
     VAPID_PUBLIC_KEY: ${FAVESPACE_VAPID_PUBLIC_KEY:-}
     VAPID_PRIVATE_KEY: ${FAVESPACE_VAPID_PRIVATE_KEY:-}
     VAPID_SUBJECT: ${FAVESPACE_VAPID_SUBJECT:-}
+    # Entrar com o Google (cliente OAuth "Aplicativo da Web"). Sem as duas, o botão não aparece.
+    GOOGLE_CLIENT_ID: ${FAVESPACE_GOOGLE_CLIENT_ID:-}
+    GOOGLE_CLIENT_SECRET: ${FAVESPACE_GOOGLE_CLIENT_SECRET:-}
     FAVESPACE_CONTACT_EMAIL: ${FAVESPACE_CONTACT_EMAIL:-}
     # Sem FAVESPACE_MAIL_HOST, os e-mails vão para o Mailpit (homologação).
     MAIL_MAILER: smtp

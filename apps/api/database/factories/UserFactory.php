@@ -36,6 +36,8 @@ class UserFactory extends Factory
             ...(Schema::hasColumn('users', 'terms_version')
                 ? ['terms_version' => config('legal.version'), 'terms_accepted_at' => now()]
                 : []),
+            // Senha conhecida: conta com senha própria (a criada pelo Google fica nula).
+            ...(Schema::hasColumn('users', 'password_changed_at') ? ['password_changed_at' => now()] : []),
         ];
     }
 

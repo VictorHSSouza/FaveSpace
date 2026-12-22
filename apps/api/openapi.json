@@ -23412,6 +23412,411 @@
           }
         }
       }
+    },
+    "/api/v1/auth/providers": {
+      "get": {
+        "operationId": "listAuthProviders",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Sign-in providers enabled on this server",
+        "security": [],
+        "description": "google is true only when GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are set; the site hides the Google button otherwise.",
+        "responses": {
+          "200": {
+            "description": "Enabled providers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "google": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/redirect": {
+      "get": {
+        "operationId": "googleRedirect",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Start Google sign-in",
+        "security": [],
+        "description": "Web route (session cookie, not Sanctum tokens) under the API prefix, so it goes through the same proxy. Shares a 20/minute per IP limit with the other Google routes. Opened as a full page. intent=link links Google to the signed-in account (session required, else ?google=entre-primeiro). Without client keys: ?google=indisponivel. Requests only openid, email and profile.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "intent",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "login",
+                "link"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to Google, or back to the site with ?google=<code>."
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/callback": {
+      "get": {
+        "operationId": "googleCallback",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Google returns here",
+        "security": [],
+        "description": "Web route (session cookie, not Sanctum tokens) under the API prefix, so it goes through the same proxy. Shares a 20/minute per IP limit with the other Google routes. Login: an account with this Google sub signs in; else, only when Google confirms the email, an account with the same email (case-insensitive) is linked and signed in (its email becomes verified); else the profile waits in the session for /register (30 minutes) and the browser goes to /entrar?modo=google. Suspended accounts are refused (login_failed in the access log); a pending deletion is cancelled, as with a password login. Codes: cancelado, erro, nao-confirmado, outra-conta (email linked to another Google account), suspensa; when linking: ligado, em-uso. Logins are recorded as login_google.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Redirect to the site. Errors land on /entrar?google=<code> (or /configuracoes/conta?google=<code> when linking)."
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/pending": {
+      "get": {
+        "operationId": "googlePendingSignup",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Pending Google sign-up",
+        "security": [],
+        "description": "Web route (session cookie, not Sanctum tokens) under the API prefix, so it goes through the same proxy. Shares a 20/minute per IP limit with the other Google routes. Name and email from Google for the sign-up form.",
+        "responses": {
+          "200": {
+            "description": "Pending profile.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "email": {
+                          "type": "string",
+                          "format": "email"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No pending Google sign-up (or older than 30 minutes).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/register": {
+      "post": {
+        "operationId": "googleRegister",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Finish a Google sign-up",
+        "security": [],
+        "description": "Web route (session cookie, not Sanctum tokens) under the API prefix, so it goes through the same proxy. Shares a 20/minute per IP limit with the other Google routes. Needs the XSRF header like other SPA writes. Creates the account with the Google email already verified, a random password nobody knows (has_password false) and the terms accepted, then signs in (registered_google). 422 on email when an account took the address meanwhile.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "username",
+                  "accept_terms",
+                  "minimum_age"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "Defaults to the Google name."
+                  },
+                  "username": {
+                    "type": "string"
+                  },
+                  "accept_terms": {
+                    "type": "boolean"
+                  },
+                  "minimum_age": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Signed in.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No pending Google sign-up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/password": {
+      "post": {
+        "operationId": "createPassword",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Create a password (accounts without one)",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "description": "Only for accounts with has_password false (created with Google); others get 422 and use PUT /password. Recorded as password_created. Account limit 5/minute.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password",
+                  "password_confirmation"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "minLength": 8
+                  },
+                  "password_confirmation": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password created."
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed, or the account already has a password.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/google": {
+      "delete": {
+        "operationId": "unlinkGoogle",
+        "tags": [
+          "Authentication"
+        ],
+        "summary": "Unlink Google",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "description": "Only for accounts with their own password (422 otherwise), so nobody is left without a way to sign in. Idempotent. Recorded as google_unlinked.",
+        "responses": {
+          "200": {
+            "description": "Google unlinked."
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Create a password before unlinking Google.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -23484,7 +23889,9 @@
             "items": {
               "type": "string",
               "enum": [
+                "accounts.access",
                 "challenges.manage",
+                "character.nicknames.manage",
                 "character.quotes.manage",
                 "descriptions.manage",
                 "roles.manage",
@@ -23514,6 +23921,19 @@
           "terms_required": {
             "type": "boolean",
             "description": "Session only: the account must accept the current Terms before continuing."
+          },
+          "pending_email": {
+            "type": "string",
+            "nullable": true,
+            "description": "New address waiting for its confirmation link; email stays valid until then."
+          },
+          "has_password": {
+            "type": "boolean",
+            "description": "False for accounts created with Google that never set a password; they use POST /me/password or the password reset."
+          },
+          "google_linked": {
+            "type": "boolean",
+            "description": "A Google account is linked (by its sub, so changing the email keeps it)."
           }
         }
       },
@@ -25369,13 +25789,18 @@
             "type": "string",
             "enum": [
               "registered",
+              "registered_google",
               "login",
+              "login_google",
               "login_failed",
               "logout",
               "logout_all",
               "password_changed",
+              "password_created",
               "password_reset",
               "email_changed",
+              "google_linked",
+              "google_unlinked",
               "sessions_revoked"
             ]
           },

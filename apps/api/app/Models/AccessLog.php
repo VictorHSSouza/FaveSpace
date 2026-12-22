@@ -19,7 +19,11 @@ class AccessLog extends Model
 
     public const RETENTION_MONTHS = 6;
 
-    public const EVENTS = ['registered', 'login', 'login_failed', 'logout', 'logout_all', 'password_changed', 'password_reset', 'email_changed', 'sessions_revoked'];
+    public const EVENTS = [
+        'registered', 'registered_google', 'login', 'login_google', 'login_failed', 'logout', 'logout_all',
+        'password_changed', 'password_created', 'password_reset', 'email_changed', 'google_linked', 'google_unlinked',
+        'sessions_revoked',
+    ];
 
     protected $fillable = ['user_id', 'event', 'ip', 'agent'];
 

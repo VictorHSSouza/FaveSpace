@@ -62,6 +62,20 @@ return [
         'pages_per_run' => (int) env('CHARACTER_IMPORT_PAGES', 1),
     ],
 
+    // Entrar com o Google. Sem as duas chaves, o botão não aparece no site.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI') ?: rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/').'/api/v1/auth/google/callback',
+        // O Socialite não passa pelo Http::globalOptions: sem isto, no Windows o PHP não confere
+        // o certificado do Google. O limite de tempo evita prender a página se ele demorar.
+        'guzzle' => [
+            'verify' => is_file(base_path('cacert.pem')) ? base_path('cacert.pem') : true,
+            'connect_timeout' => 5,
+            'timeout' => 10,
+        ],
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

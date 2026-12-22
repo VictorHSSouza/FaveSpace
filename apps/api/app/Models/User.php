@@ -46,6 +46,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'last_login_at',
         'last_seen_at',
         'password_changed_at',
+        'google_id',
     ];
 
     /**
@@ -130,6 +131,9 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'pending_email' => $this->pending_email,
             'permissions' => $this->getAllPermissions()->pluck('name')->intersect(self::ADMIN_PERMISSIONS)->sort()->values()->all(),
             'realtime_key' => Realtime::key(),
+            // Conta criada pelo Google não tem senha própria até criar uma (ou usar "Esqueci a senha").
+            'has_password' => $this->password_changed_at !== null,
+            'google_linked' => $this->google_id !== null,
             // Animes cujas resenhas a interface esconde atrás de um aviso.
             'hidden_review_franchise_ids' => DB::table('hidden_review_franchises')->where('user_id', $this->id)->orderBy('id')->pluck('franchise_id')->all(),
         ];
