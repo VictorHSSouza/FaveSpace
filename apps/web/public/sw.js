@@ -1,7 +1,7 @@
 // Service worker mínimo: sem rede, mostra a página "Sem conexão" no lugar do erro do navegador, e
 // mostra as notificações no aparelho. Só aquela página fica guardada; páginas e respostas da API
 // nunca entram no cache.
-const CACHE = 'favespace-offline-v2';
+const CACHE = 'favespace-offline-v3';
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (event) => {

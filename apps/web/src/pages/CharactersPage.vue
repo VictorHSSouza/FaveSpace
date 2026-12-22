@@ -144,6 +144,7 @@ const results = useAsync(
         :loading="results.loading.value && !results.data.value"
         :error="results.error.value"
         :empty="!results.data.value?.items.length"
+        mascot="violet"
         @retry="results.reload"
       >
         <template #loading><SkeletonGrid :count="12" /></template>

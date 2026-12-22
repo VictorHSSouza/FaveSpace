@@ -89,6 +89,7 @@ const suggestTitle = computed(() =>
   <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <PageHero
       eyebrow="Desafios"
+      mascot="lime"
       title="Quem é o melhor? Você decide."
       subtitle="Monte seu Top de casais, vilões, trios e muito mais, e compare com quem você segue."
     >

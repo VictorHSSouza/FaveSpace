@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { FORBIDDEN, NOT_FOUND } from '@/lib/http';
 import BaseButton from './BaseButton.vue';
+import MascotImage, { type Mascot } from './MascotImage.vue';
 
 const props = defineProps<{
   loading?: boolean;
@@ -11,6 +12,8 @@ const props = defineProps<{
   emptyText?: string;
   /** Troca a explicação de quando o conteúdo não existe. */
   notFoundText?: string;
+  /** Mascote acima do texto de vazio, nas listas principais. */
+  mascot?: Mascot;
 }>();
 defineEmits<{ retry: [] }>();
 
@@ -66,6 +69,7 @@ const canGoBack = !!window.history.state?.back;
     v-else-if="empty"
     class="rounded-xl border border-dashed border-line p-8 text-center text-sm text-muted"
   >
+    <MascotImage v-if="mascot" :name="mascot" class="mx-auto mb-4 size-28" />
     <slot name="empty">{{ emptyText ?? 'Nada por aqui ainda.' }}</slot>
   </div>
   <slot v-else />

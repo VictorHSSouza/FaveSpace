@@ -51,35 +51,6 @@ export function initTheme() {
 }
 
 /**
- * Cor da marca neste aparelho: o verde-lima de hoje ou o roxo em avaliação (etapa 7). O index.html
- * aplica `data-palette` antes do Vue montar; as cores ficam em src/styles/app.css.
- */
-export type Palette = 'lime' | 'purple';
-const PALETTE_KEY = 'favespace.palette';
-
-function readPalette(): Palette {
-  try {
-    return localStorage.getItem(PALETTE_KEY) === 'purple' ? 'purple' : 'lime';
-  } catch {
-    return 'lime';
-  }
-}
-
-export const palette = ref<Palette>(readPalette());
-
-export function setPalette(value: Palette) {
-  palette.value = value;
-  if (value === 'purple') document.documentElement.dataset.palette = 'purple';
-  else delete document.documentElement.dataset.palette;
-  try {
-    if (value === 'purple') localStorage.setItem(PALETTE_KEY, value);
-    else localStorage.removeItem(PALETTE_KEY);
-  } catch {
-    /* armazenamento indisponível: a cor vale só nesta sessão */
-  }
-}
-
-/**
  * Tela de entrada neste aparelho, em avaliação (etapa I): a minimalista de hoje ou uma das três com
  * ilustração. Depois da decisão, fica uma só e a escolha sai de Configurações.
  */

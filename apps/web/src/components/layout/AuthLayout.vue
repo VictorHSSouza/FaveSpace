@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { isDark, loginStyle, palette, toggleTheme } from '@/lib/theme';
+import { isDark, loginStyle, toggleTheme } from '@/lib/theme';
 import { loginArt } from '@/lib/loginArt';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import IconButton from '@/components/ui/IconButton.vue';
@@ -10,15 +10,12 @@ defineProps<{ title: string; subtitle: string }>();
 
 /** Painel lateral e mosaico: a ilustração ao lado do formulário (em cima, no celular). */
 const side = computed(() => loginStyle.value === 'split' || loginStyle.value === 'mosaic');
-/** A ilustração acompanha a cor da marca: verde-lima ou roxa. */
-const art = computed(() =>
-  loginStyle.value === 'minimal' ? null : loginArt[palette.value][loginStyle.value],
-);
+const art = computed(() => (loginStyle.value === 'minimal' ? null : loginArt[loginStyle.value]));
 </script>
 
 <!--
   Moldura das telas sem login (entrar, criar conta, recuperar senha). A minimalista é um cartão no
-  meio da tela, com uma órbita e estrelas da marca ao fundo. Em avaliação (etapa I), mais três com
+  meio da tela, com órbitas e estrelas da marca ao fundo. Em avaliação (etapa I), mais três com
   ilustração: painel lateral, tela inteira e mosaico, escolhidas em Configurações → Aplicativo.
 -->
 <template>
@@ -73,9 +70,10 @@ const art = computed(() =>
           stroke="currentColor"
           stroke-width="1"
           opacity="0.6"
+          class="text-social"
         />
       </svg>
-      <span class="sparkle top-[18%] left-[12%] size-10" />
+      <span class="sparkle sparkle-social top-[18%] left-[12%] size-10" />
       <span class="sparkle right-[14%] bottom-[16%] size-8" />
       <span class="sparkle top-[12%] right-[24%] hidden size-4 sm:block" />
       <div class="absolute -right-32 -bottom-32 size-96 rounded-full bg-brand/25 blur-3xl" />
@@ -150,5 +148,9 @@ const art = computed(() =>
   background: var(--color-brand-strong);
   opacity: 0.7;
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+/* A estrela maior é violeta, como uma das órbitas. */
+.sparkle-social {
+  background: var(--color-social);
 }
 </style>

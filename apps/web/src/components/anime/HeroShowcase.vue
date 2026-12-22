@@ -7,6 +7,7 @@ import { animeRoute } from '@/lib/library';
 import { vTilt } from '@/lib/tilt';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
+import MascotImage from '@/components/ui/MascotImage.vue';
 import ScoreBadge from '@/components/ui/ScoreBadge.vue';
 
 /** O que o card mostra: o destaque do usuário ou um anime sorteado. */
@@ -126,7 +127,16 @@ onBeforeUnmount(() => {
     @focusin="hovered = true"
     @focusout="hovered = false"
   >
-    <div class="relative">
+    <div class="relative mt-16 lg:mt-20">
+      <!-- A Violet e o Lime espiam por trás das cartas. -->
+      <MascotImage
+        name="violet"
+        class="absolute start-0 bottom-full -mb-2 size-24 -rotate-6 lg:-mb-2 lg:size-28"
+      />
+      <MascotImage
+        name="lime"
+        class="absolute end-0 bottom-full -mb-2 size-24 rotate-6 lg:-mb-2.5 lg:size-28"
+      />
       <!-- Cartas de trás do "baralho" -->
       <div
         class="absolute inset-0 -rotate-3 rounded-2xl border-2 border-line bg-surface-2"

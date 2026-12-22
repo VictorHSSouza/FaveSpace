@@ -89,7 +89,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onPointer));
       <AppIcon name="bell" />
       <span
         v-if="unread"
-        class="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-canvas bg-brand px-1 text-[10px] leading-none font-bold text-on-brand tabular-nums"
+        class="absolute -end-0.5 -top-0.5 grid h-5 min-w-5 place-items-center rounded-full border-2 border-canvas bg-social px-1 text-[10px] leading-none font-bold text-on-social tabular-nums"
         aria-hidden="true"
       >
         {{ unread > 99 ? '99+' : unread }}

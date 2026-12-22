@@ -227,6 +227,7 @@ const download = useTierDownload();
         :loading="library.loading.value && !library.data.value"
         :error="library.error.value"
         :empty="!entries.length"
+        mascot="violet"
         @retry="library.reload"
       >
         <template #empty>

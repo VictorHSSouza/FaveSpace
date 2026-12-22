@@ -6,6 +6,7 @@ import { firstSteps, firstStepsHidden, type FirstStep } from '@/lib/firstSteps';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import MascotImage from '@/components/ui/MascotImage.vue';
 
 const props = defineProps<{ userId: number }>();
 
@@ -26,11 +27,12 @@ const percent = computed(() => Math.round((done.value / Math.max(1, steps.value.
   <section
     v-if="!hidden && pending"
     aria-labelledby="first-steps-title"
-    class="flex flex-col gap-5 rounded-2xl border-2 border-brand-strong/40 bg-brand/10 p-5 md:p-6"
+    class="flex flex-col gap-5 rounded-2xl border-2 border-social-line bg-social-soft p-5 md:p-6"
   >
-    <header class="flex flex-wrap items-start justify-between gap-3">
-      <div class="flex flex-col gap-1">
-        <p class="text-xs font-bold tracking-[0.2em] text-accent">PRIMEIROS PASSOS</p>
+    <header class="flex items-start gap-3 md:gap-4">
+      <MascotImage name="violet" class="size-16 md:size-20" />
+      <div class="flex min-w-0 flex-1 flex-col gap-1">
+        <p class="text-xs font-bold tracking-[0.2em] text-social-accent">PRIMEIROS PASSOS</p>
         <h2 id="first-steps-title" class="text-xl font-bold">Conheça o FaveSpace</h2>
         <p class="text-sm text-muted">
           Cada passo vira uma conquista no seu perfil. Faltam {{ steps.length - done }}.
@@ -43,7 +45,7 @@ const percent = computed(() => Math.round((done.value / Math.max(1, steps.value.
 
     <div class="flex items-center gap-3">
       <div
-        class="h-2 flex-1 overflow-hidden rounded-full bg-hover"
+        class="h-2 flex-1 overflow-hidden rounded-full bg-canvas"
         role="progressbar"
         :aria-valuenow="done"
         aria-valuemin="0"

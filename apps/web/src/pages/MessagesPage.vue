@@ -4,8 +4,8 @@ import { useRoute, useRouter } from 'vue-router';
 import ConversationList from '@/components/messages/ConversationList.vue';
 import MessageThread from '@/components/messages/MessageThread.vue';
 import ShareDialog from '@/components/share/ShareDialog.vue';
-import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import MascotImage from '@/components/ui/MascotImage.vue';
 import IconButton from '@/components/ui/IconButton.vue';
 import { useMessages } from '@/composables/useMessages';
 import { useSession } from '@/composables/useSession';
@@ -67,9 +67,7 @@ function onChanged() {
         @changed="onChanged"
       />
       <div v-else class="m-auto flex max-w-sm flex-col items-center gap-4 p-8 text-center">
-        <span class="grid size-24 place-items-center rounded-full border-2 border-ink">
-          <AppIcon name="chat" class="size-11" />
-        </span>
+        <MascotImage name="violet" class="size-36" />
         <div>
           <h2 class="text-xl font-bold text-ink-strong">Suas mensagens</h2>
           <p class="mt-1 text-sm text-muted">

@@ -136,6 +136,7 @@ const wide = useMediaQuery('(min-width: 1280px)');
             :loading="loading && !loaded"
             :error="cards.length ? '' : error"
             :empty="loaded && !cards.length"
+            mascot="violet"
             @retry="load(true)"
           >
             <template #loading>
