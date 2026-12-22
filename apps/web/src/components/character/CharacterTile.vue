@@ -8,6 +8,7 @@ defineProps<{
   subtitle?: string | null;
   image?: string | null;
   score?: number | null;
+  favorite?: boolean;
   to?: RouteLocationRaw;
 }>();
 </script>
@@ -33,7 +34,16 @@ defineProps<{
       </h3>
       <div class="flex items-center justify-between gap-2 text-xs">
         <span v-if="subtitle" class="truncate text-muted">{{ subtitle }}</span>
-        <ScoreBadge v-if="score != null" :score="score" class="ms-auto" />
+        <span class="ms-auto flex shrink-0 items-center gap-1.5">
+          <span
+            v-if="favorite"
+            role="img"
+            aria-label="Favorito"
+            class="text-red-600 dark:text-red-500"
+            >♥</span
+          >
+          <ScoreBadge v-if="score != null" :score="score" />
+        </span>
       </div>
     </div>
     <span

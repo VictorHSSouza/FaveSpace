@@ -18,6 +18,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import ChipList from '@/components/ui/ChipList.vue';
+import FavoriteButton from '@/components/ui/FavoriteButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
@@ -213,7 +214,12 @@ function remove() {
       <template v-if="entry.data.value && work">
         <!-- Apresentação -->
         <div class="flex flex-col items-start gap-8 sm:flex-row">
-          <CoverImage :src="work.image" :alt="work.title" class="cover-pop text-5xl sm:w-[30%]" />
+          <CoverImage
+            large
+            :src="work.image"
+            :alt="work.title"
+            class="cover-pop text-5xl sm:w-[30%]"
+          />
           <div class="flex min-w-0 flex-1 flex-col gap-5">
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold tracking-widest text-accent uppercase">
@@ -257,24 +263,12 @@ function remove() {
               >
                 <AppIcon name="pencil" class="size-4" /> {{ rateLabel(entry.data.value) }}
               </button>
-              <button
-                type="button"
-                class="rounded-lg border border-line p-3 text-red-500 focus-ring transition-colors hover:bg-red-500/10 disabled:opacity-50"
-                :aria-label="
-                  franchise.data.value?.viewer_favorited
-                    ? 'Remover dos favoritos'
-                    : 'Favoritar anime'
-                "
-                :aria-pressed="!!franchise.data.value?.viewer_favorited"
+              <FavoriteButton
+                subject="anime"
+                :active="!!franchise.data.value?.viewer_favorited"
                 :disabled="!franchise.data.value || favorite.pending.value || !isVerified"
                 @click="favorite.run"
-              >
-                <AppIcon
-                  name="heart"
-                  class="size-5"
-                  :solid="!!franchise.data.value?.viewer_favorited"
-                />
-              </button>
+              />
               <ActionMenu
                 bordered
                 class="[&>button]:border-line! [&>button]:p-3"

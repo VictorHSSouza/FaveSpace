@@ -248,6 +248,11 @@ export const characterApi = {
     ),
   show: (id: number, signal?: AbortSignal) =>
     getResource<Character>(`/character/${id}`, undefined, signal),
+  async favorite(id: number, active: boolean) {
+    const path = `/character/${id}/favorite`;
+    type Result = { data: { viewer_favorited: boolean } };
+    return (active ? await http.delete<Result>(path) : await http.post<Result>(path)).data;
+  },
   /** Catálogo de citações (já vem com o personagem), filtrável por texto. */
   allQuotes: (page: number, q: string, signal?: AbortSignal) =>
     getPage<Quote>('/character/quotes', { page, q: q || undefined }, signal),

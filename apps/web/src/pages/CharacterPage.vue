@@ -3,7 +3,7 @@ import { computed, ref } from 'vue';
 import { characterApi } from '@/api';
 import type { CharacterEntry } from '@/api/types';
 import { useAdmin } from '@/composables/useAdmin';
-import { useAsync } from '@/composables/useAsync';
+import { useAction, useAsync } from '@/composables/useAsync';
 import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
@@ -14,6 +14,7 @@ import ActionMenu from '@/components/ui/ActionMenu.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import FavoriteButton from '@/components/ui/FavoriteButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import OwnedMark from '@/components/ui/OwnedMark.vue';
@@ -79,12 +80,20 @@ const backRoute = computed(() =>
 );
 const review = computed(() => entry.data.value?.reviews?.find((item) => item.is_current));
 
+const favorite = useAction(async () => {
+  const details = character.data.value;
+  if (!details) return;
+  const result = await characterApi.favorite(details.id, !!details.viewer_favorited);
+  character.data.value = { ...details, viewer_favorited: result.viewer_favorited };
+  toast.success(result.viewer_favorited ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
+});
+
 const editing = ref(false);
 function onSaved(updated: CharacterEntry) {
   const added = !entry.data.value;
   entry.data.value = updated;
   editing.value = false;
-  toast.success(added ? 'Personagem adicionado aos seus favoritos.' : 'Avaliação salva.');
+  toast.success(added ? 'Adicionado aos seus personagens.' : 'Avaliação salva.');
 }
 
 // Mesma remoção da biblioteca: some na hora e só vai para a API se ninguém desfizer.
@@ -216,6 +225,13 @@ function remove() {
                       : 'Adicionar aos meus personagens'
                   }}
                 </BaseButton>
+                <FavoriteButton
+                  subject="personagem"
+                  class="p-2!"
+                  :active="!!character.data.value.viewer_favorited"
+                  :disabled="favorite.pending.value || !isVerified"
+                  @click="favorite.run"
+                />
                 <ActionMenu
                   bordered
                   :label="`Mais opções de ${character.data.value.name}`"
@@ -243,6 +259,13 @@ function remove() {
                   @close="collecting = false"
                 />
               </div>
+              <p
+                v-if="favorite.error.value"
+                class="text-sm text-red-600 dark:text-red-400"
+                role="alert"
+              >
+                {{ favorite.error.value }}
+              </p>
             </template>
           </div>
         </div>

@@ -8,7 +8,13 @@ import CharacterTile from './CharacterTile.vue';
 defineProps<{
   characters: (Pick<
     Character,
-    'id' | 'name' | 'name_kanji' | 'image' | 'origin_title' | 'origin_title_english'
+    | 'id'
+    | 'name'
+    | 'name_kanji'
+    | 'image'
+    | 'origin_title'
+    | 'origin_title_english'
+    | 'viewer_favorited'
   > & {
     score?: number | null;
   })[];
@@ -31,6 +37,7 @@ defineProps<{
         :subtitle="characterSubtitle(character)"
         :image="character.image"
         :score="character.score"
+        :favorite="!userId && character.viewer_favorited"
         :to="characterRoute(character.id, userId)"
       />
     </li>

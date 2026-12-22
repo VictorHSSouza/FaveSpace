@@ -146,7 +146,12 @@ function onSaved(updated: SeasonEntry) {
       <p v-if="missing" class="text-muted">Esta temporada não faz parte da entrada.</p>
       <template v-else-if="season && work">
         <div class="flex flex-col items-start gap-8 sm:flex-row">
-          <CoverImage :src="work.image" :alt="work.title" class="cover-pop text-5xl sm:w-[30%]" />
+          <CoverImage
+            large
+            :src="work.image"
+            :alt="work.title"
+            class="cover-pop text-5xl sm:w-[30%]"
+          />
           <div class="flex min-w-0 flex-1 flex-col gap-5">
             <div class="flex flex-col gap-2">
               <p class="text-xs font-semibold tracking-widest text-accent uppercase">
