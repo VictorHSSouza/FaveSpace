@@ -6,9 +6,7 @@
 @custom-variant short (@media (min-width: 64rem) and (max-height: 42.75rem));
 
 /*
- * Cor da marca. O verde-lima é o padrão; o roxo está em avaliação (etapa 7) e é ligado por
- * `data-palette="purple"` no <html> (ver src/lib/theme.ts). A escala `brand-50…950` tem a mesma
- * claridade nas duas cores, então o contraste de cada degrau não muda. Os papéis mudam:
+ * Verde-lima, a cor de ação: botões, item selecionado, links e progresso. Papéis:
  * - brand: preenchimento de botões e selos, com texto `on-brand` por cima;
  * - brand-hover: o mesmo preenchimento com o mouse em cima;
  * - brand-strong: bordas, anéis de foco e barras;
@@ -31,27 +29,27 @@
   --fs-brand-strong: var(--color-lime-500);
   --fs-brand-bright: var(--color-lime-300);
   --fs-on-brand: var(--color-black);
-  --fs-mark: #bbf451;
 }
 
-:root[data-palette='purple'] {
-  --fs-brand-50: oklch(98.6% 0.006 297);
-  --fs-brand-100: oklch(96.7% 0.016 297);
-  --fs-brand-200: oklch(93.8% 0.032 297);
-  --fs-brand-300: oklch(89.7% 0.056 297);
-  --fs-brand-400: oklch(84.1% 0.088 297);
-  --fs-brand-500: oklch(76.8% 0.134 297);
-  --fs-brand-600: oklch(64.8% 0.214 297);
-  --fs-brand-700: oklch(53.2% 0.22 297);
-  --fs-brand-800: oklch(45.3% 0.19 297);
-  --fs-brand-900: oklch(40.5% 0.16 297);
-  --fs-brand-950: oklch(27.4% 0.11 297);
-  --fs-brand: #8a47e7;
-  --fs-brand-hover: #7438cc;
-  --fs-brand-strong: #7438cc;
-  --fs-brand-bright: oklch(70% 0.19 297);
-  --fs-on-brand: var(--color-white);
-  --fs-mark: #8a47e7;
+/*
+ * Violeta, a cor de companhia: mensagens, notificações, pessoas e boas-vindas. Papéis:
+ * - social: preenchimento de selos, bolhas e avatares, com texto `on-social` por cima;
+ * - social-accent: texto e detalhes sobre o fundo da página ou sobre `social-soft`;
+ * - social-soft e social-line: fundo suave e borda de cartões de boas-vindas.
+ * Nunca texto verde-lima sobre `social`, nem violeta sobre verde-lima: o contraste é baixo.
+ */
+:root {
+  --fs-social: #8a47e7;
+  --fs-on-social: var(--color-white);
+  --fs-social-accent: #5f2bb0;
+  --fs-social-soft: #f1eafe;
+  --fs-social-line: #d6c2fa;
+}
+
+.dark {
+  --fs-social-accent: #b98cff;
+  --fs-social-soft: #1f1238;
+  --fs-social-line: #43277a;
 }
 
 /*
@@ -100,6 +98,11 @@
   --color-brand-strong: var(--fs-brand-strong);
   --color-brand-bright: var(--fs-brand-bright);
   --color-on-brand: var(--fs-on-brand);
+  --color-social: var(--fs-social);
+  --color-on-social: var(--fs-on-social);
+  --color-social-accent: var(--fs-social-accent);
+  --color-social-soft: var(--fs-social-soft);
+  --color-social-line: var(--fs-social-line);
   --color-brand-50: var(--fs-brand-50);
   --color-brand-100: var(--fs-brand-100);
   --color-brand-200: var(--fs-brand-200);

@@ -64,6 +64,7 @@ async function readAll() {
         :loading="list.loading.value && !list.data.value"
         :error="list.error.value"
         :empty="!items.length"
+        mascot="violet"
         empty-text="Nada por aqui ainda. Quando alguém curtir, comentar ou seguir você, aparece aqui."
         @retry="list.reload"
       >

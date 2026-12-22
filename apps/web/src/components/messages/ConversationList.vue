@@ -166,7 +166,7 @@ const emptyText = computed(() =>
               </span>
               <span
                 v-if="item.unread_count"
-                class="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-on-brand tabular-nums"
+                class="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-social px-1.5 text-[11px] font-bold text-on-social tabular-nums"
               >
                 {{ item.unread_count }}<span class="sr-only"> não lidas</span>
               </span>

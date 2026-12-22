@@ -2,17 +2,13 @@
 import { useInstall } from '@/composables/useInstall';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
-import { computed } from 'vue';
 import { loginArt } from '@/lib/loginArt';
 import {
   loginStyle,
-  palette,
   setLoginStyle,
-  setPalette,
   setTheme,
   theme,
   type LoginStyle,
-  type Palette,
   type Theme,
 } from '@/lib/theme';
 import BaseButton from '@/components/ui/BaseButton.vue';
@@ -34,21 +30,17 @@ const themes: { value: Theme; label: string }[] = [
   { value: 'system', label: 'Igual ao aparelho' },
 ];
 
-const palettes: { value: Palette; label: string; swatch: string }[] = [
-  { value: 'lime', label: 'Verde-lima', swatch: 'bg-lime-300' },
-  { value: 'purple', label: 'Roxo', swatch: 'bg-[#8a47e7]' },
+const loginStyles: { value: LoginStyle; label: string; hint: string; art: string | null }[] = [
+  { value: 'minimal', label: 'Minimalista', hint: 'A de hoje, sem ilustração.', art: null },
+  { value: 'split', label: 'Painel lateral', hint: 'A ilustração ao lado.', art: loginArt.split },
+  {
+    value: 'immersive',
+    label: 'Tela inteira',
+    hint: 'O cenário ao fundo.',
+    art: loginArt.immersive,
+  },
+  { value: 'mosaic', label: 'Mosaico', hint: 'Várias cenas lado a lado.', art: loginArt.mosaic },
 ];
-
-// As miniaturas acompanham a cor da marca escolhida acima.
-const loginStyles = computed(() => {
-  const art = loginArt[palette.value];
-  return [
-    { value: 'minimal', label: 'Minimalista', hint: 'A de hoje, sem ilustração.', art: null },
-    { value: 'split', label: 'Painel lateral', hint: 'A ilustração ao lado.', art: art.split },
-    { value: 'immersive', label: 'Tela inteira', hint: 'O cenário ao fundo.', art: art.immersive },
-    { value: 'mosaic', label: 'Mosaico', hint: 'Várias cenas lado a lado.', art: art.mosaic },
-  ] satisfies { value: LoginStyle; label: string; hint: string; art: string | null }[];
-});
 
 const iosSteps = [
   'Abra este site no Safari.',
@@ -81,33 +73,6 @@ const iosSteps = [
         </label>
       </fieldset>
       <p class="text-sm text-muted">Vale só para este aparelho.</p>
-    </section>
-
-    <!-- Em avaliação (etapa 7): comparar a cor de hoje com a roxa da referência. -->
-    <section class="flex flex-col gap-4 py-8">
-      <h3 class="text-lg font-bold">Cor da marca</h3>
-      <fieldset class="grid gap-3 sm:grid-cols-3">
-        <legend class="sr-only">Cor da marca neste aparelho</legend>
-        <label
-          v-for="option in palettes"
-          :key="option.value"
-          class="flex cursor-pointer items-center gap-3 rounded-xl border-2 border-line p-4 transition-colors hover:bg-hover has-checked:border-brand-strong has-checked:bg-brand/10 has-focus-visible:ring-2 has-focus-visible:ring-brand-strong"
-        >
-          <input
-            type="radio"
-            name="palette"
-            class="accent-brand-600"
-            :value="option.value"
-            :checked="palette === option.value"
-            @change="setPalette(option.value)"
-          />
-          <span class="size-5 shrink-0 rounded-full" :class="option.swatch" aria-hidden="true" />
-          <span class="font-semibold">{{ option.label }}</span>
-        </label>
-      </fieldset>
-      <p class="text-sm text-muted">
-        Em teste, para comparar as duas cores. Vale só para este aparelho.
-      </p>
     </section>
 
     <!-- Em avaliação (etapa I): comparar a tela de entrada de hoje com as três ilustradas. -->

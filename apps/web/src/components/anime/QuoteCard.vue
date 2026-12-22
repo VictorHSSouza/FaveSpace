@@ -25,7 +25,7 @@ const suggesting = ref(false);
     <figure class="flex w-full flex-col items-start gap-4 @md:flex-row @md:gap-6">
       <span
         v-reveal="5"
-        class="shrink-0 pt-12 font-serif text-9xl leading-0 text-accent @md:pt-4 @md:leading-[0.5]"
+        class="shrink-0 pt-12 font-serif text-9xl leading-0 text-social-accent @md:pt-4 @md:leading-[0.5]"
         aria-hidden="true"
         >“</span
       >

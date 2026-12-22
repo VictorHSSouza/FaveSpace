@@ -113,14 +113,14 @@ async function signOut() {
           />
           <span
             v-if="badge(item.to) && mini"
-            class="absolute -end-1.5 -top-1.5 size-2.5 rounded-full border-2 border-canvas bg-brand"
+            class="absolute -end-1.5 -top-1.5 size-2.5 rounded-full border-2 border-canvas bg-social"
             aria-hidden="true"
           />
         </span>
         <span class="truncate group-data-[collapsed=true]/nav:sr-only">{{ item.label }}</span>
         <span
           v-if="badge(item.to)"
-          class="ms-auto rounded-full bg-brand px-2 py-0.5 text-xs font-bold text-on-brand tabular-nums group-data-[collapsed=true]/nav:sr-only"
+          class="ms-auto rounded-full bg-social px-2 py-0.5 text-xs font-bold text-on-social tabular-nums group-data-[collapsed=true]/nav:sr-only"
         >
           {{ badge(item.to) }}<span class="sr-only">{{ badgeLabel(item.to) }}</span>
         </span>

@@ -111,6 +111,7 @@ function onCreated(collection: Card) {
         :loading="list.loading.value && !list.data.value"
         :error="list.error.value"
         :empty="!list.data.value?.data.length"
+        mascot="violet"
         :empty-text="emptyText"
         @retry="list.reload"
       >

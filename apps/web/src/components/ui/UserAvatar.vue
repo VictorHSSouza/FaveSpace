@@ -30,7 +30,7 @@ const sizes = {
     v-else
     role="img"
     :aria-label="name"
-    class="grid shrink-0 place-items-center rounded-3xl border-2 border-gray-900 bg-brand font-bold text-on-brand select-none"
+    class="grid shrink-0 place-items-center rounded-3xl border-2 border-gray-900 bg-social font-bold text-on-social select-none"
     :class="sizes[size]"
   >
     {{ initials(name).charAt(0) }}
