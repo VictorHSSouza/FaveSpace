@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Anime;
+use App\Models\Character;
 use App\Models\Franchise;
 use App\Models\FranchiseList;
 use Illuminate\Http\Request;
@@ -14,7 +15,7 @@ class CatalogFavoriteResource extends JsonResource
     {
         $target = $this->resource->target();
         $type = match (true) {
-            $this->anime_id !== null => 'anime', $this->franchise_id !== null => 'franchise', default => 'list'
+            $this->anime_id !== null => 'anime', $this->franchise_id !== null => 'franchise', $this->character_id !== null => 'character', default => 'list'
         };
         $franchise = $target instanceof FranchiseList ? $target->franchise : ($target instanceof Franchise ? $target : null);
 
@@ -22,8 +23,12 @@ class CatalogFavoriteResource extends JsonResource
             'id' => $this->id, 'type' => $type, 'folder_id' => $this->folder_id, 'created_at' => $this->created_at,
             'target' => $target ? [
                 'id' => $target->id,
-                'title' => $target instanceof Anime ? $target->title : $franchise?->title,
-                'image' => $target instanceof Anime ? $target->coverImageUrl() : $franchise?->representative?->coverImageUrl(),
+                'title' => match (true) {
+                    $target instanceof Anime => $target->title, $target instanceof Character => $target->name, default => $franchise?->title
+                },
+                'image' => match (true) {
+                    $target instanceof Anime => $target->coverImageUrl(), $target instanceof Character => $target->image, default => $franchise?->representative?->coverImageUrl()
+                },
                 'favorites_count' => (int) $target->favorites_count,
                 'viewer_favorited' => (bool) $target->viewer_favorited,
             ] : null,

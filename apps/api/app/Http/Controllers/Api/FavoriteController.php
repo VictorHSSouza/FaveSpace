@@ -7,6 +7,7 @@ use App\Http\Resources\CatalogFavoriteResource;
 use App\Http\Resources\SavedTextResource;
 use App\Models\Anime;
 use App\Models\CatalogFavorite;
+use App\Models\Character;
 use App\Models\Franchise;
 use App\Models\FranchiseList;
 use App\Models\ReviewComment;
@@ -32,18 +33,24 @@ class FavoriteController extends Controller
         return $this->catalogAction($request, $franchise);
     }
 
+    public function character(Request $request, Character $character): JsonResponse
+    {
+        return $this->catalogAction($request, $character);
+    }
+
     public function franchiseList(Request $request, FranchiseList $franchiseList): JsonResponse
     {
         return $this->catalogAction($request, $franchiseList);
     }
 
-    private function catalogAction(Request $request, Anime|Franchise|FranchiseList $target): JsonResponse
+    private function catalogAction(Request $request, Anime|Franchise|FranchiseList|Character $target): JsonResponse
     {
         $viewer = $request->user();
-        abort_unless($viewer->can('anime.view'), 403);
+        abort_unless($viewer->can($target instanceof Character ? 'character.view' : 'anime.view'), 403);
         $available = match (true) {
             $target instanceof Anime => Anime::forActiveProvider()->withoutHentai()->whereKey($target->id)->exists(),
             $target instanceof Franchise => Franchise::forActiveProvider()->withoutHentai()->whereKey($target->id)->exists(),
+            $target instanceof Character => Character::forActiveProvider()->withoutAdultOnly()->whereKey($target->id)->exists(),
             default => FranchiseList::visibleTo($viewer)->whereKey($target->id)->where('visibility', '<>', 'private')->exists(),
         };
         abort_unless($available, 404);
@@ -110,7 +117,7 @@ class FavoriteController extends Controller
     public function catalog(Request $request): AnonymousResourceCollection
     {
         $data = $request->validate([
-            'type' => ['sometimes', 'string', Rule::in(['anime', 'franchise', 'list'])],
+            'type' => ['sometimes', 'string', Rule::in(['anime', 'franchise', 'list', 'character'])],
             'folder_id' => ['sometimes', 'integer', 'min:0'],
         ]);
         $viewer = $request->user();
@@ -128,11 +135,12 @@ class FavoriteController extends Controller
             }
         }
         if (isset($data['type'])) {
-            $query->whereNotNull(['anime' => 'anime_id', 'franchise' => 'franchise_id', 'list' => 'franchise_list_id'][$data['type']]);
+            $query->whereNotNull(['anime' => 'anime_id', 'franchise' => 'franchise_id', 'list' => 'franchise_list_id', 'character' => 'character_id'][$data['type']]);
         }
         $items = $query->with([
             'anime' => fn ($animes) => $animes->forActiveProvider()->withoutHentai()->with('images')->withPublicFavoriteState($viewer),
             'franchise' => fn ($franchises) => $franchises->forActiveProvider()->withoutHentai()->with('representative.images')->withPublicFavoriteState($viewer),
+            'character' => fn ($characters) => $characters->forActiveProvider()->withoutAdultOnly()->withImage()->withPublicFavoriteState($viewer),
             'franchiseList' => fn ($lists) => $lists->visibleTo($viewer)->where('visibility', '<>', 'private')->with('franchise.representative.images')->withPublicFavoriteState($viewer),
         ])->orderByDesc('created_at')->orderByDesc('id')->paginate(25);
 

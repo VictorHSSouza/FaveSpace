@@ -4,6 +4,7 @@ namespace App\Models\Concerns;
 
 use App\Models\Anime;
 use App\Models\CatalogFavorite;
+use App\Models\Character;
 use App\Models\Franchise;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -16,6 +17,7 @@ trait HasCatalogFavorites
         return match (true) {
             $this instanceof Anime => 'anime_id',
             $this instanceof Franchise => 'franchise_id',
+            $this instanceof Character => 'character_id',
             default => 'franchise_list_id',
         };
     }

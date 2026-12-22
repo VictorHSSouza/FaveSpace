@@ -53,7 +53,7 @@ class CharacterController extends Controller
             abort(404);
         }
 
-        return new CharacterResource(Character::withImage()->withOrigin()->with('visibleNicknames')->findOrFail($character->id));
+        return new CharacterResource(Character::withImage()->withOrigin()->withPublicFavoriteState($request->user())->with('visibleNicknames')->findOrFail($character->id));
     }
 
     public function search(SearchCharacterRequest $request)
