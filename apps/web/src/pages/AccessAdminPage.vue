@@ -37,13 +37,18 @@ const statusLabels: Record<AccountStatus, string> = {
 };
 const eventLabels: Record<AccessEvent, string> = {
   registered: 'Criou a conta',
+  registered_google: 'Criou a conta com o Google',
   login: 'Entrou',
+  login_google: 'Entrou com o Google',
   login_failed: 'Senha errada ou conta suspensa',
   logout: 'Saiu',
   logout_all: 'Saiu de todos os aparelhos',
   password_changed: 'Trocou a senha',
+  password_created: 'Criou uma senha',
   password_reset: 'Recuperou a senha',
   email_changed: 'Trocou o e-mail',
+  google_linked: 'Ligou o Google',
+  google_unlinked: 'Desligou o Google',
   sessions_revoked: 'Sessões encerradas pela administração',
 };
 

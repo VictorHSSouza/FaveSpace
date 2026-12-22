@@ -103,6 +103,26 @@ export const authApi = {
     password_confirmation: string;
   }) => http.put('/password', body),
   resendVerification: () => http.post('/email/verification-notification'),
+  /** Formas de entrar ligadas no servidor. Sem as chaves do Google, o botão não aparece. */
+  providers: async () => (await http.get<{ data: { google: boolean } }>('/auth/providers')).data,
+  /** Endereço aberto como página inteira: leva ao Google e volta ao site. */
+  googleUrl: (intent: 'login' | 'link' = 'login') =>
+    apiUrl(`/auth/google/redirect${intent === 'link' ? '?intent=link' : ''}`),
+  googlePending: async () =>
+    (await http.get<{ data: { name: string; email: string } }>('/auth/google/pending')).data,
+  async googleRegister(body: {
+    name: string;
+    username: string;
+    accept_terms: boolean;
+    minimum_age: boolean;
+  }) {
+    await csrf();
+    return http.post<{ user: User }>('/auth/google/register', body);
+  },
+  /** Conta sem senha própria (criada pelo Google) cria uma sem informar a atual. */
+  createPassword: (body: { password: string; password_confirmation: string }) =>
+    http.post('/me/password', body),
+  unlinkGoogle: () => http.delete('/me/google'),
   /** O endereço novo só vale depois do link enviado a ele. */
   changeEmail: async (body: { email: string; current_password: string }) =>
     (await http.put<{ data: { pending_email: string } }>('/me/email', body)).data,
@@ -670,13 +690,18 @@ export const teamApi = {
 export type AccountStatus = 'active' | 'suspended' | 'deletion_requested';
 export type AccessEvent =
   | 'registered'
+  | 'registered_google'
   | 'login'
+  | 'login_google'
   | 'login_failed'
   | 'logout'
   | 'logout_all'
   | 'password_changed'
+  | 'password_created'
   | 'password_reset'
   | 'email_changed'
+  | 'google_linked'
+  | 'google_unlinked'
   | 'sessions_revoked';
 
 export interface AccountSummary {

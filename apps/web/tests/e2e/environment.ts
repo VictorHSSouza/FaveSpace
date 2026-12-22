@@ -44,6 +44,9 @@ export const testEnvironment = {
   FRONTEND_URL: browserOrigin,
   VAPID_PUBLIC_KEY: Buffer.concat([Buffer.from([4]), ...point]).toString('base64url'),
   VAPID_PRIVATE_KEY: push.d!,
+  // Cliente Google de mentira: liga o botão, mas o teste nunca segue até o Google.
+  GOOGLE_CLIENT_ID: 'e2e-google-client.apps.googleusercontent.com',
+  GOOGLE_CLIENT_SECRET: 'e2e-google-secret',
   CORS_ALLOWED_ORIGINS: browserOrigin,
   SANCTUM_STATEFUL_DOMAINS: `localhost:${browserPort},localhost:${apiPort}`,
 };

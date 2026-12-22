@@ -13,6 +13,10 @@ export interface User {
   username?: string | null;
   /** Termos novos (ou nunca aceitos): pede o aceite antes de continuar. */
   terms_required?: boolean;
+  /** Conta criada pelo Google ainda sem senha própria: cria uma em Conta. */
+  has_password?: boolean;
+  /** Conta Google ligada: entra com ela também. */
+  google_linked?: boolean;
   /** Versão dos termos que a conta aceitou. */
   terms_version?: string | null;
   avatar?: string | null;

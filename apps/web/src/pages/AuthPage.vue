@@ -14,9 +14,13 @@ import FormAlert from '@/components/ui/FormAlert.vue';
 import FormField from '@/components/ui/FormField.vue';
 import UsernameField from '@/components/social/UsernameField.vue';
 import AuthLayout from '@/components/layout/AuthLayout.vue';
+import GoogleButton from '@/components/auth/GoogleButton.vue';
+import GoogleSignup from '@/components/auth/GoogleSignup.vue';
+import { useAuthProviders } from '@/composables/useAuthProviders';
+import { googleMessages } from '@/lib/google';
 
-type Mode = 'login' | 'register' | 'forgot';
-const modes: Record<string, Mode> = { cadastro: 'register', senha: 'forgot' };
+type Mode = 'login' | 'register' | 'forgot' | 'google';
+const modes: Record<string, Mode> = { cadastro: 'register', senha: 'forgot', google: 'google' };
 const route = useRoute();
 const router = useRouter();
 const session = useSession();
@@ -38,7 +42,14 @@ const copy = {
     title: 'Esqueceu a senha?',
     subtitle: 'Informe seu e-mail e enviaremos um link para criar uma nova senha.',
   },
+  google: {
+    title: 'Falta pouco',
+    subtitle: 'Escolha seu nome de usuário para criar a conta com o Google.',
+  },
 };
+const providers = useAuthProviders();
+// Voltou do Google com um aviso (?google=cancelado, nao-confirmado…).
+const googleNotice = computed(() => googleMessages[String(route.query.google)] ?? '');
 
 const form = reactive({
   name: '',
@@ -123,7 +134,24 @@ const errorText = computed(() =>
       em alguns minutos. Confira também a caixa de spam.
     </FormAlert>
 
+    <FormAlert v-if="googleNotice && mode !== 'google'">{{ googleNotice }}</FormAlert>
+
+    <GoogleSignup v-if="mode === 'google'" />
+
+    <template v-else-if="providers?.google && mode !== 'forgot'">
+      <GoogleButton
+        class="w-full"
+        :label="mode === 'login' ? 'Entrar com o Google' : 'Criar conta com o Google'"
+      />
+      <div class="flex items-center gap-3 text-xs text-muted" aria-hidden="true">
+        <span class="h-px flex-1 bg-line" />
+        ou com e-mail
+        <span class="h-px flex-1 bg-line" />
+      </div>
+    </template>
+
     <form
+      v-if="mode !== 'google'"
       class="flex flex-col gap-5"
       novalidate
       @submit.prevent="mode === 'forgot' ? forgot.run() : submit.run()"
@@ -286,7 +314,7 @@ const errorText = computed(() =>
 
     <!-- Fora do formulário: troca de tela, não envia nada. -->
     <BaseButton
-      v-if="mode !== 'forgot'"
+      v-if="mode === 'login' || mode === 'register'"
       variant="outline"
       class="-mt-2 w-full"
       @click="mode = mode === 'login' ? 'register' : 'login'"

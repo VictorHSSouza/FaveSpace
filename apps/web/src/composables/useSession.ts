@@ -56,6 +56,12 @@ export function useSession() {
       void checkPushOwner(user.value.id);
       restored = true;
     },
+    /** Termina o cadastro começado no Google: a API já deixa a conta aberta. */
+    async googleRegister(body: Parameters<typeof authApi.googleRegister>[0]) {
+      user.value = (await authApi.googleRegister(body)).user;
+      void checkPushOwner(user.value.id);
+      restored = true;
+    },
     /** Se a API recusar, a pessoa continua na conta e a tela mostra o motivo. */
     async logoutAll() {
       await flushPending();
