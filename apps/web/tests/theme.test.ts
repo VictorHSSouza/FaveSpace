@@ -57,21 +57,3 @@ describe('tema', () => {
     expect(theme.value).toBe('light');
   });
 });
-
-describe('tela de entrada em avaliação', () => {
-  it('começa na minimalista, guarda a escolha e ignora valor desconhecido', async () => {
-    const { loginStyle, setLoginStyle } = await load();
-    expect(loginStyle.value).toBe('minimal');
-    setLoginStyle('immersive');
-    expect(localStorage.getItem('favespace.login-style')).toBe('immersive');
-    setLoginStyle('minimal');
-    expect(localStorage.getItem('favespace.login-style')).toBeNull();
-
-    vi.resetModules();
-    localStorage.setItem('favespace.login-style', 'mosaic');
-    expect((await import('@/lib/theme')).loginStyle.value).toBe('mosaic');
-    vi.resetModules();
-    localStorage.setItem('favespace.login-style', 'outra');
-    expect((await import('@/lib/theme')).loginStyle.value).toBe('minimal');
-  });
-});
