@@ -1,6 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { seedBrowser } from './setup';
 
+/** "Avaliar" enquanto não há nota nem resenha; depois, "Editar avaliação". */
+const rateButton = (page: Page) =>
+  page.getByRole('button', { name: /^(Avaliar|Editar avaliação)$/ });
+
 test('sessão Sanctum e edição persistida na biblioteca', async ({ page, context }) => {
   const fixtures = seedBrowser();
   await page.goto('/entrar');
@@ -19,14 +23,14 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
 
   const entryPath = `/biblioteca/${fixtures.list_id}`;
   await page.goto(entryPath);
-  await page.getByTitle('Editar avaliação').click();
+  await rateButton(page).click();
   const score = page.locator('#entry-score');
   await score.press('Home');
   await score.press('ArrowRight');
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();
-  await page.getByTitle('Editar avaliação').click();
+  await rateButton(page).click();
   await expect(score).toHaveValue('0.1');
   await page.keyboard.press('Escape');
 
@@ -39,7 +43,7 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
 
   // Ordem assistida: concluir com uma data antiga e ordenar pela conclusão.
   await page.goto(entryPath);
-  await page.getByTitle('Editar avaliação').click();
+  await rateButton(page).click();
   await page.locator('#entry-status').selectOption({ label: 'Completo' });
   await page.locator('#entry-completed').fill('2024-03-01');
   const review = page.locator('#entry-review');
@@ -55,13 +59,13 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
 
   // Spoiler: a marcação fica salva e o autor continua vendo a própria resenha sem aviso.
   await page.goto(entryPath);
-  await page.getByTitle('Editar avaliação').click();
+  await rateButton(page).click();
   await page.locator('#entry-spoiler').check();
   await page.getByRole('button', { name: 'Salvar', exact: true }).click();
   await expect(page.getByRole('dialog')).not.toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Mostrar o texto com spoiler' })).toHaveCount(0);
-  await page.getByTitle('Editar avaliação').click();
+  await rateButton(page).click();
   await expect(page.locator('#entry-spoiler')).toBeChecked();
   await page.keyboard.press('Escape');
 
@@ -112,6 +116,7 @@ test('temporadas e extras: avaliar um filme e ler na biblioteca de outra pessoa'
 
   // Na biblioteca de outra pessoa, a aba é só leitura.
   await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sair' }).click();
   // Sem esperar, a próxima navegação cancela a saída e a conta anterior continua conectada.
   await expect(page).toHaveURL(/\/entrar/);
   await login('member@integration.example.test');
@@ -655,6 +660,7 @@ test('continuar conectado: com a sessão vencida, só entra sozinho quem marcou'
 
   // Sair apaga também o login lembrado.
   await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar/);
   await page.goto('/biblioteca');
   await expect(page).toHaveURL(/\/entrar\?redirect=/);

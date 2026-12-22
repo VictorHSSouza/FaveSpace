@@ -6,6 +6,7 @@ import IconButton from '@/components/ui/IconButton.vue';
 import BrandLogo from './BrandLogo.vue';
 import { adminNavigation, mainNavigation, type NavItem } from './navigation';
 import { useSidebar } from '@/composables/useSidebar';
+import { useConfirm } from '@/composables/useConfirm';
 import { useSession } from '@/composables/useSession';
 import { useAdmin } from '@/composables/useAdmin';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
@@ -14,6 +15,7 @@ import { useOpenReports } from '@/composables/useOpenReports';
 
 const { collapsed, mobileOpen, closeMobile } = useSidebar();
 const { user, logout } = useSession();
+const { confirm } = useConfirm();
 const { can } = useAdmin();
 const items = computed<NavItem[]>(() => {
   // Abre na primeira tela que a pessoa pode usar; as outras ficam no topo dela.
@@ -60,6 +62,12 @@ const isActive = (to: string) => {
 watch(() => route.fullPath, closeMobile);
 
 async function signOut() {
+  const ok = await confirm({
+    title: 'Sair da sua conta?',
+    message: 'Para voltar neste aparelho, será preciso entrar de novo.',
+    action: 'Sair',
+  });
+  if (!ok) return;
   await logout();
   await router.push({ name: 'auth' });
 }

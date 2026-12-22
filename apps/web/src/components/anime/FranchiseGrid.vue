@@ -98,6 +98,7 @@ const subtitle = (franchise: Franchise) =>
         v-if="entryRoute(franchise.id)"
         size="sm"
         icon="check"
+        variant="outline"
         :to="entryRoute(franchise.id)"
       >
         Na biblioteca

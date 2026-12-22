@@ -8,7 +8,7 @@ import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { formatDate, originTitle, quoteAuthor } from '@/lib/format';
-import { characterRoute, reviewSocial } from '@/lib/library';
+import { characterRoute, rateLabel, reviewSocial } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -16,6 +16,7 @@ import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
+import OwnedMark from '@/components/ui/OwnedMark.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import ReviewBlock from '@/components/ui/ReviewBlock.vue';
 import SpoilerGuard from '@/components/ui/SpoilerGuard.vue';
@@ -193,6 +194,7 @@ function remove() {
                 :tier="entry.data.value.tier"
                 :score-label="isMe ? 'Sua nota' : `Nota de ${name}`"
               />
+              <OwnedMark v-if="isMe && entry.data.value">Nos meus personagens</OwnedMark>
               <div class="flex flex-wrap items-center gap-3">
                 <BaseButton
                   v-if="!isMe"
@@ -204,11 +206,15 @@ function remove() {
                 </BaseButton>
                 <BaseButton
                   v-else
-                  :icon="entry.data.value ? 'check' : 'plus'"
+                  :icon="entry.data.value ? 'pencil' : 'plus'"
                   :disabled="!isVerified"
                   @click="editing = true"
                 >
-                  {{ entry.data.value ? 'Nos meus personagens' : 'Adicionar aos meus personagens' }}
+                  {{
+                    entry.data.value
+                      ? rateLabel(entry.data.value)
+                      : 'Adicionar aos meus personagens'
+                  }}
                 </BaseButton>
                 <ActionMenu
                   bordered

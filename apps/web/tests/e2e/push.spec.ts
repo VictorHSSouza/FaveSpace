@@ -107,6 +107,7 @@ test('notificações no aparelho: ativar, escolher, tocar no aviso e parar ao sa
 
   // Sair esquece o aparelho no navegador e na API.
   await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar/);
   expect(await page.evaluate(() => localStorage.getItem('teste.cadastro'))).toBeNull();
   await signIn();

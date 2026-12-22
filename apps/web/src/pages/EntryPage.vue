@@ -9,7 +9,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
 import { useOwner } from '@/composables/useOwner';
-import { characterRoute, reviewSocial } from '@/lib/library';
+import { characterRoute, rateLabel, reviewSocial } from '@/lib/library';
 import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
 import { animeTypeLabel, groupSeasons, seasonsSummary } from '@/lib/seasons';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
@@ -22,6 +22,7 @@ import CoverImage from '@/components/ui/CoverImage.vue';
 import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 import StatusPill from '@/components/ui/StatusPill.vue';
+import OwnedMark from '@/components/ui/OwnedMark.vue';
 import RecordStrip from '@/components/ui/RecordStrip.vue';
 import EntryEditor from '@/components/anime/EntryEditor.vue';
 import SeasonEditor from '@/components/anime/SeasonEditor.vue';
@@ -245,16 +246,16 @@ function remove() {
             >
               Falta a resenha para concluir este anime.
             </p>
+            <OwnedMark v-if="isMe">Na minha biblioteca</OwnedMark>
             <div class="flex flex-wrap items-center gap-3">
               <button
                 v-if="isMe"
                 type="button"
-                class="rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-on-brand focus-ring transition-colors hover:bg-brand-hover disabled:opacity-60"
+                class="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-3 text-sm font-semibold text-on-brand focus-ring transition-colors hover:bg-brand-hover disabled:opacity-60"
                 :disabled="!isVerified"
-                title="Editar avaliação"
                 @click="editing = true"
               >
-                ✓ Na minha biblioteca
+                <AppIcon name="pencil" class="size-4" /> {{ rateLabel(entry.data.value) }}
               </button>
               <button
                 type="button"

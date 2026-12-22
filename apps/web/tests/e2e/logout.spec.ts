@@ -52,7 +52,13 @@ test('sair: resposta atrasada de um pedido anterior não devolve a conta', async
   await page.goto('/biblioteca');
   await expect(page.getByRole('link', { name: /Seu Perfil/ })).toBeVisible();
   await expect.poll(() => late.length).toBeGreaterThan(2);
+  // Um clique sem querer não sai: "Cancelar" mantém a conta aberta.
   await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancelar' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page).toHaveURL(/\/biblioteca/);
+  await page.getByRole('button', { name: 'Sair' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Sair' }).click();
   await expect(page).toHaveURL(/\/entrar/);
   holding = false;
   release();
