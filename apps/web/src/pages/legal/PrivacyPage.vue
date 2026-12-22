@@ -22,6 +22,10 @@ import LegalLayout from '@/components/legal/LegalLayout.vue';
         <strong>O que você faz no site:</strong> biblioteca, notas, datas, resenhas, tier lists,
         coleções, comentários, curtidas, quem você segue e bloqueia, desafios e conquistas.
       </li>
+      <li>
+        <strong>Conta Google</strong>, se você entrar com ela: o identificador da conta, o nome e o
+        e-mail que o Google informa. Não recebemos a senha do Google nem acesso a mais nada dela.
+      </li>
       <li><strong>Mensagens privadas</strong> que você envia e recebe.</li>
       <li><strong>Denúncias</strong> que você faz.</li>
       <li>
@@ -29,9 +33,10 @@ import LegalLayout from '@/components/legal/LegalLayout.vue';
         registros do servidor, e o endereço de notificações do aparelho, se você ligar os avisos.
       </li>
       <li>
-        <strong>Registro de acessos:</strong> quando você cria a conta, entra, sai, erra a senha ou
-        troca a senha ou o e-mail, guardamos a data, o IP e o tipo de navegador (como "Chrome ·
-        Windows"). Guardamos também a data do último login e da última atividade.
+        <strong>Registro de acessos:</strong> quando você cria a conta, entra (com senha ou com o
+        Google), sai, erra a senha, troca a senha ou o e-mail ou liga e desliga o Google, guardamos
+        a data, o IP e o tipo de navegador (como "Chrome · Windows"). Guardamos também a data do
+        último login e da última atividade.
       </li>
     </ul>
 
@@ -64,6 +69,10 @@ import LegalLayout from '@/components/legal/LegalLayout.vue';
     <ul>
       <li>O serviço de hospedagem, onde o site e o banco de dados ficam.</li>
       <li>O serviço de envio de e-mails, que recebe o seu endereço e o texto do e-mail.</li>
+      <li>
+        O Google, só se você entrar com ele: ele fica sabendo que você entrou no FaveSpace. Para
+        desligar, use Configurações › Conta.
+      </li>
       <li>
         Os serviços de notificação do navegador (como Google, Apple e Mozilla), que recebem o aviso
         cifrado, se você ligar as notificações.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { onMounted, ref } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { authApi, profileApi, usernameApi } from '@/api';
 import type { Profile, UsernameState } from '@/api/types';
 import { useAction, useAsync } from '@/composables/useAsync';
@@ -12,6 +12,10 @@ import { errorMessage } from '@/lib/http';
 import PasswordDialog from '@/components/settings/PasswordDialog.vue';
 import DeleteAccountDialog from '@/components/settings/DeleteAccountDialog.vue';
 import EmailChangeDialog from '@/components/settings/EmailChangeDialog.vue';
+import CreatePasswordDialog from '@/components/settings/CreatePasswordDialog.vue';
+import GoogleButton from '@/components/auth/GoogleButton.vue';
+import { useAuthProviders } from '@/composables/useAuthProviders';
+import { googleMessages } from '@/lib/google';
 import AccountExportRow from '@/components/settings/AccountExportRow.vue';
 import SettingRow from '@/components/settings/SettingRow.vue';
 import UsernameDialog from '@/components/social/UsernameDialog.vue';
@@ -22,6 +26,7 @@ import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 
 const router = useRouter();
+const route = useRoute();
 const toast = useToast();
 const { confirm } = useConfirm();
 const session = useSession();
@@ -61,6 +66,46 @@ async function cancelEmailChange() {
   if ((await cancelEmail.run()) === undefined) return void toast.error(cancelEmail.error.value);
   if (user.value) user.value = { ...user.value, pending_email: null };
   toast.info('Troca de e-mail cancelada.');
+}
+
+// Google: ligar abre o Google e volta aqui com ?google=ligado (ou o motivo de não ter ligado).
+const providers = useAuthProviders();
+onMounted(async () => {
+  const status = String(route.query.google ?? '');
+  if (!status) return;
+  const message = googleMessages[status];
+  if (message) {
+    if (status === 'ligado') toast.success(message);
+    else toast.error(message);
+  }
+  if (status === 'ligado') await session.restore(true);
+  const query = { ...route.query };
+  delete query.google;
+  void router.replace({ query });
+});
+const unlinking = ref(false);
+async function unlinkGoogle() {
+  const ok = await confirm({
+    title: 'Desligar o Google?',
+    message: 'Você continua entrando com o e-mail ou o nome de usuário e a senha.',
+    action: 'Desligar',
+  });
+  if (!ok) return;
+  unlinking.value = true;
+  try {
+    await authApi.unlinkGoogle();
+    if (user.value) user.value = { ...user.value, google_linked: false };
+    toast.success('Google desligado.');
+  } catch (error) {
+    toast.error(errorMessage(error));
+  } finally {
+    unlinking.value = false;
+  }
+}
+const creatingPassword = ref(false);
+function onPasswordCreated() {
+  creatingPassword.value = false;
+  toast.success('Senha criada. Agora você também entra com ela.');
 }
 
 const changingPassword = ref(false);
@@ -172,10 +217,41 @@ async function signOutEverywhere() {
             </BaseButton>
           </div>
         </SettingRow>
-        <SettingRow title="Senha" hint="Trocar a senha sai da conta em todos os aparelhos.">
+        <SettingRow
+          v-if="user.has_password === false"
+          title="Senha"
+          hint="Sua conta foi criada com o Google e ainda não tem senha."
+        >
+          <BaseButton size="sm" variant="outline" @click="creatingPassword = true">
+            Criar senha
+          </BaseButton>
+        </SettingRow>
+        <SettingRow v-else title="Senha" hint="Trocar a senha sai da conta em todos os aparelhos.">
           <BaseButton size="sm" variant="outline" @click="changingPassword = true">
             Trocar senha
           </BaseButton>
+        </SettingRow>
+        <SettingRow v-if="user.google_linked || providers?.google" title="Google">
+          <template #hint>
+            <template v-if="!user.google_linked">
+              Entre com a sua conta Google, além da senha.
+            </template>
+            <template v-else-if="user.has_password === false">
+              Ligado. Para desligar, crie uma senha antes.
+            </template>
+            <template v-else>Ligado: você também entra com o Google.</template>
+          </template>
+          <BaseButton
+            v-if="user.google_linked"
+            size="sm"
+            variant="outline"
+            :disabled="user.has_password === false"
+            :loading="unlinking"
+            @click="unlinkGoogle"
+          >
+            Desligar
+          </BaseButton>
+          <GoogleButton v-else intent="link" label="Ligar o Google" size="sm" />
         </SettingRow>
         <SettingRow
           title="Aparelhos conectados"
@@ -206,6 +282,11 @@ async function signOutEverywhere() {
           <BaseButton size="sm" variant="danger" @click="deleting = true">Excluir conta</BaseButton>
         </SettingRow>
 
+        <CreatePasswordDialog
+          :open="creatingPassword"
+          @close="creatingPassword = false"
+          @created="onPasswordCreated"
+        />
         <EmailChangeDialog
           :open="changingEmail"
           @close="changingEmail = false"

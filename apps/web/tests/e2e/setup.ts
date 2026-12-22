@@ -33,7 +33,15 @@ export function seedBrowser(): Fixtures {
     env: { ...process.env, ...testEnvironment },
     encoding: 'utf8' as const,
   };
-  execFileSync('php', ['artisan', 'migrate:fresh', '--force', '--no-interaction'], options);
+  try {
+    execFileSync('php', ['artisan', 'migrate:fresh', '--force', '--no-interaction'], options);
+  } catch (error) {
+    // Sem isto, a falha mostra só o comando, não o motivo.
+    const { stdout = '', stderr = '' } = error as { stdout?: string; stderr?: string };
+    throw new Error(`migrate:fresh failed:\n${String(stderr || stdout).slice(-2000)}`, {
+      cause: error,
+    });
+  }
   const output = execFileSync(
     'php',
     ['artisan', 'db:seed', '--class=FrontendIntegrationSeeder', '--force', '--no-interaction'],
