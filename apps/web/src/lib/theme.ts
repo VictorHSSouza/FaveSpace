@@ -49,32 +49,3 @@ export function initTheme() {
     if (theme.value === 'system') apply(event.matches);
   });
 }
-
-/**
- * Tela de entrada neste aparelho, em avaliação (etapa I): a minimalista de hoje ou uma das três com
- * ilustração. Depois da decisão, fica uma só e a escolha sai de Configurações.
- */
-export type LoginStyle = 'minimal' | 'split' | 'immersive' | 'mosaic';
-const LOGIN_STYLE_KEY = 'favespace.login-style';
-const loginStyles: LoginStyle[] = ['minimal', 'split', 'immersive', 'mosaic'];
-
-function readLoginStyle(): LoginStyle {
-  try {
-    const value = localStorage.getItem(LOGIN_STYLE_KEY) as LoginStyle | null;
-    return value && loginStyles.includes(value) ? value : 'minimal';
-  } catch {
-    return 'minimal';
-  }
-}
-
-export const loginStyle = ref<LoginStyle>(readLoginStyle());
-
-export function setLoginStyle(value: LoginStyle) {
-  loginStyle.value = value;
-  try {
-    if (value === 'minimal') localStorage.removeItem(LOGIN_STYLE_KEY);
-    else localStorage.setItem(LOGIN_STYLE_KEY, value);
-  } catch {
-    /* armazenamento indisponível: a escolha vale só nesta sessão */
-  }
-}

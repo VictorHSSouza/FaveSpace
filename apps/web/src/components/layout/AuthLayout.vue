@@ -1,52 +1,20 @@
 <script setup lang="ts">
-import { computed } from 'vue';
-import { isDark, loginStyle, toggleTheme } from '@/lib/theme';
-import { loginArt } from '@/lib/loginArt';
+import { isDark, toggleTheme } from '@/lib/theme';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import IconButton from '@/components/ui/IconButton.vue';
+import MascotImage from '@/components/ui/MascotImage.vue';
 import BrandLogo from './BrandLogo.vue';
 
 defineProps<{ title: string; subtitle: string }>();
-
-/** Painel lateral e mosaico: a ilustração ao lado do formulário (em cima, no celular). */
-const side = computed(() => loginStyle.value === 'split' || loginStyle.value === 'mosaic');
-const art = computed(() => (loginStyle.value === 'minimal' ? null : loginArt[loginStyle.value]));
 </script>
 
 <!--
-  Moldura das telas sem login (entrar, criar conta, recuperar senha). A minimalista é um cartão no
-  meio da tela, com órbitas e estrelas da marca ao fundo. Em avaliação (etapa I), mais três com
-  ilustração: painel lateral, tela inteira e mosaico, escolhidas em Configurações → Aplicativo.
+  Moldura das telas sem login (entrar, criar conta, recuperar senha): um cartão no meio da tela, com
+  a Violet e o Lime espiando por trás, e órbitas e estrelas da marca ao fundo.
 -->
 <template>
-  <div
-    class="relative isolate flex min-h-dvh flex-col overflow-hidden surface-gradient"
-    :class="{ 'lg:flex-row': side, 'dark text-ink': loginStyle === 'mosaic' }"
-    :data-login-style="loginStyle"
-  >
-    <!-- Ilustração: atrás de tudo na tela inteira; ao lado (ou em cima) nas outras. -->
-    <template v-if="art">
-      <div
-        v-if="side"
-        class="relative h-52 shrink-0 overflow-hidden sm:h-72 lg:order-2 lg:h-auto lg:flex-1"
-        :class="{ 'lg:m-4 lg:rounded-3xl': loginStyle === 'mosaic' }"
-        aria-hidden="true"
-      >
-        <img
-          :src="art"
-          alt=""
-          class="absolute inset-0 size-full object-cover"
-          :class="loginStyle === 'split' ? 'object-[50%_30%]' : 'object-top'"
-        />
-      </div>
-      <div v-else class="absolute inset-0 -z-10" aria-hidden="true">
-        <img :src="art" alt="" class="size-full object-cover object-[25%_center]" />
-        <div
-          class="absolute inset-0 bg-linear-to-t from-black/70 via-black/30 to-black/10 lg:bg-linear-to-l lg:from-black/60 lg:via-black/20 lg:to-transparent"
-        />
-      </div>
-    </template>
-    <div v-else class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
+  <div class="relative isolate flex min-h-dvh flex-col overflow-hidden surface-gradient">
+    <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
       <svg
         class="absolute top-1/2 left-1/2 h-[46rem] w-[120rem] max-w-none -translate-x-1/2 -translate-y-1/2 text-brand-strong/30 dark:text-brand/20"
         viewBox="0 0 1200 460"
@@ -79,55 +47,31 @@ const art = computed(() => (loginStyle.value === 'minimal' ? null : loginArt[log
       <div class="absolute -right-32 -bottom-32 size-96 rounded-full bg-brand/25 blur-3xl" />
     </div>
 
-    <div
-      class="flex flex-1 flex-col"
-      :class="{
-        'lg:w-[44%] lg:max-w-2xl lg:flex-none': side,
-        'surface-gradient': loginStyle === 'mosaic',
-      }"
-    >
-      <header
-        class="flex justify-end p-4 pt-[calc(1rem+env(safe-area-inset-top))]"
-        :class="{
-          'dark text-ink': loginStyle === 'immersive',
-          // Painel lateral e mosaico: o botão fica sobre a ilustração.
-          'dark absolute end-0 top-0 z-10 text-ink lg:end-2 lg:top-2': side,
-        }"
+    <header class="flex justify-end p-4 pt-[calc(1rem+env(safe-area-inset-top))]">
+      <IconButton
+        icon="sun"
+        :label="isDark ? 'Usar tema claro' : 'Usar tema escuro'"
+        @click="toggleTheme"
       >
-        <IconButton
-          icon="sun"
-          :label="isDark ? 'Usar tema claro' : 'Usar tema escuro'"
-          :class="{ 'bg-black/40 backdrop-blur-sm': side }"
-          @click="toggleTheme"
-        >
-          <AppIcon :name="isDark ? 'moon' : 'sun'" />
-        </IconButton>
-      </header>
+        <AppIcon :name="isDark ? 'moon' : 'sun'" />
+      </IconButton>
+    </header>
 
-      <main
-        class="flex flex-1 items-center justify-center px-4 pb-12 sm:px-8"
-        :class="{
-          'lg:justify-end lg:pe-[8vw]': loginStyle === 'immersive',
-          'pt-8 lg:pt-12': side,
-        }"
-      >
+    <main class="flex flex-1 items-center justify-center px-4 pb-12 sm:px-8">
+      <div class="relative w-full max-w-md animate-fade-in">
+        <!-- Ocupam a altura do topo, então não empurram o formulário; crescem em janela alta. -->
+        <MascotImage
+          name="violet"
+          class="absolute start-12 bottom-full -mb-4 size-21 -rotate-6 [@media(min-height:62rem)]:size-32"
+        />
+        <MascotImage
+          name="lime"
+          class="absolute end-12 bottom-full -mb-4 size-21 rotate-6 [@media(min-height:62rem)]:size-32"
+        />
         <div
-          class="flex w-full max-w-md animate-fade-in flex-col gap-7"
-          :class="
-            side
-              ? 'py-2 sm:py-4'
-              : [
-                  'rounded-3xl p-6 shadow-2xl shadow-black/10 sm:p-10',
-                  loginStyle === 'immersive'
-                    ? 'dark border border-white/15 bg-canvas/70 text-ink backdrop-blur-md'
-                    : 'border-2 border-line bg-canvas/90 backdrop-blur-sm',
-                ]
-          "
+          class="relative flex flex-col gap-7 rounded-3xl border-2 border-line bg-canvas p-6 shadow-2xl shadow-black/10 sm:p-10"
         >
-          <div
-            class="flex flex-col gap-5"
-            :class="side ? 'items-start text-start' : 'items-center text-center'"
-          >
+          <div class="flex flex-col items-center gap-5 text-center">
             <BrandLogo class="text-2xl" />
             <div class="flex flex-col gap-2">
               <h1 class="text-2xl font-bold text-ink-strong md:text-3xl">{{ title }}</h1>
@@ -136,8 +80,8 @@ const art = computed(() => (loginStyle.value === 'minimal' ? null : loginArt[log
           </div>
           <slot />
         </div>
-      </main>
-    </div>
+      </div>
+    </main>
   </div>
 </template>
 
