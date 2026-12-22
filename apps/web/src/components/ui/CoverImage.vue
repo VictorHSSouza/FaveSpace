@@ -1,10 +1,22 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
-import { initials, safeImage } from '@/lib/format';
+import { computed, ref, watch } from 'vue';
+import { initials, largeCover, safeImage } from '@/lib/format';
 
-const props = defineProps<{ src?: string | null; alt: string }>();
-const failed = ref(false);
-const url = computed(() => (failed.value ? undefined : safeImage(props.src)));
+const props = defineProps<{
+  src?: string | null;
+  alt: string;
+  /** Capa grande: usa a versão maior da imagem, quando a fonte tem. */
+  large?: boolean;
+}>();
+// Da melhor para a pior; cada falha ao carregar passa para a próxima, e no fim ficam as iniciais.
+const options = computed(() => {
+  const url = safeImage(props.src);
+  if (!url) return [];
+  return props.large ? [...new Set([largeCover(url), url])] : [url];
+});
+const failures = ref(0);
+watch(options, () => (failures.value = 0));
+const url = computed(() => options.value[failures.value]);
 </script>
 
 <!-- Imagem com fallback de iniciais quando não há capa ou o carregamento falha. -->
@@ -16,7 +28,7 @@ const url = computed(() => (failed.value ? undefined : safeImage(props.src)));
     loading="lazy"
     decoding="async"
     class="object-cover"
-    @error="failed = true"
+    @error="failures++"
   />
   <div
     v-else

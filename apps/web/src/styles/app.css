@@ -217,7 +217,7 @@
 
 /* Capa principal das páginas de detalhe: cresce com sombra no hover. */
 @utility cover-pop {
-  @apply aspect-2/3 w-full max-w-60 shrink-0 rounded-xl border-2 border-line shadow-black/30 transition duration-300 ease-out hover:z-10 hover:scale-105 hover:shadow-2xl motion-reduce:transition-none;
+  @apply aspect-2/3 w-full max-w-60 shrink-0 rounded-xl border-2 border-line shadow-black/30 transition duration-300 ease-out hover:z-10 hover:scale-105 hover:shadow-2xl motion-reduce:transition-none xl:max-w-72 2xl:max-w-80;
 }
 
 /* Campos de formulário. */

@@ -269,7 +269,10 @@ export interface Character {
   /** Idiomas com descrição publicada. */
   description_languages?: string[];
   image?: string | null;
+  /** Favoritos na fonte do catálogo (AniList); os daqui são `favorites_count`. */
   favourites?: number | null;
+  favorites_count?: number;
+  viewer_favorited?: boolean;
   role?: string | null;
   gender?: string | null;
   age?: string | null;

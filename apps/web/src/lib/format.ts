@@ -257,6 +257,10 @@ export function safeImage(url?: string | null) {
   }
 }
 
+/** Endereço da capa maior de um anime no AniList (a guardada tem 230 px de largura; a maior, 460). */
+export const largeCover = (url: string) =>
+  url.replace('/anilistcdn/media/anime/cover/medium/', '/anilistcdn/media/anime/cover/large/');
+
 export const initials = (name: string) =>
   name
     .split(/\s+/)
