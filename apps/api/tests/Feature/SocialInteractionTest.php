@@ -143,6 +143,7 @@ class SocialInteractionTest extends TestCase
 
     public function test_escritas_sociais_sao_limitadas_e_contadores_sao_expostos(): void
     {
+        config(['api_limits.social' => 30]);
         Notification::fake();
         [$list, $review, $viewer] = $this->fixture();
         $this->actingAs($viewer, 'sanctum');

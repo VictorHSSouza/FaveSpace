@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Anime;
 use App\Models\AnimeListStatus;
 use App\Models\Character;
+use App\Models\CharacterList;
 use App\Models\CharacterNickname;
 use App\Models\FranchiseList;
 use App\Models\Genre;
@@ -339,6 +340,21 @@ class SearchFilterTest extends TestCase
         $this->getJson('/api/v1/anime/lists/seasons')->assertOk()->assertJsonCount(5, 'data');
         $this->assertLessThanOrEqual($single + 1, count(DB::getQueryLog()));
         DB::disableQueryLog();
+    }
+
+    public function test_lista_de_personagens_filtra_por_personagem(): void
+    {
+        $viewer = $this->viewer();
+        [$first, $second] = Character::factory()->count(2)->create();
+        foreach ([$first, $second] as $character) {
+            CharacterList::create(['user_id' => $viewer->id, 'character_id' => $character->id, 'visibility' => 'public']);
+        }
+        $this->actingAs($viewer, 'sanctum');
+        foreach (['character/lists', "character/users/{$viewer->id}/lists"] as $path) {
+            $this->getJson("/api/v1/{$path}?character_id={$first->id}")->assertOk()
+                ->assertJsonCount(1, 'data')->assertJsonPath('data.0.character_id', $first->id);
+        }
+        $this->getJson('/api/v1/character/lists?character_id=0')->assertUnprocessable();
     }
 
     private function viewer(): User

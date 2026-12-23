@@ -100,8 +100,24 @@ class ApiAbuseLimitsTest extends TestCase
         $this->patchJson($url, ['suspended' => true, 'reason' => 'Spam'])->assertOk();
         $this->patchJson($url, ['suspended' => false, 'reason' => 'Appeal'])->assertOk();
         $this->patchJson($url, ['suspended' => true, 'reason' => 'Blocked'])->assertTooManyRequests();
-        $this->getJson('/api/v1/moderation/events')->assertTooManyRequests();
+        // Abrir as telas da moderação não gasta nem sofre o limite das ações.
+        $this->getJson('/api/v1/moderation/events')->assertOk();
         $this->assertNull($other->fresh()->suspended_at);
+    }
+
+    public function test_limite_vazio_ou_zero_no_ambiente_usa_o_padrao(): void
+    {
+        $limits = function (string $value): array {
+            $_SERVER['API_READ_PER_MINUTE'] = $_ENV['API_READ_PER_MINUTE'] = $value;
+            try {
+                return require config_path('api_limits.php');
+            } finally {
+                unset($_SERVER['API_READ_PER_MINUTE'], $_ENV['API_READ_PER_MINUTE']);
+            }
+        };
+        $this->assertSame(300, $limits('')['read']);
+        $this->assertSame(300, $limits('0')['read']);
+        $this->assertSame(450, $limits('450')['read']);
     }
 
     private function users(): array
