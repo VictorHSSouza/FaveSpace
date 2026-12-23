@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { catalogApi, libraryApi } from '@/api';
-import type { LibraryEntry, SeasonEntry } from '@/api/types';
+import { catalogApi, libraryApi, privacyApi } from '@/api';
+import type { LibraryEntry, SeasonEntry, Visibility } from '@/api/types';
 import { useAction, useAsync } from '@/composables/useAsync';
 import { useHiddenReviews } from '@/composables/useHiddenReviews';
 import { useSession } from '@/composables/useSession';
@@ -10,7 +10,16 @@ import { useToast } from '@/composables/useToast';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
 import { useOwner } from '@/composables/useOwner';
 import { characterRoute, rateLabel, reviewSocial } from '@/lib/library';
-import { formatDate, formatScore, plural, seasonLabel, workTitle, yearRange } from '@/lib/format';
+import { errorMessage } from '@/lib/http';
+import {
+  audiences,
+  formatDate,
+  formatScore,
+  plural,
+  seasonLabel,
+  workTitle,
+  yearRange,
+} from '@/lib/format';
 import { animeTypeLabel, groupSeasons, seasonsSummary } from '@/lib/seasons';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
 import { hidesReview } from '@/lib/spoiler';
@@ -19,6 +28,7 @@ import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import ChipList from '@/components/ui/ChipList.vue';
 import FavoriteButton from '@/components/ui/FavoriteButton.vue';
+import AudienceDialog from '@/components/ui/AudienceDialog.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
@@ -179,6 +189,27 @@ function onSaved(updated: LibraryEntry) {
   toast.success('Avaliação salva.');
 }
 
+// "Privacidade", nos três pontinhos: salva na hora, junto com a resenha atual.
+const privacy = useAsync(
+  async (signal) => (isMe.value ? await privacyApi.get(signal) : undefined),
+  { watch: [isMe] },
+);
+const choosingAudience = ref(false);
+async function setAudience(value: Visibility) {
+  const current = entry.data.value;
+  if (!current || value === current.visibility) return;
+  try {
+    const { data } = await libraryApi.update(current.id, {
+      visibility: value,
+      review_visibility: value,
+    });
+    if (entry.data.value?.id === data.id) entry.data.value = { ...entry.data.value, ...data };
+    toast.success(`Privacidade: ${audiences[value].label}.`);
+  } catch (error) {
+    toast.error(errorMessage(error));
+  }
+}
+
 const favorite = useAction(async () => {
   const details = franchise.data.value;
   if (!details) return;
@@ -187,11 +218,11 @@ const favorite = useAction(async () => {
   toast.success(result.viewer_favorited ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
 });
 
-// Sem confirmação: o aviso oferece "Desfazer" e a remoção só chega à API depois dele.
+// Depois de confirmar, o aviso ainda oferece "Desfazer": a remoção só chega à API depois dele.
 const { remove: removeEntry } = useLibraryRemoval();
-function remove() {
+async function remove() {
+  if (!(await removeEntry(Number(props.id), work.value?.title ?? 'Anime'))) return;
   editing.value = false;
-  removeEntry(Number(props.id), work.value?.title ?? 'Anime');
   void router.push({ name: 'library' });
 }
 </script>
@@ -280,9 +311,38 @@ function remove() {
                     disabled: !isVerified,
                     run: () => (collecting = true),
                   },
+                  ...(isMe
+                    ? [
+                        {
+                          label: `Privacidade: ${audiences[entry.data.value.visibility].label}`,
+                          icon: entry.data.value.visibility === 'private' ? 'lock' : 'eye',
+                          disabled: !isVerified || !privacy.data.value,
+                          run: () => (choosingAudience = true),
+                        } as const,
+                      ]
+                    : []),
                   { label: 'Compartilhar', icon: 'share', run: () => (sharing = true) },
                   ...hiddenReviews.menuItems(entry.data.value.franchise_id, work.title),
+                  ...(isMe
+                    ? [
+                        {
+                          label: 'Remover da biblioteca',
+                          icon: 'trash',
+                          danger: true,
+                          disabled: !isVerified,
+                          run: remove,
+                        } as const,
+                      ]
+                    : []),
                 ]"
+              />
+              <AudienceDialog
+                :open="choosingAudience"
+                :item-name="work.title"
+                :allowed="privacy.data.value?.allowed_visibilities ?? []"
+                :current="entry.data.value.visibility"
+                @close="choosingAudience = false"
+                @pick="setAudience"
               />
               <ShareDialog
                 :open="sharing"
@@ -512,6 +572,7 @@ function remove() {
           :title="work.title"
           :entry="entry.data.value"
           :statuses="statuses.data.value ?? []"
+          :audiences="privacy.data.value?.allowed_visibilities ?? []"
           @close="editing = false"
           @saved="onSaved"
           @remove="remove"
@@ -524,6 +585,8 @@ function remove() {
           :season="editingSeason"
           :statuses="statuses.data.value ?? []"
           :locked="franchiseCompleted"
+          :audiences="privacy.data.value?.allowed_visibilities ?? []"
+          :list-visibility="entry.data.value.visibility"
           @close="seasonOpen = false"
           @saved="onSeasonSaved"
         />

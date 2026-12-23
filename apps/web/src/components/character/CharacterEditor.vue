@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
 import { characterApi } from '@/api';
-import type { CharacterEntry } from '@/api/types';
+import type { CharacterEntry, PrivacySettings, Visibility } from '@/api/types';
 import { useAction } from '@/composables/useAsync';
 import AppDialog from '@/components/ui/AppDialog.vue';
+import AudienceSelect from '@/components/ui/AudienceSelect.vue';
 import EditorFooter from '@/components/ui/EditorFooter.vue';
 import ReviewField from '@/components/ui/ReviewField.vue';
 import ScoreField from '@/components/ui/ScoreField.vue';
@@ -14,11 +15,19 @@ const props = defineProps<{
   characterId: number;
   /** Entrada atual na coleção; `null` para adicionar o personagem. */
   entry: CharacterEntry | null;
+  /** Audiências possíveis e a padrão, que já vem escolhida ao adicionar. */
+  privacy?: PrivacySettings;
 }>();
 const emit = defineEmits<{ close: []; saved: [entry: CharacterEntry]; remove: [] }>();
 
 const currentReview = computed(() => props.entry?.reviews?.find((review) => review.is_current));
-const form = reactive({ score: '', review: '', spoiler: false });
+const form = reactive({
+  score: '',
+  review: '',
+  spoiler: false,
+  visibility: undefined as Visibility | undefined,
+});
+const savedAudience = computed(() => props.entry?.visibility ?? props.privacy?.default_visibility);
 
 watch(
   () => props.open,
@@ -27,9 +36,12 @@ watch(
     form.score = props.entry?.score != null ? String(props.entry.score) : '';
     form.review = currentReview.value?.review ?? '';
     form.spoiler = !!currentReview.value?.contains_spoilers;
+    form.visibility = savedAudience.value;
   },
   { immediate: true },
 );
+// Aberto antes de a audiência padrão chegar: preenche sem passar por cima da escolha.
+watch(savedAudience, (value) => (form.visibility ??= value));
 
 const save = useAction(async () => {
   const body: Record<string, unknown> = { score: form.score === '' ? null : Number(form.score) };
@@ -43,6 +55,10 @@ const save = useAction(async () => {
   // O aviso vale para a versão atual: mudar só ele não cria versão nova da resenha.
   if (form.spoiler !== !!currentReview.value?.contains_spoilers) {
     body.review_contains_spoilers = form.spoiler;
+  }
+  // Ao adicionar, vai o que está na tela; depois, só quando mudou. A resenha acompanha.
+  if (form.visibility && (!props.entry || form.visibility !== props.entry.visibility)) {
+    body.visibility = body.review_visibility = form.visibility;
   }
   return (await characterApi.save(body, props.entry?.id)).data;
 });
@@ -80,6 +96,13 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
         />
         Contém spoiler — quem lê vê um aviso antes do texto
       </label>
+      <AudienceSelect
+        id="character-audience"
+        v-model="form.visibility"
+        :allowed="privacy?.allowed_visibilities ?? []"
+        hint="Vale para o personagem e para a sua resenha dele."
+        :error="errorOf('visibility')"
+      />
       <EditorFooter
         :saving="save.pending.value"
         :error="save.error.value"

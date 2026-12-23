@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue';
-import { catalogApi, libraryApi } from '@/api';
+import { catalogApi, libraryApi, privacyApi } from '@/api';
 import type { SeasonEntry } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { useOwner } from '@/composables/useOwner';
@@ -45,6 +45,10 @@ const season = computed<SeasonEntry | undefined>(() => seasons.value[index.value
 const details = useAsync(
   async (signal) => (season.value ? catalogApi.anime(season.value.anime_id, signal) : undefined),
   { watch: [() => season.value?.anime_id] },
+);
+const privacy = useAsync(
+  async (signal) => (isMe.value ? await privacyApi.get(signal) : undefined),
+  { watch: [isMe] },
 );
 const missing = computed(() => !!entry.data.value && !season.value);
 
@@ -255,6 +259,8 @@ function onSaved(updated: SeasonEntry) {
           :season="season"
           :statuses="statuses.data.value ?? []"
           :locked="entry.data.value?.status?.status === 'Completed'"
+          :audiences="privacy.data.value?.allowed_visibilities ?? []"
+          :list-visibility="entry.data.value?.visibility ?? 'private'"
           @close="editorOpen = false"
           @saved="onSaved"
         />
