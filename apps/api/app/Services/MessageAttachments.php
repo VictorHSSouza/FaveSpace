@@ -15,13 +15,13 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 /**
- * Anime, personagem, resenha ou tier list enviados numa mensagem. A mensagem guarda só a
+ * Anime, personagem, resenha, tier list ou favoritos enviados numa mensagem. A mensagem guarda só a
  * referência; o cartão é montado com o acesso de quem lê, e some ("indisponível") quando ela
  * não pode mais ver o item.
  */
 class MessageAttachments
 {
-    public const TYPES = ['franchise', 'character', 'review', 'tiers'];
+    public const TYPES = ['franchise', 'character', 'review', 'tiers', 'favorites'];
 
     public function __construct(private ReviewAccessService $reviews) {}
 
@@ -83,6 +83,7 @@ class MessageAttachments
             'character' => $this->character($viewer, $id),
             'review' => $this->review($viewer, (string) $key, $id),
             'tiers' => $this->tiers($viewer, $id, (string) $key),
+            'favorites' => $this->favorites($viewer, $id),
             default => null,
         };
     }
@@ -133,6 +134,14 @@ class MessageAttachments
             'excerpt' => $review->contains_spoilers ? null : Str::limit((string) $review->review, 200),
             'contains_spoilers' => (bool) $review->contains_spoilers,
         ];
+    }
+
+    /** Favoritos de uma pessoa (`id`), com a audiência que ela escolheu. */
+    private function favorites(User $viewer, int $ownerId): ?array
+    {
+        $owner = FavoriteShelf::ownerFor($viewer, $ownerId);
+
+        return $owner ? ['type' => 'favorites', 'available' => true, 'owner' => $owner->only(['id', 'name', 'avatar'])] : null;
     }
 
     /** Tier list de uma pessoa (`id`), na categoria `key`, com o acesso do perfil dela. */

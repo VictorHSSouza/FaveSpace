@@ -26,9 +26,16 @@ class CatalogFavoriteResource extends JsonResource
                 'title' => match (true) {
                     $target instanceof Anime => $target->title, $target instanceof Character => $target->name, default => $franchise?->title
                 },
+                'title_english' => match (true) {
+                    $target instanceof Character => null,
+                    $target instanceof Anime => $target->title_english,
+                    default => $franchise?->title_english ?? $franchise?->representative?->title_english,
+                },
                 'image' => match (true) {
                     $target instanceof Anime => $target->coverImageUrl(), $target instanceof Character => $target->image, default => $franchise?->representative?->coverImageUrl()
                 },
+                ...($target instanceof Character ? ['origin_title' => $target->origin_title, 'origin_title_english' => $target->origin_title_english] : []),
+                'viewer_score' => $this->viewer_score,
                 'favorites_count' => (int) $target->favorites_count,
                 'viewer_favorited' => (bool) $target->viewer_favorited,
             ] : null,

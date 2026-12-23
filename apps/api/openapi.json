@@ -6895,7 +6895,7 @@
             }
           }
         },
-        "description": "Profile visibility, default audience for new items (private when never set) and the audiences allowed for this profile: {data: {visibility, default_visibility, allowed_visibilities}}."
+        "description": "Profile visibility, default audience for new items (private when never set) and the audiences allowed for this profile: {data: {visibility, default_visibility, allowed_visibilities, favorites_visibility}}."
       },
       "patch": {
         "operationId": "patch_api_v1_me_privacy",
@@ -6963,7 +6963,7 @@
             }
           }
         },
-        "description": "Updates profile visibility and/or the default audience for new library and character entries. The default must be allowed for the resulting profile (public profiles cannot use followers; private profiles cannot use public). apply_to_existing=true sets that audience on every list, review, review history and video the user owns. show_spoilers stores the reader preference to show spoiler-marked reviews without the warning; GET and PATCH return it. message_privacy: everyone, following or nobody (who can start a conversation).",
+        "description": "Updates profile visibility and/or the default audience for new library and character entries. The default must be allowed for the resulting profile (public profiles cannot use followers; private profiles cannot use public). apply_to_existing=true sets that audience on every list, review, review history and video the user owns. show_spoilers stores the reader preference to show spoiler-marked reviews without the warning; GET and PATCH return it. message_privacy: everyone, following or nobody (who can start a conversation). favorites_visibility: who sees the favorites (private by default); not changed by apply_to_existing and saved reviews always stay private.",
         "requestBody": {
           "required": true,
           "content": {
@@ -6994,6 +6994,16 @@
                   "show_spoilers": {
                     "type": "boolean",
                     "description": "Show reviews marked as spoilers without the warning."
+                  },
+                  "favorites_visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "followers",
+                      "friends",
+                      "close_friends",
+                      "private"
+                    ]
                   }
                 }
               }
@@ -10130,6 +10140,141 @@
         }
       }
     },
+    "/api/v1/me/favorites": {
+      "get": {
+        "operationId": "get__api_v1_me_favorites",
+        "tags": [
+          "Favorites"
+        ],
+        "summary": "Read own favorites summary",
+        "description": "Own favorites only. Counts and covers follow the same visibility rules as the lists. Authenticated reads are limited to 300/minute per user.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "animes_count",
+                        "characters_count",
+                        "reviews_count",
+                        "covers",
+                        "visibility",
+                        "allowed_visibilities"
+                      ],
+                      "properties": {
+                        "animes_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "characters_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reviews_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "covers": {
+                          "type": "array",
+                          "maxItems": 4,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "title",
+                              "image"
+                            ],
+                            "properties": {
+                              "title": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "image": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "visibility": {
+                          "type": "string",
+                          "enum": [
+                            "public",
+                            "followers",
+                            "friends",
+                            "close_friends",
+                            "private"
+                          ],
+                          "description": "Who sees the favorites. Saved reviews are always owner only. Changed with PATCH /me/privacy (favorites_visibility)."
+                        },
+                        "allowed_visibilities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": [
+                              "public",
+                              "followers",
+                              "friends",
+                              "close_friends",
+                              "private"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or unverified email on writes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/favorites/texts": {
       "get": {
         "operationId": "get__api_v1_me_favorites_texts",
@@ -10164,13 +10309,14 @@
             "schema": {
               "type": "string",
               "enum": [
+                "review",
                 "franchise_review",
                 "anime_review",
                 "character_review",
                 "comment"
               ]
             },
-            "description": "Optional target filter."
+            "description": "Optional target filter; review returns every review kind, without comments."
           }
         ],
         "responses": {
@@ -17807,7 +17953,7 @@
             }
           }
         },
-        "description": "A user's collections the viewer can see, newest first.",
+        "description": "A user's collections the viewer can see, newest first. favorites (top level) is the summary of the automatic Favorites collection, or null when it is empty or not visible to the reader.",
         "parameters": [
           {
             "name": "user",
@@ -17819,6 +17965,306 @@
             }
           }
         ]
+      }
+    },
+    "/api/v1/users/{user}/favorites": {
+      "get": {
+        "operationId": "get_users_user_favorites",
+        "tags": [
+          "Favorites"
+        ],
+        "summary": "Read another person's favorites summary",
+        "description": "Counts and covers of the anime and characters the person marked, when their favorites_visibility allows the reader. reviews_count is 0 for anyone but the owner. 404 when not visible.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "animes_count",
+                        "characters_count",
+                        "reviews_count",
+                        "covers",
+                        "owner"
+                      ],
+                      "properties": {
+                        "animes_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "characters_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "reviews_count": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "covers": {
+                          "type": "array",
+                          "maxItems": 4,
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "title",
+                              "image"
+                            ],
+                            "properties": {
+                              "title": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "image": {
+                                "type": "string",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        },
+                        "owner": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "username": {
+                              "type": "string",
+                              "nullable": true
+                            },
+                            "avatar": {
+                              "type": "string",
+                              "nullable": true
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or unverified email on writes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ]
+      }
+    },
+    "/api/v1/users/{user}/favorites/catalog": {
+      "get": {
+        "operationId": "get_users_user_favorites_catalog",
+        "tags": [
+          "Favorites"
+        ],
+        "summary": "List another person's favorites",
+        "description": "Anime franchises or characters, newest first, 25 per page, with the same access as GET /users/{user}/favorites. viewer_score and viewer_favorited refer to the reader, not the owner.",
+        "security": [
+          {
+            "bearerAuth": []
+          },
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "franchise",
+                "character"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "25 items, ordered by created_at and id descending."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "links",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/CatalogFavorite"
+                      }
+                    },
+                    "links": {
+                      "type": "object"
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "current_page": {
+                          "type": "integer"
+                        },
+                        "per_page": {
+                          "type": "integer",
+                          "enum": [
+                            25
+                          ]
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Visible items only; filtered before pagination."
+                        },
+                        "last_page": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Insufficient permission or unverified email on writes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found or not visible.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/challenges": {
@@ -20706,7 +21152,7 @@
             }
           }
         },
-        "description": "30 messages in chronological order. before: older messages; after: messages newer than that id. meta.has_more. Deleted and hidden messages come with body null and status deleted|hidden. attachment is a card built with the reader's access (franchise: title, image; character: name, image; review: author, title, image, excerpt; tiers: owner, kind), or {type, available: false} when the reader can no longer see it."
+        "description": "30 messages in chronological order. before: older messages; after: messages newer than that id. meta.has_more. Deleted and hidden messages come with body null and status deleted|hidden. attachment is a card built with the reader's access (franchise: title, image; character: name, image; review: author, title, image, excerpt; tiers: owner, kind; favorites: owner), or {type, available: false} when the reader can no longer see it."
       },
       "post": {
         "operationId": "post_api_v1_conversations_conversation_messages",
@@ -20795,7 +21241,7 @@
             }
           }
         },
-        "description": "Sends body (up to 2000 characters) and/or attachment {type: franchise|character|review|tiers, id, kind}. review: kind is the review kind (franchise|anime|character) and id the review id; tiers: kind is the category (franchise|anime|character) and id the owner user id. The sender must be able to see the item. Until a request is accepted the sender can send one message; replying to a request accepts it. Verified email and active account required. Writes share 60/minute."
+        "description": "Sends body (up to 2000 characters) and/or attachment {type: franchise|character|review|tiers|favorites, id, kind}. review: kind is the review kind (franchise|anime|character) and id the review id; tiers: kind is the category (franchise|anime|character) and id the owner user id; favorites: id is the owner user id. The sender must be able to see the item. Until a request is accepted the sender can send one message; replying to a request accepts it. Verified email and active account required. Writes share 60/minute."
       }
     },
     "/api/v1/messages/{message}": {
@@ -24861,6 +25307,25 @@
                   "image": {
                     "type": "string",
                     "nullable": true
+                  },
+                  "title_english": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "viewer_score": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Score the reader gave to the anime franchise or character."
+                  },
+                  "origin_title": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Characters only: franchise the character comes from."
+                  },
+                  "origin_title_english": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "Characters only: franchise the character comes from."
                   }
                 }
               }
@@ -24909,6 +25374,87 @@
               },
               "contains_spoilers": {
                 "type": "boolean"
+              },
+              "review_publication_id": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1
+              },
+              "version_number": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "is_current": {
+                "type": "boolean"
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true
+              },
+              "likes_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "comments_count": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "user": {
+                "type": "object",
+                "description": "Review author. Reviews only, like the fields below.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "username": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "avatar": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              },
+              "franchise_id": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 1,
+                "nullable": true
+              },
+              "subject": {
+                "type": "object",
+                "description": "Franchise, season or character the review is about.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "format": "int64",
+                    "minimum": 1
+                  },
+                  "title": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "title_english": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "image": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              },
+              "score": {
+                "type": "number",
+                "nullable": true,
+                "description": "Current score; null for older versions."
               }
             },
             "required": [

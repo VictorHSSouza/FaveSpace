@@ -79,6 +79,18 @@ class MessageAttachmentsTest extends TestCase
         $this->send(['attachment' => ['type' => 'review', 'id' => $public]])->assertUnprocessable()->assertJsonValidationErrors('attachment.kind');
     }
 
+    public function test_favorites_follow_the_audience_the_owner_chose(): void
+    {
+        $favorites = ['attachment' => ['type' => 'favorites', 'id' => $this->ana->id]];
+        $this->ana->forceFill(['favorites_visibility' => 'public'])->save();
+        $this->send($favorites)->assertCreated();
+        $this->assertSame($this->ana->id, $this->read()[0]['attachment']['owner']['id']);
+
+        $this->ana->forceFill(['favorites_visibility' => 'private'])->save();
+        $this->assertSame(['type' => 'favorites', 'available' => false], $this->read()[0]['attachment']);
+        $this->send(['attachment' => ['type' => 'favorites', 'id' => $this->user()->id]])->assertUnprocessable();
+    }
+
     public function test_making_it_private_later_hides_the_card(): void
     {
         $review = $this->reviewed($this->ana, 'Mudei de ideia');

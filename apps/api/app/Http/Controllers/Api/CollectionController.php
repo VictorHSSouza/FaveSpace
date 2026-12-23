@@ -12,6 +12,7 @@ use App\Models\Franchise;
 use App\Models\User;
 use App\Services\CollectionNotices;
 use App\Services\ContentVisibility;
+use App\Services\FavoriteShelf;
 use App\Services\QueryFilters;
 use App\Visibility;
 use Illuminate\Database\Eloquent\Builder;
@@ -60,14 +61,20 @@ class CollectionController extends Controller
         return response()->json($this->cards($page, $viewer));
     }
 
-    /** As coleções de uma pessoa que o leitor pode ver. */
+    /**
+     * As coleções de uma pessoa que o leitor pode ver. `favorites` traz o resumo da coleção
+     * automática "Favoritos", ou nulo quando ela não é visível ou está vazia.
+     */
     public function userIndex(Request $request, User $user): JsonResponse
     {
         $viewer = $request->user();
         $page = Collection::visibleTo($viewer)->withCardState($viewer)->where('collections.user_id', $user->id)
             ->orderByDesc('collections.updated_at')->orderByDesc('collections.id')->paginate(24);
+        $owner = FavoriteShelf::ownerFor($viewer, $user->id);
+        $favorites = $owner ? FavoriteShelf::summary($owner, $viewer) : null;
+        $empty = $favorites === null || $favorites['animes_count'] + $favorites['characters_count'] + $favorites['reviews_count'] === 0;
 
-        return response()->json($this->cards($page, $viewer));
+        return response()->json([...$this->cards($page, $viewer), 'favorites' => $empty ? null : $favorites]);
     }
 
     public function show(Request $request, int $collection): JsonResponse

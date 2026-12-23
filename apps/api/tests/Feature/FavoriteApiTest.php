@@ -5,9 +5,12 @@ namespace Tests\Feature;
 use App\Models\Anime;
 use App\Models\AnimeList;
 use App\Models\Character;
+use App\Models\CharacterListReview;
 use App\Models\FranchiseList;
 use App\Models\User;
+use App\Models\UserBlock;
 use App\Notifications\ListFavorited;
+use App\ReviewInteractionKind;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -233,6 +236,165 @@ class FavoriteApiTest extends TestCase
         $this->postJson('/api/v1/favorite-folders', ['name' => 'Private'])->assertCreated();
     }
 
+    #[TestWith(['franchise'])]
+    #[TestWith(['anime'])]
+    #[TestWith(['character'])]
+    public function test_resenha_salva_traz_autor_obra_nota_e_contadores(string $kind): void
+    {
+        [$list, $review, $viewer] = $this->fixture($kind === 'anime' ? 'anime' : 'franchise');
+        if ($kind === 'character') {
+            $character = Character::factory()->create(['source' => 'jikan', 'name' => 'Frieren']);
+            $id = $this->actingAs($list->user, 'sanctum')->postJson('/api/v1/character/lists', [
+                'character_id' => $character->id, 'score' => 9, 'review' => 'Public review', 'visibility' => 'public', 'expected_review_id' => null,
+            ])->assertCreated()->json('data.reviews.0.id');
+            $review = CharacterListReview::findOrFail($id);
+            [$subject, $title] = [$character->id, 'Frieren'];
+        } elseif ($kind === 'anime') {
+            $review->animeList->update(['score' => 9]);
+            [$subject, $title] = [$review->animeList->anime_id, $review->animeList->anime->title];
+        } else {
+            $list->update(['score' => 9]);
+            [$subject, $title] = [$list->franchise_id, $list->franchise->title];
+        }
+        $review->interactions()->create(['user_id' => $viewer->id, 'kind' => ReviewInteractionKind::Like]);
+        $comment = $review->comments()->create(['user_id' => $list->user_id, 'body' => 'Comment']);
+        $this->actingAs($viewer, 'sanctum');
+        $this->postJson("/api/v1/reviews/{$kind}/{$review->id}/favorite")->assertOk();
+        $this->postJson("/api/v1/comments/{$comment->id}/favorite")->assertOk();
+
+        $this->getJson('/api/v1/me/favorites/texts?type=review')->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.type', $kind.'_review')
+            ->assertJsonPath('data.0.target.user.id', $list->user_id)
+            ->assertJsonPath('data.0.target.user.name', $list->user->name)
+            ->assertJsonPath('data.0.target.subject.id', $subject)
+            ->assertJsonPath('data.0.target.subject.title', $title)
+            ->assertJsonPath('data.0.target.franchise_id', $kind === 'character' ? null : $list->franchise_id)
+            ->assertJsonPath('data.0.target.score', 9)
+            ->assertJsonPath('data.0.target.likes_count', 1)
+            ->assertJsonPath('data.0.target.comments_count', 1);
+        $this->getJson('/api/v1/me/favorites')->assertOk()->assertJsonPath('data.reviews_count', 1);
+    }
+
+    public function test_versao_antiga_salva_sai_sem_a_nota_de_hoje(): void
+    {
+        [$list, $review, $viewer] = $this->fixture();
+        $list->update(['score' => 9]);
+        $this->actingAs($viewer, 'sanctum')->postJson("/api/v1/reviews/franchise/{$review->id}/favorite")->assertOk();
+        $list->reviews()->create(['review' => 'New version', 'is_public' => true]);
+        $list->reviewPublication->update(['history_visibility' => 'public']);
+        $this->getJson('/api/v1/me/favorites/texts?type=review')->assertOk()->assertJsonPath('meta.total', 1)
+            ->assertJsonPath('data.0.target.is_current', false)->assertJsonPath('data.0.target.score', null);
+    }
+
+    public function test_resumo_conta_so_o_que_a_pessoa_pode_ver(): void
+    {
+        [$list, $review, $viewer] = $this->fixture();
+        $this->getJson('/api/v1/me/favorites')->assertUnauthorized();
+        $character = Character::factory()->create(['source' => 'jikan']);
+        $this->actingAs($viewer, 'sanctum');
+        $this->getJson('/api/v1/me/favorites')->assertOk()
+            ->assertExactJson(['data' => ['animes_count' => 0, 'characters_count' => 0, 'reviews_count' => 0, 'covers' => [],
+                'visibility' => 'private', 'allowed_visibilities' => ['public', 'friends', 'close_friends', 'private'],
+            ]]);
+        $this->postJson("/api/v1/anime/franchises/{$list->franchise_id}/favorite")->assertOk();
+        $this->postJson("/api/v1/character/{$character->id}/favorite")->assertOk();
+        $this->postJson("/api/v1/reviews/franchise/{$review->id}/favorite")->assertOk();
+        FranchiseList::factory()->create(['user_id' => $viewer->id, 'franchise_id' => $list->franchise_id, 'score' => 8]);
+
+        $this->getJson('/api/v1/me/favorites')->assertOk()->assertJsonPath('data.animes_count', 1)->assertJsonPath('data.characters_count', 1)
+            ->assertJsonPath('data.reviews_count', 1)->assertJsonCount(2, 'data.covers')
+            ->assertJsonPath('data.covers.0.title', $list->franchise->title)->assertJsonPath('data.covers.1.title', $character->name);
+        $this->getJson('/api/v1/me/favorites/catalog?type=franchise')->assertOk()->assertJsonPath('data.0.target.viewer_score', 8);
+        $this->getJson('/api/v1/me/favorites/catalog?type=character')->assertOk()->assertJsonPath('data.0.target.viewer_score', null);
+
+        $review->update(['is_public' => false]);
+        $list->franchise->representative->update(['is_adult' => true]);
+        $this->getJson('/api/v1/me/favorites')->assertOk()->assertJsonPath('data.animes_count', 0)->assertJsonPath('data.reviews_count', 0)
+            ->assertJsonCount(1, 'data.covers');
+        $this->actingAs($list->user, 'sanctum')->getJson('/api/v1/me/favorites')->assertOk()->assertJsonPath('data.characters_count', 0);
+    }
+
+    public function test_favoritos_comecam_so_para_o_dono_e_seguem_a_audiencia_escolhida(): void
+    {
+        [$list, $review, $owner] = $this->fixture();
+        $reader = User::factory()->create();
+        $reader->assignRole('user');
+        $character = Character::factory()->create();
+        $review->interactions()->create(['user_id' => $owner->id, 'kind' => ReviewInteractionKind::Favorite]);
+        $this->actingAs($owner, 'sanctum');
+        $this->postJson("/api/v1/anime/franchises/{$list->franchise_id}/favorite")->assertOk();
+        $this->postJson("/api/v1/character/{$character->id}/favorite")->assertOk();
+        $this->getJson('/api/v1/me/favorites')->assertOk()->assertJsonPath('data.visibility', 'private')
+            ->assertJsonPath('data.allowed_visibilities', ['public', 'friends', 'close_friends', 'private']);
+
+        $url = "/api/v1/users/{$owner->id}/favorites";
+        $shelf = "/api/v1/users/{$owner->id}/collections";
+        $this->getJson($shelf)->assertOk()->assertJsonPath('favorites.reviews_count', 1);
+        $hidden = function () use ($reader, $url, $shelf): void {
+            $this->actingAs($reader, 'sanctum')->getJson($url)->assertNotFound();
+            $this->getJson("{$url}/catalog?type=franchise")->assertNotFound();
+            $this->getJson($shelf)->assertOk()->assertJsonPath('favorites', null);
+        };
+        $audience = fn (string $value) => $this->actingAs($owner->fresh(), 'sanctum')->patchJson('/api/v1/me/privacy', ['favorites_visibility' => $value]);
+        $hidden();
+
+        // As resenhas salvas nunca saem do dono, nem quando todo mundo vê os favoritos.
+        $audience('public')->assertOk()->assertJsonPath('data.favorites_visibility', 'public');
+        $this->actingAs($reader, 'sanctum')->getJson($url)->assertOk()->assertJsonPath('data.owner.id', $owner->id)
+            ->assertJsonPath('data.animes_count', 1)->assertJsonPath('data.characters_count', 1)->assertJsonPath('data.reviews_count', 0)
+            ->assertJsonMissingPath('data.owner.email')->assertJsonMissingPath('data.visibility');
+        $this->getJson("{$url}/catalog?type=character")->assertOk()->assertJsonPath('data.0.target.id', $character->id)
+            ->assertJsonPath('data.0.target.viewer_favorited', false);
+        $this->getJson("{$url}/catalog?type=list")->assertUnprocessable();
+        $this->getJson($shelf)->assertOk()->assertJsonPath('favorites.animes_count', 1);
+
+        // Amigos: só quem o dono segue e o segue de volta.
+        $audience('friends')->assertOk();
+        $hidden();
+        $owner->following()->attach($reader->id);
+        $reader->following()->attach($owner->id);
+        $this->getJson($url)->assertOk();
+        UserBlock::create(['blocker_id' => $owner->id, 'blocked_id' => $reader->id]);
+        $this->getJson($url)->assertNotFound();
+        $this->getJson("{$url}/catalog?type=franchise")->assertNotFound();
+        $this->actingAs($owner->fresh(), 'sanctum')->getJson($url)->assertOk();
+    }
+
+    public function test_audiencia_dos_favoritos_acompanha_o_perfil(): void
+    {
+        [, , $owner] = $this->fixture();
+        $this->actingAs($owner, 'sanctum');
+        $this->patchJson('/api/v1/me/privacy', ['favorites_visibility' => 'followers'])->assertUnprocessable()->assertJsonValidationErrors('favorites_visibility');
+        $this->patchJson('/api/v1/me/privacy', ['favorites_visibility' => 'public'])->assertOk();
+        $this->patchJson('/api/v1/me/privacy', ['visibility' => 'private'])->assertOk()->assertJsonPath('data.favorites_visibility', 'followers');
+
+        // "Aplicar a tudo" muda o conteúdo publicado; os favoritos têm escolha própria.
+        $this->patchJson('/api/v1/me/privacy', ['favorites_visibility' => 'private'])->assertOk();
+        $this->patchJson('/api/v1/me/privacy', ['default_visibility' => 'followers', 'apply_to_existing' => true])->assertOk()
+            ->assertJsonPath('data.favorites_visibility', 'private');
+    }
+
+    public function test_resenhas_salvas_usam_consultas_limitadas(): void
+    {
+        [$list, , $viewer] = $this->fixture();
+        $this->actingAs($viewer, 'sanctum');
+        $save = function (int $count) use ($list, $viewer): int {
+            foreach (FranchiseList::factory()->public()->count($count)->create(['user_id' => $list->user_id]) as $item) {
+                $item->reviews()->create(['review' => 'Text', 'is_public' => true])
+                    ->interactions()->create(['user_id' => $viewer->id, 'kind' => ReviewInteractionKind::Favorite]);
+            }
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson('/api/v1/me/favorites/texts?type=review')->assertOk();
+            DB::disableQueryLog();
+
+            return count(DB::getQueryLog());
+        };
+        $save(1); // A primeira chamada também carrega as permissões.
+        $few = $save(2);
+        $this->assertSame($few, $save(8), 'Saved reviews must use bounded eager loading.');
+    }
+
     public function test_notificacao_de_lista_revalida_visibilidade_sem_copiar_texto(): void
     {
         [$list, , $viewer] = $this->fixture();
@@ -257,6 +419,6 @@ class FavoriteApiTest extends TestCase
         $list = FranchiseList::factory()->public()->create(['user_id' => $owner->id, 'favorite' => false]);
         $target = $type === 'franchise' ? $list : AnimeList::factory()->create(['franchise_list_id' => $list->id]);
 
-        return [$list, $target->reviews()->create(['review' => 'Public review', 'is_public' => true]), $viewer];
+        return [$list, $target->reviews()->create(['review' => 'Public review', 'is_public' => true]), $viewer->refresh()];
     }
 }
