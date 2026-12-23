@@ -8,15 +8,15 @@ import { useToast } from '@/composables/useToast';
 import { formatDate, plural } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import { challengeFormat } from '@/lib/challenges';
-import AdminHeader from '@/components/admin/AdminHeader.vue';
-import AdminTabs from '@/components/admin/AdminTabs.vue';
 import AdminNav from '@/components/layout/AdminNav.vue';
 import ActionMenu, { type ActionItem } from '@/components/ui/ActionMenu.vue';
 import AppDialog from '@/components/ui/AppDialog.vue';
+import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import EditorFooter from '@/components/ui/EditorFooter.vue';
 import FormAlert from '@/components/ui/FormAlert.vue';
+import PageHero from '@/components/ui/PageHero.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
 
 const { confirm } = useConfirm();
@@ -200,27 +200,24 @@ async function reject() {
 </script>
 
 <template>
-  <section class="flex flex-col page-x py-8 md:py-10">
+  <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <AdminNav />
-    <AdminHeader
+    <PageHero
+      class="pt-8"
+      eyebrow="Administração"
       title="Desafios"
       subtitle="Aprove sugestões, publique desafios oficiais e cuide dos que estão abertos."
     >
-      <BaseButton icon="plus" @click="open()">Novo desafio</BaseButton>
-    </AdminHeader>
+      <template #actions>
+        <BaseButton icon="plus" @click="open()">Novo desafio</BaseButton>
+      </template>
+    </PageHero>
 
-    <div class="flex flex-col gap-4 border-t border-line pt-6">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <AdminTabs
-          :model-value="tab"
-          :tabs="tabs"
-          label="Situação"
-          @update:model-value="switchTab"
-        />
-        <p v-if="list.data.value" class="text-sm text-muted tabular-nums" aria-live="polite">
-          {{ plural(list.data.value.meta.total - gone.size, 'desafio', 'desafios') }}
-        </p>
-      </div>
+    <div class="flex flex-col gap-6 border-b-0 py-8">
+      <AppTabs :model-value="tab" :tabs="tabs" @update:model-value="switchTab" />
+      <p v-if="list.data.value" class="text-sm text-muted tabular-nums" aria-live="polite">
+        {{ plural(list.data.value.meta.total - gone.size, 'desafio', 'desafios') }}
+      </p>
 
       <AsyncState
         :id="`panel-${tab}`"

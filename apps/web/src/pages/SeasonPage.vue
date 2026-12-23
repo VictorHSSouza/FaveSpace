@@ -143,6 +143,7 @@ function onSaved(updated: SeasonEntry) {
     </nav>
 
     <AsyncState
+      page
       :loading="entry.loading.value && !entry.data.value"
       :error="entry.error.value"
       @retry="entry.reload"

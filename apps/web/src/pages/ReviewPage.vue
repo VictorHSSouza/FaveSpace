@@ -54,6 +54,7 @@ function back() {
     </div>
 
     <AsyncState
+      page
       :loading="review.loading.value && data === undefined"
       :error="review.error.value"
       @retry="review.reload"

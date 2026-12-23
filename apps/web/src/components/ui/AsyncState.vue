@@ -14,6 +14,8 @@ const props = defineProps<{
   notFoundText?: string;
   /** Mascote acima do texto de vazio, nas listas principais. */
   mascot?: Mascot;
+  /** A página inteira depende deste conteúdo: sem ele, o aviso é o título principal. */
+  page?: boolean;
 }>();
 defineEmits<{ retry: [] }>();
 
@@ -42,7 +44,9 @@ const canGoBack = !!window.history.state?.back;
     class="flex max-w-3xl flex-col items-start gap-3 rounded-xl border border-dashed border-line p-8"
     role="status"
   >
-    <h2 class="text-xl font-bold text-ink-strong">{{ missing.title }}</h2>
+    <component :is="page ? 'h1' : 'h2'" class="text-xl font-bold text-ink-strong">
+      {{ missing.title }}
+    </component>
     <p class="text-sm text-muted">{{ missing.text }}</p>
     <BaseButton v-if="canGoBack" size="sm" @click="router.back()">← Voltar</BaseButton>
     <BaseButton v-else size="sm" to="/">Ir para o início</BaseButton>

@@ -4,6 +4,7 @@ import { characterApi, favoritesApi, libraryApi, recapApi } from '@/api';
 import { useAsync } from '@/composables/useAsync';
 import { originTitle } from '@/lib/format';
 import { characterRoute, entryView } from '@/lib/library';
+import { favoritesRoute, favoritesTotal } from '@/lib/favorites';
 import { vReveal } from '@/lib/reveal';
 import { bannerYear } from '@/lib/recap';
 import { useOnboarding } from '@/composables/useOnboarding';
@@ -27,7 +28,7 @@ const top = useAsync((signal) =>
 );
 const stats = useAsync(async (signal) => {
   const [favorites, perfect] = await Promise.all([
-    favoritesApi.count(signal),
+    favoritesApi.summary(signal).then(favoritesTotal),
     libraryApi.count({ score_min: 10, score_max: 10 }, signal),
   ]);
   return { favorites, perfect };
@@ -62,6 +63,7 @@ const counters = computed(() => [
   {
     value: stats.data.value?.favorites,
     label: stats.data.value?.favorites === 1 ? 'favorito' : 'favoritos',
+    to: favoritesRoute(),
   },
   {
     value: stats.data.value?.perfect,
@@ -97,7 +99,16 @@ const counters = computed(() => [
         </div>
         <dl class="flex flex-wrap gap-8 text-xs text-muted">
           <div v-for="counter in counters" :key="counter.label" class="flex gap-1">
-            <dt class="order-2">{{ counter.label }}</dt>
+            <dt class="order-2">
+              <RouterLink
+                v-if="counter.to"
+                :to="counter.to"
+                class="tap rounded-sm text-accent underline underline-offset-4 focus-ring"
+              >
+                {{ counter.label }}
+              </RouterLink>
+              <template v-else>{{ counter.label }}</template>
+            </dt>
             <dd class="font-semibold text-ink-strong">{{ counter.value ?? '–' }}</dd>
           </div>
         </dl>
@@ -119,7 +130,7 @@ const counters = computed(() => [
 
     <!-- Animes mais bem avaliados -->
     <div class="flex flex-col gap-8 py-8 md:gap-12">
-      <SectionHeader title="Animes favoritos" to="/biblioteca" />
+      <SectionHeader title="Animes mais bem avaliados" to="/biblioteca" />
       <AsyncState
         :loading="top.loading.value"
         :error="top.error.value"
@@ -138,7 +149,7 @@ const counters = computed(() => [
           v-slot="{ item: entry, index }"
           :items="rated.slice(0, 15)"
           :item-key="(entry) => entry.id"
-          label="Animes favoritos"
+          label="Animes mais bem avaliados"
         >
           <CoverCard
             v-reveal="index"
@@ -155,7 +166,7 @@ const counters = computed(() => [
 
     <!-- Personagens + citação -->
     <div class="flex flex-col gap-8 py-8 md:gap-12">
-      <SectionHeader title="Personagens favoritos" to="/personagens" />
+      <SectionHeader title="Personagens mais bem avaliados" to="/personagens" />
       <div class="grid gap-4 lg:grid-cols-[7fr_4fr]">
         <AsyncState
           :loading="characters.loading.value"

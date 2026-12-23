@@ -1731,3 +1731,76 @@ Decidido em 21/12/2026: o japonês entre parênteses sai só na tela; admin e ed
 
 ### Decisões pendentes
 - Ordem confirmada em 19/12/2026.
+
+## Correções da análise geral — plano de 23/12/2026
+
+Origem: análise de todo o projeto feita em 23/12/2026. Etapas 1 e 2 implementadas. Só a etapa 2 tem migration (`users.favorites_visibility`); nenhuma mexe no `.env`.
+
+### Como é hoje (conferido no código)
+- `User::defaultContentVisibility()` devolve `private` para quem nunca escolheu, e a janela de primeiro acesso não pergunta. Coleções e desafios, para a mesma conta, começam em `public`.
+- `GET /me/favorites/texts` e `GET /me/favorites/catalog` existem, mas nenhuma tela lista o resultado (o site só usa o total do segundo). O primeiro devolve o texto sem autor, anime nem link.
+- No perfil, "Animes favoritos" e "Personagens favoritos" são os de maior nota. O coração é outra coisa.
+- `ChallengesAdminPage` é a única a usar `AdminHeader` e `AdminTabs`; as outras telas da equipe usam `PageHero` e `AppTabs`.
+- Sem login e sem `Accept: application/json`, a API procura uma rota `login` que não existe e responde 500.
+
+### Etapa 1 — Ajustes de tela (web)
+- Coleções: espaço no fim da página. Coleções e Explorar: tirar a linha repetida abaixo das abas.
+- Administração: Desafios passa a usar `PageHero` e `AppTabs`; `AdminHeader` e `AdminTabs` saem. No celular, o menu da equipe rola até a aba atual.
+- Página do personagem no celular: botão principal, coração e três pontinhos na mesma linha.
+- Texto de 10 px vira 12 px na tier list, nas conquistas e na retrospectiva.
+- Termos e Privacidade: um link só no logo. "Não encontramos este conteúdo" ganha título principal.
+
+Arquivos: `CollectionsPage`, `ExplorePage`, `ChallengesAdminPage`, `AdminNav`, `CharacterPage`, `TierListPage`, `AchievementBadges`, `RecapPage`, `LegalLayout`, `AsyncState`, `components/admin`.
+Aceite: medidas repetidas nas 32 telas (celular e computador, claro e escuro) sem os problemas acima. Testes: e2e de desafios, termos, configurações e tier list.
+
+### Etapa 2 — Favoritos como coleção automática (API e web)
+- Aprovado depois do protótipo: cartão fixo em Coleções > Minhas e no próprio perfil, com os números e as capas de `GET /me/favorites`.
+- Privacidade e compartilhar (pedido depois do primeiro resultado): `favorites_visibility` começa em "só eu", `GET /users/{user}/favorites` e a página `/perfil/:id/favoritos` para os outros, anexo `favorites` no chat. Compartilhar é o `ShareDialog` dos animes e personagens. Resenhas salvas ficam sempre só com o dono.
+- Coleções abre em "Minhas".
+- `/colecoes/favoritos`, a da própria pessoa, com as abas Animes, Personagens e Resenhas. Dá para tirar o item ali mesmo.
+- Entradas: o número de favoritos na Home, o próprio perfil e o aviso "Resenha salva nos seus favoritos", com "Ver".
+- Na Home e no perfil, as vitrines por nota passam a se chamar "Animes mais bem avaliados" e "Personagens mais bem avaliados". O coração fica como único sentido de "favorito" nas telas de anime e personagem.
+- API: `SavedTextResource` ganha autor, nome e capa da obra e o necessário para o link; `type` aceita as resenhas num filtro só. Regras de acesso iguais às atuais: o que deixou de ser visível não aparece. Spoiler e resenha escondida seguem com o aviso.
+
+Arquivos: `FavoriteController`, `SavedTextResource`, `openapi.json`, `FavoriteApiTest`; `FavoritesPage`, `FavoritesCard` e `SavedReviewCard` (novas), rota, `api/index.ts`, `ProfilePage`, `HomePage`, `ReviewActions`.
+Aceite: salvar uma resenha, achar em Favoritos, abrir e remover. Testes: API (audiência, bloqueio, suspensão, paginação, número de consultas) em SQLite e PostgreSQL; e2e do caminho completo.
+
+### Etapa 3 — Escolher quem vê, no primeiro acesso (API e web)
+- Janela de primeiro acesso com um quarto passo, "Privacidade": Todo mundo, Amigos ou Só eu, com uma frase explicando cada um. Nada vem marcado, e "Concluir" espera a escolha.
+- A escolha vale antes de os animes serem criados, no mesmo pedido, para já nascerem com ela.
+- "Pular por agora" mantém "Só eu".
+- Quem já tem conta e nunca escolheu vê um cartão na Home, uma vez, com a mesma pergunta. Aplicar ao que já existe é uma caixa separada, desmarcada. Nada muda sem a pessoa escolher.
+- Coleções e desafios passam a seguir a mesma escolha, que a API já respeita quando existe. Para quem não escolheu, continuam como hoje.
+
+Arquivos: `OnboardingController`, `PrivacyController` (informa se a pessoa já escolheu), `openapi.json`, `DiscoverTest`, `AudiencePrivacyTest`; `OnboardingDialog`, `onboardingDraft`, cartão novo na Home.
+Aceite: conta nova que escolhe "Todo mundo" aparece no feed de outra pessoa; quem pula não expõe nada. Testes: API nos dois bancos, incluindo perfil privado; Vitest do rascunho; e2e de conta nova e conta antiga.
+
+### Etapa 4 — Barra de atalhos no celular (protótipo e web)
+- Barra fixa embaixo, até 1023 px: Home, Explorar, Biblioteca, Feed e Mensagens, com o número de não lidas. O menu ☰ continua com o resto.
+- Some na conversa aberta e com o teclado aberto, respeita a área segura do iPhone e não cobre botões fixos, avisos nem o rodapé.
+- Protótipo antes do código, para aprovar o visual.
+
+Arquivos: componente novo em `components/layout`, `AppShell`, `navigation.ts`, posição de `ToastRegion` e dos botões fixos.
+Aceite: os cinco destinos a um toque em qualquer tela do celular; nada coberto em 320 e 390 px. Testes: e2e no celular.
+
+### Etapa 5 — Limpeza (API e documentação)
+- Sem login, a API responde 401 mesmo sem `Accept`.
+- Tirar das rotas de anime e personagem o `->middleware()` que não tem efeito, sem mudar quem acessa, com teste das permissões.
+- Remover o que não tem uso: `AnimeCollection`, `ImportCatalog`, `CharacterService::importCharacters`, `feedApi.list`, `characterApi.mySuggestions`, conferindo cada um antes.
+- Atualizar `PROJECT_STATUS.md`; corrigir "repositório privado" no README do Ansible e o exemplo com um usuário institucional real em `apps/web/DEPLOYMENT.md`.
+- Vídeos, pastas de favoritos e outras rotas sem tela ficam: remover é decisão à parte.
+
+Aceite: a mesma chamada que hoje dá 500 responde 401; suíte completa verde.
+
+### Ordem e entrega
+- 1 → 2 → 3 → 4 → 5. Cada etapa é mostrada antes do commit. Nas que têm API, a PR dela entra primeiro e a da web depois.
+
+### Fora deste plano, com plano próprio
+- Pedido de autorização ao AniList, que depende do dono do projeto, e troca da fonte do catálogo.
+- Proteção da `main` e alertas de dependências no GitHub.
+- Login em duas etapas para a equipe e aviso de erros em produção.
+- Páginas públicas, jogo diário, importação de listas, sinopses em português e novo teste de carga.
+
+### Decisões pendentes
+- Etapa 3: nada marcado (recomendado) ou "Todo mundo" já marcado.
+- Etapa 4: Mensagens (recomendado) ou Perfil como quinto atalho.

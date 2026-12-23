@@ -166,20 +166,25 @@ export async function getResource<T>(path: string, query?: Query, signal?: Abort
   return (await http.get<{ data: T }>(path, query, signal)).data;
 }
 
+interface PageBody<T> {
+  data: T[];
+  meta?: Page<T>['meta'];
+  current_page?: number;
+  last_page?: number;
+  total?: number;
+  per_page?: number;
+}
+
 /** Normaliza as coleções paginadas (Resource `meta` ou paginador Laravel puro). */
 export async function getPage<T>(
   path: string,
   query?: Query,
   signal?: AbortSignal,
 ): Promise<Page<T>> {
-  const body = await http.get<{
-    data: T[];
-    meta?: Page<T>['meta'];
-    current_page?: number;
-    last_page?: number;
-    total?: number;
-    per_page?: number;
-  }>(path, query, signal);
+  return toPage(await http.get<PageBody<T>>(path, query, signal));
+}
+
+export function toPage<T>(body: PageBody<T>): Page<T> {
   return {
     data: body.data ?? [],
     meta: body.meta ?? {

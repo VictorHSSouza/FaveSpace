@@ -97,7 +97,7 @@ const percent = (item: Achievement) =>
                   :style="{ width: `${percent(item)}%` }"
                 />
               </div>
-              <span class="text-[10px] text-muted tabular-nums">
+              <span class="text-xs text-muted tabular-nums">
                 {{ item.progress }}/{{ item.target }}
               </span>
             </div>

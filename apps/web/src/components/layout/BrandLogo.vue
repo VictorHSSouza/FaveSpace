@@ -12,12 +12,12 @@ import {
 } from '@/lib/brand';
 
 /** Acompanha o tamanho do texto (`text-2xl`…). `compact` mostra só o símbolo. */
-defineProps<{ compact?: boolean }>();
+withDefaults(defineProps<{ compact?: boolean; to?: string }>(), { to: '/' });
 </script>
 
 <template>
   <RouterLink
-    to="/"
+    :to="to"
     class="inline-flex rounded-md text-ink-strong focus-ring"
     :class="{ '-m-2 p-2': compact }"
     aria-label="FaveSpace — início"

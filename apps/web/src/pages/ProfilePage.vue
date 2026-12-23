@@ -152,6 +152,7 @@ const onFollowChanged = () =>
 <template>
   <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <AsyncState
+      page
       :loading="profile.loading.value && !profile.data.value"
       :error="profile.error.value"
       @retry="profile.reload"
@@ -298,12 +299,12 @@ const onFollowChanged = () =>
             nem trocam mensagens.
           </template>
           <template v-else-if="profile.data.value.viewer_follow_requested">
-            Pedido enviado. Os animes e personagens favoritos aparecem quando
+            Pedido enviado. Os animes e personagens mais bem avaliados aparecem quando
             {{ profile.data.value.name }} aprovar.
           </template>
           <template v-else>
             Este perfil é privado. Siga {{ profile.data.value.name }} para ver os animes e
-            personagens favoritos.
+            personagens mais bem avaliados.
           </template>
         </p>
 
@@ -311,7 +312,7 @@ const onFollowChanged = () =>
           <!-- Animes mais bem avaliados -->
           <div class="flex flex-col gap-5 py-8">
             <SectionHeader
-              title="Animes favoritos"
+              title="Animes mais bem avaliados"
               :to="shelves.library"
               link-label="Ver biblioteca"
             />
@@ -327,7 +328,7 @@ const onFollowChanged = () =>
                 v-slot="{ item: entry, index }"
                 :items="animes.data.value?.items.slice(0, 15) ?? []"
                 :item-key="(entry) => entry.id"
-                label="Animes favoritos"
+                label="Animes mais bem avaliados"
               >
                 <CoverCard
                   v-reveal="index"
@@ -347,7 +348,7 @@ const onFollowChanged = () =>
 
           <!-- Personagens -->
           <div class="flex flex-col gap-5 py-8">
-            <SectionHeader title="Personagens favoritos" :to="shelves.characters" />
+            <SectionHeader title="Personagens mais bem avaliados" :to="shelves.characters" />
             <AsyncState
               :loading="characters.loading.value"
               :error="characters.error.value"

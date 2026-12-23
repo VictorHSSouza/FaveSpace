@@ -142,6 +142,13 @@ export const router = createRouter({
       meta: { title: 'Tier list' },
     },
     {
+      path: '/perfil/:id(\\d+)/favoritos',
+      name: 'user-favorites',
+      component: () => import('@/pages/FavoritesPage.vue'),
+      props: true,
+      meta: { title: 'Favoritos' },
+    },
+    {
       path: '/perfil/:id(\\d+)/personagens',
       name: 'user-characters',
       component: () => import('@/pages/CharactersPage.vue'),
@@ -245,6 +252,12 @@ export const router = createRouter({
       name: 'collections',
       component: () => import('@/pages/CollectionsPage.vue'),
       meta: { title: 'Coleções' },
+    },
+    {
+      path: '/colecoes/favoritos',
+      name: 'favorites',
+      component: () => import('@/pages/FavoritesPage.vue'),
+      meta: { title: 'Favoritos' },
     },
     {
       path: '/colecoes/:id(\\d+)',

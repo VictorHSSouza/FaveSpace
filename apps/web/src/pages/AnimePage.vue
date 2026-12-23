@@ -10,6 +10,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { ApiError } from '@/lib/http';
 import { characterRoute, entryRoute, ownedEntryRoute } from '@/lib/library';
+import { favoritesRoute } from '@/lib/favorites';
 import { audiences, plural, seasonLabel, tenScale, workTitle, yearRange } from '@/lib/format';
 import { animeTypeLabel, groupSeasons, seasonsSummary } from '@/lib/seasons';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
@@ -139,7 +140,12 @@ const favorite = useAction(async () => {
   if (!details) return;
   const result = await catalogApi.favoriteFranchise(details.id, !!details.viewer_favorited);
   franchise.data.value = { ...details, viewer_favorited: result.viewer_favorited };
-  toast.success(result.viewer_favorited ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
+  if (result.viewer_favorited)
+    toast.success('Adicionado aos favoritos.', {
+      label: 'Ver',
+      run: () => void router.push(favoritesRoute('animes')),
+    });
+  else toast.success('Removido dos favoritos.');
 });
 </script>
 
@@ -154,6 +160,7 @@ const favorite = useAction(async () => {
     </nav>
 
     <AsyncState
+      page
       :loading="franchise.loading.value && !franchise.data.value"
       :error="franchise.error.value"
       @retry="franchise.reload"

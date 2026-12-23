@@ -30,7 +30,10 @@ withDefaults(
 );
 
 const open = ref(false);
-const alignStart = ref(false);
+/** Largura do menu (w-60) e a folga mínima até a borda da tela. */
+const WIDTH = 240;
+const GAP = 8;
+const left = ref(0);
 const root = ref<HTMLElement>();
 const trigger = ref<HTMLButtonElement>();
 
@@ -41,9 +44,12 @@ const options = () => [
 async function toggle() {
   open.value = !open.value;
   if (!open.value) return;
-  // Abre para o lado que tem espaço: no celular o botão pode cair no começo da linha.
+  // Alinha à direita do botão e desliza o que faltar para caber: no celular ele cai em qualquer
+  // ponto da linha.
   const box = trigger.value!.getBoundingClientRect();
-  alignStart.value = box.left + box.width / 2 < window.innerWidth / 2;
+  const screen = document.documentElement.clientWidth;
+  const wanted = box.right - WIDTH;
+  left.value = Math.max(GAP, Math.min(wanted, screen - GAP - WIDTH)) - box.left;
   await nextTick();
   options()[0]?.focus();
 }
@@ -112,7 +118,7 @@ onBeforeUnmount(() => document.removeEventListener('click', onOutside));
       role="menu"
       :aria-label="label"
       class="absolute top-full z-30 mt-1 flex w-60 animate-fade-in flex-col overflow-hidden rounded-lg border border-line bg-canvas py-1 text-sm shadow-xl"
-      :class="alignStart ? 'start-0' : 'end-0'"
+      :style="{ left: `${left}px` }"
       @keydown="onKey"
     >
       <component

@@ -10,6 +10,8 @@ defineProps<{
   /** Audiências que o perfil permite (`allowed_visibilities`). */
   allowed: Visibility[];
   current?: Visibility;
+  /** Uma linha de contexto acima das opções. */
+  hint?: string;
 }>();
 const emit = defineEmits<{ close: []; pick: [value: Visibility] }>();
 
@@ -22,6 +24,7 @@ function pick(value: Visibility) {
 <!-- "Privacidade", aberto pelos três pontinhos: um clique escolhe e fecha. -->
 <template>
   <AppDialog :open="open" title="Privacidade" :eyebrow="itemName" @close="emit('close')">
+    <p v-if="hint" class="mb-3 text-sm text-muted">{{ hint }}</p>
     <ul class="-mx-3 flex flex-col">
       <li v-for="value in allowed" :key="value">
         <button
