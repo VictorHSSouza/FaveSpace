@@ -25,16 +25,11 @@ class EnforceApiLimits
             if ($route->getControllerClass() === ImageProxyController::class) {
                 return $this->throttle->handle($request, $next, 'media');
             }
-            $additionalLimit = match (true) {
-                $route->getActionMethod() === 'search' || $request->filled('q') || $request->filled('title') || $request->filled('name') => 'search',
-                $request->is('api/v1/moderation/*') => 'moderation',
-                default => null,
-            };
+            $isSearch = $route->getActionMethod() === 'search' || $request->filled('q') || $request->filled('title') || $request->filled('name');
 
-            return $this->throttle->handle($request, function (Request $request) use ($additionalLimit, $next): Response {
-                return $additionalLimit
-                    ? $this->throttle->handle($request, $next, $additionalLimit) : $next($request);
-            }, 'read');
+            // Abrir as telas da moderação conta só como leitura; o limite próprio é das ações.
+            return $this->throttle->handle($request, fn (Request $request): Response => $isSearch
+                ? $this->throttle->handle($request, $next, 'search') : $next($request), 'read');
         }
         $controller = $route->getControllerClass();
         if (in_array($controller, [AuthController::class, AccountSecurityController::class], true)) {

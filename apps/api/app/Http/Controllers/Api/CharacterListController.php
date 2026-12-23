@@ -35,7 +35,7 @@ class CharacterListController extends Controller
     private function collection(Request $request, User $owner): AnonymousResourceCollection
     {
         abort_unless($request->user()->can('character.view'), 403);
-        $f = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:255'], 'score_min' => ['sometimes', 'numeric', 'min:0', 'max:10'], 'score_max' => ['sometimes', 'numeric', 'min:0', 'max:10'], 'tier_id' => ['sometimes', 'integer', 'min:1'], 'visibility' => ['sometimes', Rule::enum(Visibility::class)], 'franchise_id' => ['sometimes', 'integer', 'min:1'], 'sort' => ['sometimes', 'in:name,score,tier,created_at,updated_at'], 'order' => ['sometimes', 'in:asc,desc'], 'page' => ['sometimes', 'integer', 'min:1']]);
+        $f = $request->validate(['q' => ['sometimes', 'nullable', 'string', 'max:255'], 'score_min' => ['sometimes', 'numeric', 'min:0', 'max:10'], 'score_max' => ['sometimes', 'numeric', 'min:0', 'max:10'], 'tier_id' => ['sometimes', 'integer', 'min:1'], 'visibility' => ['sometimes', Rule::enum(Visibility::class)], 'franchise_id' => ['sometimes', 'integer', 'min:1'], 'character_id' => ['sometimes', 'integer', 'min:1'], 'sort' => ['sometimes', 'in:name,score,tier,created_at,updated_at'], 'order' => ['sometimes', 'in:asc,desc'], 'page' => ['sometimes', 'integer', 'min:1']]);
         if (isset($f['score_min'],$f['score_max'])) {
             abort_if($f['score_min'] > $f['score_max'], 422, 'Invalid score range.');
         }
@@ -50,7 +50,7 @@ class CharacterListController extends Controller
                 });
             });
         }
-        foreach (['tier_id', 'visibility'] as $field) {
+        foreach (['tier_id', 'visibility', 'character_id'] as $field) {
             if (isset($f[$field])) {
                 $q->where($field, $f[$field]);
             }
