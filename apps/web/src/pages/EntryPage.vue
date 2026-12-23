@@ -238,6 +238,7 @@ async function remove() {
     </nav>
 
     <AsyncState
+      page
       :loading="entry.loading.value && !entry.data.value"
       :error="entry.error.value"
       @retry="entry.reload"

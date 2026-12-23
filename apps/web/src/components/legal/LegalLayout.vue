@@ -20,9 +20,7 @@ const updated = computed(() => (legal.value ? formatDate(legal.value.updated_at,
     <header
       class="mx-auto flex max-w-3xl items-center justify-between px-5 pt-[calc(1.25rem+env(safe-area-inset-top))] pb-4"
     >
-      <RouterLink :to="isAuthenticated ? '/' : '/entrar'" class="rounded-lg focus-ring">
-        <BrandLogo class="text-xl" />
-      </RouterLink>
+      <BrandLogo class="text-xl" :to="isAuthenticated ? '/' : '/entrar'" />
       <IconButton
         icon="sun"
         :label="isDark ? 'Usar tema claro' : 'Usar tema escuro'"

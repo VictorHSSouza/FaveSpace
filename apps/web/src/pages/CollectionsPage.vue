@@ -90,7 +90,8 @@ function onCreated(collection: Card) {
       </template>
     </PageHero>
 
-    <div class="flex flex-col gap-6 py-8">
+    <!-- As abas já têm a própria linha: a do bloco sairia repetida. -->
+    <div class="flex flex-col gap-6 border-b-0 pt-8">
       <SearchField
         :model-value="search"
         quiet
@@ -105,7 +106,7 @@ function onCreated(collection: Card) {
       :id="`panel-${tab}`"
       role="tabpanel"
       :aria-labelledby="`tab-${tab}`"
-      class="flex flex-col gap-8 pt-8"
+      class="flex flex-col gap-8 border-b-0 pt-8"
     >
       <AsyncState
         :loading="list.loading.value && !list.data.value"

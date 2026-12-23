@@ -157,6 +157,7 @@ async function remove() {
     </nav>
 
     <AsyncState
+      page
       :loading="character.loading.value && !character.data.value"
       :error="character.error.value"
       @retry="character.reload"
@@ -251,11 +252,11 @@ async function remove() {
                   :disabled="!isVerified"
                   @click="editing = true"
                 >
-                  {{
-                    entry.data.value
-                      ? rateLabel(entry.data.value)
-                      : 'Adicionar aos meus personagens'
-                  }}
+                  <template v-if="entry.data.value">{{ rateLabel(entry.data.value) }}</template>
+                  <!-- No celular só "Adicionar", para caber numa linha; o leitor de tela ouve tudo. -->
+                  <span v-else>
+                    Adicionar<span class="max-sm:sr-only"> aos meus personagens</span>
+                  </span>
                 </BaseButton>
                 <FavoriteButton
                   subject="personagem"

@@ -125,7 +125,8 @@ const nothingFound = computed(
       subtitle="Pesquise animes, personagens e pessoas para seguir."
     />
 
-    <div class="flex flex-col gap-6 py-8">
+    <!-- As abas já têm a própria linha: a do bloco sairia repetida. -->
+    <div class="flex flex-col gap-6 border-b-0 pt-8">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-8">
         <SearchField
           :model-value="search"

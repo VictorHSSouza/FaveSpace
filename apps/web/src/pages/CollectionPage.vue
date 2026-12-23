@@ -180,6 +180,7 @@ async function deleteComment(comment: CollectionComment) {
 <template>
   <section class="flex flex-col gap-10 page-x py-8 md:py-10">
     <AsyncState
+      page
       :loading="collection.loading.value && !collection.data.value"
       :error="collection.error.value"
       @retry="collection.reload"

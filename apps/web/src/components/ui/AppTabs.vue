@@ -1,5 +1,6 @@
 <script setup lang="ts" generic="T extends string">
-defineProps<{ tabs: { value: T; label: string }[] }>();
+/** `count`: número ao lado do nome, como sugestões à espera (some quando é zero). */
+defineProps<{ tabs: { value: T; label: string; count?: number | null }[] }>();
 const model = defineModel<T>({ required: true });
 </script>
 
@@ -21,6 +22,9 @@ const model = defineModel<T>({ required: true });
       @click="model = tab.value"
     >
       {{ tab.label }}
+      <span v-if="tab.count" class="ms-1.5 rounded-full bg-hover px-2 py-0.5 text-xs tabular-nums">
+        {{ tab.count }}
+      </span>
     </button>
   </div>
 </template>

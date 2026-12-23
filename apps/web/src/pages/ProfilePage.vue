@@ -152,6 +152,7 @@ const onFollowChanged = () =>
 <template>
   <section class="flex flex-col divide-y divide-line page-x py-8 md:py-10">
     <AsyncState
+      page
       :loading="profile.loading.value && !profile.data.value"
       :error="profile.error.value"
       @retry="profile.reload"

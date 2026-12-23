@@ -154,6 +154,7 @@ const favorite = useAction(async () => {
     </nav>
 
     <AsyncState
+      page
       :loading="franchise.loading.value && !franchise.data.value"
       :error="franchise.error.value"
       @retry="franchise.reload"

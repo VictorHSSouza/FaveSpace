@@ -78,6 +78,7 @@ const meta = computed(() => {
 <template>
   <section class="flex flex-col gap-10 page-x py-8 md:py-10">
     <AsyncState
+      page
       :loading="challenge.loading.value && !challenge.data.value"
       :error="challenge.error.value"
       @retry="challenge.reload"

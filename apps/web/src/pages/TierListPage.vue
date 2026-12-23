@@ -479,7 +479,7 @@ const back = computed(() => {
                   >
                     {{ row.name }}
                   </span>
-                  <span class="text-[10px] sm:text-xs">{{ row.hint }}</span>
+                  <span class="text-xs leading-tight">{{ row.hint }}</span>
                 </component>
                 <TierItems
                   :items="row.items"

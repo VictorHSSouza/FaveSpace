@@ -194,7 +194,7 @@ async function exportImage(share: boolean) {
                     :class="month === peak ? 'bg-brand-bright' : 'bg-white/20'"
                     :style="{ height: `${Math.max(4, (count / maxMonth) * 88)}px` }"
                   />
-                  <span class="text-[10px] text-zinc-500">{{ MONTHS[month]!.charAt(0) }}</span>
+                  <span class="text-xs text-zinc-400">{{ MONTHS[month]!.charAt(0) }}</span>
                 </div>
               </div>
               <p v-if="peak !== null" class="text-zinc-300">
