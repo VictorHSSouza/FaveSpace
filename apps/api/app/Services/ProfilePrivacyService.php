@@ -20,8 +20,10 @@ class ProfilePrivacyService
                 $from = $user->visibility === 'private' ? 'public' : 'followers';
                 $to = $user->visibility === 'private' ? 'followers' : 'public';
                 $this->convertContent($user->id, $from, $to);
-                if ($user->default_visibility === $from) {
-                    $user->forceFill(['default_visibility' => $to])->save();
+                foreach (['default_visibility', 'favorites_visibility'] as $setting) {
+                    if ($user->{$setting} === $from) {
+                        $user->forceFill([$setting => $to])->save();
+                    }
                 }
                 if ($user->visibility === 'public') {
                     $this->follows->acceptPending($user);
@@ -47,6 +49,10 @@ class ProfilePrivacyService
             ContentVisibility::validate($user, $audience, 'default_visibility');
             if (array_key_exists('default_visibility', $data)) {
                 $user->forceFill(['default_visibility' => $audience])->save();
+            }
+            if (array_key_exists('favorites_visibility', $data)) {
+                ContentVisibility::validate($user, $data['favorites_visibility'], 'favorites_visibility');
+                $user->forceFill(['favorites_visibility' => $data['favorites_visibility']])->save();
             }
             if (array_key_exists('show_spoilers', $data)) {
                 $user->forceFill(['show_spoilers' => (bool) $data['show_spoilers']])->save();

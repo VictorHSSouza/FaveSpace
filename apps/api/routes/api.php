@@ -217,6 +217,9 @@ Route::group(['prefix' => 'v1'], function () {
         Route::delete('/moderation/character-nicknames/{nickname}', [CharacterNicknameController::class, 'destroy'])->whereNumber('nickname');
         Route::post('/moderation/character-nicknames/{nickname}/restore', [CharacterNicknameController::class, 'restore'])->whereNumber('nickname');
         Route::get('/feed', [FeedController::class, 'index']);
+        Route::get('/users/{user}/favorites', [FavoriteController::class, 'userSummary'])->whereNumber('user');
+        Route::get('/users/{user}/favorites/catalog', [FavoriteController::class, 'userCatalog'])->whereNumber('user');
+        Route::get('/me/favorites', [FavoriteController::class, 'summary']);
         Route::get('/me/favorites/texts', [FavoriteController::class, 'texts']);
         Route::get('/me/favorites/catalog', [FavoriteController::class, 'catalog']);
         Route::get('/favorite-folders', [FavoriteFolderController::class, 'index']);

@@ -32,6 +32,7 @@ class PrivacyController extends Controller
             'default_visibility' => $user->defaultContentVisibility(),
             'allowed_visibilities' => ProfilePrivacyService::allowedAudiences($user->visibility),
             'show_spoilers' => (bool) $user->show_spoilers,
+            'favorites_visibility' => $user->favorites_visibility,
             'message_privacy' => $user->message_privacy ?? 'everyone',
         ]]);
     }

@@ -43,6 +43,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'password',
         'remember_token',
         'push_preferences',
+        'favorites_visibility',
         'last_login_at',
         'last_seen_at',
         'password_changed_at',
