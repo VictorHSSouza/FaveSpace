@@ -17,8 +17,9 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ close: []; saved: [collection: CollectionCard] }>();
 
-// As audiências possíveis dependem do perfil (público ou privado).
-const privacy = useAsync((signal) => privacyApi.get(signal));
+// As audiências possíveis dependem do perfil (público ou privado). Só carrega ao abrir: a janela
+// fica montada, fechada, em várias páginas.
+const privacy = useAsync((signal) => privacyApi.get(signal), { immediate: false });
 const form = reactive({
   title: '',
   description: '',
@@ -29,6 +30,7 @@ watch(
   () => props.open,
   (open) => {
     if (!open) return;
+    void privacy.reload();
     Object.assign(form, {
       title: props.collection?.title ?? '',
       description: props.collection?.description ?? '',

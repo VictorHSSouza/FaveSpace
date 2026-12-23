@@ -164,7 +164,9 @@ async function onRevoked() {
       title="Acessos"
       subtitle="Busque uma conta por nome de usuário, e-mail ou IP. O histórico guarda os últimos 6 meses."
     />
-    <div class="grid items-start gap-8 pt-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12">
+    <!-- Antes do conteúdo: por último, o divide-y poria uma linha colada nele. -->
+    <DecisionDialog :decision="decision" @close="decision = null" @done="onRevoked" />
+    <div class="grid items-start gap-8 pt-6 pb-8 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12">
       <div class="flex min-w-0 flex-col gap-4">
         <label for="access-search" class="text-sm font-semibold">Buscar conta</label>
         <input
@@ -463,6 +465,5 @@ async function onRevoked() {
         </AsyncState>
       </div>
     </div>
-    <DecisionDialog :decision="decision" @close="decision = null" @done="onRevoked" />
   </section>
 </template>
