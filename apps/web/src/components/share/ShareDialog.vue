@@ -20,6 +20,8 @@ const props = defineProps<{
   itemName?: string;
   /** Só o chat, quando a tela já oferece o próprio link (a minha tier list). */
   chatOnly?: boolean;
+  /** Aviso acima de tudo, quando quem receber ainda não consegue abrir. */
+  warning?: string;
 }>();
 const emit = defineEmits<{ close: [] }>();
 const router = useRouter();
@@ -111,6 +113,7 @@ async function sendTo(person: PersonSummary) {
     :eyebrow="attachment && (chatOnly ? 'Compartilhar via chat' : 'Compartilhar')"
     @close="emit('close')"
   >
+    <p v-if="warning" class="mb-4 rounded-lg bg-hover px-3 py-2 text-sm">{{ warning }}</p>
     <p v-if="!isVerified" class="text-sm text-muted">Confirme seu e-mail para enviar pelo chat.</p>
     <div v-else class="flex flex-col gap-4">
       <SearchField v-model="query" placeholder="Buscar pessoa por nome ou @usuário" :delay="300" />

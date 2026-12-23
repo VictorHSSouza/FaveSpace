@@ -13,6 +13,7 @@ const attachmentNouns: Record<MessageAttachmentType, string> = {
   character: 'um personagem',
   review: 'uma resenha',
   tiers: 'uma tier list',
+  favorites: 'os favoritos',
 };
 
 /** Texto da conversa na lista: a última mensagem, ou o que ela levou. */
@@ -101,6 +102,8 @@ export function attachmentRoute(attachment: MessageAttachment): RouteLocationRaw
   if (!attachment.available) return null;
   if (attachment.type === 'tiers')
     return shareRoute({ type: 'tiers', id: attachment.owner.id, kind: attachment.kind });
+  if (attachment.type === 'favorites')
+    return shareRoute({ type: 'favorites', id: attachment.owner.id });
   return shareRoute(attachment);
 }
 

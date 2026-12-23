@@ -14,6 +14,8 @@ export function shareRoute({ type, id, kind = 'franchise' }: AttachmentInput): R
       return characterRoute(id);
     case 'review':
       return reviewRoute(kind, id);
+    case 'favorites':
+      return { name: 'user-favorites', params: { id } };
     case 'tiers': {
       const aba = tierTabs[kind];
       return { name: 'user-tiers', params: { id }, query: aba ? { aba } : {} };

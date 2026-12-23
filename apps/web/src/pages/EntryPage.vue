@@ -11,6 +11,7 @@ import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
 import { useOwner } from '@/composables/useOwner';
 import { characterRoute, rateLabel, reviewSocial } from '@/lib/library';
 import { errorMessage } from '@/lib/http';
+import { favoritesRoute } from '@/lib/favorites';
 import {
   audiences,
   formatDate,
@@ -215,7 +216,12 @@ const favorite = useAction(async () => {
   if (!details) return;
   const result = await catalogApi.favoriteFranchise(details.id, !!details.viewer_favorited);
   franchise.data.value = { ...details, viewer_favorited: result.viewer_favorited };
-  toast.success(result.viewer_favorited ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
+  if (result.viewer_favorited)
+    toast.success('Adicionado aos favoritos.', {
+      label: 'Ver',
+      run: () => void router.push(favoritesRoute('animes')),
+    });
+  else toast.success('Removido dos favoritos.');
 });
 
 // Depois de confirmar, o aviso ainda oferece "Desfazer": a remoção só chega à API depois dele.

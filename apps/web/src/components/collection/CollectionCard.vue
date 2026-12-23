@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { CollectionCard } from '@/api/types';
 import { plural } from '@/lib/format';
-import CoverImage from '@/components/ui/CoverImage.vue';
+import CoverMosaic from './CoverMosaic.vue';
 
 defineProps<{ collection: CollectionCard; showOwner?: boolean }>();
 </script>
@@ -9,23 +9,7 @@ defineProps<{ collection: CollectionCard; showOwner?: boolean }>();
 <!-- Cartão de coleção: mosaico com as 4 primeiras capas, título, dono e números. -->
 <template>
   <article class="group relative flex h-full lift flex-col gap-3 card p-3">
-    <div
-      class="grid aspect-[4/3] grid-cols-2 grid-rows-2 gap-1 overflow-hidden rounded-lg bg-hover"
-    >
-      <CoverImage
-        v-for="(cover, index) in (collection.covers ?? []).slice(0, 4)"
-        :key="index"
-        :src="cover.image"
-        :alt="cover.title"
-        class="size-full text-xs"
-      />
-      <div
-        v-if="!collection.covers?.length"
-        class="col-span-2 row-span-2 grid place-items-center text-sm text-muted"
-      >
-        Coleção vazia
-      </div>
-    </div>
+    <CoverMosaic :covers="collection.covers ?? []">Coleção vazia</CoverMosaic>
     <div class="flex min-w-0 flex-col gap-1 px-1">
       <p class="text-xs font-bold tracking-widest text-accent uppercase">
         {{ collection.kind === 'character' ? 'Personagens' : 'Animes' }}

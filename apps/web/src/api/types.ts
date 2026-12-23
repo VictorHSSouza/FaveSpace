@@ -195,6 +195,59 @@ export interface Review {
   created_at: string;
 }
 
+/** Números e capas da coleção automática "Favoritos". */
+export interface FavoritesSummary {
+  animes_count: number;
+  characters_count: number;
+  reviews_count: number;
+  covers: { title: string; image: string | null }[];
+  /** Quem vê os favoritos; só vem para o dono (ausente numa API anterior a esta escolha). */
+  visibility?: Visibility;
+  allowed_visibilities?: Visibility[];
+}
+
+/** Os favoritos de outra pessoa. As resenhas salvas nunca vêm: `reviews_count` é 0. */
+export type UserFavorites = FavoritesSummary & {
+  owner: Pick<Profile, 'id' | 'name' | 'username' | 'avatar'>;
+};
+
+/** Anime ou personagem marcado com o coração. */
+export interface CatalogFavorite {
+  id: number;
+  type: 'anime' | 'franchise' | 'list' | 'character';
+  target: {
+    id: number;
+    title: string;
+    title_english: string | null;
+    image: string | null;
+    /** A nota que eu dei, se dei. */
+    viewer_score: number | null;
+    /** Só em personagem. */
+    origin_title?: string | null;
+    origin_title_english?: string | null;
+  };
+}
+
+/** Resenha salva, com o suficiente para lê-la na lista e abrir a página dela. */
+export interface SavedReview {
+  id: number;
+  type: 'franchise_review' | 'anime_review' | 'character_review';
+  target: {
+    id: number;
+    text: string;
+    contains_spoilers: boolean;
+    is_current: boolean;
+    created_at: string;
+    likes_count: number;
+    comments_count: number;
+    user: { id: number; name: string; username: string | null; avatar: string | null };
+    franchise_id: number | null;
+    subject: { id: number; title: string; title_english: string | null; image: string | null };
+    /** Nota de hoje; versões antigas vêm sem ela. */
+    score: number | null;
+  };
+}
+
 /** Tipo de resenha nas rotas `/reviews/{kind}/{id}`. */
 export type ReviewKind = 'franchise' | 'anime' | 'character';
 
@@ -1003,11 +1056,16 @@ export type MessageAttachment =
       available: true;
       kind: ReviewKindKey;
       owner: Pick<Profile, 'id' | 'name' | 'avatar'>;
+    }
+  | {
+      type: 'favorites';
+      available: true;
+      owner: Pick<Profile, 'id' | 'name' | 'avatar'>;
     };
 
-export type MessageAttachmentType = 'franchise' | 'character' | 'review' | 'tiers';
+export type MessageAttachmentType = 'franchise' | 'character' | 'review' | 'tiers' | 'favorites';
 
-/** O que vai numa mensagem: `id` é o dono para tier list e a resenha para resenha. */
+/** O que vai numa mensagem: `id` é o dono para tier list e favoritos e a resenha para resenha. */
 export interface AttachmentInput {
   type: MessageAttachmentType;
   id: number;

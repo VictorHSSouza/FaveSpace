@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { collectionApi } from '@/api';
 import { cancelReads, http, isCancelled } from '@/lib/http';
 
 /** Servidor que nunca responde: só termina se o pedido for cancelado. */
@@ -44,5 +45,25 @@ describe('cancelar leituras ao sair', () => {
     await saved;
     await http.get('/b');
     expect(signals.some((signal) => signal?.aborted)).toBe(false);
+  });
+});
+
+describe('coleções de uma pessoa', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('mantém o resumo dos favoritos ao lado da página', async () => {
+    const favorites = { animes_count: 2, characters_count: 1, reviews_count: 0, covers: [] };
+    vi.stubGlobal('fetch', () =>
+      Promise.resolve(
+        new Response(JSON.stringify({ data: [], current_page: 1, last_page: 1, favorites }), {
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    );
+    expect(await collectionApi.ofUser(7)).toMatchObject({
+      data: [],
+      meta: { last_page: 1 },
+      favorites,
+    });
   });
 });

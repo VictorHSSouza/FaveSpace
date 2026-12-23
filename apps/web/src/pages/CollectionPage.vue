@@ -119,7 +119,7 @@ async function destroy() {
   try {
     await collectionApi.remove(Number(props.id));
     toast.info('Coleção apagada.');
-    void router.push({ name: 'collections', query: { aba: 'minhas' } });
+    void router.push({ name: 'collections' });
   } catch (error) {
     toast.error(errorMessage(error));
   }
@@ -188,7 +188,7 @@ async function deleteComment(comment: CollectionComment) {
       <template v-if="header">
         <header class="flex flex-col gap-4 border-b border-line pb-10">
           <RouterLink
-            :to="{ name: 'collections' }"
+            :to="{ name: 'collections', query: mine ? {} : { aba: 'populares' } }"
             class="tap self-start text-sm text-muted hover:text-accent"
           >
             ← Coleções

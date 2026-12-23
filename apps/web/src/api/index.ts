@@ -1,5 +1,5 @@
 /** Endpoints da API agrupados por domínio. As telas só falam com a API por aqui. */
-import { ApiError, apiUrl, csrf, getPage, getResource, http } from '@/lib/http';
+import { ApiError, apiUrl, csrf, getPage, getResource, http, toPage } from '@/lib/http';
 import type { UsernameReason } from '@/lib/username';
 import type {
   AccountExportState,
@@ -12,6 +12,7 @@ import type {
   ChallengeEntry,
   ChallengeRanking,
   ChallengeStatus,
+  CatalogFavorite,
   Character,
   CharacterEntry,
   ChatMessage,
@@ -25,6 +26,8 @@ import type {
   Conversation,
   DescriptionImportResult,
   DiscoverSection,
+  FavoritesSummary,
+  UserFavorites,
   FeedCardPage,
   FeedItem,
   FeedTab,
@@ -54,6 +57,7 @@ import type {
   ReviewComment,
   ReviewDetail,
   ReviewKind,
+  SavedReview,
   SavedTierTemplate,
   SeasonEntry,
   SeasonFriends,
@@ -221,10 +225,11 @@ export const catalogApi = {
   /** Um anime (temporada, filme, OVA) com sinopse, gêneros e estúdios. */
   anime: (id: number, signal?: AbortSignal) =>
     getResource<Anime>(`/anime/${id}`, undefined, signal),
-  async favoriteFranchise(id: number, active: boolean) {
+  async favoriteFranchise(id: number, active: boolean, keepalive = false) {
     const path = `/anime/franchises/${id}/favorite`;
     type Result = { data: { viewer_favorited: boolean; favorites_count?: number } };
-    return (active ? await http.delete<Result>(path) : await http.post<Result>(path)).data;
+    return (active ? await http.delete<Result>(path, { keepalive }) : await http.post<Result>(path))
+      .data;
   },
   characters: (franchiseId: number, page: number, signal?: AbortSignal) =>
     getPage<Character>('/character', { franchise_id: franchiseId, page }, signal),
@@ -254,10 +259,11 @@ export const characterApi = {
     ),
   show: (id: number, signal?: AbortSignal) =>
     getResource<Character>(`/character/${id}`, undefined, signal),
-  async favorite(id: number, active: boolean) {
+  async favorite(id: number, active: boolean, keepalive = false) {
     const path = `/character/${id}/favorite`;
     type Result = { data: { viewer_favorited: boolean } };
-    return (active ? await http.delete<Result>(path) : await http.post<Result>(path)).data;
+    return (active ? await http.delete<Result>(path, { keepalive }) : await http.post<Result>(path))
+      .data;
   },
   /** Catálogo de citações (já vem com o personagem), filtrável por texto. */
   allQuotes: (page: number, q: string, signal?: AbortSignal) =>
@@ -451,8 +457,20 @@ export const descriptionAdminApi = {
 };
 
 export const favoritesApi = {
-  count: async (signal?: AbortSignal) =>
-    (await getPage<unknown>('/me/favorites/catalog', {}, signal)).meta.total,
+  summary: (signal?: AbortSignal) =>
+    getResource<FavoritesSummary>('/me/favorites', undefined, signal),
+  catalog: (type: 'franchise' | 'character', page: number, signal?: AbortSignal) =>
+    getPage<CatalogFavorite>('/me/favorites/catalog', { type, page }, signal),
+  ofUser: (userId: number, signal?: AbortSignal) =>
+    getResource<UserFavorites>(`/users/${userId}/favorites`, undefined, signal),
+  catalogOfUser: (
+    userId: number,
+    type: 'franchise' | 'character',
+    page: number,
+    signal?: AbortSignal,
+  ) => getPage<CatalogFavorite>(`/users/${userId}/favorites/catalog`, { type, page }, signal),
+  reviews: (page: number, signal?: AbortSignal) =>
+    getPage<SavedReview>('/me/favorites/texts', { type: 'review', page }, signal),
 };
 
 export const tierApi = {
@@ -552,10 +570,10 @@ export const reviewApi = {
     on
       ? http.post<{ data: { count: number } }>(`/reviews/${kind}/${id}/like`)
       : http.delete(`/reviews/${kind}/${id}/like`),
-  save: (kind: ReviewKind, id: number, on: boolean) =>
+  save: (kind: ReviewKind, id: number, on: boolean, keepalive = false) =>
     on
       ? http.post(`/reviews/${kind}/${id}/favorite`)
-      : http.delete(`/reviews/${kind}/${id}/favorite`),
+      : http.delete(`/reviews/${kind}/${id}/favorite`, { keepalive }),
   /** Quem dá para marcar: pessoas que podem ler a resenha. */
   mentionable: (kind: ReviewKind, id: number, q: string, signal?: AbortSignal) =>
     getResource<PersonSummary[]>(`/reviews/${kind}/${id}/mentions`, q ? { q } : undefined, signal),
@@ -578,6 +596,7 @@ export const privacyApi = {
   update: async (body: {
     visibility?: 'public' | 'private';
     default_visibility?: Visibility;
+    favorites_visibility?: Visibility;
     apply_to_existing?: boolean;
     show_spoilers?: boolean;
     message_privacy?: MessagePrivacy;
@@ -869,8 +888,13 @@ export const collectionApi = {
     },
     signal?: AbortSignal,
   ) => getPage<CollectionCard>('/collections', query, signal),
-  ofUser: (userId: number, signal?: AbortSignal) =>
-    getPage<CollectionCard>(`/users/${userId}/collections`, {}, signal),
+  /** `favorites` é o resumo dos Favoritos da pessoa, quando visível para quem lê. */
+  ofUser: async (userId: number, signal?: AbortSignal) => {
+    const body = await http.get<
+      Parameters<typeof toPage<CollectionCard>>[0] & { favorites?: FavoritesSummary | null }
+    >(`/users/${userId}/collections`, {}, signal);
+    return { ...toPage(body), favorites: body.favorites ?? null };
+  },
   show: (id: number, signal?: AbortSignal) =>
     getResource<CollectionDetail>(`/collections/${id}`, undefined, signal),
   create: async (body: CollectionBody) =>

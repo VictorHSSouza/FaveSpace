@@ -1734,7 +1734,7 @@ Decidido em 21/12/2026: o japonês entre parênteses sai só na tela; admin e ed
 
 ## Correções da análise geral — plano de 23/12/2026
 
-Origem: análise de todo o projeto feita em 23/12/2026. Nada foi implementado. Nenhuma etapa tem migration nem mexe no `.env`.
+Origem: análise de todo o projeto feita em 23/12/2026. Etapas 1 e 2 implementadas. Só a etapa 2 tem migration (`users.favorites_visibility`); nenhuma mexe no `.env`.
 
 ### Como é hoje (conferido no código)
 - `User::defaultContentVisibility()` devolve `private` para quem nunca escolheu, e a janela de primeiro acesso não pergunta. Coleções e desafios, para a mesma conta, começam em `public`.
@@ -1753,13 +1753,16 @@ Origem: análise de todo o projeto feita em 23/12/2026. Nada foi implementado. N
 Arquivos: `CollectionsPage`, `ExplorePage`, `ChallengesAdminPage`, `AdminNav`, `CharacterPage`, `TierListPage`, `AchievementBadges`, `RecapPage`, `LegalLayout`, `AsyncState`, `components/admin`.
 Aceite: medidas repetidas nas 32 telas (celular e computador, claro e escuro) sem os problemas acima. Testes: e2e de desafios, termos, configurações e tier list.
 
-### Etapa 2 — Página "Favoritos" (API e web)
-- `/favoritos`, só da própria pessoa, com as abas Animes, Personagens e Resenhas salvas. Dá para tirar o item ali mesmo.
+### Etapa 2 — Favoritos como coleção automática (API e web)
+- Aprovado depois do protótipo: cartão fixo em Coleções > Minhas e no próprio perfil, com os números e as capas de `GET /me/favorites`.
+- Privacidade e compartilhar (pedido depois do primeiro resultado): `favorites_visibility` começa em "só eu", `GET /users/{user}/favorites` e a página `/perfil/:id/favoritos` para os outros, anexo `favorites` no chat. Compartilhar é o `ShareDialog` dos animes e personagens. Resenhas salvas ficam sempre só com o dono.
+- Coleções abre em "Minhas".
+- `/colecoes/favoritos`, a da própria pessoa, com as abas Animes, Personagens e Resenhas. Dá para tirar o item ali mesmo.
 - Entradas: o número de favoritos na Home, o próprio perfil e o aviso "Resenha salva nos seus favoritos", com "Ver".
-- No perfil, as vitrines por nota passam a se chamar "Animes mais bem avaliados" e "Personagens mais bem avaliados". O coração fica como único sentido de "favorito" nas telas de anime e personagem.
+- Na Home e no perfil, as vitrines por nota passam a se chamar "Animes mais bem avaliados" e "Personagens mais bem avaliados". O coração fica como único sentido de "favorito" nas telas de anime e personagem.
 - API: `SavedTextResource` ganha autor, nome e capa da obra e o necessário para o link; `type` aceita as resenhas num filtro só. Regras de acesso iguais às atuais: o que deixou de ser visível não aparece. Spoiler e resenha escondida seguem com o aviso.
 
-Arquivos: `FavoriteController`, `SavedTextResource`, `openapi.json`, `FavoriteApiTest`; `FavoritesPage` (nova), rota, `api/index.ts`, `ProfilePage`, `HomePage`, `ReviewActions`.
+Arquivos: `FavoriteController`, `SavedTextResource`, `openapi.json`, `FavoriteApiTest`; `FavoritesPage`, `FavoritesCard` e `SavedReviewCard` (novas), rota, `api/index.ts`, `ProfilePage`, `HomePage`, `ReviewActions`.
 Aceite: salvar uma resenha, achar em Favoritos, abrir e remover. Testes: API (audiência, bloqueio, suspensão, paginação, número de consultas) em SQLite e PostgreSQL; e2e do caminho completo.
 
 ### Etapa 3 — Escolher quem vê, no primeiro acesso (API e web)

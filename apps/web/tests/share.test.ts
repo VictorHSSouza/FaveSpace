@@ -11,6 +11,10 @@ describe('shareRoute', () => {
       params: { id: 7 },
       query: {},
     });
+    expect(shareRoute({ type: 'favorites', id: 7 })).toEqual({
+      name: 'user-favorites',
+      params: { id: 7 },
+    });
     expect(shareRoute({ type: 'tiers', id: 7, kind: 'character' })).toMatchObject({
       query: { aba: 'personagens' },
     });

@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import type { RouteLocationRaw } from 'vue-router';
+import { useRouter, type RouteLocationRaw } from 'vue-router';
 import { reviewApi } from '@/api';
 import type { ReviewKind, ReviewSocial } from '@/api/types';
 import { useHiddenReviews } from '@/composables/useHiddenReviews';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
+import { favoritesRoute } from '@/lib/favorites';
 import { errorMessage } from '@/lib/http';
 import { hidesReview } from '@/lib/spoiler';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
@@ -33,6 +34,7 @@ const props = defineProps<{
 
 const { user, isVerified } = useSession();
 const toast = useToast();
+const router = useRouter();
 const locked = computed(
   () =>
     !props.revealed &&
@@ -69,7 +71,12 @@ async function toggle(field: 'liked' | 'saved') {
     if (field === 'liked') await reviewApi.like(props.kind, props.reviewId, on);
     else {
       await reviewApi.save(props.kind, props.reviewId, on);
-      toast.success(on ? 'Resenha salva nos seus favoritos.' : 'Resenha removida dos salvos.');
+      if (on)
+        toast.success('Resenha salva nos seus favoritos.', {
+          label: 'Ver',
+          run: () => void router.push(favoritesRoute('reviews')),
+        });
+      else toast.success('Resenha removida dos salvos.');
     }
   } catch (reason) {
     state.value = before;

@@ -13,7 +13,7 @@ const to = computed(() => attachmentRoute(props.attachment));
 const tierNouns = { franchise: 'animes', anime: 'temporadas', character: 'personagens' } as const;
 const item = computed(() => {
   const value = props.attachment;
-  if (!value.available || value.type === 'tiers') return null;
+  if (!value.available || value.type === 'tiers' || value.type === 'favorites') return null;
   if (value.type === 'franchise')
     return { eyebrow: 'Anime', title: value.title, image: value.image };
   if (value.type === 'character')
@@ -48,10 +48,16 @@ const item = computed(() => {
     :to="to"
     class="flex w-72 max-w-full items-center gap-3 rounded-lg border-2 border-line bg-canvas p-2 text-ink focus-ring transition-colors hover:border-ink"
   >
-    <template v-if="attachment.type === 'tiers'">
+    <template v-if="attachment.type === 'tiers' || attachment.type === 'favorites'">
       <UserAvatar :name="attachment.owner.name" :src="attachment.owner.avatar" size="sm" />
       <span class="min-w-0 text-sm">
-        <span class="block font-semibold">Tier list de {{ tierNouns[attachment.kind] }}</span>
+        <span class="block font-semibold">
+          {{
+            attachment.type === 'favorites'
+              ? 'Favoritos'
+              : `Tier list de ${tierNouns[attachment.kind]}`
+          }}
+        </span>
         <span class="block truncate text-muted">de {{ attachment.owner.name }}</span>
       </span>
     </template>

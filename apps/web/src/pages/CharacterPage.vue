@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { characterApi, privacyApi } from '@/api';
 import type { CharacterEntry, Visibility } from '@/api/types';
 import { useAdmin } from '@/composables/useAdmin';
@@ -8,6 +9,7 @@ import { useConfirm } from '@/composables/useConfirm';
 import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
+import { favoritesRoute } from '@/lib/favorites';
 import { audiences, formatDate, originTitle, quoteAuthor } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
 import { characterRoute, rateLabel, reviewSocial } from '@/lib/library';
@@ -83,12 +85,18 @@ const backRoute = computed(() =>
 );
 const review = computed(() => entry.data.value?.reviews?.find((item) => item.is_current));
 
+const router = useRouter();
 const favorite = useAction(async () => {
   const details = character.data.value;
   if (!details) return;
   const result = await characterApi.favorite(details.id, !!details.viewer_favorited);
   character.data.value = { ...details, viewer_favorited: result.viewer_favorited };
-  toast.success(result.viewer_favorited ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
+  if (result.viewer_favorited)
+    toast.success('Adicionado aos favoritos.', {
+      label: 'Ver',
+      run: () => void router.push(favoritesRoute('characters')),
+    });
+  else toast.success('Removido dos favoritos.');
 });
 
 // "Privacidade", nos três pontinhos: salva na hora, junto com a resenha atual.

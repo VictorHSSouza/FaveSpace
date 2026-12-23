@@ -14,25 +14,26 @@ import PaginationBar from '@/components/ui/PaginationBar.vue';
 import SearchField from '@/components/ui/SearchField.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
 import CollectionCard from '@/components/collection/CollectionCard.vue';
+import FavoritesCard from '@/components/collection/FavoritesCard.vue';
 import CollectionFormDialog from '@/components/collection/CollectionFormDialog.vue';
 
 const { isVerified } = useSession();
 type Tab = 'popular' | 'following' | 'mine';
 const slugs: Record<Tab, string | undefined> = {
-  popular: undefined,
+  mine: undefined,
+  popular: 'populares',
   following: 'seguindo',
-  mine: 'minhas',
 };
 const tabs = [
+  { value: 'mine' as const, label: 'Minhas' },
   { value: 'popular' as const, label: 'Populares' },
   { value: 'following' as const, label: 'De quem você segue' },
-  { value: 'mine' as const, label: 'Minhas' },
 ];
 const route = useRoute();
 const router = useRouter();
 const text = (key: string) => (typeof route.query[key] === 'string' ? route.query[key] : '');
 const tab = computed<Tab>({
-  get: () => (Object.keys(slugs) as Tab[]).find((key) => slugs[key] === text('aba')) ?? 'popular',
+  get: () => (Object.keys(slugs) as Tab[]).find((key) => slugs[key] === text('aba')) ?? 'mine',
   set: (value) => void router.replace({ query: slugs[value] ? { aba: slugs[value] } : {} }),
 });
 const search = computed(() => text('q'));
@@ -57,11 +58,21 @@ const list = useAsync(
   { watch: [tab, search, page] },
 );
 const emptyText = computed(() =>
-  tab.value === 'mine'
-    ? 'Você ainda não montou nenhuma coleção. Que tal "Animes para chorar"?'
-    : tab.value === 'following'
-      ? 'Ninguém que você segue montou uma coleção ainda.'
-      : 'Nenhuma coleção encontrada.',
+  tab.value === 'mine' && search.value
+    ? 'Nenhuma coleção sua com esse nome. Procure também em Populares.'
+    : tab.value === 'mine'
+      ? 'Você ainda não montou nenhuma coleção. Que tal "Animes para chorar"?'
+      : tab.value === 'following'
+        ? 'Ninguém que você segue montou uma coleção ainda.'
+        : 'Nenhuma coleção encontrada.',
+);
+
+// A coleção automática vem primeiro em "Minhas"; na busca, só quando o nome dela combina.
+const showFavorites = computed(
+  () =>
+    tab.value === 'mine' &&
+    page.value === 1 &&
+    'favoritos'.includes(search.value.trim().toLowerCase()),
 );
 
 const creating = ref(false);
@@ -111,13 +122,14 @@ function onCreated(collection: Card) {
       <AsyncState
         :loading="list.loading.value && !list.data.value"
         :error="list.error.value"
-        :empty="!list.data.value?.data.length"
+        :empty="!list.data.value?.data.length && !showFavorites"
         mascot="violet"
         :empty-text="emptyText"
         @retry="list.reload"
       >
         <template #loading><SkeletonGrid :count="8" /></template>
         <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
+          <li v-if="showFavorites"><FavoritesCard /></li>
           <li
             v-for="(collection, index) in list.data.value?.data"
             :key="collection.id"
@@ -126,6 +138,9 @@ function onCreated(collection: Card) {
             <CollectionCard :collection="collection" :show-owner="tab !== 'mine'" />
           </li>
         </ul>
+        <p v-if="!list.data.value?.data.length && !search" class="mt-6 text-sm text-muted">
+          {{ emptyText }}
+        </p>
       </AsyncState>
       <PaginationBar
         v-if="list.data.value"
