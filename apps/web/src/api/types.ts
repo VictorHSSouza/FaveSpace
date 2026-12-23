@@ -310,6 +310,7 @@ export interface CharacterEntry {
   score: number | null;
   tier_mode?: 'automatic' | 'manual';
   tier?: Tier | null;
+  visibility: Visibility;
   reviews?: Review[];
 }
 

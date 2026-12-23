@@ -174,8 +174,9 @@ export const libraryApi = {
     getResource<LibraryEntry>(`/anime/lists/${id}`, undefined, signal),
   statuses: (signal?: AbortSignal) =>
     getResource<ListStatus[]>('/anime/lists/statuses', undefined, signal),
-  add: (franchiseId: number) =>
-    http.post<{ data: LibraryEntry }>('/anime/lists', { franchise_id: franchiseId }),
+  /** Sem `visibility`, vale a audiência padrão da conta. */
+  add: (franchiseId: number, visibility?: Visibility) =>
+    http.post<{ data: LibraryEntry }>('/anime/lists', { franchise_id: franchiseId, visibility }),
   update: (id: number, body: Record<string, unknown>) =>
     http.patch<{ data: LibraryEntry }>(`/anime/lists/${id}`, body),
   remove: (id: number, keepalive = false) => http.delete(`/anime/lists/${id}`, { keepalive }),

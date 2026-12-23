@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
-import { catalogApi, libraryApi } from '@/api';
+import { catalogApi, libraryApi, privacyApi } from '@/api';
+import type { Visibility } from '@/api/types';
 import { useAction, useAsync } from '@/composables/useAsync';
 import { useLibraryRemoval } from '@/composables/useLibraryRemoval';
 import { useHiddenReviews } from '@/composables/useHiddenReviews';
@@ -9,7 +10,7 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { ApiError } from '@/lib/http';
 import { characterRoute, entryRoute, ownedEntryRoute } from '@/lib/library';
-import { plural, seasonLabel, tenScale, workTitle, yearRange } from '@/lib/format';
+import { audiences, plural, seasonLabel, tenScale, workTitle, yearRange } from '@/lib/format';
 import { animeTypeLabel, groupSeasons, seasonsSummary } from '@/lib/seasons';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -17,6 +18,7 @@ import AppTabs from '@/components/ui/AppTabs.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import ChipList from '@/components/ui/ChipList.vue';
 import FavoriteButton from '@/components/ui/FavoriteButton.vue';
+import AudienceDialog from '@/components/ui/AudienceDialog.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import PaginationBar from '@/components/ui/PaginationBar.vue';
@@ -103,12 +105,22 @@ const seasonGroups = computed(() =>
 );
 const seasonsLine = computed(() => seasonsSummary(seasonGroups.value));
 
+// Quem vai ver o anime: começa na audiência padrão da conta.
+const privacy = useAsync((signal) => privacyApi.get(signal));
+const audience = ref<Visibility>();
+const choosingAudience = ref(false);
+function setAudience(value: Visibility) {
+  audience.value = value;
+  toast.info(`Ao adicionar, a privacidade será: ${audiences[value].label}.`);
+}
+watch(privacy.data, (saved) => (audience.value ??= saved?.default_visibility));
+
 // Adicionar leva direto para a entrada nova, onde a pessoa avalia.
 const add = useAction(async () => {
   const details = franchise.data.value;
   if (!details) return;
   try {
-    const { data } = await libraryApi.add(details.id);
+    const { data } = await libraryApi.add(details.id, audience.value);
     toast.success(`"${workTitle(details)}" foi adicionado à sua biblioteca.`);
     await router.push(entryRoute(data.id));
   } catch (error) {
@@ -196,9 +208,27 @@ const favorite = useAction(async () => {
                     disabled: !isVerified,
                     run: () => (collecting = true),
                   },
+                  ...(audience
+                    ? [
+                        {
+                          label: `Privacidade: ${audiences[audience].label}`,
+                          icon: audience === 'private' ? 'lock' : 'eye',
+                          disabled: !isVerified || add.pending.value,
+                          run: () => (choosingAudience = true),
+                        } as const,
+                      ]
+                    : []),
                   { label: 'Compartilhar', icon: 'share', run: () => (sending = true) },
                   ...hiddenReviews.menuItems(franchise.data.value.id, work.title),
                 ]"
+              />
+              <AudienceDialog
+                :open="choosingAudience"
+                :item-name="work.title"
+                :allowed="privacy.data.value?.allowed_visibilities ?? []"
+                :current="audience"
+                @close="choosingAudience = false"
+                @pick="setAudience"
               />
               <ShareDialog
                 :open="sending"

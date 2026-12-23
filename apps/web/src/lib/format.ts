@@ -276,7 +276,10 @@ export const audiences: Record<Visibility, { label: string; hint: string }> = {
   public: { label: 'Todo mundo', hint: 'Qualquer pessoa que abrir seu perfil.' },
   followers: { label: 'Seguidores', hint: 'Só quem você aprovou para seguir você.' },
   friends: { label: 'Amigos', hint: 'Quem segue você e é seguido de volta.' },
-  close_friends: { label: 'Amigos próximos', hint: 'Só a lista que você escolher abaixo.' },
+  close_friends: {
+    label: 'Amigos próximos',
+    hint: 'Só quem está na sua lista de amigos próximos.',
+  },
   private: { label: 'Só eu', hint: 'Ninguém além de você vê.' },
 };
 

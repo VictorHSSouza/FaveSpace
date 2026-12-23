@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
 import { libraryApi } from '@/api';
-import type { LibraryEntry, ListStatus } from '@/api/types';
+import type { LibraryEntry, ListStatus, Visibility } from '@/api/types';
 import { useAction } from '@/composables/useAsync';
 import { pad, statusLabel } from '@/lib/format';
 import AppDialog from '@/components/ui/AppDialog.vue';
+import AudienceSelect from '@/components/ui/AudienceSelect.vue';
 import EditorFooter from '@/components/ui/EditorFooter.vue';
 import ReviewField from '@/components/ui/ReviewField.vue';
 import ScoreField from '@/components/ui/ScoreField.vue';
@@ -14,6 +15,8 @@ const props = defineProps<{
   title: string;
   entry: LibraryEntry;
   statuses: ListStatus[];
+  /** Audiências que o perfil permite. */
+  audiences: Visibility[];
 }>();
 const emit = defineEmits<{ close: []; saved: [entry: LibraryEntry]; remove: [] }>();
 
@@ -25,6 +28,7 @@ const form = reactive({
   spoiler: false,
   started_at: '',
   completed_at: '',
+  visibility: undefined as Visibility | undefined,
 });
 // A data de conclusão só existe com o status Completo; sem ela, a API grava o dia de hoje.
 const completedId = computed(() => props.statuses.find((s) => s.status === 'Completed')?.id);
@@ -53,6 +57,7 @@ watch(
     form.spoiler = !!currentReview.value?.contains_spoilers;
     form.started_at = props.entry.started_at ?? '';
     form.completed_at = props.entry.completed_at ?? '';
+    form.visibility = props.entry.visibility;
   },
   { immediate: true },
 );
@@ -75,6 +80,10 @@ const save = useAction(async () => {
   if (form.started_at !== (props.entry.started_at ?? '')) body.started_at = form.started_at || null;
   if (isCompleted.value && form.completed_at !== (props.entry.completed_at ?? '')) {
     body.completed_at = form.completed_at || null;
+  }
+  // A resenha atual acompanha o anime: aberta para quem vê um, aberta para quem vê o outro.
+  if (form.visibility !== props.entry.visibility) {
+    body.visibility = body.review_visibility = form.visibility;
   }
   return (await libraryApi.update(props.entry.id, body)).data;
 });
@@ -159,6 +168,14 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
         />
         Contém spoiler — quem lê vê um aviso antes do texto
       </label>
+
+      <AudienceSelect
+        id="entry-audience"
+        v-model="form.visibility"
+        :allowed="audiences"
+        hint="Vale para o anime e para a sua resenha dele."
+        :error="errorOf('visibility')"
+      />
 
       <EditorFooter
         :saving="save.pending.value"

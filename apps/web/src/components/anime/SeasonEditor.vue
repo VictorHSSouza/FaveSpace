@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, reactive, watch } from 'vue';
 import { libraryApi } from '@/api';
-import type { ListStatus, SeasonEntry } from '@/api/types';
+import type { ListStatus, SeasonEntry, Visibility } from '@/api/types';
 import { useAction } from '@/composables/useAsync';
 import { pad, statusLabel } from '@/lib/format';
 import AppDialog from '@/components/ui/AppDialog.vue';
+import AudienceSelect from '@/components/ui/AudienceSelect.vue';
 import EditorFooter from '@/components/ui/EditorFooter.vue';
 import ReviewField from '@/components/ui/ReviewField.vue';
 import ScoreField from '@/components/ui/ScoreField.vue';
@@ -21,6 +22,10 @@ const props = defineProps<{
   season: SeasonEntry;
   statuses: ListStatus[];
   locked?: boolean;
+  /** Audiências que o perfil permite. */
+  audiences: Visibility[];
+  /** Audiência do anime: a de uma resenha nova desta parte. */
+  listVisibility: Visibility;
 }>();
 const emit = defineEmits<{ close: []; saved: [season: SeasonEntry] }>();
 
@@ -32,7 +37,9 @@ const form = reactive({
   score: '',
   review: '',
   spoiler: false,
+  visibility: undefined as Visibility | undefined,
 });
+const savedAudience = computed(() => currentReview.value?.visibility ?? props.listVisibility);
 const completedId = computed(() => props.statuses.find((s) => s.status === 'Completed')?.id);
 const isCompleted = computed(
   () => !!completedId.value && form.status_id === String(completedId.value),
@@ -60,6 +67,7 @@ watch(
     form.score = props.season.score != null ? String(props.season.score) : '';
     form.review = currentReview.value?.review ?? '';
     form.spoiler = !!currentReview.value?.contains_spoilers;
+    form.visibility = savedAudience.value;
   },
   { immediate: true },
 );
@@ -81,6 +89,7 @@ const save = useAction(async () => {
   if (isCompleted.value && form.completed_at !== (props.season.completed_at ?? '')) {
     body.completed_at = form.completed_at || null;
   }
+  if (form.visibility !== savedAudience.value) body.review_visibility = form.visibility;
   return (await libraryApi.updateSeason(props.listId, props.season.id, body)).data;
 });
 
@@ -166,6 +175,15 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
         />
         Contém spoiler — quem lê vê um aviso antes do texto
       </label>
+
+      <AudienceSelect
+        id="season-audience"
+        v-model="form.visibility"
+        :allowed="audiences"
+        label="Privacidade desta resenha"
+        hint="Só aparece para quem também vê o anime na sua biblioteca."
+        :error="errorOf('review_visibility')"
+      />
 
       <EditorFooter
         :saving="save.pending.value"

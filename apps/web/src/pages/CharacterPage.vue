@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { characterApi } from '@/api';
-import type { CharacterEntry } from '@/api/types';
+import { characterApi, privacyApi } from '@/api';
+import type { CharacterEntry, Visibility } from '@/api/types';
 import { useAdmin } from '@/composables/useAdmin';
 import { useAction, useAsync } from '@/composables/useAsync';
+import { useConfirm } from '@/composables/useConfirm';
 import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
-import { formatDate, originTitle, quoteAuthor } from '@/lib/format';
+import { audiences, formatDate, originTitle, quoteAuthor } from '@/lib/format';
+import { errorMessage } from '@/lib/http';
 import { characterRoute, rateLabel, reviewSocial } from '@/lib/library';
 import { vReveal } from '@/lib/reveal';
 import ActionMenu from '@/components/ui/ActionMenu.vue';
@@ -15,6 +17,7 @@ import AsyncState from '@/components/ui/AsyncState.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import FavoriteButton from '@/components/ui/FavoriteButton.vue';
+import AudienceDialog from '@/components/ui/AudienceDialog.vue';
 import CoverImage from '@/components/ui/CoverImage.vue';
 import DescriptionBlock from '@/components/ui/DescriptionBlock.vue';
 import OwnedMark from '@/components/ui/OwnedMark.vue';
@@ -88,6 +91,27 @@ const favorite = useAction(async () => {
   toast.success(result.viewer_favorited ? 'Adicionado aos favoritos.' : 'Removido dos favoritos.');
 });
 
+// "Privacidade", nos três pontinhos: salva na hora, junto com a resenha atual.
+const privacy = useAsync(
+  async (signal) => (isMe.value ? await privacyApi.get(signal) : undefined),
+  { watch: [isMe] },
+);
+const choosingAudience = ref(false);
+async function setAudience(value: Visibility) {
+  const current = entry.data.value;
+  if (!current || value === current.visibility) return;
+  try {
+    const { data } = await characterApi.save(
+      { visibility: value, review_visibility: value },
+      current.id,
+    );
+    if (entry.data.value?.id === data.id) entry.data.value = { ...entry.data.value, ...data };
+    toast.success(`Privacidade: ${audiences[value].label}.`);
+  } catch (error) {
+    toast.error(errorMessage(error));
+  }
+}
+
 const editing = ref(false);
 function onSaved(updated: CharacterEntry) {
   const added = !entry.data.value;
@@ -96,10 +120,18 @@ function onSaved(updated: CharacterEntry) {
   toast.success(added ? 'Adicionado aos seus personagens.' : 'Avaliação salva.');
 }
 
-// Mesma remoção da biblioteca: some na hora e só vai para a API se ninguém desfizer.
-function remove() {
+// Mesma remoção da biblioteca: confirma, some na hora e só vai para a API se ninguém desfizer.
+const { confirm } = useConfirm();
+async function remove() {
   const removed = entry.data.value;
   if (!removed) return;
+  const ok = await confirm({
+    title: `Remover "${character.data.value?.name}" dos seus personagens?`,
+    message: 'Sua nota e suas resenhas dele(a) também serão apagadas.',
+    action: 'Remover',
+    danger: true,
+  });
+  if (!ok) return;
   editing.value = false;
   entry.data.value = null;
   toast.undoable({
@@ -242,8 +274,37 @@ function remove() {
                       disabled: !isVerified,
                       run: () => (collecting = true),
                     },
+                    ...(isMe && entry.data.value
+                      ? [
+                          {
+                            label: `Privacidade: ${audiences[entry.data.value.visibility].label}`,
+                            icon: entry.data.value.visibility === 'private' ? 'lock' : 'eye',
+                            disabled: !isVerified || !privacy.data.value,
+                            run: () => (choosingAudience = true),
+                          } as const,
+                        ]
+                      : []),
                     { label: 'Compartilhar', icon: 'share', run: () => (sharing = true) },
+                    ...(isMe && entry.data.value
+                      ? [
+                          {
+                            label: 'Remover dos meus personagens',
+                            icon: 'trash',
+                            danger: true,
+                            disabled: !isVerified,
+                            run: remove,
+                          } as const,
+                        ]
+                      : []),
                   ]"
+                />
+                <AudienceDialog
+                  :open="choosingAudience"
+                  :item-name="character.data.value.name"
+                  :allowed="privacy.data.value?.allowed_visibilities ?? []"
+                  :current="entry.data.value?.visibility"
+                  @close="choosingAudience = false"
+                  @pick="setAudience"
                 />
                 <ShareDialog
                   :open="sharing"
@@ -364,6 +425,7 @@ function remove() {
           :title="character.data.value.name"
           :character-id="character.data.value.id"
           :entry="entry.data.value ?? null"
+          :privacy="privacy.data.value"
           @close="editing = false"
           @saved="onSaved"
           @remove="remove"
