@@ -230,7 +230,12 @@ export const catalogApi = {
     getPage<Character>('/character', { franchise_id: franchiseId, page }, signal),
 };
 
-type CharacterQuery = { q?: string; sort?: string; order?: 'asc' | 'desc' };
+type CharacterQuery = {
+  q?: string;
+  character_id?: number;
+  sort?: string;
+  order?: 'asc' | 'desc';
+};
 
 export const characterApi = {
   /** Personagens avaliados por um usuário (o próprio, se `userId` não vier). */
@@ -279,9 +284,9 @@ export const characterApi = {
   /** Todos os personagens avaliados (para a tier list). */
   all: (query: CharacterQuery, signal?: AbortSignal, userId?: number) =>
     allPages((page) => characterApi.library(page, query, signal, userId)),
-  /** A API não filtra a lista por personagem: busca pelo nome e confere o ID. */
+  /** O personagem na lista da pessoa, se estiver lá. */
   async entryFor(character: Character, signal?: AbortSignal, userId?: number) {
-    const page = await characterApi.library(1, { q: character.name }, signal, userId);
+    const page = await characterApi.library(1, { character_id: character.id }, signal, userId);
     return page.data.find((entry) => entry.character_id === character.id) ?? null;
   },
   save: (body: Record<string, unknown>, entryId?: number) =>

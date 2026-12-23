@@ -100,7 +100,9 @@ async function onDone() {
       title="Denúncias"
       subtitle="Resenhas, comentários, mensagens e perfis denunciados. Quem denunciou não é revelado à pessoa."
     />
-    <div class="flex flex-col gap-6 pt-6">
+    <!-- Antes do conteúdo: por último, o divide-y poria uma linha colada nele. -->
+    <DecisionDialog :decision="decision" @close="decision = null" @done="onDone" />
+    <div class="flex flex-col gap-6 pt-6 pb-8">
       <AppTabs v-model="tab" :tabs="tabs" />
       <div :id="`panel-${tab}`" role="tabpanel" :aria-labelledby="`tab-${tab}`">
         <AsyncState
@@ -135,6 +137,5 @@ async function onDone() {
         </AsyncState>
       </div>
     </div>
-    <DecisionDialog :decision="decision" @close="decision = null" @done="onDone" />
   </section>
 </template>
