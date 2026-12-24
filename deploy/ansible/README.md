@@ -11,7 +11,7 @@
 
 **Rede:** para as notificações no aparelho, o servidor precisa alcançar, pela porta 443, `fcm.googleapis.com`, `*.push.services.mozilla.com`, `*.push.apple.com` e `*.notify.windows.com`. Sem isso, o resto do site funciona normalmente.
 
-**Acesso ao repositório:** ele é privado, então o servidor precisa conseguir rodar `git fetch` sem pedir senha (chave SSH de leitura ou credencial salva).
+**Acesso ao repositório:** o servidor precisa conseguir rodar `git fetch` sem pedir senha. O repositório é público, mas os passos abaixo usam o endereço SSH, que pede uma chave de leitura cadastrada no GitHub.
 
 **Ansible:** não roda no Windows. Rode no próprio servidor ou no WSL, por SSH. Se o Python do servidor for antigo demais para o seu Ansible, indique outro no inventário com `ansible_python_interpreter`.
 

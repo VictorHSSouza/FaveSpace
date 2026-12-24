@@ -49,7 +49,7 @@ Abra outro terminal no seu computador e mantenha o túnel ativo:
 ssh -l 'SEU_USUARIO' -N -L 8080:127.0.0.1:8080 IP_DA_VM
 ```
 
-Abra `http://localhost:8080`. Para usuários de domínio, o argumento de `-l` pode conter o nome completo, por exemplo `vhsouza.terceiro@ad.mpmg.mp.br`. Se escolheu outra porta no passo anterior, ajuste os dois lados do túnel e as URLs do backend. Esse modo é homologação HTTP acessada pelo túnel SSH; publicação em um domínio HTTPS exige uma configuração própria de TLS/proxy e cookies.
+Abra `http://localhost:8080`. Para usuários de domínio, o argumento de `-l` pode conter o nome completo, por exemplo `nome.sobrenome@dominio.exemplo`. Se escolheu outra porta no passo anterior, ajuste os dois lados do túnel e as URLs do backend. Esse modo é homologação HTTP acessada pelo túnel SSH; publicação em um domínio HTTPS exige uma configuração própria de TLS/proxy e cookies.
 
 ## 4. Contrato para o chat de backend
 
@@ -98,7 +98,7 @@ docker compose -f apps/web/compose.yaml logs --tail=100 web
 docker compose -f apps/web/compose.yaml stop web
 ```
 
-Não há migration, importação ou criação de conta executada automaticamente pelo frontend. A prontidão do backend deve ser verificada separadamente; `GET /api/v1/user` com `Accept: application/json`, sem sessão, deve alcançar a API e retornar `401` JSON, e `GET /sanctum/csrf-cookie` deve retornar os cookies esperados. Os fluxos completos dependem da entrega da API.
+Não há migration, importação ou criação de conta executada automaticamente pelo frontend. A prontidão do backend deve ser verificada separadamente; `GET /api/v1/user`, sem sessão, deve alcançar a API e retornar `401` JSON, e `GET /sanctum/csrf-cookie` deve retornar os cookies esperados. Os fluxos completos dependem da entrega da API.
 
 ## Validação local — 18/11/2026
 

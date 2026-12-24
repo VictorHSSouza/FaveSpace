@@ -1788,7 +1788,7 @@ Aceite: os cinco destinos a um toque em qualquer tela do celular; nada coberto e
 ### Etapa 5 — Limpeza (API e documentação)
 - Sem login, a API responde 401 mesmo sem `Accept`.
 - Tirar das rotas de anime e personagem o `->middleware()` que não tem efeito, sem mudar quem acessa, com teste das permissões.
-- Remover o que não tem uso: `AnimeCollection`, `ImportCatalog`, `CharacterService::importCharacters`, `feedApi.list`, `characterApi.mySuggestions`, conferindo cada um antes.
+- Remover o que não tem uso: `AnimeCollection`, `ImportCatalog`, `feedApi.list` e `characterApi.mySuggestions`. `CharacterService::importCharacters` fica: `npm run preview:import` depende dele.
 - Atualizar `PROJECT_STATUS.md`; corrigir "repositório privado" no README do Ansible e o exemplo com um usuário institucional real em `apps/web/DEPLOYMENT.md`.
 - Vídeos, pastas de favoritos e outras rotas sem tela ficam: remover é decisão à parte.
 

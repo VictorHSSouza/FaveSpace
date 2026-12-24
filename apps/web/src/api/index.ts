@@ -29,7 +29,6 @@ import type {
   FavoritesSummary,
   UserFavorites,
   FeedCardPage,
-  FeedItem,
   FeedTab,
   FollowRequest,
   Franchise,
@@ -286,7 +285,6 @@ export const characterApi = {
   /** Mais curtidas na semana (ou desde sempre). */
   quoteRanking: (period: 'week' | 'all', limit = 6, signal?: AbortSignal) =>
     getResource<Quote[]>('/character/quotes/ranking', { period, limit }, signal),
-  mySuggestions: (signal?: AbortSignal) => getPage<Quote>('/me/quote-suggestions', {}, signal),
   /** Todos os personagens avaliados (para a tier list). */
   all: (query: CharacterQuery, signal?: AbortSignal, userId?: number) =>
     allPages((page) => characterApi.library(page, query, signal, userId)),
@@ -399,8 +397,7 @@ export const profileApi = {
 };
 
 export const feedApi = {
-  list: (page: number, signal?: AbortSignal) => getPage<FeedItem>('/feed', { page }, signal),
-  /** Feed novo: "Para você" ou "Seguindo", 20 cartões por vez, continuando por `cursor`. */
+  /** "Para você" ou "Seguindo", 20 cartões por vez, continuando por `cursor`. */
   cards: (tab: FeedTab, cursor: string | null, signal?: AbortSignal) =>
     http.get<FeedCardPage>('/feed', { tab, cursor }, signal),
 };
