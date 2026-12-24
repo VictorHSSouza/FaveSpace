@@ -20,6 +20,7 @@ import QuoteCard from '@/components/anime/QuoteCard.vue';
 import HeroShowcase, { type Slide } from '@/components/anime/HeroShowcase.vue';
 import SeasonFriendsCarousel from '@/components/anime/SeasonFriendsCarousel.vue';
 import RecapBanner from '@/components/recap/RecapBanner.vue';
+import PrivacyChoiceCard from '@/components/onboarding/PrivacyChoiceCard.vue';
 import FirstStepsCard from '@/components/onboarding/FirstStepsCard.vue';
 
 // Requisições independentes: cada bloco carrega e falha sozinho.
@@ -115,6 +116,11 @@ const counters = computed(() => [
       </div>
 
       <HeroShowcase :featured="featured" :loading="top.loading.value" />
+    </div>
+
+    <!-- Quem vê o que a pessoa salva (só para quem nunca escolheu) -->
+    <div v-if="session.user.value" class="py-8 empty:hidden">
+      <PrivacyChoiceCard :user="session.user.value" />
     </div>
 
     <!-- Trilha "Primeiros passos" (some ao completar ou ao esconder) -->

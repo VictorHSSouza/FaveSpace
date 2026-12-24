@@ -1,15 +1,22 @@
 <script setup lang="ts">
-import { computed, reactive, ref, watch } from 'vue';
+import { computed, reactive, ref, watch, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { catalogApi, discoverApi, profileApi } from '@/api';
-import type { Franchise } from '@/api/types';
+import type { Franchise, Visibility } from '@/api/types';
 import { useAsync } from '@/composables/useAsync';
 import { useOnboarding } from '@/composables/useOnboarding';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { errorMessage } from '@/lib/http';
 import { workTitle } from '@/lib/format';
-import { clearDraft, loadDraft, saveDraft, type DraftFranchise } from '@/lib/onboardingDraft';
+import {
+  clearDraft,
+  loadDraft,
+  saveDraft,
+  type DraftFranchise,
+  type OnboardingDraft,
+} from '@/lib/onboardingDraft';
+import { starterAudiences } from '@/lib/privacy';
 import { suggestionReason } from '@/lib/suggestions';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import AppIcon from '@/components/ui/AppIcon.vue';
@@ -19,6 +26,7 @@ import CoverImage from '@/components/ui/CoverImage.vue';
 import ScoreField from '@/components/ui/ScoreField.vue';
 import SearchField from '@/components/ui/SearchField.vue';
 import SkeletonGrid from '@/components/ui/SkeletonGrid.vue';
+import AudienceOptions from '@/components/settings/AudienceOptions.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 
 /** Mínimo de animes para as recomendações terem por onde começar. */
@@ -37,8 +45,13 @@ const dialog = ref<InstanceType<typeof AppDialog>>();
 const userId = session.user.value?.id;
 const draft = userId ? loadDraft(userId, MAXIMUM) : null;
 
-const step = ref<1 | 2 | 3>(draft && draft.chosen.length >= MINIMUM ? draft.step : 1);
-const steps = ['Favoritos', 'Notas', 'Pessoas'];
+// Quem já escolheu quem vê o que salva (e voltou para ajustar os gostos) não responde de novo.
+const asksAudience = session.user.value?.default_visibility == null;
+const audience = ref<Visibility | undefined>(draft?.audience);
+const steps = ['Favoritos', 'Notas', 'Pessoas', ...(asksAudience ? ['Privacidade'] : [])];
+const step = ref(
+  draft && draft.chosen.length >= MINIMUM ? Math.min(draft.step, steps.length) : 1,
+) as Ref<OnboardingDraft['step']>;
 watch(step, () => dialog.value?.scrollToTop());
 
 // Passo 1: escolher animes (sugestões variadas ou busca).
@@ -92,6 +105,7 @@ if (userId) {
       })),
       scores: Object.fromEntries([...scores].filter(([id]) => chosen.has(id))),
       following: [...following],
+      audience: audience.value,
     }),
     (current) => saveDraft(userId, current),
   );
@@ -119,12 +133,17 @@ async function finish(skip = false) {
               score: scores.get(id) ? Number(scores.get(id)) : null,
             })),
             follow_ids: [...following],
+            ...(asksAudience && { default_visibility: audience.value }),
             complete: true,
           },
     );
     if (userId) clearDraft(userId);
     if (session.user.value)
-      session.user.value = { ...session.user.value, onboarded_at: data.onboarded_at };
+      session.user.value = {
+        ...session.user.value,
+        onboarded_at: data.onboarded_at,
+        default_visibility: data.default_visibility,
+      };
     if (!skip && data.added)
       toast.success('Sua biblioteca começou. Veja o que separamos para você.');
     onboarding.done();
@@ -137,7 +156,7 @@ async function finish(skip = false) {
 }
 </script>
 
-<!-- Primeiro acesso: favoritos (mínimo 3) → notas, opcional → pessoas. Dá para pular e voltar depois. -->
+<!-- Primeiro acesso: favoritos (mínimo 3) → notas, opcional → pessoas → quem pode ver. Dá para pular e voltar depois. -->
 <template>
   <AppDialog
     ref="dialog"
@@ -172,7 +191,12 @@ async function finish(skip = false) {
             >
               {{ index + 1 }}
             </span>
-            <span :class="step === index + 1 ? 'font-semibold text-ink-strong' : 'text-muted'">
+            <!-- No celular só a etapa atual aparece por escrito, para caberem as quatro numa linha. -->
+            <span
+              :class="
+                step === index + 1 ? 'font-semibold text-ink-strong' : 'text-muted max-sm:sr-only'
+              "
+            >
               {{ label }}
             </span>
             <span v-if="index < steps.length - 1" class="text-muted" aria-hidden="true">›</span>
@@ -262,7 +286,7 @@ async function finish(skip = false) {
       </template>
 
       <!-- 3. Pessoas -->
-      <template v-else>
+      <template v-else-if="step === 3">
         <p class="text-muted">
           Siga algumas pessoas para ver o que elas assistem. Também é opcional.
         </p>
@@ -303,7 +327,34 @@ async function finish(skip = false) {
         </AsyncState>
         <div class="flex justify-between gap-3">
           <BaseButton variant="outline" @click="step = 2">Voltar</BaseButton>
-          <BaseButton :loading="saving" @click="finish()">Concluir</BaseButton>
+          <BaseButton v-if="asksAudience" @click="step = 4">Continuar</BaseButton>
+          <BaseButton v-else :loading="saving" @click="finish()">Concluir</BaseButton>
+        </div>
+      </template>
+
+      <!-- 4. Privacidade: nada vem marcado, a escolha é da pessoa. -->
+      <template v-else>
+        <fieldset class="flex flex-col gap-3">
+          <legend class="mb-1 text-lg font-bold text-ink-strong">
+            Quem pode ver o que você salva?
+          </legend>
+          <p class="mb-2 text-muted">
+            Vale para estes animes e para o que você adicionar depois. Dá para mudar quando quiser
+            em Configurações, ou em cada item.
+          </p>
+          <div class="grid gap-3 md:grid-cols-3">
+            <AudienceOptions
+              v-model="audience"
+              name="onboarding-audience"
+              :allowed="starterAudiences(session.user.value?.visibility)"
+            />
+          </div>
+        </fieldset>
+        <div class="flex justify-between gap-3">
+          <BaseButton variant="outline" @click="step = 3">Voltar</BaseButton>
+          <BaseButton :loading="saving" :disabled="!audience" @click="finish()"
+            >Concluir</BaseButton
+          >
         </div>
       </template>
     </div>

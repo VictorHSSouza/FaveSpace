@@ -42,6 +42,17 @@ describe('rascunho da escolha inicial', () => {
     expect(loadDraft(1, 20)).toBeNull();
   });
 
+  it('guarda quem pode ver e ignora um valor desconhecido', () => {
+    const draft = { step: 4 as const, chosen: [naruto], scores: {}, following: [] };
+    saveDraft(1, { ...draft, audience: 'friends' });
+    expect(loadDraft(1, 20)).toMatchObject({ step: 4, audience: 'friends' });
+    localStorage.setItem(
+      'favespace.onboarding-draft.1',
+      JSON.stringify({ ...draft, audience: 'todos' }),
+    );
+    expect(loadDraft(1, 20)?.audience).toBeUndefined();
+  });
+
   it('respeita o limite de animes', () => {
     const many = Array.from({ length: 25 }, (_, index) => ({ ...naruto, id: index + 1 }));
     saveDraft(1, { step: 1, chosen: many, scores: {}, following: [] });
