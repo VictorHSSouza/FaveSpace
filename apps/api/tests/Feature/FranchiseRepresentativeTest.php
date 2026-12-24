@@ -131,6 +131,65 @@ class FranchiseRepresentativeTest extends TestCase
         $this->assertRepresentative($quest, $questTwo, $saga);
     }
 
+    public function test_a_tv_sequel_does_not_take_the_place_of_the_web_series_it_continues(): void
+    {
+        $web = $this->series('Atelier', 'ONA', '2026-04-06', 13);
+        $unreleased = $this->series('Atelier 2nd Season', 'TV', null, null);
+        $this->relate($web, $unreleased, 'SEQUEL');
+
+        // Vale também com a continuação já no ar, só com o PREQUEL cadastrado e passando por outra série da internet.
+        $first = $this->series('Cooler', 'ONA', '2020-01-01', 12);
+        $second = $this->series('Cooler 2', 'ONA', '2021-01-01', 12);
+        $third = $this->series('Cooler 3', 'TV', '2022-01-01', 12);
+        $this->relate($second, $first, 'PREQUEL');
+        $this->relate($third, $second, 'PREQUEL');
+
+        $this->rebuild();
+
+        $this->assertRepresentative($web, $unreleased);
+        $this->assertSame('Atelier', $web->fresh()->franchise->title);
+        $this->assertRepresentative($first, $second, $third);
+    }
+
+    public function test_other_web_entries_still_give_way_to_the_tv_series(): void
+    {
+        // Um vídeo de um episódio e uma prequela lançada depois não são a primeira temporada.
+        $pilot = $this->series('Kaze Pilot', 'ONA', '2019-01-01', 1);
+        $kaze = $this->series('Kaze', 'TV', '2020-01-01', 12);
+        $origin = $this->series('Kaze Origin', 'ONA', '2023-01-01', 6);
+        $this->relate($pilot, $kaze, 'SEQUEL');
+        $this->relate($origin, $kaze, 'SEQUEL');
+
+        // Uma série de TV anterior à da internet continua sendo a principal.
+        $tv = $this->series('Umi', 'TV', '2010-01-01', 12);
+        $web = $this->series('Umi Web', 'ONA', '2015-01-01', 12);
+        $return = $this->series('Umi Returns', 'TV', '2018-01-01', 12);
+        $this->relate($tv, $web, 'SEQUEL');
+        $this->relate($web, $return, 'SEQUEL');
+
+        $this->rebuild();
+
+        $this->assertRepresentative($kaze, $pilot, $origin);
+        $this->assertRepresentative($tv, $web, $return);
+    }
+
+    public function test_a_configured_web_extra_does_not_become_the_main_anime(): void
+    {
+        $indie = $this->series('Kemuri (2018)', 'ONA', '2018-08-31', 7);
+        $series = $this->series('Kemuri', 'TV', '2019-01-09', 12);
+        $this->relate($indie, $series, 'SEQUEL');
+        config(["franchise_splits.{$indie->source}.web_extras" => [[$indie->external_id, 'Versão independente']]]);
+
+        $this->rebuild();
+
+        $this->assertRepresentative($series, $indie);
+    }
+
+    private function series(string $title, string $type, ?string $startDate, ?int $episodes): Anime
+    {
+        return Anime::factory()->create(['title' => $title, 'type' => $type, 'start_date' => $startDate, 'episodes' => $episodes, 'franchise_id' => null]);
+    }
+
     private function anime(string $title, ?string $type, string $startDate, ?string $english = null): Anime
     {
         return Anime::factory()->create(['title' => $title, 'title_english' => $english, 'type' => $type, 'start_date' => $startDate, 'franchise_id' => null]);
