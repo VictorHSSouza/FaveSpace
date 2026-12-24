@@ -328,8 +328,12 @@ export const discoverApi = {
   onboard: (body: {
     items?: { franchise_id: number; score?: number | null }[];
     follow_ids?: number[];
+    default_visibility?: Visibility;
     complete?: boolean;
-  }) => http.post<{ data: { added: number; onboarded_at: string | null } }>('/me/onboarding', body),
+  }) =>
+    http.post<{
+      data: { added: number; onboarded_at: string | null; default_visibility: Visibility | null };
+    }>('/me/onboarding', body),
 };
 
 export const hiddenReviewsApi = {

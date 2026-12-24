@@ -1734,7 +1734,7 @@ Decidido em 21/12/2026: o japonês entre parênteses sai só na tela; admin e ed
 
 ## Correções da análise geral — plano de 23/12/2026
 
-Origem: análise de todo o projeto feita em 23/12/2026. Etapas 1 e 2 implementadas. Só a etapa 2 tem migration (`users.favorites_visibility`); nenhuma mexe no `.env`.
+Origem: análise de todo o projeto feita em 23/12/2026. Etapas 1, 2 e 3 implementadas. Só a etapa 2 tem migration (`users.favorites_visibility`); nenhuma mexe no `.env`.
 
 ### Como é hoje (conferido no código)
 - `User::defaultContentVisibility()` devolve `private` para quem nunca escolheu, e a janela de primeiro acesso não pergunta. Coleções e desafios, para a mesma conta, começam em `public`.
@@ -1768,11 +1768,11 @@ Aceite: salvar uma resenha, achar em Favoritos, abrir e remover. Testes: API (au
 ### Etapa 3 — Escolher quem vê, no primeiro acesso (API e web)
 - Janela de primeiro acesso com um quarto passo, "Privacidade": Todo mundo, Amigos ou Só eu, com uma frase explicando cada um. Nada vem marcado, e "Concluir" espera a escolha.
 - A escolha vale antes de os animes serem criados, no mesmo pedido, para já nascerem com ela.
-- "Pular por agora" mantém "Só eu".
+- "Pular por agora" mantém "Só eu": `default_visibility` fica nulo, e a tela inicial oferece a escolha depois.
 - Quem já tem conta e nunca escolheu vê um cartão na Home, uma vez, com a mesma pergunta. Aplicar ao que já existe é uma caixa separada, desmarcada. Nada muda sem a pessoa escolher.
 - Coleções e desafios passam a seguir a mesma escolha, que a API já respeita quando existe. Para quem não escolheu, continuam como hoje.
 
-Arquivos: `OnboardingController`, `PrivacyController` (informa se a pessoa já escolheu), `openapi.json`, `DiscoverTest`, `AudiencePrivacyTest`; `OnboardingDialog`, `onboardingDraft`, cartão novo na Home.
+Arquivos: `OnboardingController`, `openapi.json`, `OnboardingTest`; `OnboardingDialog`, `onboardingDraft`, `PrivacyChoiceCard` (Home), `AudienceOptions` (também em Configurações), `lib/privacy.ts`. Se a pessoa já escolheu vem de `default_visibility` em `GET /user`, sem pedido a mais.
 Aceite: conta nova que escolhe "Todo mundo" aparece no feed de outra pessoa; quem pula não expõe nada. Testes: API nos dois bancos, incluindo perfil privado; Vitest do rascunho; e2e de conta nova e conta antiga.
 
 ### Etapa 4 — Barra de atalhos no celular (protótipo e web)
@@ -1802,5 +1802,5 @@ Aceite: a mesma chamada que hoje dá 500 responde 401; suíte completa verde.
 - Páginas públicas, jogo diário, importação de listas, sinopses em português e novo teste de carga.
 
 ### Decisões pendentes
-- Etapa 3: nada marcado (recomendado) ou "Todo mundo" já marcado.
+- Etapa 3: feita com nada marcado.
 - Etapa 4: Mensagens (recomendado) ou Perfil como quinto atalho.

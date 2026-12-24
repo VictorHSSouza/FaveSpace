@@ -34,6 +34,9 @@ export interface User {
   realtime_key?: string | null;
   /** Quando terminou (ou pulou) o primeiro acesso; vazio numa conta nova. */
   onboarded_at?: string | null;
+  visibility?: 'public' | 'private';
+  /** Quem vê os itens novos; vazio enquanto a pessoa nunca escolheu (e aí ficam só para ela). */
+  default_visibility?: Visibility | null;
 }
 
 export interface UsernameState {

@@ -7,25 +7,21 @@ import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
 import { audiences } from '@/lib/format';
 import { errorMessage } from '@/lib/http';
+import { allowedAudiences, type ProfileVisibility } from '@/lib/privacy';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import AsyncState from '@/components/ui/AsyncState.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import SearchField from '@/components/ui/SearchField.vue';
+import AudienceOptions from '@/components/settings/AudienceOptions.vue';
 import BlockedPeople from '@/components/settings/BlockedPeople.vue';
 import UserRow from '@/components/social/UserRow.vue';
 
 const toast = useToast();
 const { user } = useSession();
 
-type Profile = 'public' | 'private';
-const order: Visibility[] = ['public', 'followers', 'friends', 'close_friends', 'private'];
-/** Mesma regra da API: perfil público não usa "seguidores"; privado não usa "todo mundo". */
-const allowedFor = (profile: Profile) =>
-  order.filter((value) => value !== (profile === 'private' ? 'public' : 'followers'));
-
 // Formulário: começa com o que está salvo e só envia o que mudou.
 const settings = useAsync((signal) => privacyApi.get(signal));
-const profile = ref<Profile>('public');
+const profile = ref<ProfileVisibility>('public');
 const audience = ref<Visibility>('private');
 const applyToExisting = ref(false);
 watch(settings.data, (saved) => {
@@ -34,7 +30,7 @@ watch(settings.data, (saved) => {
   audience.value = saved.default_visibility;
   applyToExisting.value = false;
 });
-const allowed = computed(() => allowedFor(profile.value));
+const allowed = computed(() => allowedAudiences(profile.value));
 // Ao trocar o perfil, a audiência equivalente substitui a que deixou de valer.
 watch(profile, (value) => {
   if (allowed.value.includes(audience.value)) return;
@@ -67,6 +63,10 @@ async function save() {
       default_visibility: audience.value,
       ...(applied && { apply_to_existing: true }),
     });
+    if (user.value) {
+      const { visibility, default_visibility } = settings.data.value;
+      user.value = { ...user.value, visibility, default_visibility };
+    }
     toast.success(
       applied
         ? `Pronto: tudo o que você já tem agora é visível para “${audiences[audience.value].label}”.`
@@ -201,19 +201,7 @@ const choice =
             Vale para os próximos animes, personagens e resenhas que você salvar.
           </p>
           <div class="grid gap-3 sm:grid-cols-2">
-            <label v-for="value in allowed" :key="value" :class="choice">
-              <input
-                v-model="audience"
-                type="radio"
-                :value="value"
-                name="audience"
-                class="mt-1 accent-brand-600"
-              />
-              <span>
-                <span class="block font-semibold">{{ audiences[value].label }}</span>
-                <span class="text-sm text-muted">{{ audiences[value].hint }}</span>
-              </span>
-            </label>
+            <AudienceOptions v-model="audience" name="audience" :allowed="allowed" />
           </div>
           <label class="mt-2 flex items-start gap-3 text-sm">
             <input v-model="applyToExisting" type="checkbox" class="mt-0.5 accent-brand-600" />
