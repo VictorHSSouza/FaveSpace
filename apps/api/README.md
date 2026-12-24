@@ -281,7 +281,7 @@ O workflow API executa em pushes e pull requests das três branches, incluindo a
 
 O rebuild transfere favoritos de franquias absorvidas para seu destino. Duplicatas mantêm a marcação mais antiga por criação e ID. Divisões preservam os favoritos no componente do representante histórico. Transferências e reorganização são transacionais e usam os mesmos locks de franquia que a criação de favoritos.
 
-A importação de personagens usa um job por página, com 20 tentativas por página. O cursor e o próximo job são gravados atomicamente na fila database, que deve usar a mesma conexão do progresso. Mensagens antigas de ImportCatalog encaminham o cursor salvo para o novo job. Reentregas de páginas anteriores são ignoradas. Cada próximo job é liberado após dois segundos.
+A importação de personagens usa um job por página, com 20 tentativas por página. O cursor e o próximo job são gravados atomicamente na fila database, que deve usar a mesma conexão do progresso. Reentregas de páginas anteriores são ignoradas. Cada próximo job é liberado após dois segundos.
 
 As notificações sociais usam referências explícitas com SET NULL e preservam seu JSON histórico. A migration preenche referências conhecidas. Registros desconhecidos ou com conteúdo indisponível permanecem armazenados e são excluídos da listagem. Visibilidade é filtrada antes da paginação e dos totais. O contador de comentários representa os comentários e respostas acessíveis ao visitante, respeitando também a raiz.
 

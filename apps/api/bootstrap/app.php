@@ -21,6 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // privadas do Docker: sem isto, todo visitante teria o IP do proxy e dividiria o limite
         // de tentativas de login com os outros.
         $middleware->trustProxies(at: ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16']);
+        // A API não tem página de login: sem sessão, responde 401 mesmo a quem não pede JSON.
+        $middleware->redirectGuestsTo(null);
         $middleware->statefulApi();
         $middleware->api(append: [RestrictAdultContent::class]);
         $middleware->alias([
