@@ -74,7 +74,7 @@ fi
 # Os timers do backup (systemd do próprio usuário) rodam mesmo sem ninguém conectado.
 loginctl enable-linger "$user"
 
-# Chave só de leitura para baixar o repositório privado. A pública vai em
+# Chave só de leitura para baixar o repositório por SSH. A pública vai em
 # GitHub > Settings > Deploy keys, sem permissão de escrita.
 if [ ! -f "$home/.ssh/github" ]; then
     su - "$user" -c "ssh-keygen -q -t ed25519 -N '' -C favespace-deploy -f ~/.ssh/github"
