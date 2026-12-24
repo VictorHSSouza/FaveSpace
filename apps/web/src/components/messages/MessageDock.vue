@@ -93,9 +93,9 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<!-- Atalho no canto, em telas médias e grandes: prévia fechado; lista e conversa rápida aberto. -->
+<!-- Atalho no canto, só no computador (abaixo de 1024 px, Mensagens fica no BottomNav): prévia fechado; lista e conversa rápida aberto. -->
 <template>
-  <div class="fixed z-40 hidden md:block" :class="open ? 'end-6 bottom-6' : 'end-2 bottom-4'">
+  <div class="fixed z-40 hidden lg:block" :class="open ? 'end-6 bottom-6' : 'end-2 bottom-4'">
     <button
       v-if="!open"
       ref="pill"

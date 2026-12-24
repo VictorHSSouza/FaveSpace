@@ -5,6 +5,7 @@ import { useSession } from '@/composables/useSession';
 import SideNav from './SideNav.vue';
 import TopBar from './TopBar.vue';
 import SiteFooter from './SiteFooter.vue';
+import BottomNav from './BottomNav.vue';
 
 const MessageDock = defineAsyncComponent(() => import('@/components/messages/MessageDock.vue'));
 const route = useRoute();
@@ -21,10 +22,7 @@ const inConversation = computed(() => route.name === 'conversation');
   >
     Pular para o conteúdo
   </a>
-  <div
-    class="flex"
-    :class="fullscreen ? 'h-dvh overflow-hidden pb-[env(safe-area-inset-bottom)]' : 'min-h-dvh'"
-  >
+  <div class="flex" :class="fullscreen ? 'h-dvh overflow-hidden pb-(--bottom-inset)' : 'min-h-dvh'">
     <SideNav />
     <div class="flex min-w-0 flex-1 flex-col">
       <TopBar v-if="!inConversation" :class="{ 'lg:hidden': fullscreen }" />
@@ -38,5 +36,6 @@ const inConversation = computed(() => route.name === 'conversation');
       <SiteFooter v-if="!fullscreen" />
     </div>
   </div>
+  <BottomNav v-if="user && !inConversation" />
   <MessageDock v-if="user && !fullscreen" />
 </template>

@@ -448,7 +448,7 @@ async function exportImage(share: boolean) {
 /* Proporção de stories, cabendo na altura da tela (sem rolar entre um slide e outro). */
 .story {
   aspect-ratio: 9 / 16;
-  height: clamp(34rem, calc(100dvh - 11rem), 49rem);
+  height: clamp(34rem, calc(100dvh - 11rem - var(--bottom-nav)), 49rem);
 }
 .recap {
   background-image: radial-gradient(circle at 100% 0%, rgb(190 242 100 / 0.18), transparent 60%);

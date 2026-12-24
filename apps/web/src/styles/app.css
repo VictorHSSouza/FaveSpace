@@ -67,7 +67,25 @@
   --fs-surface: var(--color-neutral-50);
   --fs-surface-2: var(--color-gray-200);
   --fs-accent: var(--fs-brand-700);
+  /* Espaço dos atalhos do celular (BottomNav) e, com ou sem eles, o que o pé da tela precisa livre. */
+  --bottom-nav: 0px;
+  --bottom-inset: env(safe-area-inset-bottom);
   color-scheme: light;
+}
+
+@media (width < 64rem) {
+  :root:has([data-bottom-nav]) {
+    --bottom-nav: calc(3.8125rem + env(safe-area-inset-bottom));
+    --bottom-inset: var(--bottom-nav);
+    scroll-padding-bottom: var(--bottom-nav);
+  }
+}
+
+/* Celular deitado: ícone e nome lado a lado, numa barra mais baixa. */
+@media (width < 64rem) and (max-height: 30rem) {
+  :root:has([data-bottom-nav]) {
+    --bottom-nav: calc(2.75rem + env(safe-area-inset-bottom));
+  }
 }
 
 .dark {

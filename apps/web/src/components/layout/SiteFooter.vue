@@ -25,7 +25,7 @@ onMounted(async () => {
 <!-- Discreto de propósito: só o que o menu lateral não tem e o crédito obrigatório do catálogo. -->
 <template>
   <footer
-    class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line page-x pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] text-xs text-muted"
+    class="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-line page-x pt-4 pb-[calc(1rem+var(--bottom-inset))] text-xs text-muted"
   >
     <p>&copy; {{ year }} FaveSpace</p>
     <p v-if="source === 'tmdb'" data-testid="catalog-credit">

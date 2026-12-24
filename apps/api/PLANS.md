@@ -1805,4 +1805,4 @@ Aceite: a mesma chamada que hoje dá 500 responde 401; suíte completa verde.
 
 ### Decisões pendentes
 - Etapa 3: feita com nada marcado.
-- Etapa 4: Mensagens (recomendado) ou Perfil como quinto atalho.
+- Etapa 4: feita com Mensagens como quinto atalho. O topo continua com o botão de tema, sem foto de perfil.

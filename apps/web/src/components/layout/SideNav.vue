@@ -4,7 +4,13 @@ import { useRoute, useRouter } from 'vue-router';
 import AppIcon from '@/components/ui/AppIcon.vue';
 import IconButton from '@/components/ui/IconButton.vue';
 import BrandLogo from './BrandLogo.vue';
-import { adminNavigation, mainNavigation, type NavItem } from './navigation';
+import {
+  adminNavigation,
+  countBadge,
+  isActivePath,
+  mainNavigation,
+  type NavItem,
+} from './navigation';
 import { useSidebar } from '@/composables/useSidebar';
 import { useConfirm } from '@/composables/useConfirm';
 import { useSession } from '@/composables/useSession';
@@ -44,20 +50,14 @@ const count = (to: string) =>
       : to.startsWith('/admin') && can('users.manage')
         ? reports.total.value
         : 0;
-const badge = (to: string) => {
-  const value = count(to);
-  return value > 99 ? '99+' : value > 0 ? String(value) : '';
-};
+const badge = (to: string) => countBadge(count(to));
 const badgeLabel = (to: string) => (to.startsWith('/admin') ? ' denúncias abertas' : ' não lidas');
 const router = useRouter();
 
 /** Recolhido por escolha ou nas telas inteiras, só no desktop; no mobile é sempre expandido. */
 const mini = computed(() => (collapsed.value || !!route.meta.fullscreen) && !mobileOpen.value);
 
-const isActive = (to: string) => {
-  if (to === '/') return route.path === '/';
-  return route.path.startsWith(to.startsWith('/admin') ? '/admin' : to);
-};
+const isActive = (to: string) => isActivePath(to, route.path);
 
 watch(() => route.fullPath, closeMobile);
 

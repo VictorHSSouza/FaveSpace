@@ -15,11 +15,11 @@ const tones: Record<ToastTone, { icon: IconName; class: string }> = {
 };
 </script>
 
-<!-- Avisos empilhados: rodapé no celular, canto inferior direito no desktop. O tempo pausa com mouse/foco. -->
+<!-- Avisos empilhados: acima dos atalhos no celular, canto inferior direito no desktop. O tempo pausa com mouse/foco. -->
 <template>
   <div
-    class="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex flex-col items-center gap-2 p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:inset-x-auto sm:end-0 sm:items-end"
-    :class="dock.visible.value && (dock.open.value ? 'md:end-96' : 'md:bottom-20')"
+    class="pointer-events-none fixed inset-x-0 bottom-0 z-[70] flex flex-col items-center gap-2 p-4 pb-[calc(1rem+var(--bottom-inset))] sm:inset-x-auto sm:end-0 sm:items-end"
+    :class="dock.visible.value && (dock.open.value ? 'lg:end-96' : 'lg:bottom-20')"
     aria-live="polite"
     aria-atomic="false"
   >

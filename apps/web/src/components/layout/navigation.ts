@@ -21,6 +21,24 @@ export const mainNavigation: NavItem[] = [
   { label: 'Coleções', to: '/colecoes', icon: 'compact' },
 ];
 
+/** Atalhos do pé da tela no celular (ver BottomNav): cinco, para caberem com nome em 320 px. */
+export const shortcutNavigation: NavItem[] = [
+  { label: 'Home', to: '/', icon: 'home' },
+  { label: 'Explorar', to: '/explorar', icon: 'search' },
+  { label: 'Biblioteca', to: '/biblioteca', icon: 'list' },
+  { label: 'Feed', to: '/feed', icon: 'feed' },
+  { label: 'Mensagens', to: '/mensagens', icon: 'chat' },
+];
+
+/** O item leva à tela aberta ou a uma que fica dentro dela. */
+export function isActivePath(to: string, path: string) {
+  if (to === '/') return path === '/';
+  return path.startsWith(to.startsWith('/admin') ? '/admin' : to);
+}
+
+/** Número ao lado do item; vazio quando não há nada. */
+export const countBadge = (value: number) => (value > 99 ? '99+' : value > 0 ? String(value) : '');
+
 /** Telas de administração: no menu aparecem como um item só (ver AdminNav). */
 export const adminNavigation: NavItem[] = [
   { label: 'Denúncias', to: '/admin/denuncias', icon: 'flag', permission: 'users.manage' },
