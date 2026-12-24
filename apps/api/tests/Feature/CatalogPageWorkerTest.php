@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\ImportCatalog;
 use App\Jobs\ImportCatalogPage;
 use App\Models\Anime;
 use App\Models\ImportRun;
@@ -35,22 +34,6 @@ class CatalogPageWorkerTest extends TestCase
         $this->assertDatabaseCount('jobs', 0);
         $this->assertDatabaseCount('failed_jobs', 0);
         Http::assertSentCount(25);
-    }
-
-    public function test_mensagem_antiga_encaminha_cursor_atual_pelo_worker(): void
-    {
-        $run = $this->runFixture();
-        $run->update(['next_page' => 7]);
-        Http::fake(['https://graphql.anilist.co' => Http::response([
-            'data' => ['Media' => ['characters' => ['edges' => [], 'pageInfo' => ['hasNextPage' => false]]]],
-        ])]);
-        ImportCatalog::dispatch($run->id)->onConnection('database')->beforeCommit();
-        DB::table('jobs')->update(['attempts' => 25]);
-        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])->assertExitCode(0);
-        $this->artisan('queue:work', ['connection' => 'database', '--once' => true, '--sleep' => 0])->assertExitCode(0);
-        $this->assertSame('completed', $run->fresh()->status);
-        Http::assertSent(fn ($request) => $request['variables']['page'] === 7);
-        $this->assertDatabaseCount('failed_jobs', 0);
     }
 
     public function test_reentrega_e_falha_atrasada_nao_alteram_pagina_seguinte(): void

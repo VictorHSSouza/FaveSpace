@@ -350,7 +350,7 @@ Route::group(['prefix' => 'v1'], function () {
             });
 
             Route::get('/{anime}', [AnimeController::class, 'show']);
-        })->middleware('permission:anime.view|anime.import');
+        });
 
         Route::group(['prefix' => 'character'], function () {
             Route::get('/lists', [CharacterListController::class, 'index']);
@@ -376,6 +376,6 @@ Route::group(['prefix' => 'v1'], function () {
             Route::get('/{character}', [CharacterController::class, 'show']);
             Route::post('/import', [ImportRunController::class, 'character'])
                 ->middleware(['permission:character.import', 'throttle:import']);
-        })->middleware('permission:character.view|character.import');
+        });
     });
 });

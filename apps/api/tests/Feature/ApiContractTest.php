@@ -31,6 +31,50 @@ class ApiContractTest extends TestCase
         }
     }
 
+    public function test_sem_login_toda_rota_protegida_responde_401_mesmo_sem_accept(): void
+    {
+        $checked = 0;
+        foreach (Route::getRoutes() as $route) {
+            if (! str_starts_with($route->uri(), 'api/v1/') || ! in_array('auth:sanctum', $route->gatherMiddleware(), true)) {
+                continue;
+            }
+            $uri = '/'.preg_replace('/\{[^}]+\}/', '1', $route->uri());
+            foreach (array_diff($route->methods(), ['HEAD']) as $method) {
+                $response = $this->call($method, $uri, server: ['HTTP_ACCEPT' => 'text/html']);
+                // Parâmetro com formato próprio (UUID, categoria) não casa com "1": a rota nem é alcançada.
+                if (in_array($response->status(), [404, 405], true)) {
+                    continue;
+                }
+                $response->assertUnauthorized()->assertExactJson(['message' => 'Unauthenticated.']);
+                $checked++;
+            }
+        }
+        $this->assertGreaterThan(150, $checked);
+    }
+
+    public function test_catalogo_exige_a_permissao_de_ver_e_importar_exige_a_propria(): void
+    {
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $catalog = [
+            'anime', 'anime/search?q=Missing', 'anime/filters', 'anime/franchises', 'anime/franchises/search?q=Missing',
+            'character', 'character/search?q=Missing', 'character/quotes', 'character/quotes/ranking',
+        ];
+
+        $this->actingAs(User::factory()->create(), 'sanctum');
+        foreach ($catalog as $path) {
+            $this->getJson('/api/v1/'.$path)->assertForbidden();
+        }
+
+        $member = User::factory()->create();
+        $member->assignRole('user');
+        $this->actingAs($member, 'sanctum');
+        foreach ($catalog as $path) {
+            $this->getJson('/api/v1/'.$path)->assertOk();
+        }
+        $this->postJson('/api/v1/anime/import', [])->assertForbidden();
+        $this->postJson('/api/v1/character/import', [])->assertForbidden();
+    }
+
     public function test_buscas_vazias_usam_envelope_paginado_consistente(): void
     {
         $this->seed(RolesAndPermissionsSeeder::class);
