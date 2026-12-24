@@ -12217,6 +12217,17 @@
                   },
                   "complete": {
                     "type": "boolean"
+                  },
+                  "default_visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "followers",
+                      "friends",
+                      "close_friends",
+                      "private"
+                    ],
+                    "description": "Audience of new items, saved before the items of this request are added. Must be allowed for the profile."
                   }
                 }
               }
@@ -12275,7 +12286,7 @@
             }
           }
         },
-        "description": "First access: adds up to 20 listed franchises (optional score, default visibility of the account) through the regular library service, follows up to 10 people (blocks skipped) and, with complete=true, sets onboarded_at. Allowed before email verification only while onboarded_at is null. Returns data {added, onboarded_at}."
+        "description": "First access: adds up to 20 listed franchises (optional score, default visibility of the account) through the regular library service, follows up to 10 people (blocks skipped) and, with complete=true, sets onboarded_at. Allowed before email verification only while onboarded_at is null. default_visibility stores who sees new items; when absent it stays as it was (null means never chosen, and new library items are private). Returns data {added, onboarded_at, default_visibility}."
       }
     },
     "/api/v1/me/suggestions": {

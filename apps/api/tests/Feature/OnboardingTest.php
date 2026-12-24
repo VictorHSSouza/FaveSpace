@@ -65,6 +65,50 @@ class OnboardingTest extends TestCase
         $this->assertNotNull($user->fresh()->onboarded_at);
     }
 
+    public function test_the_chosen_audience_applies_to_the_animes_of_the_same_request(): void
+    {
+        $user = $this->user(['onboarded_at' => null]);
+        $friend = $this->user();
+        $friend->following()->attach($user->id);
+        [$first] = $this->franchises(1);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/me/onboarding', [
+            'items' => [['franchise_id' => $first->id, 'score' => 9]], 'default_visibility' => 'public', 'complete' => true,
+        ])->assertOk()->assertJsonPath('data.default_visibility', 'public');
+
+        $this->getJson('/api/v1/user')->assertJsonPath('default_visibility', 'public');
+        $this->assertDatabaseHas('franchise_lists', ['user_id' => $user->id, 'visibility' => 'public']);
+        $this->actingAs($friend, 'sanctum')->getJson('/api/v1/feed')->assertOk()->assertJsonCount(1, 'data');
+    }
+
+    public function test_skipping_does_not_choose_an_audience_and_keeps_new_items_private(): void
+    {
+        $user = $this->user(['onboarded_at' => null]);
+        [$first, $second] = $this->franchises(2);
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/me/onboarding', ['complete' => true])
+            ->assertOk()->assertJsonPath('data.default_visibility', null);
+        $this->postJson('/api/v1/me/onboarding', ['items' => [['franchise_id' => $first->id]]])->assertOk();
+
+        $this->assertDatabaseHas('franchise_lists', ['user_id' => $user->id, 'visibility' => 'private']);
+        $this->assertNull($user->fresh()->default_visibility);
+    }
+
+    public function test_a_private_profile_cannot_choose_everyone_and_nothing_is_saved(): void
+    {
+        $user = $this->user(['onboarded_at' => null, 'visibility' => 'private']);
+        [$first] = $this->franchises(1);
+        $body = ['items' => [['franchise_id' => $first->id]], 'complete' => true];
+
+        $this->actingAs($user, 'sanctum')->postJson('/api/v1/me/onboarding', [...$body, 'default_visibility' => 'public'])
+            ->assertUnprocessable()->assertJsonValidationErrors('default_visibility');
+        $this->assertDatabaseCount('franchise_lists', 0);
+        $this->assertNull($user->fresh()->onboarded_at);
+
+        $this->postJson('/api/v1/me/onboarding', [...$body, 'default_visibility' => 'followers'])->assertOk();
+        $this->assertDatabaseHas('franchise_lists', ['user_id' => $user->id, 'visibility' => 'followers']);
+    }
+
     private function user(array $attributes = []): User
     {
         $user = User::factory()->create($attributes);
