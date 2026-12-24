@@ -10,11 +10,17 @@
  * separate: pares que precisam terminar em franquias diferentes. Se uma relação nova juntar os dois
  * de novo, o recálculo falha sem gravar nada até o corte ser acrescentado aqui.
  *
+ * web_extras: séries da internet que continuam numa série de TV, mas não são a primeira temporada
+ * dela (um piloto independente, por exemplo). A série de TV segue como anime principal da franquia.
+ *
  * Para montar um corte, rode `php artisan anime:rebuild-franchises --dry-run`.
  */
 
 return [
     'anilist' => [
+        'web_extras' => [
+            [108937, 'Kemurikusa (2018): versão independente, antes da série de TV de 2019'],
+        ],
         'cuts' => [
             // Naruto × Boruto: a nova geração começa outra franquia (com o filme de 2015 e os especiais).
             [1735, 97938, 'NARUTO: Shippuuden ↔ BORUTO: NARUTO NEXT GENERATIONS'],

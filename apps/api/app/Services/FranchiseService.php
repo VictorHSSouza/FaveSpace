@@ -235,6 +235,8 @@ class FranchiseService
         $derivedFrom = [];
         /** @var array<int, true> $hasSequels animes com continuação ou anterior (SEQUEL/PREQUEL) */
         $hasSequels = [];
+        /** @var array<int, array<int, true>> $sequelsOf anime => as continuações diretas dele */
+        $sequelsOf = [];
         $usedCuts = [];
         foreach (
             DB::table('anime_relations as r')
@@ -266,9 +268,15 @@ class FranchiseService
                 $derivedFrom[$to][] = $from;
             } elseif ($edge->relation_type === 'SEQUEL' || $edge->relation_type === 'PREQUEL') {
                 $hasSequels[$from] = $hasSequels[$to] = true;
+                // "A SEQUEL B": B continua A. "A PREQUEL B": A continua B.
+                [$earlier, $later] = $edge->relation_type === 'SEQUEL' ? [$from, $to] : [$to, $from];
+                $sequelsOf[$earlier][$later] = true;
             }
         }
         unset($idSet);
+        foreach (config("franchise_splits.{$source}.web_extras", []) as [$extra]) {
+            unset($sequelsOf[$idByExternal[$extra] ?? 0]);
+        }
 
         foreach (array_diff_key($splits['cuts'], $usedCuts) as $reason) {
             $progress("Corte sem relação no catálogo: {$reason}");
@@ -326,7 +334,7 @@ class FranchiseService
         }
 
         foreach ($components as $component => $members) {
-            $representativeId = $this->pickRepresentative($members, $byId, $summaries, $derivedFrom, $hasSequels);
+            $representativeId = $this->pickRepresentative($members, $byId, $summaries, $derivedFrom, $hasSequels, $sequelsOf);
             $representative = $byId[$representativeId] ?? null;
 
             $existingFranchiseIds = [];
@@ -415,7 +423,7 @@ class FranchiseService
             $touchedFranchiseIds[$franchiseId] = true;
         }
 
-        unset($components, $byId, $franchisesById, $memberCountByFranchise, $summaries, $derivedFrom, $hasSequels);
+        unset($components, $byId, $franchisesById, $memberCountByFranchise, $summaries, $derivedFrom, $hasSequels, $sequelsOf);
 
         $progress("Representative changed in {$representativeChanges} franchise(s).");
         $progress('Updating franchise metadata ('.count($franchiseMetaUpdates).')...');
@@ -759,14 +767,18 @@ class FranchiseService
      * Uma série curta (TV curta ou web) sem continuações, derivada de outra candidata do mesmo grupo
      * (como o mini anime lançado antes da série), cede o lugar para ela. Com temporadas próprias, a
      * derivada é a série de verdade e a obra de origem é um extra.
+     * Uma série da internet que estreou antes e continua na TV concorre junto com ela: a segunda
+     * temporada na TV não passa na frente da primeira, lançada na internet. As exceções ficam em
+     * web_extras, em config/franchise_splits.php.
      *
      * @param  list<int>  $members
      * @param  array<int, object>  $byId
      * @param  array<int, list<int>>  $summaries
      * @param  array<int, list<int>>  $derivedFrom
      * @param  array<int, true>  $hasSequels
+     * @param  array<int, array<int, true>>  $sequelsOf
      */
-    private function pickRepresentative(array $members, array $byId, array $summaries, array $derivedFrom = [], array $hasSequels = []): int
+    private function pickRepresentative(array $members, array $byId, array $summaries, array $derivedFrom = [], array $hasSequels = [], array $sequelsOf = []): int
     {
         $groupOf = function (int $id) use ($byId): int {
             $anime = $byId[$id];
@@ -794,7 +806,10 @@ class FranchiseService
             $groups[$groupOf($id)][] = $id;
         }
         ksort($groups);
-        $candidates = reset($groups);
+        $candidates = array_values(array_unique([
+            ...reset($groups),
+            ...(isset($groups[0]) ? $this->webSeriesContinuedOnTv($groups[1] ?? [], $groups[0], $byId, $sequelsOf) : []),
+        ]));
         $inGroup = array_flip($candidates);
         $shortDerived = fn (int $id): bool => in_array($byId[$id]->type ?? null, self::SHORT_SERIES_TYPES, true)
             && ! isset($hasSequels[$id])
@@ -827,6 +842,41 @@ class FranchiseService
         });
 
         return $candidates[0];
+    }
+
+    /**
+     * Séries da internet cuja continuação, direta ou por outras séries da internet, é uma série de TV
+     * que estreou depois. Continuação sem data de estreia ainda não foi ao ar, então vem depois.
+     *
+     * @param  list<int>  $web
+     * @param  list<int>  $tv
+     * @param  array<int, object>  $byId
+     * @param  array<int, array<int, true>>  $sequelsOf
+     * @return list<int>
+     */
+    private function webSeriesContinuedOnTv(array $web, array $tv, array $byId, array $sequelsOf): array
+    {
+        $startOf = fn (int $id): string => $byId[$id]->start_date ? substr((string) $byId[$id]->start_date, 0, 10) : '9999-99-99';
+        $reached = array_fill_keys($tv, true);
+        $found = [];
+
+        do {
+            $added = false;
+            foreach ($web as $id) {
+                if (isset($reached[$id])) {
+                    continue;
+                }
+                foreach (array_keys($sequelsOf[$id] ?? []) as $sequel) {
+                    if (isset($reached[$sequel]) && $startOf($id) < $startOf($sequel)) {
+                        $reached[$id] = $added = true;
+                        $found[] = $id;
+                        break;
+                    }
+                }
+            }
+        } while ($added);
+
+        return $found;
     }
 
     public function resolve(int $franchiseId, ?string $source = null): ?Franchise
