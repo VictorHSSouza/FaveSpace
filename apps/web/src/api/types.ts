@@ -288,6 +288,8 @@ export interface SeasonEntry {
   reviews?: Review[];
   /** Dia em que concluiu esta temporada (AAAA-MM-DD). */
   completed_at?: string | null;
+  /** Instante da conclusão (UTC), só para o dono; nulo quando só o dia é conhecido. */
+  completed_time?: string | null;
 }
 
 /** Entrada da biblioteca (FranchiseList). */
@@ -313,6 +315,8 @@ export interface LibraryEntry {
   /** Quando começou e terminou de assistir (AAAA-MM-DD). */
   started_at?: string | null;
   completed_at?: string | null;
+  /** Instante da conclusão (UTC), só para o dono; nulo quando só o dia é conhecido. */
+  completed_time?: string | null;
   created_at: string;
   updated_at: string;
 }

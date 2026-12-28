@@ -3,7 +3,14 @@ import { computed, reactive, watch } from 'vue';
 import { libraryApi } from '@/api';
 import type { LibraryEntry, ListStatus, Visibility } from '@/api/types';
 import { useAction } from '@/composables/useAsync';
-import { pad, statusLabel } from '@/lib/format';
+import {
+  completionFields,
+  completionValue,
+  localFields,
+  type CompletionFields,
+} from '@/lib/completion';
+import { statusLabel } from '@/lib/format';
+import CompletionField from './CompletionField.vue';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import AudienceSelect from '@/components/ui/AudienceSelect.vue';
 import EditorFooter from '@/components/ui/EditorFooter.vue';
@@ -27,18 +34,15 @@ const form = reactive({
   review: '',
   spoiler: false,
   started_at: '',
-  completed_at: '',
   visibility: undefined as Visibility | undefined,
 });
-// A data de conclusão só existe com o status Completo; sem ela, a API grava o dia de hoje.
+const completion = reactive<CompletionFields>({ day: '', time: '' });
+// A data de conclusão só existe com o status Completo; sem ela, a API grava o momento atual.
 const completedId = computed(() => props.statuses.find((s) => s.status === 'Completed')?.id);
 const isCompleted = computed(
   () => !!completedId.value && form.status_id === String(completedId.value),
 );
-const today = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-};
+const today = () => localFields(new Date()).day;
 const statusOptions = computed(() => [
   ...props.statuses.map((status) => ({
     value: String(status.id),
@@ -56,7 +60,7 @@ watch(
     form.review = currentReview.value?.review ?? '';
     form.spoiler = !!currentReview.value?.contains_spoilers;
     form.started_at = props.entry.started_at ?? '';
-    form.completed_at = props.entry.completed_at ?? '';
+    Object.assign(completion, completionFields(props.entry));
     form.visibility = props.entry.visibility;
   },
   { immediate: true },
@@ -78,8 +82,9 @@ const save = useAction(async () => {
   }
   // Datas só seguem quando mudaram, para não reescrever o que a API preencheu sozinha.
   if (form.started_at !== (props.entry.started_at ?? '')) body.started_at = form.started_at || null;
-  if (isCompleted.value && form.completed_at !== (props.entry.completed_at ?? '')) {
-    body.completed_at = form.completed_at || null;
+  const completedAt = completionValue(completion);
+  if (isCompleted.value && completedAt !== completionValue(completionFields(props.entry))) {
+    body.completed_at = completedAt;
   }
   // A resenha atual acompanha o anime: aberta para quem vê um, aberta para quem vê o outro.
   if (form.visibility !== props.entry.visibility) {
@@ -130,25 +135,14 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
             {{ errorOf('started_at') }}
           </p>
         </div>
-        <div class="flex flex-col gap-2">
-          <label for="entry-completed" class="text-sm text-muted">Terminei em</label>
-          <input
-            id="entry-completed"
-            v-model="form.completed_at"
-            type="date"
-            :min="form.started_at || undefined"
-            :max="today()"
-            :disabled="!isCompleted"
-            :aria-describedby="isCompleted ? undefined : 'entry-completed-hint'"
-            class="field-quiet disabled:cursor-not-allowed disabled:opacity-50"
-          />
-          <p v-if="!isCompleted" id="entry-completed-hint" class="text-xs text-muted">
-            Disponível com o status Completo.
-          </p>
-          <p v-else-if="errorOf('completed_at')" class="text-xs text-red-600 dark:text-red-400">
-            {{ errorOf('completed_at') }}
-          </p>
-        </div>
+        <CompletionField
+          id="entry-completed"
+          v-model:day="completion.day"
+          v-model:time="completion.time"
+          :enabled="isCompleted"
+          :min="form.started_at"
+          :error="errorOf('completed_at')"
+        />
       </fieldset>
 
       <ScoreField id="entry-score" v-model="form.score" :error="errorOf('score')" />

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import type { SeasonEntry } from '@/api/types';
-import { formatDate, formatScore, plural, workTitle } from '@/lib/format';
+import { completionLabel } from '@/lib/completion';
+import { formatScore, plural, workTitle } from '@/lib/format';
 import { seasonRoute } from '@/lib/library';
 import { animeTypeLabel, hasPremiered, premiereLabel } from '@/lib/seasons';
 import CoverImage from '@/components/ui/CoverImage.vue';
@@ -62,7 +63,7 @@ const to = computed(() => seasonRoute(props.listId, props.season.id, props.userI
           ★ {{ formatScore(season.score) }}
         </span>
         <span v-if="season.completed_at" class="text-muted">
-          Terminou em {{ formatDate(season.completed_at) }}
+          {{ completionLabel(season) }}
         </span>
         <span v-if="!premiered" class="text-muted">{{ premiere }}</span>
         <span v-if="hasReview" class="text-muted">Com resenha</span>

@@ -6,7 +6,8 @@ import { useAsync } from '@/composables/useAsync';
 import { useOwner } from '@/composables/useOwner';
 import { useSession } from '@/composables/useSession';
 import { useToast } from '@/composables/useToast';
-import { formatDate, plural, seasonLabel, workTitle } from '@/lib/format';
+import { completionLabel } from '@/lib/completion';
+import { plural, seasonLabel, workTitle } from '@/lib/format';
 import { entryRoute, seasonRoute } from '@/lib/library';
 import { animeTypeLabel, groupSeasons, hasPremiered, premiereLabel } from '@/lib/seasons';
 import AsyncState from '@/components/ui/AsyncState.vue';
@@ -185,7 +186,7 @@ function onSaved(updated: SeasonEntry) {
             <p class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted">
               <span v-if="progress" class="tabular-nums">{{ progress }}</span>
               <span v-if="season.completed_at">
-                Terminou em {{ formatDate(season.completed_at) }}
+                {{ completionLabel(season) }}
               </span>
               <span v-if="!work.premiered">{{ work.premiere }}</span>
             </p>

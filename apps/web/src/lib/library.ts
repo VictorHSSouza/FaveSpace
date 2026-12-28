@@ -1,5 +1,6 @@
 import type { RouteLocationRaw } from 'vue-router';
 import type { LibraryEntry, LibrarySort, ReviewSocial } from '@/api/types';
+import { completionLabel } from './completion';
 import { formatDate, plural, statusLabel, workTitle } from './format';
 
 /**
@@ -37,11 +38,11 @@ export const characterRoute = (id: number, userId?: number): RouteLocationRaw =>
 export const isWatchSort = (sort?: LibrarySort): sort is 'started_at' | 'completed_at' =>
   sort === 'started_at' || sort === 'completed_at';
 
-/** "Começou em 10/01/2024" / "Terminou em 01/03/2024", ou vazio sem a data. */
+/** "Começou em 10/01/2024" / "Terminou em 01/03/2024 às 21:40", ou vazio sem a data. */
 export function watchDateLabel(entry: LibraryEntry, sort: 'started_at' | 'completed_at') {
-  const date = formatDate(entry[sort]);
-  if (!date) return '';
-  return `${sort === 'started_at' ? 'Começou' : 'Terminou'} em ${date}`;
+  if (sort === 'completed_at') return completionLabel(entry);
+  const date = formatDate(entry.started_at);
+  return date && `Começou em ${date}`;
 }
 
 /**
