@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesVisibility;
+use App\Rules\CompletionDate;
 use Illuminate\Foundation\Http\FormRequest;
 
 class UpdateFranchiseListRequest extends FormRequest
@@ -30,7 +31,7 @@ class UpdateFranchiseListRequest extends FormRequest
             'review' => ['nullable', 'string', 'max:1000'],
             'review_is_public' => ['sometimes', 'boolean'],
             'started_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'completed_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'completed_at' => ['sometimes', 'nullable', new CompletionDate],
         ];
     }
 }
