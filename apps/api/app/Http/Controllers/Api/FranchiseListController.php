@@ -148,6 +148,8 @@ class FranchiseListController extends Controller
                 ->visibleTo($viewer)->withInteractionCounts($viewer)->withSavedState($viewer));
         }
 
+        $seasons->getCollection()->loadMissing('franchiseList:id,user_id');
+
         return AnimeListResource::collection($seasons);
     }
 

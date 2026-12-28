@@ -1538,7 +1538,7 @@
             }
           }
         },
-        "description": " seasons lists every anime of the franchise ordered by premiere (start_date, unknown last), each with anime.type, anime.spin_off (true for a TV, TV short or web series outside the main line: the sequel, prequel and alternative chain from the franchise's main anime), status, progress, score, completed_at, review_updated_at and the current visible review. Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 300/minute per user; searches have an additional shared 60/minute limit."
+        "description": " seasons lists every anime of the franchise ordered by premiere (start_date, unknown last), each with anime.type, anime.spin_off (true for a TV, TV short or web series outside the main line: the sequel, prequel and alternative chain from the franchise's main anime), status, progress, score, completed_at, completed_time (owner only), review_updated_at and the current visible review. Catalog targets include favorites_count and viewer_favorited. Legacy franchise_lists.favorite is independent. Authenticated reads are limited to 300/minute per user; searches have an additional shared 60/minute limit."
       },
       "put": {
         "operationId": "put_api_v1_anime_lists_franchiseList",
@@ -2255,7 +2255,7 @@
             }
           }
         },
-        "description": "Atomic partial update of one season (any anime of the franchise: series, movie, OVA, special): status, progress, score, completed_at and review. Changed nonempty text creates a version and sets the season review_updated_at, which puts a season_review_update item in followers' feeds; that save does not bump the franchise list. Other changes bump the franchise list as before. completed_at (YYYY-MM-DD, not in the future) requires the resulting status Completed; completing without it records today. A season of a Completed franchise cannot leave Completed, unless it premiered after the franchise completion date: completing a franchise only completes seasons released by its completion date, and later or unreleased ones stay without status. A season that has not premiered yet (catalog status NOT_YET_RELEASED or a future start date) only accepts status Plan to Watch or null; score, progress, completed_at, review and a manual tier return 422. Visibility-only changes do not create versions."
+        "description": "Atomic partial update of one season (any anime of the franchise: series, movie, OVA, special): status, progress, score, completed_at and review. Changed nonempty text creates a version and sets the season review_updated_at, which puts a season_review_update item in followers' feeds; that save does not bump the franchise list. Other changes bump the franchise list as before. completed_at (a day YYYY-MM-DD, or an ISO 8601 instant with a time zone; not in the future) requires the resulting status Completed; completing without it records the current moment. The owner also gets completed_time, the instant in UTC, null when only the day is known. A season of a Completed franchise cannot leave Completed, unless it premiered after the franchise completion date: completing a franchise only completes seasons released by its completion date, and later or unreleased ones stay without status. A season that has not premiered yet (catalog status NOT_YET_RELEASED or a future start date) only accepts status Plan to Watch or null; score, progress, completed_at, review and a manual tier return 422. Visibility-only changes do not create versions."
       }
     },
     "/api/v1/anime/lists/{franchiseList}/seasons/{animeList}/history/{history}": {
@@ -25015,13 +25015,13 @@
             "type": "string",
             "format": "date",
             "nullable": true,
-            "description": "When the person started watching (YYYY-MM-DD, not in the future). Filled automatically on Watching/Completed when omitted."
+            "description": "When the person started watching (YYYY-MM-DD, not in the future). Filled automatically on Watching, or on Completed when the completion is today; completing on a past day without it leaves it null."
           },
           "completed_at": {
             "type": "string",
-            "format": "date",
             "nullable": true,
-            "description": "When the person finished (YYYY-MM-DD, not in the future, not before started_at). Requires the resulting status Completed; filled with today when completing without it."
+            "example": "2026-12-28T21:40:00-03:00",
+            "description": "When the person finished: a day (YYYY-MM-DD) or an instant (ISO 8601 with a time zone, such as 2026-12-28T21:40:00-03:00 or 2026-12-29T00:40:00Z). Not in the future and not on a day before started_at. A day alone means the time is unknown. Requires the resulting status Completed; filled with the current moment when completing without it. Responses carry completed_at (the day, YYYY-MM-DD, in America/Sao_Paulo) and, for the owner only, completed_time (the instant in UTC, null when only the day is known)."
           },
           "expected_review_id": {
             "type": "integer",

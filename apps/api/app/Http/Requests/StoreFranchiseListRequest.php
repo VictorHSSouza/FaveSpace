@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Http\Requests\Concerns\ValidatesVisibility;
 use App\Models\FranchiseList;
+use App\Rules\CompletionDate;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -39,7 +40,7 @@ class StoreFranchiseListRequest extends FormRequest
             'is_public' => ['sometimes', 'boolean'],
             'review' => ['nullable', 'string', 'max:1000'],
             'started_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'completed_at' => ['sometimes', 'nullable', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'completed_at' => ['sometimes', 'nullable', new CompletionDate],
         ];
     }
 }
