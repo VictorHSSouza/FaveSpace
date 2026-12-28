@@ -3,7 +3,9 @@ import { computed, reactive, watch } from 'vue';
 import { libraryApi } from '@/api';
 import type { ListStatus, SeasonEntry, Visibility } from '@/api/types';
 import { useAction } from '@/composables/useAsync';
-import { pad, statusLabel } from '@/lib/format';
+import { completionFields, completionValue, type CompletionFields } from '@/lib/completion';
+import { statusLabel } from '@/lib/format';
+import CompletionField from './CompletionField.vue';
 import AppDialog from '@/components/ui/AppDialog.vue';
 import AudienceSelect from '@/components/ui/AudienceSelect.vue';
 import EditorFooter from '@/components/ui/EditorFooter.vue';
@@ -33,21 +35,17 @@ const currentReview = computed(() => props.season.reviews?.find((review) => revi
 const form = reactive({
   status_id: '',
   progress: '',
-  completed_at: '',
   score: '',
   review: '',
   spoiler: false,
   visibility: undefined as Visibility | undefined,
 });
+const completion = reactive<CompletionFields>({ day: '', time: '' });
 const savedAudience = computed(() => currentReview.value?.visibility ?? props.listVisibility);
 const completedId = computed(() => props.statuses.find((s) => s.status === 'Completed')?.id);
 const isCompleted = computed(
   () => !!completedId.value && form.status_id === String(completedId.value),
 );
-const today = () => {
-  const now = new Date();
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-};
 const statusOptions = computed(() => [
   ...props.statuses.map((status) => ({
     value: String(status.id),
@@ -63,7 +61,7 @@ watch(
     if (!open) return;
     form.status_id = props.season.status_id ? String(props.season.status_id) : '';
     form.progress = props.season.progress != null ? String(props.season.progress) : '';
-    form.completed_at = props.season.completed_at ?? '';
+    Object.assign(completion, completionFields(props.season));
     form.score = props.season.score != null ? String(props.season.score) : '';
     form.review = currentReview.value?.review ?? '';
     form.spoiler = !!currentReview.value?.contains_spoilers;
@@ -86,8 +84,9 @@ const save = useAction(async () => {
   if (form.spoiler !== !!currentReview.value?.contains_spoilers) {
     body.review_contains_spoilers = form.spoiler;
   }
-  if (isCompleted.value && form.completed_at !== (props.season.completed_at ?? '')) {
-    body.completed_at = form.completed_at || null;
+  const completedAt = completionValue(completion);
+  if (isCompleted.value && completedAt !== completionValue(completionFields(props.season))) {
+    body.completed_at = completedAt;
   }
   if (form.visibility !== savedAudience.value) body.review_visibility = form.visibility;
   return (await libraryApi.updateSeason(props.listId, props.season.id, body)).data;
@@ -144,24 +143,14 @@ const errorOf = (field: string) => save.fields.value[field]?.[0];
         </div>
       </div>
 
-      <div class="flex flex-col gap-2">
-        <label for="season-completed" class="text-sm text-muted">Terminei em</label>
-        <input
-          id="season-completed"
-          v-model="form.completed_at"
-          type="date"
-          :max="today()"
-          :disabled="!isCompleted"
-          :aria-describedby="isCompleted ? undefined : 'season-completed-hint'"
-          class="field-quiet disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-xs"
-        />
-        <p v-if="!isCompleted" id="season-completed-hint" class="text-xs text-muted">
-          Disponível com o status Completo.
-        </p>
-        <p v-else-if="errorOf('completed_at')" class="text-xs text-red-600 dark:text-red-400">
-          {{ errorOf('completed_at') }}
-        </p>
-      </div>
+      <CompletionField
+        id="season-completed"
+        v-model:day="completion.day"
+        v-model:time="completion.time"
+        :enabled="isCompleted"
+        class="sm:max-w-xs"
+        :error="errorOf('completed_at')"
+      />
 
       <ScoreField id="season-score" v-model="form.score" :error="errorOf('score')" />
 

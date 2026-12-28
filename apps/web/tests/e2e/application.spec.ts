@@ -57,6 +57,24 @@ test('sessão Sanctum e edição persistida na biblioteca', async ({ page, conte
     'asc',
   );
 
+  // A hora é opcional: "Hoje" traz o momento atual, trocar o dia a apaga, e uma informada fica.
+  await page.goto(entryPath);
+  await rateButton(page).click();
+  const day = page.locator('#entry-completed');
+  const time = page.locator('#entry-completed-time');
+  await expect(time).toHaveValue('');
+  await page.getByRole('button', { name: 'Terminei hoje, agora' }).click();
+  await expect(time).toHaveValue(/^\d{2}:\d{2}$/);
+  await expect(day).not.toHaveValue('2024-03-01');
+  await day.fill('2024-03-01');
+  await day.dispatchEvent('change');
+  await expect(time).toHaveValue('');
+  await time.fill('23:40');
+  await page.getByRole('button', { name: 'Salvar', exact: true }).click();
+  await expect(page.getByRole('dialog')).not.toBeVisible();
+  await page.goto('/biblioteca?sort=completed_at');
+  await expect(page.getByText('Terminou em 01/03/2024 às 23:40')).toBeVisible();
+
   // Spoiler: a marcação fica salva e o autor continua vendo a própria resenha sem aviso.
   await page.goto(entryPath);
   await rateButton(page).click();

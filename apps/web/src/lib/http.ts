@@ -222,7 +222,7 @@ const validationMessages: [RegExp, (match: RegExpMatchArray) => string][] = [
   [/credentials do not match|These credentials/, () => 'E-mail ou senha incorretos.'],
   [/Please wait before retrying/, () => 'Aguarde um pouco antes de tentar de novo.'],
   [/before or equal to today/, () => 'A data não pode estar no futuro.'],
-  [/does not match the format/, () => 'Informe uma data válida.'],
+  [/(does not|must) match the format/, () => 'Informe uma data válida.'],
   [
     /completion date requires the Completed status/,
     () => 'A data de conclusão exige o status Completo.',
