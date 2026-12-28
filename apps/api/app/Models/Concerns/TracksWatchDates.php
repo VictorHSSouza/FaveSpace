@@ -3,6 +3,7 @@
 namespace App\Models\Concerns;
 
 use App\Models\AnimeListStatus;
+use App\Services\CompletionMoment;
 
 /**
  * Guarda quando a pessoa começou e quando concluiu um item da biblioteca, a partir das
@@ -27,10 +28,20 @@ trait TracksWatchDates
             } elseif ($item->completed_at !== null) {
                 $item->completed_at = null;
             }
-            if ($item->tracksStartDate() && $item->started_at === null && in_array($status, ['Watching', 'Completed'], true)) {
+            // Concluído num dia que já passou: o início é desconhecido, não hoje (seria depois do fim).
+            $startsNow = $status === 'Watching' || ($status === 'Completed' && $item->completed_at->isToday());
+            if ($item->tracksStartDate() && $item->started_at === null && $startsNow) {
                 $item->started_at = now();
             }
         });
+    }
+
+    /** O instante da conclusão, em UTC, ou null quando só o dia é conhecido. */
+    public function completionInstant(): ?string
+    {
+        return $this->completed_at !== null && CompletionMoment::hasTime($this->completed_at)
+            ? $this->completed_at->toIso8601ZuluString()
+            : null;
     }
 
     protected function tracksStartDate(): bool

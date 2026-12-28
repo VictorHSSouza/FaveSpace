@@ -81,6 +81,8 @@ class FranchiseListResource extends JsonResource
             'history_visibility' => $this->whenLoaded('reviewPublication', fn () => $this->reviewPublication?->history_visibility),
             'started_at' => $this->started_at?->toDateString(),
             'completed_at' => $this->completed_at?->toDateString(),
+            // A hora é só de quem concluiu: as outras pessoas veem o dia.
+            'completed_time' => $this->when($request->user()?->id === $this->user_id, fn () => $this->completionInstant()),
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];
@@ -92,6 +94,9 @@ class FranchiseListResource extends JsonResource
      */
     private function seasonsByPremiere(): Collection
     {
+        // A temporada precisa saber de quem é (AnimeListResource), sem consultar de novo.
+        $this->seasons->each->setRelation('franchiseList', $this->resource);
+
         if ($this->seasons->contains(fn ($season) => ! $season->relationLoaded('anime'))) {
             return $this->seasons;
         }

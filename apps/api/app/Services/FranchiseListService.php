@@ -104,14 +104,14 @@ class FranchiseListService
 
     /**
      * Data de conclusão informada para a temporada: exige o status Completed no resultado. Sem
-     * data, concluir grava o dia atual (TracksWatchDates).
+     * data, concluir grava o momento atual (TracksWatchDates).
      */
     private function applySeasonCompletion(AnimeList $season, array $data): void
     {
         if (! array_key_exists('completed_at', $data)) {
             return;
         }
-        $season->completed_at = $data['completed_at'] !== null ? Carbon::parse($data['completed_at'])->startOfDay() : null;
+        $season->completed_at = CompletionMoment::parse($data['completed_at']);
         $completedId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
         if ($season->completed_at !== null && (int) $season->status_id !== (int) $completedId) {
             throw ValidationException::withMessages(['completed_at' => 'A completion date requires the Completed status.']);
@@ -127,16 +127,19 @@ class FranchiseListService
         if (! array_key_exists('started_at', $data) && ! array_key_exists('completed_at', $data)) {
             return;
         }
-        foreach (['started_at', 'completed_at'] as $field) {
-            if (array_key_exists($field, $data)) {
-                $list->{$field} = $data[$field] !== null ? Carbon::parse($data[$field])->startOfDay() : null;
-            }
+        if (array_key_exists('started_at', $data)) {
+            $list->started_at = $data['started_at'] !== null ? Carbon::parse($data['started_at'])->startOfDay() : null;
+        }
+        if (array_key_exists('completed_at', $data)) {
+            $list->completed_at = CompletionMoment::parse($data['completed_at']);
         }
         $completedId = AnimeListStatus::query()->where('status', 'Completed')->value('id');
         if (($data['completed_at'] ?? null) !== null && (int) $list->status_id !== (int) $completedId) {
             throw ValidationException::withMessages(['completed_at' => 'A completion date requires the Completed status.']);
         }
-        if ($list->started_at !== null && $list->completed_at !== null && $list->completed_at->lt($list->started_at)) {
+        // Compara os dias: o início automático tem hora, e a conclusão pode ter só o dia.
+        if ($list->started_at !== null && $list->completed_at !== null
+            && $list->completed_at->toDateString() < $list->started_at->toDateString()) {
             throw ValidationException::withMessages(['completed_at' => 'The completion date cannot be before the start date.']);
         }
     }
@@ -182,6 +185,7 @@ class FranchiseListService
                 'tier', 'anime.genres', 'anime.images', 'status', 'reviewPublication',
                 'scores' => fn ($scores) => $scores->latest('id')->limit(10),
             ]);
+            $season->setRelation('franchiseList', $list);
             CurrentReviews::load([$season], 'current_anime_review_id', fn ($reviews) => $reviews->current()
                 ->visibleTo($list->user)->withInteractionCounts($list->user)->withSavedState($list->user));
 

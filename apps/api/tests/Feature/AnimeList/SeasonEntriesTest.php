@@ -46,7 +46,15 @@ class SeasonEntriesTest extends TestCase
         $this->patchJson("/api/v1/anime/lists/{$listId}/seasons/{$movieSeason}", ['status_id' => $completed])
             ->assertOk()->assertJsonPath('data.completed_at', '2026-12-08');
         $this->patchJson("/api/v1/anime/lists/{$listId}/seasons/{$movieSeason}", ['completed_at' => '2025-11-02'])
-            ->assertOk()->assertJsonPath('data.completed_at', '2025-11-02');
+            ->assertOk()->assertJsonPath('data.completed_at', '2025-11-02')->assertJsonPath('data.completed_time', null);
+        $this->patchJson("/api/v1/anime/lists/{$listId}/seasons/{$movieSeason}", ['completed_at' => '2025-11-02T21:40:00-03:00'])
+            ->assertOk()->assertJsonPath('data.completed_at', '2025-11-02')->assertJsonPath('data.completed_time', '2025-11-03T00:40:00Z');
+        $this->getJson("/api/v1/anime/lists/{$listId}")->assertOk()->assertJsonPath('data.seasons.2.completed_time', '2025-11-03T00:40:00Z');
+        $this->getJson('/api/v1/anime/lists/seasons?sort=completed_at&order=desc')->assertOk()
+            ->assertJsonPath('data.0.completed_time', '2025-11-03T00:40:00Z');
+        $this->actingAs($this->user(), 'sanctum')->getJson("/api/v1/anime/lists/{$listId}")->assertOk()
+            ->assertJsonPath('data.seasons.2.completed_at', '2025-11-02')->assertJsonMissingPath('data.seasons.2.completed_time');
+        $this->actingAs($owner, 'sanctum');
         $this->patchJson("/api/v1/anime/lists/{$listId}/seasons/{$movieSeason}", ['completed_at' => '2026-12-09'])
             ->assertUnprocessable()->assertJsonValidationErrors(['completed_at']);
         $this->patchJson("/api/v1/anime/lists/{$listId}/seasons/{$seasons[1]['id']}", ['status_id' => $watching, 'completed_at' => '2025-11-02'])
